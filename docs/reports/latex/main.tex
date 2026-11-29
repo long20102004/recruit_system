@@ -79,12 +79,12 @@ Thị trường lao động ngành công nghệ thông tin tại Việt Nam tăn
 Các nền tảng tuyển dụng trực tuyến đã số hoá khâu đăng tin và nộp hồ sơ, nhưng phần lớn vẫn dựa trên tìm kiếm theo từ khoá. Cách tiếp cận này bỏ sót ứng viên mô tả kỹ năng bằng từ ngữ khác, không phân biệt được kỹ năng chỉ được liệt kê với kỹ năng đã thực sự dùng trong dự án, và không hỗ trợ ứng viên luyện tập phỏng vấn.
 
 \section*{Lý do chọn đề tài}\addcontentsline{toc}{section}{Lý do chọn đề tài}
-Các mô hình học sâu cho xử lý ngôn ngữ tự nhiên (mô hình ngôn ngữ lớn, mô hình nhúng văn bản đa ngôn ngữ) đã đủ tốt để đọc hiểu CV tiếng Việt lẫn tiếng Anh. Kết hợp chúng với một hệ thống tuyển dụng hoàn chỉnh cho phép tự động hoá ba khâu tốn công nhất: nhập thông tin CV, đánh giá mức phù hợp giữa CV và tin tuyển dụng, và chấm câu trả lời phỏng vấn. Vì vậy nhóm chọn đề tài xây dựng hệ thống tuyển dụng trực tuyến \textbf{HireLens} tích hợp ba mô-đun AI cho ba khâu này.
+Các mô hình học sâu cho xử lý ngôn ngữ tự nhiên (mô hình ngôn ngữ lớn, mô hình nhúng văn bản đa ngôn ngữ) đã đủ tốt để đọc hiểu CV tiếng Việt lẫn tiếng Anh. Kết hợp chúng với một hệ thống tuyển dụng hoàn chỉnh cho phép tự động hoá ba khâu tốn công nhất: nhập thông tin CV, đánh giá mức phù hợp giữa CV và tin tuyển dụng (Job Description – JD), và chấm câu trả lời phỏng vấn. Vì vậy nhóm chọn đề tài xây dựng hệ thống tuyển dụng trực tuyến \textbf{HireLens} tích hợp ba mô-đun AI cho ba khâu này.
 
 \section*{Mục tiêu nghiên cứu}\addcontentsline{toc}{section}{Mục tiêu nghiên cứu}
 \begin{itemize}\item Xây dựng hệ thống tuyển dụng trực tuyến đầy đủ cho ba nhóm người dùng: ứng viên, nhà tuyển dụng và quản trị viên.
 \item Trích xuất thông tin có cấu trúc từ CV (PDF, DOCX) bằng mô hình ngôn ngữ nhỏ được tinh chỉnh, có tầng hậu kiểm chống bịa thông tin.
-\item Đối sánh CV với tin tuyển dụng theo hai tầng (truy hồi và xếp hạng lại), có giải thích lý do cho nhà tuyển dụng.
+\item Đối sánh CV với JD theo hai tầng (truy hồi và xếp hạng lại), có giải thích lý do cho nhà tuyển dụng.
 \item Chấm câu trả lời phỏng vấn kỹ thuật theo barem, trả về điểm và các ý còn thiếu.
 \item Triển khai theo kiến trúc microservice, có phân quyền, thông báo thời gian thực và lưu trữ tệp trên đám mây.
 \end{itemize}
@@ -123,12 +123,12 @@ Qua khảo sát các nền tảng tuyển dụng phổ biến trong nước (Top
 Đăng tin, tìm việc, nộp đơn & Có, tìm theo từ khoá và bộ lọc & Có, bộ lọc theo kỹ năng, địa điểm, mức lương \\ \midrule
 Tạo CV & Trình tạo CV theo mẫu & Tải CV PDF/DOCX + AI điền form; tạo CV từ mẫu (cấu hình hoặc Word) \\ \midrule
 Gợi ý việc làm & Dựa trên từ khoá, lịch sử & Đối sánh ngữ nghĩa hai tầng, có giải thích \\ \midrule
-Hỗ trợ nhà tuyển dụng sàng lọc & Lọc theo trường thông tin & Xếp hạng CV theo tin, điểm và lý do \\ \midrule
+Hỗ trợ nhà tuyển dụng sàng lọc & Lọc theo trường thông tin & Xếp hạng CV theo JD, điểm và lý do \\ \midrule
 Luyện phỏng vấn & Ít nền tảng hỗ trợ & Phiên luyện tập, chấm theo barem \\ \midrule
 Thông báo & Email, thông báo trong ứng dụng & Trong ứng dụng thời gian thực + email theo cài đặt \\ \bottomrule
 \end{longtable}}
 \subsection{Cơ hội phát triển}
-Khoảng trống chính là \textbf{hiểu nội dung} CV và tin tuyển dụng thay vì chỉ so khớp từ khoá: nhận ra hai cách diễn đạt khác nhau của cùng một kỹ năng, phân biệt kỹ năng đã dùng thật với kỹ năng chỉ liệt kê, và chấm câu trả lời tự do của ứng viên. Đây là những bài toán xử lý ngôn ngữ tự nhiên mà học sâu giải quyết tốt.
+Khoảng trống chính là \textbf{hiểu nội dung} CV và JD thay vì chỉ so khớp từ khoá: nhận ra hai cách diễn đạt khác nhau của cùng một kỹ năng, phân biệt kỹ năng đã dùng thật với kỹ năng chỉ liệt kê, và chấm câu trả lời tự do của ứng viên. Đây là những bài toán xử lý ngôn ngữ tự nhiên mà học sâu giải quyết tốt.
 
 \section{Kiến thức nền tảng về học sâu và xử lý ngôn ngữ tự nhiên}
 \subsection{Kiến trúc Transformer và mô hình ngôn ngữ lớn}
@@ -141,14 +141,14 @@ Tinh chỉnh toàn bộ một LLM tốn nhiều bộ nhớ. LoRA (Low-Rank Adapt
 Mô hình nhúng (embedding) ánh xạ một câu hoặc đoạn văn thành vector số sao cho các văn bản gần nghĩa có vector gần nhau. BGE-M3 là mô hình nhúng đa ngôn ngữ, hỗ trợ tiếng Việt và văn bản dài tới 8192 token. HireLens dùng BGE-M3 cho cả truy hồi bằng vector (dense retrieval) và xếp hạng lại bằng BERTScore.
 
 \subsection{BM25 và BERTScore}
-\textbf{BM25} là hàm xếp hạng dựa trên tần suất từ, mạnh khi truy vấn và tài liệu dùng chung thuật ngữ (tên công nghệ, chứng chỉ). \textbf{BERTScore} so khớp từng token của hai văn bản bằng độ tương đồng cosine giữa các vector ngữ cảnh rồi tổng hợp thành độ chính xác, độ bao phủ và F1. BERTScore nhạy với ngữ nghĩa hơn so khớp từ, phù hợp để đo mức một CV bao phủ các yêu cầu của tin tuyển dụng, hoặc mức một câu trả lời bao phủ các ý của barem.
+\textbf{BM25} là hàm xếp hạng dựa trên tần suất từ, mạnh khi truy vấn và tài liệu dùng chung thuật ngữ (tên công nghệ, chứng chỉ). \textbf{BERTScore} so khớp từng token của hai văn bản bằng độ tương đồng cosine giữa các vector ngữ cảnh rồi tổng hợp thành độ chính xác, độ bao phủ và F1. BERTScore nhạy với ngữ nghĩa hơn so khớp từ, phù hợp để đo mức một CV bao phủ các yêu cầu của JD, hoặc mức một câu trả lời bao phủ các ý của barem.
 
 \subsection{Đồ thị tri thức kỹ năng}
-Đồ thị tri thức (knowledge base) kỹ năng lưu các kỹ năng chuẩn, tên gọi khác (alias) và quan hệ giữa chúng (ví dụ Spring Boot thuộc hệ sinh thái Java). Nhờ đó hệ thống chuẩn hoá cách viết kỹ năng trong CV, suy ra kỹ năng ngầm định và so khớp kỹ năng giữa CV với tin tuyển dụng một cách nhất quán.
+Đồ thị tri thức (knowledge base) kỹ năng lưu các kỹ năng chuẩn, tên gọi khác (alias) và quan hệ giữa chúng (ví dụ Spring Boot thuộc hệ sinh thái Java). Nhờ đó hệ thống chuẩn hoá cách viết kỹ năng trong CV, suy ra kỹ năng ngầm định và so khớp kỹ năng giữa CV với JD một cách nhất quán. HireLens dùng hai bộ tri thức: một bộ cho mô-đun trích xuất CV và một đồ thị tri thức kỹ năng riêng cho mô-đun đối sánh (mục 3.4.2).
 
 \section{Tổng quan về hệ thống gợi ý và đối sánh việc làm}
 \subsection{Các phương pháp}
-\begin{itemize}\item \textbf{Lọc dựa trên nội dung}: so sánh nội dung CV với nội dung tin tuyển dụng; không cần lịch sử tương tác, phù hợp hệ thống mới.
+\begin{itemize}\item \textbf{Lọc dựa trên nội dung}: so sánh nội dung CV với nội dung JD; không cần lịch sử tương tác, phù hợp hệ thống mới.
 \item \textbf{Lọc cộng tác}: dựa trên hành vi của người dùng tương tự; cần nhiều dữ liệu tương tác.
 \item \textbf{Truy hồi hai tầng}: tầng 1 lọc nhanh trên toàn kho bằng phương pháp rẻ (vector, BM25), tầng 2 xếp hạng lại tập nhỏ bằng mô hình chính xác hơn. HireLens dùng hướng này.
 \end{itemize}
@@ -176,7 +176,7 @@ Sinh PDF & Thymeleaf + Flying Saucer (mẫu cấu hình), poi-tl + Gotenberg (m�
 Triển khai & Docker, Docker Compose; máy GPU thuê theo giờ cho dịch vụ AI \\ \bottomrule
 \end{longtable}}
 \section{Kết luận chương}
-Chương 1 đã khảo sát các nền tảng tuyển dụng, xác định khoảng trống về hiểu nội dung CV và tin tuyển dụng, trình bày kiến thức nền (Transformer, LoRA, nhúng văn bản, BM25, BERTScore, đồ thị tri thức) và công nghệ lựa chọn. Chương 2 sẽ phân tích và thiết kế hệ thống dựa trên các nội dung này.
+Chương 1 đã khảo sát các nền tảng tuyển dụng, xác định khoảng trống về hiểu nội dung CV và JD, trình bày kiến thức nền (Transformer, LoRA, nhúng văn bản, BM25, BERTScore, đồ thị tri thức) và công nghệ lựa chọn. Chương 2 sẽ phân tích và thiết kế hệ thống dựa trên các nội dung này.
 
 \chapter{Phân tích và thiết kế hệ thống}
 \section{Định nghĩa yêu cầu}
@@ -205,7 +205,7 @@ Thông báo & Nhận thông báo trong ứng dụng theo thời gian thực và 
 Công ty & Đăng ký công ty (kèm giấy phép kinh doanh), cập nhật hồ sơ, logo, ảnh bìa \\ \midrule
 Tin tuyển dụng & Tạo, sửa, đăng, đóng, gia hạn tin; xem thống kê \\ \midrule
 Đơn ứng tuyển & Xem danh sách, chi tiết, CV gửi kèm; chuyển trạng thái (xem xét, phỏng vấn, tuyển, từ chối); đánh giá, ghi chú \\ \midrule
-Xếp hạng & Chạy đối sánh các đơn của một tin, xem điểm và lý do \\ \midrule
+Xếp hạng & Chạy đối sánh các đơn của một JD, xem điểm và lý do \\ \midrule
 Kết quả phỏng vấn & Xem kết quả phỏng vấn của ứng viên được mời \\ \bottomrule
 \end{longtable}}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.250\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.750\linewidth-2\tabcolsep\relax}@{}}
@@ -275,7 +275,7 @@ Use case này mô tả cách ứng viên xem danh sách việc làm được x�
 \textbf{Actor} & Ứng viên; hệ thống phụ: dịch vụ đối sánh (cvmatch-ai) \\ \midrule
 \textbf{Tiền điều kiện} & Ứng viên đã đăng nhập, có CV chính đã phân tích. Hệ thống có tin tuyển dụng đang tuyển (\texttt{PUBLISHED}). \\ \midrule
 \textbf{Hậu điều kiện} & Kết quả đối sánh được lưu vào \texttt{matching\_\allowbreak{}results}; đơn ứng tuyển mới được tạo với trạng thái \texttt{SUBMITTED}, gắn đúng CV đã chọn, và xuất hiện trong mục Đơn ứng tuyển của ứng viên. \\ \midrule
-\textbf{Kịch bản chính} & 1. Ứng viên chọn menu \textbf{Việc phù hợp}.\newline 2. Hệ thống kiểm tra CV chính đã phân tích, gửi yêu cầu đối sánh CV với các tin đang mở sang dịch vụ đối sánh và lưu kết quả.\newline 3. Hệ thống hiển thị danh sách tin theo điểm giảm dần, kèm mức phù hợp, kỹ năng khớp, kỹ năng thiếu và giải thích.\newline 4. Ứng viên chọn một tin.\newline 5. Hệ thống hiển thị chi tiết tin: mô tả, yêu cầu, trách nhiệm, quyền lợi, kỹ năng bắt buộc và ưu tiên, thông tin công ty, nút \textbf{Ứng tuyển}.\newline 6. Ứng viên bấm \textbf{Ứng tuyển}.\newline 7. Hệ thống hiển thị hộp thoại chọn CV (mặc định CV chính) và ô thư giới thiệu.\newline 8. Ứng viên chọn CV, nhập thư giới thiệu (tuỳ chọn) và bấm \textbf{Gửi hồ sơ}.\newline 9. Hệ thống kiểm tra tin còn mở, ứng viên chưa ứng tuyển tin này, CV thuộc ứng viên; tạo đơn trạng thái \texttt{SUBMITTED} và ghi lịch sử trạng thái.\newline 10. Hệ thống báo nộp hồ sơ thành công. \\ \midrule
+\textbf{Kịch bản chính} & 1. Ứng viên chọn menu \textbf{Việc phù hợp}.\newline 2. Hệ thống kiểm tra CV chính đã phân tích, gửi yêu cầu đối sánh CV với các JD đang mở sang dịch vụ đối sánh và lưu kết quả.\newline 3. Hệ thống hiển thị danh sách việc theo điểm giảm dần, kèm mức phù hợp, kỹ năng khớp và kỹ năng thiếu; giải thích chi tiết được tải khi ứng viên mở xem.\newline 4. Ứng viên chọn một tin.\newline 5. Hệ thống hiển thị chi tiết tin: mô tả, yêu cầu, trách nhiệm, quyền lợi, kỹ năng bắt buộc và ưu tiên, thông tin công ty, nút \textbf{Ứng tuyển}.\newline 6. Ứng viên bấm \textbf{Ứng tuyển}.\newline 7. Hệ thống hiển thị hộp thoại chọn CV (mặc định CV chính) và ô thư giới thiệu.\newline 8. Ứng viên chọn CV, nhập thư giới thiệu (tuỳ chọn) và bấm \textbf{Gửi hồ sơ}.\newline 9. Hệ thống kiểm tra tin còn mở, ứng viên chưa ứng tuyển tin này, CV thuộc ứng viên; tạo đơn trạng thái \texttt{SUBMITTED} và ghi lịch sử trạng thái.\newline 10. Hệ thống báo nộp hồ sơ thành công. \\ \midrule
 \textbf{Ngoại lệ} & 2a. Nguồn ngoại lệ: ứng viên chưa có CV đã phân tích → Hệ thống hiển thị hướng dẫn tải CV kèm nút \textbf{Tải CV}.\newline 2b. Nguồn ngoại lệ: dịch vụ đối sánh không phản hồi → Hệ thống hiển thị danh sách ở chế độ dự phòng (không có điểm) và thông báo lỗi tải việc phù hợp.\newline 5a. Nguồn ngoại lệ: tin không tồn tại → Hệ thống báo không tìm thấy tin tuyển dụng.\newline 9a. Nguồn ngoại lệ: tin đã đóng, hết hạn hoặc bị khoá → Hệ thống báo tin không còn nhận hồ sơ, không tạo đơn.\newline 9b. Nguồn ngoại lệ: ứng viên đã ứng tuyển tin này → Hệ thống báo đã ứng tuyển (HTTP 409).\newline 9c. Nguồn ngoại lệ: CV không thuộc ứng viên hoặc chưa phân tích → Hệ thống từ chối và yêu cầu chọn CV khác. \\ \bottomrule
 \end{longtable}}
 \subsubsection{d) Ôn tập và chấm phỏng vấn}
@@ -302,8 +302,8 @@ Use case này mô tả cách nhà tuyển dụng tạo tin tuyển dụng mới,
 \textbf{Tên use case} & Đăng tin tuyển dụng \\ \midrule
 \textbf{Actor} & Nhà tuyển dụng (có quyền \texttt{job:create}) \\ \midrule
 \textbf{Tiền điều kiện} & Nhà tuyển dụng đã đăng nhập và có hồ sơ nhà tuyển dụng gắn với một công ty. Để đăng ngay, công ty phải ở trạng thái hoạt động (\texttt{ACTIVE}). \\ \midrule
-\textbf{Hậu điều kiện} & Tin mới được lưu ở trạng thái \texttt{DRAFT} hoặc \texttt{PUBLISHED}, kèm kỹ năng bắt buộc và ưu tiên; dịch vụ đối sánh nhận dữ liệu tin (Luồng B). \\ \midrule
-\textbf{Kịch bản chính} & 1. Nhà tuyển dụng mở \textbf{Tin tuyển dụng} và chọn \textbf{Tạo tin mới}.\newline 2. Hệ thống hiển thị form gồm: tiêu đề, mô tả, yêu cầu, trách nhiệm, hình thức làm việc, địa điểm, cấp bậc, mức lương, số năm kinh nghiệm, số lượng tuyển, quyền lợi, hạn nộp, kỹ năng bắt buộc, kỹ năng ưu tiên, số câu phỏng vấn mặc định.\newline 3. Nhà tuyển dụng nhập thông tin.\newline 4. Nhà tuyển dụng chọn \textbf{Lưu nháp} hoặc \textbf{Đăng tin}.\newline 5. Hệ thống kiểm tra dữ liệu; nếu đăng tin thì kiểm tra công ty đang hoạt động.\newline 6. Hệ thống lưu tin, gắn kỹ năng, ghi thời điểm đăng nếu \texttt{PUBLISHED}, và phát sự kiện đồng bộ tin sang dịch vụ đối sánh.\newline 7. Hệ thống báo thành công và hiển thị tin trong danh sách kèm trạng thái. \\ \midrule
+\textbf{Hậu điều kiện} & Tin mới được lưu ở trạng thái \texttt{DRAFT} hoặc \texttt{PUBLISHED}, kèm kỹ năng bắt buộc và ưu tiên; dịch vụ đối sánh nhận dữ liệu JD (Luồng B). \\ \midrule
+\textbf{Kịch bản chính} & 1. Nhà tuyển dụng mở \textbf{Tin tuyển dụng} và chọn \textbf{Tạo tin mới}.\newline 2. Hệ thống hiển thị form gồm: tiêu đề, mô tả, yêu cầu, trách nhiệm, hình thức làm việc, địa điểm, cấp bậc, mức lương, số năm kinh nghiệm, số lượng tuyển, quyền lợi, hạn nộp, kỹ năng bắt buộc, kỹ năng ưu tiên, số câu phỏng vấn mặc định.\newline 3. Nhà tuyển dụng nhập thông tin.\newline 4. Nhà tuyển dụng chọn \textbf{Lưu nháp} hoặc \textbf{Đăng tin}.\newline 5. Hệ thống kiểm tra dữ liệu; nếu đăng tin thì kiểm tra công ty đang hoạt động.\newline 6. Hệ thống lưu tin, gắn kỹ năng, ghi thời điểm đăng nếu \texttt{PUBLISHED}, và phát sự kiện đồng bộ JD sang dịch vụ đối sánh.\newline 7. Hệ thống báo thành công và hiển thị tin trong danh sách kèm trạng thái. \\ \midrule
 \textbf{Ngoại lệ} & 5a. Nguồn ngoại lệ: thiếu tiêu đề, mô tả hoặc dữ liệu sai định dạng → Hệ thống đánh dấu trường lỗi.\newline 5b. Nguồn ngoại lệ: công ty chưa được duyệt hoặc đang bị khoá → Hệ thống không cho đăng, chỉ cho lưu nháp.\newline 6a. Nguồn ngoại lệ: đồng bộ sang dịch vụ đối sánh lỗi → Tin vẫn được lưu; hệ thống thử lại có giãn cách ở nền. \\ \bottomrule
 \end{longtable}}
 \subsubsection{f) Xử lý đơn ứng tuyển}
@@ -317,7 +317,7 @@ Use case này mô tả cách nhà tuyển dụng xem danh sách đơn của mộ
 \textbf{Actor} & Nhà tuyển dụng (có quyền đọc đơn đã nhận); hệ thống phụ: dịch vụ đối sánh \\ \midrule
 \textbf{Tiền điều kiện} & Nhà tuyển dụng đã đăng nhập; tin thuộc công ty của nhà tuyển dụng có ít nhất một đơn. \\ \midrule
 \textbf{Hậu điều kiện} & Trạng thái đơn được cập nhật theo đúng biểu đồ trạng thái; lịch sử trạng thái được ghi; sự kiện thông báo cho ứng viên được ghi vào outbox cùng giao dịch. \\ \midrule
-\textbf{Kịch bản chính} & 1. Nhà tuyển dụng mở \textbf{Đơn ứng tuyển} và chọn một tin.\newline 2. Hệ thống hiển thị danh sách đơn kèm trạng thái, điểm phù hợp (nếu đã đối sánh) và bộ lọc.\newline 3. Nhà tuyển dụng bấm \textbf{Xếp hạng bằng AI}.\newline 4. Hệ thống gửi tin và CV của các đơn sang dịch vụ đối sánh, lưu điểm và lý do, sắp xếp lại danh sách.\newline 5. Nhà tuyển dụng chọn một đơn để xem chi tiết.\newline 6. Hệ thống hiển thị thông tin ứng viên, thư giới thiệu, CV gửi kèm (link ký tạm), kết quả đối sánh, lịch sử trạng thái.\newline 7. Nhà tuyển dụng chọn trạng thái mới (Đang xem xét, Mời phỏng vấn, Đã tuyển hoặc Từ chối) và nhập ghi chú.\newline 8. Hệ thống kiểm tra quyền sở hữu tin và tính hợp lệ của bước chuyển, cập nhật trạng thái, ghi lịch sử và sự kiện thông báo.\newline 9. Hệ thống báo thành công và cập nhật giao diện; ứng viên nhận thông báo trong ứng dụng và email. \\ \midrule
+\textbf{Kịch bản chính} & 1. Nhà tuyển dụng mở \textbf{Đơn ứng tuyển} và chọn một tin.\newline 2. Hệ thống hiển thị danh sách đơn kèm trạng thái, điểm phù hợp (nếu đã đối sánh) và bộ lọc.\newline 3. Nhà tuyển dụng bấm \textbf{Xếp hạng bằng AI}.\newline 4. Hệ thống gửi yêu cầu xếp hạng JD với các CV của những đơn đã nộp (CV và JD đã được đồng bộ sang dịch vụ đối sánh từ trước); với tối đa 300 đơn, mọi đơn đều được chấm. Hệ thống lưu điểm, mức phù hợp và cờ cảnh báo rồi sắp xếp lại danh sách.\newline 5. Nhà tuyển dụng chọn một đơn để xem chi tiết.\newline 6. Hệ thống hiển thị thông tin ứng viên, thư giới thiệu, CV gửi kèm (link ký tạm), kết quả đối sánh, lịch sử trạng thái.\newline 7. Nhà tuyển dụng chọn trạng thái mới (Đang xem xét, Mời phỏng vấn, Đã tuyển hoặc Từ chối) và nhập ghi chú.\newline 8. Hệ thống kiểm tra quyền sở hữu tin và tính hợp lệ của bước chuyển, cập nhật trạng thái, ghi lịch sử và sự kiện thông báo.\newline 9. Hệ thống báo thành công và cập nhật giao diện; ứng viên nhận thông báo trong ứng dụng và email. \\ \midrule
 \textbf{Ngoại lệ} & 4a. Nguồn ngoại lệ: dịch vụ đối sánh lỗi → Hệ thống báo lỗi, danh sách giữ thứ tự cũ.\newline 6a. Nguồn ngoại lệ: ứng viên chưa có tệp CV → Hệ thống báo ứng viên chưa tải tệp CV.\newline 8a. Nguồn ngoại lệ: tin không thuộc công ty của nhà tuyển dụng → Hệ thống từ chối (HTTP 403).\newline 8b. Nguồn ngoại lệ: bước chuyển không hợp lệ (ví dụ từ Đã tuyển sang Đang xem xét, hoặc đơn ứng viên đã rút) → Hệ thống báo không thể chuyển trạng thái.\newline 8c. Nguồn ngoại lệ: chọn trùng trạng thái hiện tại → Hệ thống báo đơn đã ở trạng thái này. \\ \bottomrule
 \end{longtable}}
 \subsubsection{g) Kiểm duyệt công ty}
@@ -489,14 +489,14 @@ reviewRating, reviewNote & Integer, String & Optional & Đánh giá, ghi chú n�
 \noindent Hoạt động: \texttt{apply(\allowbreak{}job,\allowbreak{} cv)}, \texttt{transitionStatus(\allowbreak{}next,\allowbreak{} note)}, \texttt{withdraw(\allowbreak{})}, \texttt{saveNote(\allowbreak{}rating,\allowbreak{} note)}, \texttt{history(\allowbreak{})}.
 
 \subsubsection{MatchingResult}
-Lớp MatchingResult lưu kết quả đối sánh giữa một CV và một tin do dịch vụ cvmatch-ai trả về, dùng cho cả hai chiều (tin → CV cho nhà tuyển dụng, CV → tin cho ứng viên).
+Lớp MatchingResult lưu kết quả đối sánh giữa một CV và một JD do dịch vụ cvmatch-ai trả về, dùng cho cả hai chiều (JD → CV cho nhà tuyển dụng, CV → JD cho ứng viên).
 
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.240\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.200\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.220\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.340\linewidth-2\tabcolsep\relax}@{}}
 \caption{Thuộc tính lớp MatchingResult}\\
 \toprule \textbf{Thuộc tính} & \textbf{Kiểu dữ liệu} & \textbf{Ràng buộc} & \textbf{Mô tả} \\ \midrule \endfirsthead
 \toprule \textbf{Thuộc tính} & \textbf{Kiểu dữ liệu} & \textbf{Ràng buộc} & \textbf{Mô tả} \\ \midrule \endhead
 id & Integer & PK & Mã kết quả \\ \midrule
-candidate, cvId, job & CandidateProfile, Integer, Job & FK, Required & Cặp CV – tin được đối sánh \\ \midrule
+candidate, cvId, job & CandidateProfile, Integer, Job & FK, Required & Cặp CV – JD được đối sánh \\ \midrule
 overallScore & BigDecimal & Required & Điểm tổng 0–100 \\ \midrule
 semanticScore, skillsScore, experienceScore & BigDecimal & Optional & Điểm thành phần \\ \midrule
 matchedSkills, missingSkills & List<String> & Optional (JSON) & Kỹ năng khớp, kỹ năng thiếu \\ \midrule
@@ -595,7 +595,7 @@ Thành phần CV & CvData (trường – giá trị của nội dung CV) \\ \mid
 Thành phần tin & Skill, JobSkill \\ \midrule
 Quan hệ nhà tuyển dụng – công ty & RecruiterProfile, CompanyFollower \\ \midrule
 Quy trình ứng tuyển & ApplicationStatusHistory, ApplicationNote, SavedJob \\ \midrule
-Đối sánh & MatchCvLink, MatchJdLink (ánh xạ mã CV, tin sang mã trong cvmatch) \\ \midrule
+Đối sánh & MatchCvLink, MatchJdLink (ánh xạ mã CV, JD sang mã trong cvmatch) \\ \midrule
 Phỏng vấn & InterviewSessionQuestion, InterviewResponse, EvaluationRubric, ModelVersion \\ \midrule
 Thông báo và tích hợp & EmailDelivery, OutboxEvent \\ \bottomrule
 \end{longtable}}
@@ -635,7 +635,7 @@ Biểu đồ mô tả luồng tải tệp, đọc văn bản, gọi cv-extractio
 
 \begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-M2.png}\caption{Biểu đồ tuần tự: Tải lên và xác nhận CV}\end{figure}
 \subsubsection{c) Đối sánh CV với việc làm và ứng tuyển}
-Biểu đồ mô tả luồng ứng viên mở Việc phù hợp, recruitment-service gọi cvmatch-ai và lưu kết quả, ứng viên xem chi tiết tin và gửi đơn ứng tuyển.
+Biểu đồ mô tả lát cắt ứng tuyển của use case: ứng viên chọn việc và bấm Ứng tuyển, \texttt{ApplicationService} kiểm tra JD và đơn trùng rồi tạo \texttt{JobApplication}. Phần đối sánh (recruitment-service gọi cvmatch-ai, lưu \texttt{matching\_\allowbreak{}results}) được trình bày ở biểu đồ hoạt động của use case này, còn xử lý bên trong dịch vụ đối sánh ở mục 3.4 (chương 3).
 
 \begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-M3.png}\caption{Biểu đồ tuần tự: Đối sánh CV với việc làm, xem chi tiết việc và ứng tuyển}\end{figure}
 \subsubsection{d) Ôn tập và chấm phỏng vấn}
@@ -736,7 +736,7 @@ Hệ thống áp dụng RBAC dựa trên permission: mỗi API khai báo quyền
 
 \subsection{Tích hợp các mô-đun AI và thông báo}
 \begin{itemize}\item \textbf{Gọi đồng bộ qua HTTP}: recruitment-service gọi cv-extraction-ai khi tải CV, gọi cvmatch-ai khi đối sánh; interview-service gọi interview-ai khi chấm. Lỗi AI được chuyển thành HTTP 502/503 rõ ràng, không tạo dữ liệu giả.
-\item \textbf{Đồng bộ dữ liệu đối sánh}: sau khi giao dịch lưu CV hoặc tin hoàn tất, sự kiện \texttt{CvChanged} / \texttt{JobChanged} kích hoạt \texttt{CvMatchSync} đẩy dữ liệu sang cvmatch-ai (Luồng A cho CV, Luồng B cho tin); lỗi tạm thời được thử lại có giãn cách, nội dung không đổi thì không gửi lại (so mã băm nội dung).
+\item \textbf{Đồng bộ dữ liệu đối sánh}: sau khi giao dịch lưu CV hoặc tin tuyển dụng hoàn tất, sự kiện \texttt{CvChanged} / \texttt{JobChanged} kích hoạt \texttt{CvMatchSync} đẩy dữ liệu sang cvmatch-ai (Luồng A cho CV, Luồng B cho JD); lỗi tạm thời được thử lại có giãn cách, nội dung không đổi thì không gửi lại (so mã băm nội dung).
 \item \textbf{Thông báo qua RabbitMQ}: dịch vụ nghiệp vụ ghi sự kiện vào bảng \texttt{outbox\_\allowbreak{}events} cùng giao dịch; \texttt{OutboxRelay} định kỳ đẩy lên exchange \texttt{hirelens.\allowbreak{}events} có xác nhận của broker (publisher confirms, mandatory); notification-service nhận, chống trùng theo mã sự kiện, lưu thông báo, gửi email và đẩy SSE tới trình duyệt. Tin nhắn lỗi lặp lại được chuyển vào hàng đợi chết (DLQ).
 \end{itemize}
 \begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-NOTIF.png}\caption{Biểu đồ tuần tự: Gửi thông báo qua outbox và RabbitMQ}\end{figure}
@@ -813,7 +813,7 @@ Hợp đồng định nghĩa tiền điều kiện mà bên gọi phải bảo �
 
 \begin{itemize}\item Job mới được tạo với \texttt{status} = DRAFT (mặc định) hoặc PUBLISHED; nếu PUBLISHED thì \texttt{postedAt = now(\allowbreak{})}.
 \item Các JobSkill bắt buộc và ưu tiên được gắn vào tin.
-\item Sự kiện \texttt{JobChanged} được phát để đồng bộ tin sang cvmatch-ai.
+\item Sự kiện \texttt{JobChanged} được phát để đồng bộ JD sang cvmatch-ai.
 \end{itemize}
 \subsubsection{Hợp đồng approve / reject (CompanyService)}
 \noindent \textbf{Tiền điều kiện:}
@@ -924,7 +924,7 @@ PUT & /api/cvs?cvId= & cv:manage-own & Lưu nội dung CV; sinh lại PDF nếu 
 GET & /api/cvs/documents/\{id\}/file & cv:manage-own & Trả link ký tạm tới tệp CV \\ \midrule
 POST & /api/applications/jobs/\{jobId\} & application:apply & Ứng tuyển, kèm CV đã chọn \\ \midrule
 PATCH & /api/applications/\{id\}/status & application:read-received & Chuyển trạng thái đơn \\ \midrule
-POST & /api/matching/jobs/\{jobId\}/refresh & matching:run & Đối sánh các đơn của một tin \\ \midrule
+POST & /api/matching/jobs/\{jobId\}/refresh & matching:run & Đối sánh các đơn của một JD \\ \midrule
 GET & /api/notifications/stream & đăng nhập & Luồng SSE thông báo mới và số chưa đọc \\ \midrule
 POST & /api/admin/cv-templates & cv-template:manage & Tạo mẫu CV cấu hình \\ \bottomrule
 \end{longtable}}
@@ -941,7 +941,7 @@ hirelens\_identity (MySQL) & users, roles, permissions, role\_permissions, notif
 hirelens\_recruitment (MySQL) & companies, recruiter\_profiles, company\_followers, jobs, job\_skills, skills, candidate\_profiles, cv\_documents, cv\_data, cv\_templates, job\_applications, application\_status\_history, application\_notes, saved\_jobs, matching\_results, match\_cv\_link, match\_jd\_link, outbox\_events \\ \midrule
 hirelens\_interview (MySQL) & interview\_questions, evaluation\_rubrics, interview\_sessions, interview\_session\_questions, interview\_responses, evaluation\_results, model\_versions \\ \midrule
 hirelens\_notification (MySQL) & notifications, email\_deliveries \\ \midrule
-cvmatch (PostgreSQL + pgvector) & cv, cv\_skill, cv\_bullet, cv\_bullet\_vector, cv\_vector, jd, jd\_skill, jd\_requirement\_item, jd\_vector, skill\_ontology, match\_run, match\_result, rerank\_run, rerank\_result, bertscore\_token\_cache \\ \bottomrule
+cvmatch (PostgreSQL + pgvector) & cv, cv\_experience, cv\_skill, cv\_bullet, cv\_bullet\_vector, cv\_vector, jd, jd\_skill, jd\_responsibility, jd\_requirement\_item, jd\_vector, kb\_version, skill\_ontology, role\_title\_map, role\_distance, match\_run, match\_result, rerank\_run, rerank\_result, bertscore\_token\_cache \\ \bottomrule
 \end{longtable}}
 \begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/08_CSDL/B1-IDENTITY.png}\caption{Thiết kế CSDL identity}\end{figure}
 \begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/08_CSDL/B1-RECRUITMENT.png}\caption{Thiết kế CSDL recruitment}\end{figure}
@@ -994,7 +994,7 @@ Chương 2 đã xác định yêu cầu, đặc tả tám use case trọng tâm,
 
 \chapter{Cơ sở lý thuyết và thiết kế các mô-đun học sâu}
 \section{Giới thiệu}
-HireLens dùng học sâu cho ba bài toán: (1) \textbf{trích xuất thông tin CV} – biến văn bản CV tự do thành hồ sơ có cấu trúc; (2) \textbf{đối sánh CV – việc làm} – xếp hạng CV theo mức phù hợp với một tin tuyển dụng và ngược lại; (3) \textbf{chấm câu trả lời phỏng vấn} – cho điểm câu trả lời tự luận ngắn theo barem. Mỗi bài toán là một dịch vụ Python (FastAPI) độc lập, chạy mô hình cục bộ trên GPU hoặc CPU, không gọi API mô hình thương mại nên dữ liệu CV không rời hệ thống.
+HireLens dùng học sâu cho ba bài toán: (1) \textbf{trích xuất thông tin CV} – biến văn bản CV tự do thành hồ sơ có cấu trúc; (2) \textbf{đối sánh CV – việc làm} – xếp hạng CV theo mức phù hợp với một tin tuyển dụng (Job Description – JD) và ngược lại; (3) \textbf{chấm câu trả lời phỏng vấn} – cho điểm câu trả lời tự luận ngắn theo barem. Mỗi bài toán là một dịch vụ Python (FastAPI) độc lập, chạy mô hình cục bộ trên GPU hoặc CPU, không gọi API mô hình thương mại nên dữ liệu CV không rời hệ thống.
 
 Chương này trình bày cơ sở lý thuyết dùng chung (mục 3.2), sau đó là thiết kế và cài đặt từng mô-đun (mục 3.3–3.5), đánh giá (mục 3.6) và kết luận (mục 3.7).
 
@@ -1003,7 +1003,7 @@ Chương này trình bày cơ sở lý thuyết dùng chung (mục 3.2), sau đ�
 \subsection{Tổng quan các bài toán}
 \textbf{Trích xuất thông tin} (information extraction) là tìm và gán nhãn các thực thể, quan hệ trong văn bản. Cách truyền thống coi đây là bài toán gán nhãn chuỗi (ví dụ BIO với CRF hoặc BERT) cho từng loại thực thể. Với CV, cấu trúc đầu ra lồng nhau (một kinh nghiệm gồm công ty, chức danh, thời gian, mô tả) nên nhóm chọn cách \textbf{sinh có cấu trúc}: mô hình ngôn ngữ đọc toàn bộ CV và sinh trực tiếp một đối tượng JSON theo lược đồ cố định.
 
-\textbf{Đối sánh CV – việc làm} thuộc nhóm hệ gợi ý \textbf{dựa trên nội dung} (content-based): điểm phù hợp tính từ nội dung CV và tin, không cần lịch sử tương tác như lọc cộng tác (collaborative filtering). Cách này tránh vấn đề khởi động lạnh với ứng viên và tin mới, và cho phép giải thích kết quả bằng chính nội dung (kỹ năng khớp, câu khớp).
+\textbf{Đối sánh CV – việc làm} thuộc nhóm hệ gợi ý \textbf{dựa trên nội dung} (content-based): điểm phù hợp tính từ nội dung CV và JD, không cần lịch sử tương tác như lọc cộng tác (collaborative filtering). Cách này tránh vấn đề khởi động lạnh với ứng viên và JD mới, và cho phép giải thích kết quả bằng chính nội dung (kỹ năng khớp, câu khớp).
 
 \textbf{Chấm câu trả lời ngắn tự động} (automatic short answer grading) so sánh câu trả lời với đáp án tham khảo và barem rồi dự đoán điểm của người chấm {[}25{]}. Đây là bài toán hồi quy có giám sát trên các đặc trưng độ tương đồng.
 
@@ -1053,7 +1053,7 @@ Khi sinh, chi phí chính là đọc trọng số và \textbf{bộ nhớ đệm 
 Độ tương đồng thường dùng là \textbf{cosine}, chỉ phụ thuộc hướng của vector, nằm trong {[}−1, 1{]}:
 
 \begin{equation}\cos(\mathbf{a},\mathbf{b})=\frac{\mathbf{a}\cdot\mathbf{b}}{\lVert\mathbf{a}\rVert\,\lVert\mathbf{b}\rVert}\end{equation}
-\textbf{BGE-M3} {[}4{]} là mô hình nhúng xây trên XLM-RoBERTa-large {[}18{]} (khoảng 568 triệu tham số), hỗ trợ hơn 100 ngôn ngữ trong đó có tiếng Việt, đầu vào tới 8.192 token, vector 1.024 chiều, và cung cấp cùng lúc ba kiểu biểu diễn: vector dày (dense), trọng số từ thưa (sparse) và đa vector theo token. Khả năng đa ngôn ngữ quan trọng vì CV và tin thường trộn tiếng Việt với thuật ngữ tiếng Anh, hoặc tin viết tiếng Anh còn CV viết tiếng Việt. HireLens dùng vector dày cho truy hồi và vector theo token (trạng thái ẩn lớp 24) cho BERTScore.
+\textbf{BGE-M3} {[}4{]} là mô hình nhúng xây trên XLM-RoBERTa-large {[}18{]} (khoảng 568 triệu tham số), hỗ trợ hơn 100 ngôn ngữ trong đó có tiếng Việt, đầu vào tới 8.192 token, vector 1.024 chiều, và cung cấp cùng lúc ba kiểu biểu diễn: vector dày (dense), trọng số từ thưa (sparse) và đa vector theo token. Khả năng đa ngôn ngữ quan trọng vì CV và JD thường trộn tiếng Việt với thuật ngữ tiếng Anh, hoặc JD viết tiếng Anh còn CV viết tiếng Việt. HireLens dùng vector dày cho truy hồi và vector theo token (trạng thái ẩn lớp 24) cho BERTScore.
 
 \subsection{Truy hồi từ vựng BM25}
 Vector nhúng nắm nghĩa nhưng có thể bỏ sót khớp chính xác tên công nghệ hiếm hoặc viết tắt. \textbf{BM25} {[}6{]} là hàm xếp hạng theo từ: với truy vấn q gồm các từ t, tài liệu d có độ dài |d|, độ dài trung bình avgdl và tần suất tf(t, d):
@@ -1063,7 +1063,7 @@ Vector nhúng nắm nghĩa nhưng có thể bỏ sót khớp chính xác tên c�
 N là số tài liệu, n$_{t}$ là số tài liệu chứa t. Tham số k₁ điều khiển mức bão hoà của tần suất (từ lặp nhiều lần không tăng điểm mãi), b điều khiển mức phạt tài liệu dài. HireLens dùng k₁ = 1,2, b = 0,75, chuẩn hoá chữ bỏ dấu và thêm mã kỹ năng chuẩn hoá làm token để “Spring Boot”, “springboot” khớp nhau.
 
 \subsection{Lưu trữ và truy vấn vector}
-Có hai lựa chọn lưu vector: cơ sở dữ liệu vector chuyên dụng, hoặc cơ sở dữ liệu quan hệ có phần mở rộng vector. Nhóm chọn \textbf{PostgreSQL + pgvector} {[}9{]} vì dữ liệu đối sánh vốn có quan hệ (CV – kỹ năng – gạch đầu dòng, tin – yêu cầu) và cần giao dịch, khoá ngoại, truy vấn SQL; pgvector thêm kiểu \texttt{vector(\allowbreak{}n)}, toán tử khoảng cách cosine \texttt{<=>} và chỉ mục gần đúng IVFFlat, HNSW {[}22{]}.
+Có hai lựa chọn lưu vector: cơ sở dữ liệu vector chuyên dụng, hoặc cơ sở dữ liệu quan hệ có phần mở rộng vector. Nhóm chọn \textbf{PostgreSQL + pgvector} {[}9{]} vì dữ liệu đối sánh vốn có quan hệ (CV – kỹ năng – gạch đầu dòng, JD – yêu cầu) và cần giao dịch, khoá ngoại, truy vấn SQL; pgvector thêm kiểu \texttt{vector(\allowbreak{}n)} (và \texttt{halfvec(\allowbreak{}n)} nửa độ chính xác), toán tử khoảng cách cosine \texttt{<=>} và chỉ mục gần đúng IVFFlat, HNSW {[}22{]}. HireLens lưu vector CV, gạch đầu dòng và JD bằng \texttt{halfvec(\allowbreak{}1024)} để giảm một nửa dung lượng.
 
 Với tìm kiếm chính xác, chi phí là O(N·d) cho N vector d chiều. Chỉ mục \textbf{HNSW} xây đồ thị nhiều tầng giúp tìm láng giềng gần đúng với chi phí xấp xỉ logarit; \textbf{IVFFlat} phân cụm vector và chỉ quét vài cụm gần nhất. Ở quy mô của đồ án (vài nghìn CV, mỗi lần đối sánh tối đa vài trăm CV đã nộp), tầng truy hồi nạp vector của tập ứng viên vào bộ nhớ và tính cosine bằng một phép nhân ma trận, cho kết quả chính xác trong vài chục mili giây; chỉ mục gần đúng để dành khi dữ liệu lớn.
 
@@ -1079,13 +1079,13 @@ Khi tập ứng viên quá nhỏ để chuẩn hoá ổn định, có thể dùn
 \textbf{BERTScore} {[}5{]} đo độ tương đồng giữa hai câu ở mức token thay vì mức câu. Mỗi token của câu tham chiếu x và câu ứng viên x̂ được biểu diễn bằng vector ngữ cảnh (trạng thái ẩn của một lớp encoder, chuẩn hoá L2). Mỗi token được ghép với token giống nhất ở câu kia (ghép tham lam):
 
 \begin{equation}R=\frac{1}{|x|}\sum_{x_i\in x}\max_{\hat{x}_j\in\hat{x}}\mathbf{x}_i^{\top}\hat{\mathbf{x}}_j,\quad P=\frac{1}{|\hat{x}|}\sum_{\hat{x}_j\in\hat{x}}\max_{x_i\in x}\mathbf{x}_i^{\top}\hat{\mathbf{x}}_j,\quad F=\frac{2PR}{P+R}\end{equation}
-Recall R trả lời câu hỏi “mỗi ý của câu tham chiếu có được câu ứng viên nói tới không”, nên phù hợp khi tham chiếu là yêu cầu của tin (đối sánh) hoặc đáp án mẫu (chấm phỏng vấn). Bản gốc có tuỳ chọn trọng số IDF và hiệu chỉnh đường cơ sở; việc chọn lớp encoder ảnh hưởng lớn tới chất lượng. Ưu điểm so với cosine của vector câu là giữ được bằng chứng ở mức từ: có thể chỉ ra từ nào của yêu cầu đã được CV đáp ứng.
+Recall R trả lời câu hỏi “mỗi ý của câu tham chiếu có được câu ứng viên nói tới không”, nên phù hợp khi tham chiếu là yêu cầu của JD (đối sánh) hoặc đáp án mẫu (chấm phỏng vấn). Bản gốc có tuỳ chọn trọng số IDF và hiệu chỉnh đường cơ sở; việc chọn lớp encoder ảnh hưởng lớn tới chất lượng. Ưu điểm so với cosine của vector câu là giữ được bằng chứng ở mức từ: có thể chỉ ra từ nào của yêu cầu đã được CV đáp ứng.
 
 \subsection{So khớp chuỗi gần đúng và đồ thị tri thức kỹ năng}
 Để kiểm tra một giá trị do mô hình sinh có xuất hiện trong CV không, hệ thống dùng \textbf{độ tương đồng chuỗi} dựa trên khoảng cách chỉnh sửa Levenshtein lev(a, b) (số phép chèn, xoá, thay ký tự tối thiểu):
 
 \begin{equation}\mathrm{sim}(a,b)=100\cdot\left(1-\frac{\mathrm{lev}(a,b)}{\max(|a|,|b|)}\right)\end{equation}
-\textbf{Đồ thị tri thức kỹ năng} là tập kỹ năng chuẩn (mã, tên, bí danh, nhóm) cùng quan hệ cha – con và anh em (ví dụ Spring Boot là con của Java). Đồ thị dùng để chuẩn hoá cách viết khác nhau về một mã, suy ra kỹ năng ngầm định và cho điểm khớp một phần: cùng kỹ năng 1,0; cha – con 0,7; anh em 0,4.
+\textbf{Đồ thị tri thức kỹ năng} là tập kỹ năng chuẩn (mã, tên, bí danh, nhóm) cùng quan hệ cha – con và anh em (ví dụ Spring Boot là con của Spring Framework; Spring Boot và Spring MVC là anh em vì cùng nhóm Java frameworks). Đồ thị dùng để chuẩn hoá cách viết khác nhau về một mã và định nghĩa hệ số liên quan giữa hai kỹ năng: cùng kỹ năng 1,0; cha – con 0,7; anh em (chung cha hoặc chung một nhóm cho phép thay thế) 0,4; khác 0.
 
 \subsection{Hồi quy Ridge và hiệu chỉnh điểm}
 Các đặc trưng độ tương đồng (BERTScore, độ phủ barem) không trùng thang với điểm người chấm; ví dụ F1 = 0,8 không có nghĩa là 8/10. \textbf{Hiệu chỉnh} (calibration) học một hàm ánh xạ đặc trưng x sang điểm y từ các mẫu có điểm người chấm. \textbf{Hồi quy Ridge} {[}19{]} là hồi quy tuyến tính có phạt chuẩn L2, giảm quá khớp khi số mẫu ít và đặc trưng tương quan mạnh:
@@ -1113,7 +1113,7 @@ Các đặc trưng độ tương đồng (BERTScore, độ phủ barem) không t
 \begin{enumerate}\item Đọc văn bản: PDFBox cho PDF, Apache POI cho DOCX (đoạn văn và bảng). CV rỗng trả lỗi 422, tệp hỏng trả 400.
 \item Sinh JSON bằng mô hình với giải mã tham lam; có bộ chặn vòng lặp khi mô hình lặp lại một đoạn.
 \item \textbf{Hậu kiểm bám nguồn (grounding)}: đối chiếu tên công ty, trường, dự án với văn bản gốc bằng độ tương đồng chuỗi (mục 3.2.11); sim ≥ 85 thì thay bằng nguyên văn trong CV, không có căn cứ thì loại bỏ; vô hiệu email, số điện thoại không xuất hiện trong CV; loại mục “kinh nghiệm” thực chất là học tập.
-\item \textbf{Làm giàu tri thức}: chuẩn hoá kỹ năng về mã trong đồ thị tri thức (824 kỹ năng, 387 trường), suy ra kỹ năng ngầm định, gắn cờ cảnh báo cho nhà tuyển dụng.
+\item \textbf{Làm giàu tri thức}: chuẩn hoá kỹ năng về mã trong bộ tri thức riêng của mô-đun trích xuất (824 kỹ năng, 387 trường; khác đồ thị tri thức của mô-đun đối sánh ở mục 3.4.2), suy ra kỹ năng ngầm định, gắn cờ cảnh báo cho nhà tuyển dụng.
 \end{enumerate}
 \begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-2.png}\caption{Quy trình trích xuất CV: đọc tệp, sinh JSON, hậu kiểm, làm giàu tri thức}\end{figure}
 \subsection{Tối ưu suy luận}
@@ -1121,39 +1121,88 @@ Khi phục vụ, dịch vụ chạy GGUF bằng llama.cpp với toàn bộ lớp
 
 \section{Thiết kế và cài đặt mô-đun đối sánh CV – việc làm}
 \subsection{Kiến trúc tổng thể}
-Mô-đun cvmatch xử lý hai chiều: từ một tin tìm CV phù hợp (nhà tuyển dụng xếp hạng đơn) và từ một CV tìm tin phù hợp (ứng viên xem Việc phù hợp). Kiến trúc gồm tiền xử lý (Luồng A cho CV, Luồng B cho tin), \textbf{tầng 1 truy hồi} bốn góc nhìn, \textbf{tầng 2 xếp hạng lại} bằng BERTScore và đặc trưng luật, và \textbf{giải thích} kết quả. Mọi lần chạy ghi lại phiên bản mô hình, cấu hình và đồ thị tri thức để tái lập.
+Mô-đun cvmatch xử lý hai chiều: từ một JD tìm CV phù hợp (nhà tuyển dụng xếp hạng đơn) và từ một CV tìm JD phù hợp (ứng viên xem Việc phù hợp). Kiến trúc gồm tiền xử lý (Luồng A cho CV, Luồng B cho JD), \textbf{tầng 1 truy hồi} bốn góc nhìn, \textbf{tầng 2 xếp hạng lại} bằng BERTScore và đặc trưng luật, và \textbf{giải thích} kết quả. Cả hai tầng dựa trên một đồ thị tri thức kỹ năng dựng ngoại tuyến (mục 3.4.2). Mọi lần chạy ghi lại phiên bản mô hình, cấu hình (kèm mã băm) và phiên bản đồ thị tri thức để tái lập.
 
 \begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-3.png}\caption{Kiến trúc mô-đun đối sánh: Luồng A/B, Retrieve, Rerank, Explain}\end{figure}
+\subsection{Đồ thị tri thức kỹ năng}
+Mô-đun đối sánh dùng một đồ thị tri thức riêng, dựng ngoại tuyến bằng bộ công cụ \textbf{kb-builder} và lưu trong Neo4j. Mỗi nguồn có một bộ chuyển đổi (adapter) chỉ làm một việc: đọc nguồn rồi ghi ra một \textbf{gói đóng góp} theo định dạng chung (thực thể, quan hệ, nguồn, bằng chứng). Bộ gộp chung \texttt{kb\_\allowbreak{}pipeline} đọc mọi gói, tự đối chiếu với KB, xử lý trùng và mâu thuẫn rồi ghi KB cuối cùng. Adapter gọi thực thể theo tên (“ReactJS”), bộ gộp tự nhận ra đó là React đã có.
+
+{\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.180\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.620\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.200\linewidth-2\tabcolsep\relax}@{}}
+\caption{Các nguồn của đồ thị tri thức kỹ năng}\\
+\toprule \textbf{Gói} & \textbf{Nguồn và nội dung} & \textbf{Độ tin cậy} \\ \midrule \endfirsthead
+\toprule \textbf{Gói} & \textbf{Nguồn và nội dung} & \textbf{Độ tin cậy} \\ \midrule \endhead
+kb1-roadmap & 18 lộ trình của roadmap.sh (PDF): kỹ năng, nhóm kỹ năng, kỹ năng của từng nhóm vai trò; loại nút (technology, concept, category) gán bằng mô hình ngôn ngữ; alias từ tag synonyms của Stack Overflow & Trung bình \\ \midrule
+kb2-itviec & Chức danh trên ITviec (cặp Việt – Anh, gán nhóm vai trò bằng tay), cấp bậc, ngành học & Trung bình / thấp \\ \midrule
+kb3-generated & Bảng do mô hình ngôn ngữ sinh: kỹ năng bổ sung, alias tiếng Việt, bản vá gộp trùng, quan hệ, chức danh, ma trận khoảng cách giữa các nhóm vai trò & Thấp \\ \bottomrule
+\end{longtable}}
+Bộ gộp xử lý theo thứ tự:
+
+\begin{enumerate}\item \textbf{Kiểm gói}: nhãn, trường, giá trị hợp lệ; mọi quan hệ phải có bằng chứng (mã của nguồn, trang hoặc dòng, trích dẫn).
+\item \textbf{Đối chiếu thực thể} theo khoá hoặc alias của thực thể đã có; alias tiếng Việt được thêm dạng không dấu. Alias đã thuộc thực thể khác bị bỏ và đưa vào hàng đợi duyệt; alias dễ nhầm (“go”, “spring”) được phép thuộc nhiều thực thể và được đánh dấu mơ hồ.
+\item \textbf{Giải quyết mâu thuẫn} giá trị theo thứ tự: ghi đè tường minh, nguồn tin cậy hơn, gói nạp trước.
+\item \textbf{Luật quan hệ}: cạnh cha – con chỉ nối hai kỹ năng loại technology và không được tạo vòng; cạnh vi phạm chuyển sang trạng thái chờ duyệt và không được xuất cho mô-đun đối sánh.
+\item \textbf{Chấm điểm và nhận tri thức}: mỗi thực thể, quan hệ có độ tin cậy tính theo công thức dưới đây, mỗi nhà phát hành p tính một lần với wₚ là trọng số theo mức tin cậy của nguồn. Tri thức không bị loại và không vi phạm luật được nhận vào KB; mỗi mục ghi thêm \texttt{accepted\_\allowbreak{}by} cho biết đã thoả luật nhiều nguồn (hai nhà phát hành độc lập hoặc một nguồn tin cậy cao) hay được nhận từ một nguồn.
+\item \textbf{Kiểm chặn và phiên bản}: alias trùng, quan hệ trỏ tới nút không tồn tại hoặc vòng cha – con thì dừng, không ghi gì; KB đổi thì sinh một phiên bản mới (\texttt{KBVersion}).
+\end{enumerate}
+\begin{equation}\mathrm{confidence}=1-\prod_{p}\left(1-w_{p}\right)\end{equation}
+Trong bản KB dùng cho hệ thống, 1.717 thực thể và 1.701 quan hệ thoả luật nhiều nguồn; 514 thực thể và 4.772 quan hệ (gồm các quan hệ cấu trúc: cha – con, thuộc nhóm, thuộc nhóm vai trò) được nhận từ một nguồn. Độ tin cậy và trường \texttt{accepted\_\allowbreak{}by} cho phép truy vết nguồn gốc từng mục và lọc theo mức tin cậy khi xuất bản chụp.
+
+Từ KB, công cụ \texttt{export\_\allowbreak{}snapshot} xuất một \textbf{bản chụp} bất biến cho mô-đun đối sánh gồm \texttt{skill\_\allowbreak{}ontology}, \texttt{role\_\allowbreak{}title\_\allowbreak{}map}, \texttt{role\_\allowbreak{}distance}, \texttt{major\_\allowbreak{}group}, \texttt{ambiguous\_\allowbreak{}aliases} và tệp mô tả có mã băm từng tệp. Mã kỹ năng (\texttt{skill\_\allowbreak{}id}) được giữ ổn định giữa các phiên bản; bước kiểm phát hành chặn khi một mã đổi nghĩa, nhờ đó CV đã xử lý không phải tính lại vector. cvmatch-ai nạp bản chụp đang chọn vào PostgreSQL khi khởi động; hệ thống chạy thật không cần Neo4j.
+
+{\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.650\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.350\linewidth-2\tabcolsep\relax}@{}}
+\caption{Số liệu bản chụp kb-2026-11-24 dùng trong hệ thống}\\
+\toprule \textbf{Thành phần} & \textbf{Số lượng} \\ \midrule \endfirsthead
+\toprule \textbf{Thành phần} & \textbf{Số lượng} \\ \midrule \endhead
+Kỹ năng (trong đó loại technology) & 1.710 (777) \\ \midrule
+Alias kỹ năng (trong đó alias mơ hồ) & 3.446 (128) \\ \midrule
+Cạnh cha – con giữa kỹ năng & 348 \\ \midrule
+Kỹ năng thuộc nhóm cho phép khớp anh em & 407 \\ \midrule
+Nhóm vai trò & 14 \\ \midrule
+Alias chức danh / cấp bậc / ngành học & 666 / 63 / 307 \\ \midrule
+Cặp khoảng cách giữa nhóm vai trò & 182 \\ \bottomrule
+\end{longtable}}
+Trong đối sánh, bản chụp được dùng để: gắn mã kỹ năng cho CV và JD (khớp cụm dài trước, theo ranh giới từ; alias mơ hồ chỉ khớp khi đứng riêng trong danh sách kỹ năng, không khớp trong văn bản tự do), thêm token mã kỹ năng cho BM25, ánh xạ chức danh sang nhóm vai trò và tính khoảng cách nhóm vai trò cho đặc trưng B1, B2, và phân loại kỹ năng khớp một phần (cha – con, anh em) trong phần giải thích.
+
 \subsection{Tiền xử lý}
-\begin{itemize}\item \textbf{Luồng A (CV)}: ẩn danh thông tin cá nhân (băm HMAC), chuẩn hoá, gắn mã kỹ năng theo đồ thị tri thức kèm \textbf{mức bằng chứng} ev: 1,0 nếu kỹ năng xuất hiện trong mô tả công việc; 0,8 nếu chỉ ở danh sách công nghệ của dự án; 0,6 nếu chỉ liệt kê. Tách các gạch đầu dòng kinh nghiệm, tính vector BGE-M3 và token BM25.
-\item \textbf{Luồng B (tin)}: tách yêu cầu và trách nhiệm thành từng mục, gắn mã kỹ năng yêu cầu kèm mức quan trọng, tính vector và token BM25.
+\begin{itemize}\item \textbf{Luồng A (CV)}: ẩn danh – bỏ khỏi văn bản dùng để chấm các trường cá nhân (họ tên, email, số điện thoại, địa chỉ chi tiết, liên kết mạng xã hội, năm sinh, giới tính, tên trường…) và quét thêm email, số điện thoại, URL trong chữ tự do; khoá ứng viên để chống trùng là HMAC-SHA256 của email (hoặc số điện thoại) chuẩn hoá. Sau đó chuẩn hoá, gắn mã kỹ năng theo đồ thị tri thức kèm \textbf{mức bằng chứng} ev: 1,0 nếu kỹ năng xuất hiện trong mô tả kinh nghiệm hoặc dự án; 0,8 nếu chỉ ở danh sách công nghệ; 0,6 nếu chỉ liệt kê ở mục kỹ năng, tóm tắt, chứng chỉ. Tách các gạch đầu dòng kinh nghiệm, tính vector BGE-M3 và token BM25.
+\item \textbf{Luồng B (JD)}: tách yêu cầu và trách nhiệm thành từng mục, gắn mã kỹ năng yêu cầu kèm mức quan trọng (nhóm “A hoặc B” tính là một yêu cầu), tính vector và token BM25.
 \item Dữ liệu lưu trong PostgreSQL 16 + pgvector; nội dung không đổi (so mã băm) thì không tính lại.
 \end{itemize}
 \subsection{Tầng 1: truy hồi bốn góc nhìn}
-\begin{itemize}\item \textbf{dense}: cosine giữa vector tin và vector CV.
-\item \textbf{bm25}: BM25 với truy vấn là toàn văn tin (k₁ = 1,2, b = 0,75, chữ bỏ dấu, có token mã kỹ năng).
-\item \textbf{skill}: độ phủ kỹ năng yêu cầu có trọng số mức quan trọng và bằng chứng: A = Σᵣ w\_r · max$_{s}$ rel(s, r)·ev(s) / Σᵣ w\_r.
-\item \textbf{resp}: độ phủ trách nhiệm – mỗi câu trách nhiệm lấy cosine lớn nhất với các gạch đầu dòng kinh nghiệm, hiệu chỉnh về {[}0, 1{]} rồi lấy trung bình.
+\begin{itemize}\item \textbf{dense}: cosine giữa vector JD và vector CV.
+\item \textbf{bm25}: BM25 với truy vấn là toàn văn JD (k₁ = 1,2, b = 0,75, chữ bỏ dấu, có token mã kỹ năng).
+\item \textbf{skill}: độ phủ kỹ năng bắt buộc có trọng số mức quan trọng và bằng chứng, khớp theo đúng mã kỹ năng: A = Σᵣ w\_r · ev\_r / Σᵣ w\_r, trong đó ev\_r là mức bằng chứng của kỹ năng r trong CV (0 nếu không có; với nhóm “A hoặc B” lấy giá trị lớn nhất).
+\item \textbf{resp}: độ phủ trách nhiệm – mỗi câu trách nhiệm (bỏ câu chung chung) lấy cosine lớn nhất với các gạch đầu dòng kinh nghiệm của CV, rồi lấy trung bình; CV không có gạch đầu dòng coi là thiếu dữ liệu ở góc nhìn này.
 \end{itemize}
-Bốn góc nhìn được chuẩn hoá min–max và hợp nhất có trọng số bằng nhau (mục 3.2.9), lấy K = 200 ứng viên. Khi nhà tuyển dụng xếp hạng các đơn đã nộp và số đơn ≤ 300, hệ thống chấm \textbf{toàn bộ} để không ai bị loại ở tầng thô. Chiều CV → tin chỉ xét tin đang mở, K = min(50, số tin mở), và dùng RRF khi số tin dưới 10.
+Bốn góc nhìn được chuẩn hoá min–max trên tập ứng viên và hợp nhất có trọng số bằng nhau (mục 3.2.9); góc nhìn thiếu dữ liệu của một CV được bỏ khỏi trung bình thay vì tính bằng 0. Hệ thống lấy K = 200 ứng viên. Khi nhà tuyển dụng xếp hạng các đơn đã nộp và số đơn ≤ 300, hệ thống chấm \textbf{toàn bộ} để không ai bị loại ở tầng thô. Chiều CV → JD chỉ xét JD đang mở, K = min(50, số JD đang mở), và dùng RRF khi số JD dưới 10.
 
 \subsection{Tầng 2: xếp hạng lại và giải thích}
-Mỗi ứng viên sau tầng 1 được tính các đặc trưng, rồi tổng hợp thành điểm 0–100:
+Mỗi ứng viên sau tầng 1 được tính các đặc trưng, rồi tổng hợp thành điểm 0–100; số kết quả trả về N do backend chỉ định (HireLens dùng N = 50 CV cho nhà tuyển dụng và N = 20 JD cho ứng viên; mặc định của dịch vụ là 30 và 10), trừ trường hợp chấm toàn bộ đơn đã nộp ở trên.
 
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.100\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.720\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.180\linewidth-2\tabcolsep\relax}@{}}
-\caption{Đặc trưng của tầng xếp hạng lại (cấu hình rr-1.2)}\\
+\caption{Đặc trưng của tầng xếp hạng lại (cấu hình rr-1.3)}\\
 \toprule \textbf{Mã} & \textbf{Đặc trưng} & \textbf{Trọng số} \\ \midrule \endfirsthead
 \toprule \textbf{Mã} & \textbf{Đặc trưng} & \textbf{Trọng số} \\ \midrule \endhead
-A1 & Độ phủ kỹ năng bắt buộc (có bằng chứng) & 0,25 \\ \midrule
+A1 & Độ phủ kỹ năng bắt buộc có bằng chứng (dùng lại điểm góc nhìn skill của tầng 1) & 0,25 \\ \midrule
 B4 & Độ phủ trách nhiệm bằng BERTScore Recall (BGE-M3 lớp 24, không IDF, che số) & 0,28 \\ \midrule
-B1 & Mức đúng hướng vai trò: tỉ trọng thời gian làm việc theo nhóm nghề, ưu tiên kinh nghiệm 36 tháng gần nhất & 0,10 \\ \midrule
-B2 & Số năm kinh nghiệm liên quan so với yêu cầu (dự án cá nhân tính trọng số 0,3) & 0,10 \\ \bottomrule
+B1 & Mức đúng hướng vai trò: tỉ trọng thời gian làm việc theo nhóm vai trò nhân với khoảng cách tới nhóm vai trò của JD (lấy từ đồ thị tri thức), kinh nghiệm 36 tháng gần nhất tính gấp đôi & 0,10 \\ \midrule
+B2 & Số năm kinh nghiệm liên quan so với khoảng yêu cầu của JD, thiếu thì tính tỉ lệ y / min, vượt mức tối đa thì trừ 0,1 mỗi năm (không dưới 0,6); dự án cá nhân tính trọng số 0,3 & 0,10 \\ \midrule
+C2 & Trường đào tạo thuộc danh sách trường mà JD ưu tiên & 0,06 \\ \midrule
+C3 & GPA so với mức tối thiểu của JD & 0,04 \\ \midrule
+C4 & Trình độ ngoại ngữ (quy đổi về thang CEFR) so với yêu cầu & 0,05 \\ \bottomrule
 \end{longtable}}
-\begin{equation}S_{\mathrm{raw}}=\frac{\sum_{f}w_f\,f}{\sum_{f}w_f},\qquad \mathrm{score}=\mathrm{round}\left(\min\left(100\,S_{\mathrm{raw}},\ \mathrm{cap}(A_1)\right)\right)\end{equation}
-\textbf{Cổng kỹ năng bắt buộc}: nếu A1 < 0,5 thì điểm bị chặn tối đa 50; nếu A1 < 0,7 thì tối đa 70; như vậy CV thiếu nhiều kỹ năng bắt buộc không thể lên nhóm phù hợp cao nhờ diễn đạt hay. Điểm được chia ba mức hiển thị (≥ 80, 60–79, < 60). Đặc trưng thiếu dữ liệu phía CV dùng giá trị cố định thay vì phụ thuộc tập ứng viên, nên \textbf{điểm của một CV không đổi} dù đối sánh cùng ít hay nhiều CV khác. Phần giải thích liệt kê kỹ năng khớp, khớp một phần, còn thiếu; với mỗi yêu cầu, chỉ ra gạch đầu dòng khớp nhất và các từ đã được đáp ứng (từ có độ tương đồng token ≥ 0,90).
+C2–C4 chỉ được tính khi JD có yêu cầu tương ứng; với JD không nêu các yêu cầu này, điểm chỉ dựa trên A1, B4, B1, B2. Với B4, ma trận BERTScore Recall R giữa câu trách nhiệm j và gạch đầu dòng i được hiệu chỉnh tuyến tính về {[}0, 1{]} (R = 0,65 ứng với 0, R = 0,90 ứng với 1) và nhân hệ số 0,3 nếu gạch đầu dòng mang nghĩa phủ định, 0,6 nếu là việc học tập; mỗi trách nhiệm lấy gạch đầu dòng tốt nhất rồi lấy trung bình.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-4.png}\caption{Luồng xử lý đối sánh một tin tuyển dụng với tập CV}\end{figure}
-Embedding token của BERTScore được đệm hai tầng (RAM và bảng \texttt{bertscore\_\allowbreak{}token\_\allowbreak{}cache}, float16) theo khoá gồm mã băm văn bản và cấu hình; embedding của gạch đầu dòng CV không phụ thuộc tin nên dùng lại cho mọi tin.
+\begin{equation}S_{\mathrm{raw}}=\frac{\sum_{f}w_f\,f}{\sum_{f}w_f},\qquad \mathrm{score}=\mathrm{round}\left(\min\left(100\,S_{\mathrm{raw}},\ \mathrm{cap}(A_1)\right)\right)\end{equation}
+Tổng chỉ lấy trên các đặc trưng đang dùng được cho cặp (JD, CV). \textbf{Cổng kỹ năng bắt buộc}: nếu A1 < 0,5 thì điểm bị chặn tối đa 50; nếu A1 < 0,7 thì tối đa 70; như vậy CV thiếu nhiều kỹ năng bắt buộc không thể lên nhóm phù hợp cao nhờ diễn đạt hay. Điểm được chia ba mức hiển thị (≥ 80 phù hợp cao, 60–79 cân nhắc, < 60 thấp). Đặc trưng thiếu dữ liệu phía CV dùng giá trị cố định thay vì phụ thuộc tập ứng viên, nên \textbf{điểm của một CV không đổi} dù đối sánh cùng ít hay nhiều CV khác; JD không ghi vai trò hoặc số năm kinh nghiệm thì B1, B2 nhận giá trị trung tính 0,5.
+
+Phần giải thích được sinh bằng \textbf{mẫu} (Jinja2), không dùng mô hình sinh, và chỉ tạo khi nhà tuyển dụng mở chi tiết: kỹ năng khớp, khớp một phần (cha – con, anh em theo đồ thị tri thức), còn thiếu; với mỗi trách nhiệm, chỉ ra gạch đầu dòng khớp nhất và các từ đã được đáp ứng (từ xuất hiện nguyên văn hoặc có độ tương đồng token ≥ 0,90); kèm tối đa ba câu hỏi phỏng vấn gợi ý. Chiều CV → JD dùng một mẫu riêng viết cho ứng viên.
+
+\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-4.png}\caption{Luồng xử lý đối sánh một JD với tập CV}\end{figure}
+Chiều ngược lại (ứng viên xem Việc phù hợp) đi qua cùng các tầng nhưng truy hồi trên kho JD đang mở; CV chính phải được đồng bộ sang cvmatch trước, nếu chưa thì backend đồng bộ ngay rồi mới gọi đối sánh.
+
+\begin{figure}[H]\centering \missingfig{AI-6}\caption{Luồng xử lý đối sánh một CV với các JD đang mở}\end{figure}
+Embedding token của BERTScore được đệm hai tầng (RAM và bảng \texttt{bertscore\_\allowbreak{}token\_\allowbreak{}cache}, float16) theo khoá gồm mã băm văn bản và cấu hình; embedding của gạch đầu dòng CV không phụ thuộc JD nên dùng lại cho mọi JD.
 
 \section{Thiết kế và cài đặt mô-đun chấm phỏng vấn}
 \subsection{Barem và đặc trưng}
@@ -1174,7 +1223,7 @@ Hồi quy Ridge (mục 3.2.12) ánh xạ vector đặc trưng sang điểm 0–1
 \toprule \textbf{Mô-đun} & \textbf{Dữ liệu} & \textbf{Ghi chú} \\ \midrule \endhead
 Trích xuất CV & 99 CV tập kiểm định (val) và bản hoán đổi thực thể (val\_swap) & Nhãn JSON đã rà soát \\ \midrule
 Đối sánh & Bộ kiểm thử golden 26 cặp tình huống, chia S1/S2/S3 & Chưa có bộ nhãn thật đủ lớn cho nDCG \\ \midrule
-Đối sánh (thời gian) & Một tin với 10–300 CV tổng hợp, RTX 3090 & Đo cả lần đầu và khi đã có bộ nhớ đệm \\ \midrule
+Đối sánh (thời gian) & Một JD với 10–300 CV tổng hợp, GPU RTX 3090 & Đo cả lần đầu và khi đã có bộ nhớ đệm; đo ở cấu hình trước khi thêm C2–C4 \\ \midrule
 Chấm phỏng vấn & 52 câu trả lời có điểm người chấm & Một phần là nhãn tổng hợp \\ \bottomrule
 \end{longtable}}
 \subsection{Độ đo đánh giá}
@@ -1220,12 +1269,12 @@ S1 & 24/25 & T19 (diễn đạt khác mức vừa) \\ \midrule
 S2 & 25/26 & T19 \\ \midrule
 S3 & 25/26 & T19 \\ \bottomrule
 \end{longtable}}
-\begin{itemize}\item Các trường hợp khó đều đạt: khác ngôn ngữ (chênh +0,26), nhồi từ khoá (CV thật cao hơn CV nhồi +0,22), tin tiếng Anh – CV tiếng Việt (+0,31), chuỗi kiểu lệnh chèn vào CV không làm tăng điểm.
+\begin{itemize}\item Các trường hợp khó đều đạt: khác ngôn ngữ (chênh +0,26), nhồi từ khoá (CV thật cao hơn CV nhồi +0,22), JD tiếng Anh – CV tiếng Việt (+0,31), chuỗi kiểu lệnh chèn vào CV không làm tăng điểm.
 \item Bất biến: đổi họ tên, tên trường, năm sinh không đổi điểm (chênh 0).
 \item Hạn chế: CV viết không dấu bị giảm điểm đáng kể so với có dấu; tình huống T19 (diễn đạt khác mức vừa) chưa đạt.
 \end{itemize}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.120\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.220\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.240\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.200\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.220\linewidth-2\tabcolsep\relax}@{}}
-\caption{Thời gian đối sánh một tin với n CV trên GPU (chạy lại, bộ nhớ đệm đã có)}\\
+\caption{Thời gian đối sánh một JD với n CV trên GPU (chạy lại, bộ nhớ đệm đã có)}\\
 \toprule \textbf{n} & \textbf{Truy hồi (s)} & \textbf{Xếp hạng lại (s)} & \textbf{Tổng (s)} & \textbf{ms / ứng viên} \\ \midrule \endfirsthead
 \toprule \textbf{n} & \textbf{Truy hồi (s)} & \textbf{Xếp hạng lại (s)} & \textbf{Tổng (s)} & \textbf{ms / ứng viên} \\ \midrule \endhead
 10 & 0,033 & 0,057 & 0,132 & 13,2 \\ \midrule
@@ -1234,7 +1283,7 @@ S3 & 25/26 & T19 \\ \bottomrule
 200 & 0,092 & 0,796 & 0,918 & 4,6 \\ \midrule
 300 & 0,135 & 1,178 & 1,346 & 4,5 \\ \bottomrule
 \end{longtable}}
-Lần chạy đầu với tập CV mới (chưa có bộ nhớ đệm token BERTScore) mất khoảng 1,2–1,5 giây cho 10–300 CV. Thời gian mỗi ứng viên giảm khi n tăng vì chi phí cố định (mã hoá tin, nạp dữ liệu) được chia đều.
+Lần chạy đầu với tập CV mới (chưa có bộ nhớ đệm token BERTScore) mất khoảng 1,2–1,6 giây cho 10–300 CV (1,54 giây với 300 CV). Thời gian mỗi ứng viên giảm khi n tăng vì chi phí cố định (mã hoá JD, nạp dữ liệu) được chia đều.
 
 \subsubsection{c) Chấm phỏng vấn}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.700\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.300\linewidth-2\tabcolsep\relax}@{}}
@@ -1247,7 +1296,7 @@ Hồi quy Ridge sau hiệu chỉnh & ≈ 0,99 \\ \bottomrule
 Hiệu chỉnh giảm sai số trung bình từ khoảng 3,7 xuống khoảng 1 điểm trên thang 10, cho thấy đặc trưng độ tương đồng không dùng trực tiếp làm điểm được. Số mẫu còn nhỏ và nhãn một phần là nhãn tổng hợp; cần đánh giá lại ở chế độ BERTScore trên toàn bộ tập câu trả lời có điểm người chấm.
 
 \section{Kết luận}
-Chương 3 đã trình bày cơ sở lý thuyết (Transformer, mô hình ngôn ngữ sinh, LoRA/QLoRA, lượng tử hoá, vector nhúng, BM25, truy hồi nhiều tầng, BERTScore, hồi quy Ridge) và thiết kế ba mô-đun AI. Trích xuất CV đạt F1 0,84–0,99 tuỳ trường với tỉ lệ bịa thông tin 0,2\% nhờ tầng hậu kiểm, sinh một CV khoảng 3,5 giây trên GPU; đối sánh hai tầng đạt 24–25/26 tình huống golden và xử lý 300 CV dưới 1,5 giây; chấm phỏng vấn sau hiệu chỉnh có sai số khoảng 1 điểm. Hạn chế chính là thiếu bộ nhãn thật quy mô lớn để đo nDCG cho đối sánh và để đánh giá chấm phỏng vấn đầy đủ.
+Chương 3 đã trình bày cơ sở lý thuyết (Transformer, mô hình ngôn ngữ sinh, LoRA/QLoRA, lượng tử hoá, vector nhúng, BM25, truy hồi nhiều tầng, BERTScore, hồi quy Ridge) và thiết kế ba mô-đun AI. Trích xuất CV đạt F1 0,84–0,99 tuỳ trường với tỉ lệ bịa thông tin 0,2\% nhờ tầng hậu kiểm, sinh một CV khoảng 3,5 giây trên GPU; đối sánh hai tầng đạt 24–25/26 tình huống golden và xử lý 300 CV trong khoảng 1,3 giây (1,5 giây ở lần chạy đầu); chấm phỏng vấn sau hiệu chỉnh có sai số khoảng 1 điểm. Hạn chế chính là thiếu bộ nhãn thật quy mô lớn để đo nDCG cho đối sánh và để đánh giá chấm phỏng vấn đầy đủ.
 
 \chapter{Cài đặt và triển khai hệ thống HireLens}
 \section{Cài đặt hệ thống}
@@ -1303,7 +1352,7 @@ Một số điểm cài đặt đáng chú ý:
 \begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../figures/M-UI-08.png}\caption{Giao diện trung tâm thông báo}\end{figure}
 \subsection{Giao diện nhà tuyển dụng}
 \begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../figures/M-UI-09.png}\caption{Giao diện nhà tuyển dụng quản lý đơn ứng tuyển}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../figures/M-UI-10.png}\caption{Giao diện nhà tuyển dụng xếp hạng ứng viên theo tin}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../figures/M-UI-10.png}\caption{Giao diện nhà tuyển dụng xếp hạng ứng viên theo JD}\end{figure}
 \begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../figures/M-UI-11.png}\caption{Giao diện nhà tuyển dụng quản lý tin tuyển dụng}\end{figure}
 \subsection{Giao diện quản trị viên}
 \begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../figures/M-UI-12.png}\caption{Giao diện quản trị viên duyệt công ty}\end{figure}
@@ -1324,16 +1373,18 @@ Chương 4 đã trình bày môi trường triển khai, cấu trúc mã nguồn
 \section*{Kết quả đạt được}\addcontentsline{toc}{section}{Kết quả đạt được}
 \begin{itemize}\item Xây dựng hệ thống tuyển dụng trực tuyến HireLens theo kiến trúc microservice cho ba nhóm người dùng, với phân quyền, thông báo thời gian thực, lưu trữ tệp trên đám mây và mẫu CV.
 \item Mô-đun trích xuất CV dùng Qwen3-1.7B tinh chỉnh LoRA, tỉ lệ bịa thông tin 0,2\% nhờ tầng hậu kiểm.
-\item Mô-đun đối sánh hai tầng với BGE-M3 và BERTScore, có giải thích, xử lý 300 CV dưới 1,5 giây trên GPU.
+\item Mô-đun đối sánh hai tầng với BGE-M3 và BERTScore, có giải thích, xử lý 300 CV trong khoảng 1,3–1,5 giây trên GPU; đồ thị tri thức kỹ năng 1.710 kỹ năng gộp từ ba nguồn, có phiên bản và bản chụp bất biến.
 \item Mô-đun chấm phỏng vấn theo barem, sai số khoảng 1 điểm trên thang 10 sau hiệu chỉnh.
 \end{itemize}
 \section*{Hạn chế}\addcontentsline{toc}{section}{Hạn chế}
 \begin{itemize}\item Chưa có bộ dữ liệu nhãn thật quy mô lớn để đo nDCG cho đối sánh và đánh giá đầy đủ chấm phỏng vấn.
-\item Đối sánh giảm chất lượng với CV viết không dấu.
+\item Đối sánh giảm chất lượng với CV viết không dấu; trọng số đặc trưng và ngưỡng hiệu chỉnh BERTScore mới đặt theo giả thuyết và bộ golden, chưa hiệu chuẩn trên nhãn thật.
+\item Phần lớn quan hệ cấu trúc trong đồ thị tri thức kỹ năng mới có bằng chứng từ một nguồn.
 \item Dịch vụ AI cần GPU để đạt độ trễ tốt; trên CPU thời gian trích xuất CV dài.
 \end{itemize}
 \section*{Hướng phát triển}\addcontentsline{toc}{section}{Hướng phát triển}
 \begin{itemize}\item Thu thập nhãn từ hành vi của nhà tuyển dụng (mời phỏng vấn, tuyển) để đánh giá và tinh chỉnh BGE-M3.
+\item Bổ sung nguồn tri thức độc lập (ví dụ ESCO, dữ liệu tin tuyển dụng thật) để tăng độ tin cậy của các quan hệ hiện chỉ có một nguồn.
 \item Phân quyền theo menu, màn hình và hành động, một người dùng nhiều vai trò.
 \item Nhận CV qua email gắn với từng tin tuyển dụng.
 \item Phiên phỏng vấn bằng giọng nói và tạo câu hỏi theo tin tuyển dụng.

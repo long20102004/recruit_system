@@ -1,0 +1,272 @@
+{
+  "id": "AI-6",
+  "type": "sequence",
+  "name": "Biểu đồ tuần tự - Đối sánh một CV với các JD đang mở",
+  "lifelines": [
+    {
+      "key": "controller",
+      "name": ":MatchingController",
+      "kind": "object",
+      "stereotype": "control",
+      "class": "MatchingController",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/MatchingController.java:17"
+    },
+    {
+      "key": "cvmatch",
+      "name": ":CvMatchMatching",
+      "kind": "object",
+      "stereotype": "control",
+      "class": "CvMatchMatching",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:34"
+    },
+    {
+      "key": "api",
+      "name": ":cvmatch.api",
+      "kind": "object",
+      "stereotype": "control",
+      "class": "cvmatch.api",
+      "src": "ai-service/matching/service/src/cvmatch/api/app.py:219"
+    },
+    {
+      "key": "retrieve",
+      "name": ":retrieve",
+      "kind": "object",
+      "stereotype": "control",
+      "class": "retrieve",
+      "src": "ai-service/matching/service/src/cvmatch/retrieve/cv_to_jds.py:146"
+    },
+    {
+      "key": "rerank",
+      "name": ":rerank",
+      "kind": "object",
+      "stereotype": "control",
+      "class": "rerank",
+      "src": "ai-service/matching/service/src/cvmatch/rerank/run.py:453"
+    },
+    {
+      "key": "explain",
+      "name": ":ExplainService",
+      "kind": "object",
+      "stereotype": "control",
+      "class": "ExplainService",
+      "src": "ai-service/matching/service/src/cvmatch/explain/service.py:79"
+    },
+    {
+      "key": "db",
+      "name": ":cvmatch-db",
+      "kind": "object",
+      "stereotype": "entity",
+      "class": "cvmatch-db",
+      "src": "docker-compose.yml:404"
+    }
+  ],
+  "messages": [
+    {
+      "seq": 1,
+      "from": "controller",
+      "to": "controller",
+      "label": "refreshMine()",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/MatchingController.java:32"
+    },
+    {
+      "seq": 2,
+      "from": "controller",
+      "to": "cvmatch",
+      "label": "refreshForCandidate(candidate)",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/MatchingServiceImpl.java:48"
+    },
+    {
+      "seq": 3,
+      "from": "cvmatch",
+      "to": "cvmatch",
+      "label": "requireCv(c) – lấy cv_id từ match_cv_link",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:203"
+    },
+    {
+      "seq": 4,
+      "from": "cvmatch",
+      "to": "api",
+      "label": "POST /match/cv/{cv_id} (N = 20)",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:86"
+    },
+    {
+      "seq": 5,
+      "from": "api",
+      "to": "retrieve",
+      "label": "retrieve_for_cv()",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/api/services.py:298"
+    },
+    {
+      "seq": 6,
+      "from": "retrieve",
+      "to": "retrieve",
+      "label": "chấm 4 view trên JD đang mở & fusion",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/retrieve/cv_to_jds.py:166"
+    },
+    {
+      "seq": 7,
+      "from": "retrieve",
+      "to": "db",
+      "label": "INSERT match_run, match_result",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/retrieve/cv_to_jds.py:219"
+    },
+    {
+      "seq": 8,
+      "from": "db",
+      "to": "retrieve",
+      "label": "return",
+      "kind": "return",
+      "src": "ai-service/matching/service/src/cvmatch/retrieve/cv_to_jds.py:219"
+    },
+    {
+      "seq": 9,
+      "from": "retrieve",
+      "to": "api",
+      "label": "return RetrieveResult",
+      "kind": "return",
+      "src": "ai-service/matching/service/src/cvmatch/retrieve/cv_to_jds.py:232"
+    },
+    {
+      "seq": 10,
+      "from": "api",
+      "to": "rerank",
+      "label": "rerank(conn, req)",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/api/services.py:304"
+    },
+    {
+      "seq": 11,
+      "from": "rerank",
+      "to": "db",
+      "label": "đọc/ghi bertscore_token_cache",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/rerank/run.py:275"
+    },
+    {
+      "seq": 12,
+      "from": "db",
+      "to": "rerank",
+      "label": "return TokenEmb",
+      "kind": "return",
+      "src": "ai-service/matching/service/src/cvmatch/rerank/run.py:278"
+    },
+    {
+      "seq": 13,
+      "from": "rerank",
+      "to": "rerank",
+      "label": "BertScorer + A1/B4/B1/B2/C2–C4 + cổng kỹ năng",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/rerank/run.py:279"
+    },
+    {
+      "seq": 14,
+      "from": "rerank",
+      "to": "db",
+      "label": "INSERT rerank_run, rerank_result",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/rerank/run.py:578"
+    },
+    {
+      "seq": 15,
+      "from": "db",
+      "to": "rerank",
+      "label": "return",
+      "kind": "return",
+      "src": "ai-service/matching/service/src/cvmatch/rerank/run.py:578"
+    },
+    {
+      "seq": 16,
+      "from": "rerank",
+      "to": "api",
+      "label": "return RerankOutput",
+      "kind": "return",
+      "src": "ai-service/matching/service/src/cvmatch/api/services.py:304"
+    },
+    {
+      "seq": 17,
+      "from": "api",
+      "to": "cvmatch",
+      "label": "return MatchCvOut (run_id, items)",
+      "kind": "return",
+      "src": "ai-service/matching/service/src/cvmatch/api/app.py:228"
+    },
+    {
+      "seq": 18,
+      "from": "cvmatch",
+      "to": "cvmatch",
+      "label": "saveItems(cv_to_jd) -> matching_results (MySQL), xoá kết quả cũ",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:87"
+    },
+    {
+      "seq": 19,
+      "from": "cvmatch",
+      "to": "controller",
+      "label": "return List<MatchResponse>",
+      "kind": "return",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:93"
+    },
+    {
+      "seq": 20,
+      "from": "controller",
+      "to": "cvmatch",
+      "label": "explanation(matchId)",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/MatchingController.java:55"
+    },
+    {
+      "seq": 21,
+      "from": "cvmatch",
+      "to": "api",
+      "label": "GET /match/{run_id}/jd/{jd_id}/explain",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:180"
+    },
+    {
+      "seq": 22,
+      "from": "api",
+      "to": "explain",
+      "label": "explain(conn, run_id, jd_id)",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/api/app.py:238"
+    },
+    {
+      "seq": 23,
+      "from": "explain",
+      "to": "db",
+      "label": "đọc FinalItem & lưu explanation_json",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/explain/service.py:92"
+    },
+    {
+      "seq": 24,
+      "from": "explain",
+      "to": "api",
+      "label": "return ExplainOut",
+      "kind": "return",
+      "src": "ai-service/matching/service/src/cvmatch/api/app.py:238"
+    },
+    {
+      "seq": 25,
+      "from": "api",
+      "to": "cvmatch",
+      "label": "return explanation",
+      "kind": "return",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:185"
+    }
+  ],
+  "notes": [
+    "MatchingController gọi qua MatchingServiceImpl tới CvMatchMatching (lược bớt MatchingServiceImpl để giữ <= 7 lifeline).",
+    "Nếu CV chưa đồng bộ, requireCv() gọi CvMatchSync.syncCandidate() (POST /cv) trước khi đối sánh; CV không hợp lệ -> HTTP 422, chưa đồng bộ xong -> HTTP 503.",
+    "Chiều CV -> JD chỉ xét JD đang mở, K = min(50, số JD đang mở), dùng RRF khi dưới 10 JD; backend yêu cầu N = 20.",
+    "Giải thích hướng ứng viên (mẫu explain-candidate, không hiện điểm số) chỉ sinh khi ứng viên mở chi tiết qua GET /api/matching/{matchId}/explanation."
+  ],
+  "open_questions": []
+}

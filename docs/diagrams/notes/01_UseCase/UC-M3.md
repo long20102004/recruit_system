@@ -17,7 +17,7 @@ Căn cứ theo mã nguồn frontend và backend thực tế trong `source/recrui
      - `Nộp hồ sơ ứng tuyển` (hành động ứng tuyển).
 2. **Trang việc làm phù hợp CV (`CandidateMatchingPage.tsx`, route `/candidate/matching`):**
    - Kiểm tra CV đã phân tích (`analyzed`), tải danh sách tin tuyển dụng và điểm đối sánh đã lưu (`matchingApi.mine()`), tự động gọi làm mới điểm (`matchingApi.refreshMine()`) và xếp hạng giảm dần theo điểm tổng thể (`overallScore`).
-   - Cung cấp nút "Cập nhật theo CV" (`rematch()`) để yêu cầu backend gọi dịch vụ AI `cv-matching-ai` (`POST /match/no-llm`) tính toán lại điểm đối sánh theo hồ sơ CV hiện tại.
+   - Cung cấp nút "Cập nhật theo CV" (`rematch()`) để yêu cầu backend gọi dịch vụ đối sánh `cvmatch-ai` (`POST /match/cv/{cv_id}`) xếp hạng lại các JD đang mở theo CV chính hiện tại.
    - Nút "Xem chi tiết" dẫn sang trang chi tiết tin tuyển dụng.
    - Các use case chi tiết tương ứng:
      - `Xem danh sách việc làm phù hợp CV` (giao diện chính).
@@ -43,7 +43,7 @@ Căn cứ theo mã nguồn frontend và backend thực tế trong `source/recrui
 - **Xem việc làm tại trang chủ:** Cho phép Ứng viên duyệt các tin tuyển dụng đang mở, xem thông tin tóm tắt vị trí việc làm được chọn và theo dõi gợi ý công việc phù hợp nhất.
 - **Tìm kiếm và lọc việc làm:** Cho phép Ứng viên tìm kiếm theo từ khóa vị trí, lọc việc làm theo tỉnh/thành phố và chuyển đổi giữa chế độ xem việc theo khu vực và xem theo mức độ phù hợp với CV.
 - **Xem danh sách việc làm phù hợp CV:** Cho phép Ứng viên xem bảng xếp hạng công việc theo độ phù hợp (%) trích xuất từ CV, kèm phân tích kỹ năng yêu cầu và khoảng trống kỹ năng còn thiếu.
-- **Cập nhật điểm đối sánh theo CV:** Cho phép Ứng viên chủ động kích hoạt lại tiến trình đối sánh của dịch vụ AI `cv-matching-ai` để làm mới điểm phù hợp cho tất cả các tin tuyển dụng đang mở.
+- **Cập nhật điểm đối sánh theo CV:** Cho phép Ứng viên chủ động kích hoạt lại tiến trình đối sánh của dịch vụ `cvmatch-ai` để làm mới điểm phù hợp cho các JD đang mở.
 - **Xem chi tiết việc làm:** Cho phép Ứng viên xem toàn bộ thông tin chi tiết của một tin tuyển dụng gồm mô tả, yêu cầu, trách nhiệm, mức lương, kinh nghiệm và các kỹ năng bắt buộc/ưu tiên.
 - **Nộp hồ sơ ứng tuyển:** Cho phép Ứng viên gửi đơn ứng tuyển vào vị trí công việc đã chọn từ trang chủ ứng viên và nhận phản hồi xác nhận nộp hồ sơ thành công từ hệ thống.
 

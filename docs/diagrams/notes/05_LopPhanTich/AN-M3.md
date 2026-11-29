@@ -47,8 +47,8 @@
   - Nguồn: `source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:35`.
 
 - Tên hàm: `refreshMine()`
-  - Input: Không có tham số tường minh; hệ thống lấy hồ sơ CV đã phân tích của ứng viên hiện tại và duyệt qua tất cả tin tuyển dụng đang mở (`PUBLISHED`).
-  - Output: `List<MatchResponse>` (danh sách kết quả đối sánh mới sau khi dịch vụ AI `cv-matching-ai` chấm điểm, lưu vào bảng `matching_results` và sắp xếp theo điểm giảm dần).
+  - Input: Không có tham số tường minh; hệ thống lấy mã CV chính của ứng viên trong cvmatch (`match_cv_link`) và gửi một yêu cầu đối sánh CV với các JD đang mở.
+  - Output: `List<MatchResponse>` (danh sách kết quả đối sánh mới sau khi dịch vụ `cvmatch-ai` chấm điểm, lưu vào bảng `matching_results` và sắp xếp theo điểm giảm dần).
   - Lớp chủ thể: `MatchingResult`.
   - Nguồn: `source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:48`.
 

@@ -3,20 +3,28 @@
 Số liệu lấy từ báo cáo đánh giá và cấu hình trong repo:
 - ai-service/extraction/data/runs/v1_gpu/report.md (99 CV, biến thể A/B/C); training/retrain_qwen3_v2.ipynb,
   checkpoint-v4/adapter_config.json (r = 16, alpha = 32)
-- ai-service/matching/service/config/{retrieve-1.1,rr-1.2,bertscore}.yaml; research/reports/golden_full.md, bench_gpu.md
+- ai-service/matching/service/config/{retrieve,rr,bertscore,prep,explain}.yaml (retrieve-1.1, rr-1.3);
+  research/reports/golden_full.md, bench_gpu.md
+- ai-service/matching/kb-builder/README.md, docs/trang-thai-kb.md, out/snapshot/kb-2026-11-24/manifest.json
 - ai-service/interview/service/README.md, src/features.py, src/coverage.py (MAE Ridge vs F1×10, 52 mẫu)
 - benchmark tối ưu suy luận trích xuất trên RTX 3090 (flash-attention + prompt-lookup), 6 CV tổng hợp
 Số thứ tự tài liệu tham khảo [n] theo REFERENCES trong content_ch4.py.
 """
 from __future__ import annotations
 
-from .model import Chapter, Section, P, UL, OL, Table, Figure, Eq, diag
+from .model import DIAG, Chapter, Section, P, UL, OL, Table, Figure, Eq, diag
+
+
+def diag_opt(rel: str):
+    """Hình đã có spec nhưng có thể chưa render: chưa có PNG thì để ô trống và ghi vào miss_diagrams.md."""
+    p = DIAG / rel
+    return p if p.exists() else None
 
 INTRO = [
     Chapter("Cơ sở lý thuyết và thiết kế các mô-đun học sâu"),
     Section("Giới thiệu"),
     P("HireLens dùng học sâu cho ba bài toán: (1) **trích xuất thông tin CV** – biến văn bản CV tự do thành hồ sơ có cấu "
-      "trúc; (2) **đối sánh CV – việc làm** – xếp hạng CV theo mức phù hợp với một tin tuyển dụng và ngược lại; (3) **chấm "
+      "trúc; (2) **đối sánh CV – việc làm** – xếp hạng CV theo mức phù hợp với một tin tuyển dụng (Job Description – JD) và ngược lại; (3) **chấm "
       "câu trả lời phỏng vấn** – cho điểm câu trả lời tự luận ngắn theo barem. Mỗi bài toán là một dịch vụ Python (FastAPI) "
       "độc lập, chạy mô hình cục bộ trên GPU hoặc CPU, không gọi API mô hình thương mại nên dữ liệu CV không rời hệ thống."),
     P("Chương này trình bày cơ sở lý thuyết dùng chung (mục 3.2), sau đó là thiết kế và cài đặt từng mô-đun (mục 3.3–3.5), "
@@ -35,8 +43,8 @@ THEORY = [
       "lồng nhau (một kinh nghiệm gồm công ty, chức danh, thời gian, mô tả) nên nhóm chọn cách **sinh có cấu trúc**: mô hình "
       "ngôn ngữ đọc toàn bộ CV và sinh trực tiếp một đối tượng JSON theo lược đồ cố định."),
     P("**Đối sánh CV – việc làm** thuộc nhóm hệ gợi ý **dựa trên nội dung** (content-based): điểm phù hợp tính từ nội dung "
-      "CV và tin, không cần lịch sử tương tác như lọc cộng tác (collaborative filtering). Cách này tránh vấn đề khởi động "
-      "lạnh với ứng viên và tin mới, và cho phép giải thích kết quả bằng chính nội dung (kỹ năng khớp, câu khớp)."),
+      "CV và JD, không cần lịch sử tương tác như lọc cộng tác (collaborative filtering). Cách này tránh vấn đề khởi động "
+      "lạnh với ứng viên và JD mới, và cho phép giải thích kết quả bằng chính nội dung (kỹ năng khớp, câu khớp)."),
     P("**Chấm câu trả lời ngắn tự động** (automatic short answer grading) so sánh câu trả lời với đáp án tham khảo và "
       "barem rồi dự đoán điểm của người chấm [25]. Đây là bài toán hồi quy có giám sát trên các đặc trưng độ tương đồng."),
 
@@ -114,8 +122,8 @@ THEORY = [
        "cos(a, b) = (a · b) / (‖a‖ · ‖b‖)"),
     P("**BGE-M3** [4] là mô hình nhúng xây trên XLM-RoBERTa-large [18] (khoảng 568 triệu tham số), hỗ trợ hơn 100 ngôn ngữ "
       "trong đó có tiếng Việt, đầu vào tới 8.192 token, vector 1.024 chiều, và cung cấp cùng lúc ba kiểu biểu diễn: vector dày "
-      "(dense), trọng số từ thưa (sparse) và đa vector theo token. Khả năng đa ngôn ngữ quan trọng vì CV và tin thường trộn tiếng "
-      "Việt với thuật ngữ tiếng Anh, hoặc tin viết tiếng Anh còn CV viết tiếng Việt. HireLens dùng vector dày cho truy hồi và "
+      "(dense), trọng số từ thưa (sparse) và đa vector theo token. Khả năng đa ngôn ngữ quan trọng vì CV và JD thường trộn tiếng "
+      "Việt với thuật ngữ tiếng Anh, hoặc JD viết tiếng Anh còn CV viết tiếng Việt. HireLens dùng vector dày cho truy hồi và "
       "vector theo token (trạng thái ẩn lớp 24) cho BERTScore."),
 
     # ------------------------------------------------------------------ 3.2.7
@@ -133,9 +141,10 @@ THEORY = [
     # ------------------------------------------------------------------ 3.2.8
     Section("Lưu trữ và truy vấn vector", level=2),
     P("Có hai lựa chọn lưu vector: cơ sở dữ liệu vector chuyên dụng, hoặc cơ sở dữ liệu quan hệ có phần mở rộng vector. "
-      "Nhóm chọn **PostgreSQL + pgvector** [9] vì dữ liệu đối sánh vốn có quan hệ (CV – kỹ năng – gạch đầu dòng, tin – yêu cầu) "
-      "và cần giao dịch, khoá ngoại, truy vấn SQL; pgvector thêm kiểu `vector(n)`, toán tử khoảng cách cosine `<=>` và chỉ mục "
-      "gần đúng IVFFlat, HNSW [22]."),
+      "Nhóm chọn **PostgreSQL + pgvector** [9] vì dữ liệu đối sánh vốn có quan hệ (CV – kỹ năng – gạch đầu dòng, JD – yêu cầu) "
+      "và cần giao dịch, khoá ngoại, truy vấn SQL; pgvector thêm kiểu `vector(n)` (và `halfvec(n)` nửa độ chính xác), toán tử "
+      "khoảng cách cosine `<=>` và chỉ mục gần đúng IVFFlat, HNSW [22]. HireLens lưu vector CV, gạch đầu dòng và JD bằng "
+      "`halfvec(1024)` để giảm một nửa dung lượng."),
     P("Với tìm kiếm chính xác, chi phí là O(N·d) cho N vector d chiều. Chỉ mục **HNSW** xây đồ thị nhiều tầng giúp tìm láng "
       "giềng gần đúng với chi phí xấp xỉ logarit; **IVFFlat** phân cụm vector và chỉ quét vài cụm gần nhất. Ở quy mô của đồ án "
       "(vài nghìn CV, mỗi lần đối sánh tối đa vài trăm CV đã nộp), tầng truy hồi nạp vector của tập ứng viên vào bộ nhớ và tính "
@@ -161,7 +170,7 @@ THEORY = [
     Eq(r"R=\frac{1}{|x|}\sum_{x_i\in x}\max_{\hat{x}_j\in\hat{x}}\mathbf{x}_i^{\top}\hat{\mathbf{x}}_j,\quad P=\frac{1}{|\hat{x}|}\sum_{\hat{x}_j\in\hat{x}}\max_{x_i\in x}\mathbf{x}_i^{\top}\hat{\mathbf{x}}_j,\quad F=\frac{2PR}{P+R}",
        "R = (1/|x|) Σᵢ maxⱼ xᵢᵀx̂ⱼ,   P = (1/|x̂|) Σⱼ maxᵢ xᵢᵀx̂ⱼ,   F = 2PR / (P + R)"),
     P("Recall R trả lời câu hỏi “mỗi ý của câu tham chiếu có được câu ứng viên nói tới không”, nên phù hợp khi tham chiếu là "
-      "yêu cầu của tin (đối sánh) hoặc đáp án mẫu (chấm phỏng vấn). Bản gốc có tuỳ chọn trọng số IDF và hiệu chỉnh đường cơ sở; "
+      "yêu cầu của JD (đối sánh) hoặc đáp án mẫu (chấm phỏng vấn). Bản gốc có tuỳ chọn trọng số IDF và hiệu chỉnh đường cơ sở; "
       "việc chọn lớp encoder ảnh hưởng lớn tới chất lượng. Ưu điểm so với cosine của vector câu là giữ được bằng chứng ở mức "
       "từ: có thể chỉ ra từ nào của yêu cầu đã được CV đáp ứng."),
 
@@ -172,8 +181,9 @@ THEORY = [
     Eq(r"\mathrm{sim}(a,b)=100\cdot\left(1-\frac{\mathrm{lev}(a,b)}{\max(|a|,|b|)}\right)",
        "sim(a, b) = 100 · (1 − lev(a, b) / max(|a|, |b|))"),
     P("**Đồ thị tri thức kỹ năng** là tập kỹ năng chuẩn (mã, tên, bí danh, nhóm) cùng quan hệ cha – con và anh em (ví dụ "
-      "Spring Boot là con của Java). Đồ thị dùng để chuẩn hoá cách viết khác nhau về một mã, suy ra kỹ năng ngầm định và cho "
-      "điểm khớp một phần: cùng kỹ năng 1,0; cha – con 0,7; anh em 0,4."),
+      "Spring Boot là con của Spring Framework; Spring Boot và Spring MVC là anh em vì cùng nhóm Java frameworks). Đồ thị dùng "
+      "để chuẩn hoá cách viết khác nhau về một mã và định nghĩa hệ số liên quan giữa hai kỹ năng: cùng kỹ năng 1,0; cha – con "
+      "0,7; anh em (chung cha hoặc chung một nhóm cho phép thay thế) 0,4; khác 0."),
 
     # ------------------------------------------------------------------ 3.2.12
     Section("Hồi quy Ridge và hiệu chỉnh điểm", level=2),
@@ -214,7 +224,7 @@ EXTRACTION = [
         "Đọc văn bản: PDFBox cho PDF, Apache POI cho DOCX (đoạn văn và bảng). CV rỗng trả lỗi 422, tệp hỏng trả 400.",
         "Sinh JSON bằng mô hình với giải mã tham lam; có bộ chặn vòng lặp khi mô hình lặp lại một đoạn.",
         "**Hậu kiểm bám nguồn (grounding)**: đối chiếu tên công ty, trường, dự án với văn bản gốc bằng độ tương đồng chuỗi (mục 3.2.11); sim ≥ 85 thì thay bằng nguyên văn trong CV, không có căn cứ thì loại bỏ; vô hiệu email, số điện thoại không xuất hiện trong CV; loại mục “kinh nghiệm” thực chất là học tập.",
-        "**Làm giàu tri thức**: chuẩn hoá kỹ năng về mã trong đồ thị tri thức (824 kỹ năng, 387 trường), suy ra kỹ năng ngầm định, gắn cờ cảnh báo cho nhà tuyển dụng.",
+        "**Làm giàu tri thức**: chuẩn hoá kỹ năng về mã trong bộ tri thức riêng của mô-đun trích xuất (824 kỹ năng, 387 trường; khác đồ thị tri thức của mô-đun đối sánh ở mục 3.4.2), suy ra kỹ năng ngầm định, gắn cờ cảnh báo cho nhà tuyển dụng.",
     ]),
     Figure("AI-2", "Quy trình trích xuất CV: đọc tệp, sinh JSON, hậu kiểm, làm giàu tri thức", diag("14_AI/AI-2.png")),
     Section("Tối ưu suy luận", level=2),
@@ -225,46 +235,111 @@ EXTRACTION = [
 MATCHING = [
     Section("Thiết kế và cài đặt mô-đun đối sánh CV – việc làm"),
     Section("Kiến trúc tổng thể", level=2),
-    P("Mô-đun cvmatch xử lý hai chiều: từ một tin tìm CV phù hợp (nhà tuyển dụng xếp hạng đơn) và từ một CV tìm tin phù "
-      "hợp (ứng viên xem Việc phù hợp). Kiến trúc gồm tiền xử lý (Luồng A cho CV, Luồng B cho tin), **tầng 1 truy hồi** bốn "
-      "góc nhìn, **tầng 2 xếp hạng lại** bằng BERTScore và đặc trưng luật, và **giải thích** kết quả. Mọi lần chạy ghi lại "
-      "phiên bản mô hình, cấu hình và đồ thị tri thức để tái lập."),
+    P("Mô-đun cvmatch xử lý hai chiều: từ một JD tìm CV phù hợp (nhà tuyển dụng xếp hạng đơn) và từ một CV tìm JD phù "
+      "hợp (ứng viên xem Việc phù hợp). Kiến trúc gồm tiền xử lý (Luồng A cho CV, Luồng B cho JD), **tầng 1 truy hồi** bốn "
+      "góc nhìn, **tầng 2 xếp hạng lại** bằng BERTScore và đặc trưng luật, và **giải thích** kết quả. Cả hai tầng dựa trên "
+      "một đồ thị tri thức kỹ năng dựng ngoại tuyến (mục 3.4.2). Mọi lần chạy ghi lại phiên bản mô hình, cấu hình (kèm mã "
+      "băm) và phiên bản đồ thị tri thức để tái lập."),
     Figure("AI-3", "Kiến trúc mô-đun đối sánh: Luồng A/B, Retrieve, Rerank, Explain", diag("14_AI/AI-3.png")),
+
+    Section("Đồ thị tri thức kỹ năng", level=2),
+    P("Mô-đun đối sánh dùng một đồ thị tri thức riêng, dựng ngoại tuyến bằng bộ công cụ **kb-builder** và lưu trong Neo4j. "
+      "Mỗi nguồn có một bộ chuyển đổi (adapter) chỉ làm một việc: đọc nguồn rồi ghi ra một **gói đóng góp** theo định dạng "
+      "chung (thực thể, quan hệ, nguồn, bằng chứng). Bộ gộp chung `kb_pipeline` đọc mọi gói, tự đối chiếu với KB, xử lý trùng "
+      "và mâu thuẫn rồi ghi KB cuối cùng. Adapter gọi thực thể theo tên (“ReactJS”), bộ gộp tự nhận ra đó là React đã có."),
+    Table("Các nguồn của đồ thị tri thức kỹ năng",
+          ["Gói", "Nguồn và nội dung", "Độ tin cậy"],
+          [["kb1-roadmap", "18 lộ trình của roadmap.sh (PDF): kỹ năng, nhóm kỹ năng, kỹ năng của từng nhóm vai trò; loại nút "
+                           "(technology, concept, category) gán bằng mô hình ngôn ngữ; alias từ tag synonyms của Stack Overflow", "Trung bình"],
+           ["kb2-itviec", "Chức danh trên ITviec (cặp Việt – Anh, gán nhóm vai trò bằng tay), cấp bậc, ngành học", "Trung bình / thấp"],
+           ["kb3-generated", "Bảng do mô hình ngôn ngữ sinh: kỹ năng bổ sung, alias tiếng Việt, bản vá gộp trùng, quan hệ, "
+                             "chức danh, ma trận khoảng cách giữa các nhóm vai trò", "Thấp"]],
+          [0.18, 0.62, 0.2]),
+    P("Bộ gộp xử lý theo thứ tự:"),
+    OL([
+        "**Kiểm gói**: nhãn, trường, giá trị hợp lệ; mọi quan hệ phải có bằng chứng (mã của nguồn, trang hoặc dòng, trích dẫn).",
+        "**Đối chiếu thực thể** theo khoá hoặc alias của thực thể đã có; alias tiếng Việt được thêm dạng không dấu. Alias đã thuộc thực thể khác bị bỏ và đưa vào hàng đợi duyệt; alias dễ nhầm (“go”, “spring”) được phép thuộc nhiều thực thể và được đánh dấu mơ hồ.",
+        "**Giải quyết mâu thuẫn** giá trị theo thứ tự: ghi đè tường minh, nguồn tin cậy hơn, gói nạp trước.",
+        "**Luật quan hệ**: cạnh cha – con chỉ nối hai kỹ năng loại technology và không được tạo vòng; cạnh vi phạm chuyển sang trạng thái chờ duyệt và không được xuất cho mô-đun đối sánh.",
+        "**Chấm điểm và nhận tri thức**: mỗi thực thể, quan hệ có độ tin cậy tính theo công thức dưới đây, mỗi nhà phát hành p tính một lần với wₚ là trọng số theo mức tin cậy của nguồn. Tri thức không bị loại và không vi phạm luật được nhận vào KB; mỗi mục ghi thêm `accepted_by` cho biết đã thoả luật nhiều nguồn (hai nhà phát hành độc lập hoặc một nguồn tin cậy cao) hay được nhận từ một nguồn.",
+        "**Kiểm chặn và phiên bản**: alias trùng, quan hệ trỏ tới nút không tồn tại hoặc vòng cha – con thì dừng, không ghi gì; KB đổi thì sinh một phiên bản mới (`KBVersion`).",
+    ]),
+    Eq(r"\mathrm{confidence}=1-\prod_{p}\left(1-w_{p}\right)",
+       "confidence = 1 − Πₚ (1 − wₚ)"),
+    P("Trong bản KB dùng cho hệ thống, 1.717 thực thể và 1.701 quan hệ thoả luật nhiều nguồn; 514 thực thể và 4.772 quan hệ "
+      "(gồm các quan hệ cấu trúc: cha – con, thuộc nhóm, thuộc nhóm vai trò) được nhận từ một nguồn. Độ tin cậy và trường "
+      "`accepted_by` cho phép truy vết nguồn gốc từng mục và lọc theo mức tin cậy khi xuất bản chụp."),
+    P("Từ KB, công cụ `export_snapshot` xuất một **bản chụp** bất biến cho mô-đun đối sánh gồm `skill_ontology`, "
+      "`role_title_map`, `role_distance`, `major_group`, `ambiguous_aliases` và tệp mô tả có mã băm từng tệp. Mã kỹ năng "
+      "(`skill_id`) được giữ ổn định giữa các phiên bản; bước kiểm phát hành chặn khi một mã đổi nghĩa, nhờ đó CV đã xử lý "
+      "không phải tính lại vector. cvmatch-ai nạp bản chụp đang chọn vào PostgreSQL khi khởi động; hệ thống chạy thật không cần Neo4j."),
+    Table("Số liệu bản chụp kb-2026-11-24 dùng trong hệ thống",
+          ["Thành phần", "Số lượng"],
+          [["Kỹ năng (trong đó loại technology)", "1.710 (777)"],
+           ["Alias kỹ năng (trong đó alias mơ hồ)", "3.446 (128)"],
+           ["Cạnh cha – con giữa kỹ năng", "348"],
+           ["Kỹ năng thuộc nhóm cho phép khớp anh em", "407"],
+           ["Nhóm vai trò", "14"],
+           ["Alias chức danh / cấp bậc / ngành học", "666 / 63 / 307"],
+           ["Cặp khoảng cách giữa nhóm vai trò", "182"]],
+          [0.65, 0.35]),
+    P("Trong đối sánh, bản chụp được dùng để: gắn mã kỹ năng cho CV và JD (khớp cụm dài trước, theo ranh giới từ; alias mơ "
+      "hồ chỉ khớp khi đứng riêng trong danh sách kỹ năng, không khớp trong văn bản tự do), thêm token mã kỹ năng cho BM25, "
+      "ánh xạ chức danh sang nhóm vai trò và tính khoảng cách nhóm vai trò cho đặc trưng B1, B2, và phân loại kỹ năng khớp "
+      "một phần (cha – con, anh em) trong phần giải thích."),
+
     Section("Tiền xử lý", level=2),
     UL([
-        "**Luồng A (CV)**: ẩn danh thông tin cá nhân (băm HMAC), chuẩn hoá, gắn mã kỹ năng theo đồ thị tri thức kèm **mức bằng chứng** ev: 1,0 nếu kỹ năng xuất hiện trong mô tả công việc; 0,8 nếu chỉ ở danh sách công nghệ của dự án; 0,6 nếu chỉ liệt kê. Tách các gạch đầu dòng kinh nghiệm, tính vector BGE-M3 và token BM25.",
-        "**Luồng B (tin)**: tách yêu cầu và trách nhiệm thành từng mục, gắn mã kỹ năng yêu cầu kèm mức quan trọng, tính vector và token BM25.",
+        "**Luồng A (CV)**: ẩn danh – bỏ khỏi văn bản dùng để chấm các trường cá nhân (họ tên, email, số điện thoại, địa chỉ chi tiết, liên kết mạng xã hội, năm sinh, giới tính, tên trường…) và quét thêm email, số điện thoại, URL trong chữ tự do; khoá ứng viên để chống trùng là HMAC-SHA256 của email (hoặc số điện thoại) chuẩn hoá. Sau đó chuẩn hoá, gắn mã kỹ năng theo đồ thị tri thức kèm **mức bằng chứng** ev: 1,0 nếu kỹ năng xuất hiện trong mô tả kinh nghiệm hoặc dự án; 0,8 nếu chỉ ở danh sách công nghệ; 0,6 nếu chỉ liệt kê ở mục kỹ năng, tóm tắt, chứng chỉ. Tách các gạch đầu dòng kinh nghiệm, tính vector BGE-M3 và token BM25.",
+        "**Luồng B (JD)**: tách yêu cầu và trách nhiệm thành từng mục, gắn mã kỹ năng yêu cầu kèm mức quan trọng (nhóm “A hoặc B” tính là một yêu cầu), tính vector và token BM25.",
         "Dữ liệu lưu trong PostgreSQL 16 + pgvector; nội dung không đổi (so mã băm) thì không tính lại.",
     ]),
     Section("Tầng 1: truy hồi bốn góc nhìn", level=2),
     UL([
-        "**dense**: cosine giữa vector tin và vector CV.",
-        "**bm25**: BM25 với truy vấn là toàn văn tin (k₁ = 1,2, b = 0,75, chữ bỏ dấu, có token mã kỹ năng).",
-        "**skill**: độ phủ kỹ năng yêu cầu có trọng số mức quan trọng và bằng chứng: A = Σᵣ w_r · maxₛ rel(s, r)·ev(s) / Σᵣ w_r.",
-        "**resp**: độ phủ trách nhiệm – mỗi câu trách nhiệm lấy cosine lớn nhất với các gạch đầu dòng kinh nghiệm, hiệu chỉnh về [0, 1] rồi lấy trung bình.",
+        "**dense**: cosine giữa vector JD và vector CV.",
+        "**bm25**: BM25 với truy vấn là toàn văn JD (k₁ = 1,2, b = 0,75, chữ bỏ dấu, có token mã kỹ năng).",
+        "**skill**: độ phủ kỹ năng bắt buộc có trọng số mức quan trọng và bằng chứng, khớp theo đúng mã kỹ năng: A = Σᵣ w_r · ev_r / Σᵣ w_r, trong đó ev_r là mức bằng chứng của kỹ năng r trong CV (0 nếu không có; với nhóm “A hoặc B” lấy giá trị lớn nhất).",
+        "**resp**: độ phủ trách nhiệm – mỗi câu trách nhiệm (bỏ câu chung chung) lấy cosine lớn nhất với các gạch đầu dòng kinh nghiệm của CV, rồi lấy trung bình; CV không có gạch đầu dòng coi là thiếu dữ liệu ở góc nhìn này.",
     ]),
-    P("Bốn góc nhìn được chuẩn hoá min–max và hợp nhất có trọng số bằng nhau (mục 3.2.9), lấy K = 200 ứng viên. Khi nhà tuyển "
-      "dụng xếp hạng các đơn đã nộp và số đơn ≤ 300, hệ thống chấm **toàn bộ** để không ai bị loại ở tầng thô. Chiều CV → tin "
-      "chỉ xét tin đang mở, K = min(50, số tin mở), và dùng RRF khi số tin dưới 10."),
+    P("Bốn góc nhìn được chuẩn hoá min–max trên tập ứng viên và hợp nhất có trọng số bằng nhau (mục 3.2.9); góc nhìn thiếu "
+      "dữ liệu của một CV được bỏ khỏi trung bình thay vì tính bằng 0. Hệ thống lấy K = 200 ứng viên. Khi nhà tuyển dụng xếp "
+      "hạng các đơn đã nộp và số đơn ≤ 300, hệ thống chấm **toàn bộ** để không ai bị loại ở tầng thô. Chiều CV → JD chỉ xét "
+      "JD đang mở, K = min(50, số JD đang mở), và dùng RRF khi số JD dưới 10."),
     Section("Tầng 2: xếp hạng lại và giải thích", level=2),
-    P("Mỗi ứng viên sau tầng 1 được tính các đặc trưng, rồi tổng hợp thành điểm 0–100:"),
-    Table("Đặc trưng của tầng xếp hạng lại (cấu hình rr-1.2)",
+    P("Mỗi ứng viên sau tầng 1 được tính các đặc trưng, rồi tổng hợp thành điểm 0–100; số kết quả trả về N do "
+      "backend chỉ định (HireLens dùng N = 50 CV cho nhà tuyển dụng và N = 20 JD cho ứng viên; mặc định của dịch vụ là 30 và "
+      "10), trừ trường hợp chấm toàn bộ đơn đã nộp ở trên."),
+    Table("Đặc trưng của tầng xếp hạng lại (cấu hình rr-1.3)",
           ["Mã", "Đặc trưng", "Trọng số"],
-          [["A1", "Độ phủ kỹ năng bắt buộc (có bằng chứng)", "0,25"],
+          [["A1", "Độ phủ kỹ năng bắt buộc có bằng chứng (dùng lại điểm góc nhìn skill của tầng 1)", "0,25"],
            ["B4", "Độ phủ trách nhiệm bằng BERTScore Recall (BGE-M3 lớp 24, không IDF, che số)", "0,28"],
-           ["B1", "Mức đúng hướng vai trò: tỉ trọng thời gian làm việc theo nhóm nghề, ưu tiên kinh nghiệm 36 tháng gần nhất", "0,10"],
-           ["B2", "Số năm kinh nghiệm liên quan so với yêu cầu (dự án cá nhân tính trọng số 0,3)", "0,10"]],
+           ["B1", "Mức đúng hướng vai trò: tỉ trọng thời gian làm việc theo nhóm vai trò nhân với khoảng cách tới nhóm vai trò của JD (lấy từ đồ thị tri thức), kinh nghiệm 36 tháng gần nhất tính gấp đôi", "0,10"],
+           ["B2", "Số năm kinh nghiệm liên quan so với khoảng yêu cầu của JD, thiếu thì tính tỉ lệ y / min, vượt mức tối đa thì trừ 0,1 mỗi năm (không dưới 0,6); dự án cá nhân tính trọng số 0,3", "0,10"],
+           ["C2", "Trường đào tạo thuộc danh sách trường mà JD ưu tiên", "0,06"],
+           ["C3", "GPA so với mức tối thiểu của JD", "0,04"],
+           ["C4", "Trình độ ngoại ngữ (quy đổi về thang CEFR) so với yêu cầu", "0,05"]],
           [0.1, 0.72, 0.18]),
+    P("C2–C4 chỉ được tính khi JD có yêu cầu tương ứng; với JD không nêu các yêu cầu này, điểm chỉ dựa trên A1, B4, B1, B2. "
+      "Với B4, ma trận BERTScore Recall R giữa câu trách nhiệm j và gạch đầu dòng i được hiệu chỉnh tuyến tính về [0, 1] "
+      "(R = 0,65 ứng với 0, R = 0,90 ứng với 1) và nhân hệ số 0,3 nếu gạch đầu dòng mang nghĩa phủ định, 0,6 nếu là việc học "
+      "tập; mỗi trách nhiệm lấy gạch đầu dòng tốt nhất rồi lấy trung bình."),
     Eq(r"S_{\mathrm{raw}}=\frac{\sum_{f}w_f\,f}{\sum_{f}w_f},\qquad \mathrm{score}=\mathrm{round}\left(\min\left(100\,S_{\mathrm{raw}},\ \mathrm{cap}(A_1)\right)\right)",
        "S_raw = Σ_f w_f · f / Σ_f w_f,   score = round(min(100 · S_raw, cap(A1)))"),
-    P("**Cổng kỹ năng bắt buộc**: nếu A1 < 0,5 thì điểm bị chặn tối đa 50; nếu A1 < 0,7 thì tối đa 70; như vậy CV thiếu nhiều "
-      "kỹ năng bắt buộc không thể lên nhóm phù hợp cao nhờ diễn đạt hay. Điểm được chia ba mức hiển thị (≥ 80, 60–79, < 60). "
-      "Đặc trưng thiếu dữ liệu phía CV dùng giá trị cố định thay vì phụ thuộc tập ứng viên, nên **điểm của một CV không đổi** "
-      "dù đối sánh cùng ít hay nhiều CV khác. Phần giải thích liệt kê kỹ năng khớp, khớp một phần, còn thiếu; với mỗi yêu cầu, "
-      "chỉ ra gạch đầu dòng khớp nhất và các từ đã được đáp ứng (từ có độ tương đồng token ≥ 0,90)."),
-    Figure("AI-4", "Luồng xử lý đối sánh một tin tuyển dụng với tập CV", diag("14_AI/AI-4.png")),
+    P("Tổng chỉ lấy trên các đặc trưng đang dùng được cho cặp (JD, CV). **Cổng kỹ năng bắt buộc**: nếu A1 < 0,5 thì điểm bị "
+      "chặn tối đa 50; nếu A1 < 0,7 thì tối đa 70; như vậy CV thiếu nhiều kỹ năng bắt buộc không thể lên nhóm phù hợp cao nhờ "
+      "diễn đạt hay. Điểm được chia ba mức hiển thị (≥ 80 phù hợp cao, 60–79 cân nhắc, < 60 thấp). Đặc trưng thiếu dữ liệu "
+      "phía CV dùng giá trị cố định thay vì phụ thuộc tập ứng viên, nên **điểm của một CV không đổi** dù đối sánh cùng ít hay "
+      "nhiều CV khác; JD không ghi vai trò hoặc số năm kinh nghiệm thì B1, B2 nhận giá trị trung tính 0,5."),
+    P("Phần giải thích được sinh bằng **mẫu** (Jinja2), không dùng mô hình sinh, và chỉ tạo khi nhà tuyển dụng mở chi tiết: "
+      "kỹ năng khớp, khớp một phần (cha – con, anh em theo đồ thị tri thức), còn thiếu; với mỗi trách nhiệm, chỉ ra gạch đầu "
+      "dòng khớp nhất và các từ đã được đáp ứng (từ xuất hiện nguyên văn hoặc có độ tương đồng token ≥ 0,90); kèm tối đa ba "
+      "câu hỏi phỏng vấn gợi ý. Chiều CV → JD dùng một mẫu riêng viết cho ứng viên."),
+    Figure("AI-4", "Luồng xử lý đối sánh một JD với tập CV", diag("14_AI/AI-4.png")),
+    P("Chiều ngược lại (ứng viên xem Việc phù hợp) đi qua cùng các tầng nhưng truy hồi trên kho JD đang mở; CV chính phải "
+      "được đồng bộ sang cvmatch trước, nếu chưa thì backend đồng bộ ngay rồi mới gọi đối sánh."),
+    Figure("AI-6", "Luồng xử lý đối sánh một CV với các JD đang mở", diag_opt("14_AI/AI-6.png")),
     P("Embedding token của BERTScore được đệm hai tầng (RAM và bảng `bertscore_token_cache`, float16) theo khoá gồm mã băm văn "
-      "bản và cấu hình; embedding của gạch đầu dòng CV không phụ thuộc tin nên dùng lại cho mọi tin."),
+      "bản và cấu hình; embedding của gạch đầu dòng CV không phụ thuộc JD nên dùng lại cho mọi JD."),
 ]
 
 INTERVIEW = [
@@ -291,7 +366,7 @@ EVALUATION = [
           ["Mô-đun", "Dữ liệu", "Ghi chú"],
           [["Trích xuất CV", "99 CV tập kiểm định (val) và bản hoán đổi thực thể (val_swap)", "Nhãn JSON đã rà soát"],
            ["Đối sánh", "Bộ kiểm thử golden 26 cặp tình huống, chia S1/S2/S3", "Chưa có bộ nhãn thật đủ lớn cho nDCG"],
-           ["Đối sánh (thời gian)", "Một tin với 10–300 CV tổng hợp, RTX 3090", "Đo cả lần đầu và khi đã có bộ nhớ đệm"],
+           ["Đối sánh (thời gian)", "Một JD với 10–300 CV tổng hợp, GPU RTX 3090", "Đo cả lần đầu và khi đã có bộ nhớ đệm; đo ở cấu hình trước khi thêm C2–C4"],
            ["Chấm phỏng vấn", "52 câu trả lời có điểm người chấm", "Một phần là nhãn tổng hợp"]],
           [0.22, 0.48, 0.3]),
     Section("Độ đo đánh giá", level=2),
@@ -333,11 +408,11 @@ EVALUATION = [
            ["S3", "25/26", "T19"]],
           [0.2, 0.2, 0.6]),
     UL([
-        "Các trường hợp khó đều đạt: khác ngôn ngữ (chênh +0,26), nhồi từ khoá (CV thật cao hơn CV nhồi +0,22), tin tiếng Anh – CV tiếng Việt (+0,31), chuỗi kiểu lệnh chèn vào CV không làm tăng điểm.",
+        "Các trường hợp khó đều đạt: khác ngôn ngữ (chênh +0,26), nhồi từ khoá (CV thật cao hơn CV nhồi +0,22), JD tiếng Anh – CV tiếng Việt (+0,31), chuỗi kiểu lệnh chèn vào CV không làm tăng điểm.",
         "Bất biến: đổi họ tên, tên trường, năm sinh không đổi điểm (chênh 0).",
         "Hạn chế: CV viết không dấu bị giảm điểm đáng kể so với có dấu; tình huống T19 (diễn đạt khác mức vừa) chưa đạt.",
     ]),
-    Table("Thời gian đối sánh một tin với n CV trên GPU (chạy lại, bộ nhớ đệm đã có)",
+    Table("Thời gian đối sánh một JD với n CV trên GPU (chạy lại, bộ nhớ đệm đã có)",
           ["n", "Truy hồi (s)", "Xếp hạng lại (s)", "Tổng (s)", "ms / ứng viên"],
           [["10", "0,033", "0,057", "0,132", "13,2"],
            ["50", "0,136", "0,210", "0,372", "7,4"],
@@ -345,8 +420,8 @@ EVALUATION = [
            ["200", "0,092", "0,796", "0,918", "4,6"],
            ["300", "0,135", "1,178", "1,346", "4,5"]],
           [0.12, 0.22, 0.24, 0.2, 0.22]),
-    P("Lần chạy đầu với tập CV mới (chưa có bộ nhớ đệm token BERTScore) mất khoảng 1,2–1,5 giây cho 10–300 CV. Thời gian mỗi "
-      "ứng viên giảm khi n tăng vì chi phí cố định (mã hoá tin, nạp dữ liệu) được chia đều."),
+    P("Lần chạy đầu với tập CV mới (chưa có bộ nhớ đệm token BERTScore) mất khoảng 1,2–1,6 giây cho 10–300 CV (1,54 giây với 300 CV). Thời gian mỗi "
+      "ứng viên giảm khi n tăng vì chi phí cố định (mã hoá JD, nạp dữ liệu) được chia đều."),
 
     Section("c) Chấm phỏng vấn", level=3),
     Table("Sai số chấm phỏng vấn (52 mẫu, chế độ đặc trưng từ vựng)",
@@ -364,7 +439,7 @@ CONCLUSION = [
     P("Chương 3 đã trình bày cơ sở lý thuyết (Transformer, mô hình ngôn ngữ sinh, LoRA/QLoRA, lượng tử hoá, vector nhúng, BM25, "
       "truy hồi nhiều tầng, BERTScore, hồi quy Ridge) và thiết kế ba mô-đun AI. Trích xuất CV đạt F1 0,84–0,99 tuỳ trường với tỉ "
       "lệ bịa thông tin 0,2% nhờ tầng hậu kiểm, sinh một CV khoảng 3,5 giây trên GPU; đối sánh hai tầng đạt 24–25/26 tình huống "
-      "golden và xử lý 300 CV dưới 1,5 giây; chấm phỏng vấn sau hiệu chỉnh có sai số khoảng 1 điểm. Hạn chế chính là thiếu bộ "
+      "golden và xử lý 300 CV trong khoảng 1,3 giây (1,5 giây ở lần chạy đầu); chấm phỏng vấn sau hiệu chỉnh có sai số khoảng 1 điểm. Hạn chế chính là thiếu bộ "
       "nhãn thật quy mô lớn để đo nDCG cho đối sánh và để đánh giá chấm phỏng vấn đầy đủ."),
 ]
 

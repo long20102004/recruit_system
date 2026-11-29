@@ -140,7 +140,7 @@
       "from": "LocalJavaBackends",
       "to": "CvMatchAiGpu",
       "kind": "dependency",
-      "label": "HTTP POST/PUT :42003",
+      "label": "HTTP POST/PATCH/DELETE/GET :42003",
       "src": "infra/gpu-remote/docker-compose.remote.yml:29"
     },
     {

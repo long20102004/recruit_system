@@ -161,7 +161,7 @@
       "seq": 13,
       "from": "rerank",
       "to": "rerank",
-      "label": "BertScorer + A1/B4/B1/B2 + gate",
+      "label": "BertScorer + A1/B4/B1/B2/C2–C4 + cổng kỹ năng",
       "kind": "sync",
       "src": "ai-service/matching/service/src/cvmatch/rerank/run.py:279"
     },

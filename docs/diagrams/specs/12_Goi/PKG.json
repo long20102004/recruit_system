@@ -302,7 +302,7 @@
       "name": "MatchingService",
       "kind": "class",
       "parent": "Service/recruitment",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:20"
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/impl/MatchingServiceImpl.java:27"
     },
     {
       "key": "ApplicationService",
@@ -340,11 +340,11 @@
       "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/entity/MatchingResult.java:19"
     },
     {
-      "key": "CvMatchingModule",
-      "name": "CvMatchingModule",
+      "key": "CvMatchMatching",
+      "name": "CvMatchMatching",
       "kind": "class",
       "parent": "Service/recruitment",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/matching/CvMatchingModule.java:11"
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:34"
     },
     {
       "key": "AiJsonClient",
@@ -354,11 +354,11 @@
       "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/client/AiJsonClient.java:11"
     },
     {
-      "key": "main",
-      "name": "main",
+      "key": "cvmatchApi",
+      "name": "cvmatch.api",
       "kind": "class",
       "parent": "AI",
-      "src": "source/recruit_system/services/cv-matching-ai/app/main.py:18"
+      "src": "source/recruit_system/ai-service/matching/service/src/cvmatch/api/app.py:73"
     },
     {
       "key": "CandidateCvPage",
@@ -894,22 +894,16 @@
     },
     {
       "from": "MatchingService",
-      "to": "CvMatchingModule",
+      "to": "CvMatchMatching",
       "kind": "dependency",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:125"
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/impl/MatchingServiceImpl.java:48"
     },
     {
-      "from": "CvMatchingModule",
-      "to": "AiJsonClient",
-      "kind": "dependency",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/matching/CvMatchingModule.java:18"
-    },
-    {
-      "from": "AiJsonClient",
-      "to": "main",
+      "from": "CvMatchMatching",
+      "to": "cvmatchApi",
       "kind": "dependency",
       "label": "",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/matching/CvMatchingModule.java:18"
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/client/HttpCvMatchClient.java:53"
     },
     {
       "from": "CandidateCvPage",
@@ -1226,6 +1220,6 @@
     "Theo mẫu PTIT, biểu đồ gói không ghi nhãn trên đường nối; chi tiết lời gọi HTTP/hàm xem biểu đồ lớp chi tiết CLS-M1..M4."
   ],
   "open_questions": [
-    "Các package Java AI (AI/src) và hai dịch vụ cv-extraction-ai, cv-matching-ai được gom chung vào gói AI theo yêu cầu; chưa phân package con theo từng module FastAPI."
+    "Các package Java AI (AI/src) và hai dịch vụ cv-extraction-ai, cvmatch-ai được gom chung vào gói AI theo yêu cầu; chưa phân package con theo từng module FastAPI."
   ]
 }
