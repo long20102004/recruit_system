@@ -252,7 +252,23 @@ degree_status: đã tốt nghiệp 1,0 · đang học, còn ≤ 12 tháng 0,7 ·
 
 - "≤ 12 tháng" là thời gian **còn lại** đến lúc tốt nghiệp. Người đã tốt nghiệp **luôn** được 1,0, bất kể tốt nghiệp bao lâu, để feature không thành biến thay thế cho tuổi.
 - `null` phía JD nếu `edu_required` là `none` hoặc NULL. Điều này phổ biến trong IT, nơi tự học và bootcamp là bình thường.
-- Không bao giờ dùng tên trường hay GPA.
+- C1 không dùng tên trường hay GPA. Từ S09 (28/11/2026, `rr-1.3`) trường và GPA là feature riêng **C2**, **C3**, ngoại ngữ là **C4**, và chỉ tính khi JD có yêu cầu tương ứng (xem mục 5.7b).
+
+### 5.7b C2 trường, C3 GPA, C4 ngoại ngữ (S09)
+
+```
+C2 = 1 nếu một mục học vấn của CV có thẻ trường khớp thẻ JD ưu tiên, ngược lại 0
+C3 = 1 nếu GPA tốt nhất ≥ gpa_min, ngược lại max(0, 1 − (gpa_min − gpa) / 0,125)        (GPA quy về [0, 1])
+C4 = trung bình theo nhóm yêu cầu ngoại ngữ (nhóm = các lựa chọn "hoặc", lấy mức tốt nhất): 1 nếu CEFR tốt nhất
+     của CV ≥ mức JD, ngược lại max(0, 1 − d); CV không có ngôn ngữ đó → lang_missing (0,3)
+```
+
+- **Chỉ khi JD yêu cầu.** JD không nhắc trường / GPA / ngoại ngữ thì feature `null` phía JD và bị bỏ, nên điểm của JD đó giống hệt `rr-1.2`. Bất biến công bằng "đổi tên trường, delta = 0" (thiết kế 09 mục 6) vẫn đúng với JD không ưu tiên trường nào.
+- **Trường** (`config/patterns/schools.yaml`): mã trường + nhóm. JD ghi "Bách khoa" → nhóm `bach_khoa` (HUST, HCMUT, DUT đều đạt); JD ghi "Bách khoa Hà Nội" → chỉ `hust` (phía JD không mở rộng sang nhóm). Dòng yêu cầu JD chỉ được đọc trường khi có từ ngữ cảnh ("ưu tiên", "tốt nghiệp", "trường", ...). CV chỉ lưu thẻ, không lưu tên trường.
+- **GPA**: quy về [0, 1] = GPA thang 4 / 4; thang 10 đổi sang thang 4 theo mốc xếp loại (7,0 = 2,5 · 8,0 = 3,2 · 9,0 = 3,6). Xếp loại ("loại Khá", "Giỏi") lấy cận dưới của loại.
+- **Ngoại ngữ** (`config/patterns/language_tests.yaml`): mọi kỳ thi quy về một thang CEFR chung (A1 = 1 … C2 = 6), nội suy giữa các mốc. TOEIC 550 = B1 (3,0), IELTS 6.0 ≈ 4,3 → CV IELTS 6.0 đạt yêu cầu TOEIC 550. JD ghi nhiều lựa chọn cùng ngôn ngữ ("TOEIC 550 hoặc IELTS 5.0") → lấy mức thấp nhất; lựa chọn giữa các ngôn ngữ ("TOEIC 600 hoặc tiếng Nhật N3") → đạt một trong số đó là đủ.
+- Thiếu phía CV (không ghi trường / GPA / điểm ngoại ngữ) → `cv_side_fixed` C2 0,0 · C3 0,5 · C4 0,3 (ƯL); không tính vào cờ `low_data_quality`.
+- Trọng số C2 0,06 · C3 0,04 · C4 0,05 (ƯL): JD có A1, B4, B1, B2 và yêu cầu trường thì đạt / không đạt lệch khoảng 7–8 điểm. Hiệu chuẩn cùng V-03.
 
 ### 5.8 Thiếu dữ liệu: tách hai loại
 

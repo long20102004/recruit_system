@@ -8,7 +8,7 @@ KB_TABLES = {"kb_version", "skill_ontology", "role_title_map", "role_distance", 
              "ambiguous_aliases"}
 # 17 bang cua tien xu ly (thiet ke 03 "Cac bang")
 PREP_TABLES = {"cv", "cv_meta", "cv_experience", "cv_education", "cv_skill", "cv_bullet",
-               "cv_vector", "cv_bullet_vector", "cv_bm25_doc", "cv_summary_sentence",
+               "cv_vector", "cv_bullet_vector", "cv_bm25_doc", "cv_summary_sentence", "cv_language",
                "jd", "jd_meta", "jd_skill", "jd_responsibility", "jd_requirement_item", "jd_vector",
                "unknown_skill", "ingest_log"}
 RETRIEVE_TABLES = {"match_run", "match_result"}
@@ -18,12 +18,12 @@ RERANK_TABLES = {"rerank_run", "rerank_feature", "rerank_result", "bertscore_tok
 
 def test_migrate_creates_all_tables_and_is_idempotent(fresh_db_url):
     ran = migrate(fresh_db_url)
-    assert ran[0].startswith("001") and len(ran) == 9
+    assert ran[0].startswith("001") and len(ran) == 10
     assert migrate(fresh_db_url) == []  # chay lai khong lam gi
 
     with connect(fresh_db_url, autocommit=True) as conn:
         tables = set(list_tables(conn))
-    assert len(PREP_TABLES) == 18          # 17 bang thiet ke + cv_summary_sentence (prep-1.1, T15)
+    assert len(PREP_TABLES) == 19          # 17 bang thiet ke + cv_summary_sentence (prep-1.1, T15) + cv_language (S09)
     expected = KB_TABLES | PREP_TABLES | RETRIEVE_TABLES | RERANK_TABLES | {"schema_migrations"}
     assert tables == expected
 

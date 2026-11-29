@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 
+from cvmatch.core.text.credentials import gpa_requirement, language_requirements, parse_gpa, school_context
 from cvmatch.core.text.normalize import normalize, to_raw
 from cvmatch.ingest.jd.record import JdRecord, PrepContext, RequirementItem
 
@@ -109,4 +110,34 @@ def step_b05(rec: JdRecord, ctx: PrepContext) -> JdRecord:
         degree_lines = [it.text for it in items if it.kind == "degree"]
         if degree_lines:
             meta.edu_required = "it_related" if any(_IT_MAJOR_RE.search(t) for t in degree_lines) else "any_degree"
+    _credentials(rec, ctx, [it.text_raw for it in items])
     return rec
+
+
+def _as_lines(v) -> list[str]:
+    if v is None:
+        return []
+    return [str(x) for x in v] if isinstance(v, list) else [str(v)]
+
+
+def _credentials(rec: JdRecord, ctx: PrepContext, lines: list[str]) -> None:
+    """S09: truong uu tien, GPA toi thieu, ngoai ngu. Truong rieng cua JD duoc uu tien hon dong yeu cau."""
+    raw, meta = rec.raw_json, rec.meta
+    if ctx.schools is not None:
+        # Phia JD khong mo rong truong sang nhom: "Bách khoa Hà Nội" chi la hust. Dong yeu cau tu do chi doc khi co tu
+        # ngu canh truong hoc ("Kinh nghiệm lĩnh vực bưu chính viễn thông" khong phai "ưu tiên PTIT").
+        explicit = _as_lines(raw.get("school_required"))
+        tags: list[str] = []
+        for line in explicit or [x for x in lines if school_context(x)]:
+            if line.strip() in ctx.schools.names:          # gui thang ma truong / nhom, vd "hust"
+                tags.append(line.strip())
+            tags += ctx.schools.tags(line, expand_groups=False)
+        meta.school_tags = list(dict.fromkeys(tags)) or None
+        g = raw.get("gpa_min")
+        gpa = parse_gpa(g) if g not in (None, "") else next(
+            (x for x in (gpa_requirement(line) for line in lines) if x), None)
+        meta.gpa_min, meta.gpa_min_scale = gpa if gpa else (None, None)
+    if ctx.language_tests is not None:
+        req = language_requirements(_as_lines(raw.get("language_required")) or
+                                    [line for line in lines if ctx.language_tests.scores(line)], ctx.language_tests)
+        meta.lang_req = req or None

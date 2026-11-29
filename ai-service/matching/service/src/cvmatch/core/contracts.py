@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 Direction = Literal["jd_to_cv", "cv_to_jd"]
 MatchLevel = Literal["met", "partial", "not_evidenced"]
 MissingSide = Literal["jd_side", "cv_side"]
-FEATURES = ("A1", "A2", "B4", "B5", "B1", "B2", "B3", "C1")
+FEATURES = ("A1", "A2", "B4", "B5", "B1", "B2", "B3", "C1", "C2", "C3", "C4")
 
 
 class _Model(BaseModel):
@@ -71,6 +71,9 @@ class Features(_Model):
     B2: float | None = None
     B3: float | None = None
     C1: float | None = None
+    C2: float | None = None          # S09: truong JD uu tien
+    C3: float | None = None          # S09: GPA
+    C4: float | None = None          # S09: ngoai ngu (quy doi CEFR)
 
 
 class SentenceDetail(_Model):
@@ -139,6 +142,26 @@ class ExperienceFacts(_Model):
     role_group_jd: str | None = None
 
 
+class LanguageFact(_Model):
+    lang: str                        # ma ngon ngu (en, ja, ...)
+    lang_name: str
+    required: str                    # cach JD ghi, vd "TOEIC 550"
+    cv: str | None = None            # chung chi tot nhat cua CV cung ngon ngu, vd "IELTS 6.0"
+    met: bool = False
+
+
+class CredentialFacts(_Model):
+    """S09: truong (C2), GPA (C3), ngoai ngu (C4). Muc None = JD khong yeu cau."""
+
+    school_required: list[str] = Field(default_factory=list)   # ten hien thi cac truong / nhom JD uu tien
+    school_cv: str | None = None                               # ten truong CV khop (hoac truong da nhan ra)
+    school_met: bool | None = None
+    gpa_min: str | None = None                                 # vd "3/4"
+    gpa_cv: str | None = None
+    gpa_met: bool | None = None
+    languages: list[LanguageFact] = Field(default_factory=list)
+
+
 class Evidence(_Model):
     text_raw: str
     section: str
@@ -161,6 +184,7 @@ class FinalItem(_Model):
     resp_facts: list[SentenceFact] = Field(default_factory=list)
     req_facts: list[SentenceFact] = Field(default_factory=list)
     experience_facts: ExperienceFacts = Field(default_factory=ExperienceFacts)
+    credential_facts: CredentialFacts = Field(default_factory=CredentialFacts)
     gaps: list[str] = Field(default_factory=list)
     evidence: dict[str, Evidence] = Field(default_factory=dict)
     flags: list[str] = Field(default_factory=list)

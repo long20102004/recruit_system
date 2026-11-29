@@ -1,5 +1,6 @@
-# Tien xu ly (Luong A, B). Thiet ke 11 muc 1.1. Moi gia tri la (UL) tru khi ghi khac.
-version: prep-1.0
+# Tien xu ly (Luong A, B). Thiet ke 11 muc 1.1. prep-1.3 = prep-1.2 + doc truong / GPA / ngoai ngu cua CV va JD (S09).
+# Doi tu prep-1.2: CV / JD cu can nap lai (backfill) moi co du lieu C2-C4.
+version: prep-1.3
 # Phien ban mau ghep van ban tai lieu (A8) va van ban truy van (B3). Doi mau -> tang version.
 doc_template_version: doc-1
 
@@ -22,6 +23,7 @@ no_diacritics:
 
 jd:
   min_query_words: 50     # duoi muc nay canh bao HR
+  split_min_words: 25     # V-05: dong trach nhiem dai hon -> tach cau (JD nhap doan van)
 
 unknown_skill:
   warn_ratio: 0.30        # ti le ky nang JD khong gan duoc ma de canh bao
@@ -30,6 +32,16 @@ experience:
   # A6: gan role_group cho muc kinh nghiem bang dem tu khoa khi chuc danh khong tra duoc:
   # nhan nhom dau neu so lan >= ratio x nhom thu hai (UL)
   role_keyword_ratio: 2.0
+  # V-06: Module 1 de end_date = null -> chi muc co start moi nhat la dang lam
+  null_end_current: latest
+
+# V-07: hoc van thieu end, start trong vong 5 nam -> dang hoc, du kien tot nghiep sau 4 nam (co edu_end_inferred)
+education:
+  max_study_years: 5
+  default_duration_years: 4
+
+# V-02: "Java Intern" -> bo cap bac con "java" -> thu "java developer" / "java engineer"
+role_title_fallback: true
 
 # A6: suy level_rank tu years_experience khi chuc danh khong co tu cap bac (diem mo 9, UL).
 # Moi dong: [so nam toi thieu, level_rank]. Lay dong cuoi co min_years <= years.
@@ -63,6 +75,8 @@ patterns:
   injection: patterns/injection.txt
   locations: patterns/locations.yaml
   role_keywords: patterns/role_keywords.yaml
+  schools: patterns/schools.yaml                 # S09: C2
+  language_tests: patterns/language_tests.yaml   # S09: C4
 
 # Cong cu tach tu tieng Viet (diem mo 10). Doi duoc qua interface Segmenter.
 segmenter: pyvi

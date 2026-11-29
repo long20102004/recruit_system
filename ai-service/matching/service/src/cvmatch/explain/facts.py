@@ -10,7 +10,7 @@ from __future__ import annotations
 import psycopg
 
 from cvmatch.core.contracts import (
-    Evidence, ExperienceFacts, Features, FinalItem, SentenceFact, SkillFacts, SkillMet, SkillPartial,
+    CredentialFacts, Evidence, ExperienceFacts, Features, FinalItem, SentenceFact, SkillFacts, SkillMet, SkillPartial,
 )
 from cvmatch.core.kb.rel import SkillRelations
 
@@ -128,4 +128,4 @@ def load_final_item(conn: psycopg.Connection, run_id: str, cv_id: str, *,
                                          level_source=detail.get("level_source"), edu_fit=detail.get("edu_fit"),
                                          role_group_cv=cv_meta.get("role_group"),
                                          role_group_jd=jd_meta.get("role_group")),
-        gaps=gaps, evidence=evidence, flags=list(detail.get("flags", [])))
+        credential_facts=CredentialFacts.model_validate(detail.get("credentials") or {}), gaps=gaps, evidence=evidence, flags=list(detail.get("flags", [])))

@@ -54,7 +54,7 @@ def test_ingest_sample_fills_all_tables(db, ingestor):
     cv = db.execute("SELECT * FROM cv").fetchone()
     assert (cv["status"], cv["is_latest"], cv["version"]) == ("active", True, 1)
     assert (cv["ontology_version"], cv["pipeline_version"], cv["embed_model"]) == \
-        ("kb-mini-test", "prep-1.2", "fake-bge-m3@5617a9f61b")
+        ("kb-mini-test", "prep-1.3", "fake-bge-m3@5617a9f61b")
     meta = db.execute("SELECT * FROM cv_meta").fetchone()
     assert float(meta["years_experience"]) == 4.7 and meta["role_group"] == "Backend" and meta["n_bullets"] == 2
 

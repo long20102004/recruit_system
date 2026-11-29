@@ -61,9 +61,11 @@ def write_jd(conn: psycopg.Connection, rec: JdRecord, *, duration_ms: int | None
         m = rec.meta
         cur.execute(
             "INSERT INTO jd_meta(jd_id, version, location, work_mode, min_years, max_years, level_rank,"
-            " role_group, edu_required) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            " role_group, edu_required, school_tags, gpa_min, gpa_min_scale, lang_req)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
             (*key, m.location, m.work_mode, m.min_years, m.max_years, m.level_rank, m.role_group,
-             m.edu_required))
+             m.edu_required, m.school_tags, m.gpa_min, m.gpa_min_scale,
+             jsonb(m.lang_req) if m.lang_req is not None else None))
         insert_rows(cur, "jd_requirement_item", ("jd_id", "version", "idx", "text", "text_raw", "kind"),
                     [(*key, r.idx, r.text, r.text_raw, r.kind) for r in rec.requirement_items])
         insert_rows(cur, "jd_skill",

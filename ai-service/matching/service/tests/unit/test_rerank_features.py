@@ -21,7 +21,11 @@ def rc():
 
 @pytest.fixture(scope="module")
 def rc_all():
-    return load_config(overrides={"rerank": {"features_enabled": list(FEATURES), **OLD_MISSING["rerank"]}}).rerank
+    # trong so thiet ke 07 muc 5.10 (rr-1.0 / 1.2); rr-1.3 doi trong so cac feature dang tat de nhuong cho C2-C4
+    w = {"A1": 0.25, "A2": 0.05, "B4": 0.28, "B5": 0.12, "B1": 0.10, "B2": 0.10, "B3": 0.05, "C1": 0.05,
+         "C2": 0.0, "C3": 0.0, "C4": 0.0}
+    return load_config(overrides={"rerank": {"features_enabled": list(FEATURES), "weights": w,
+                                             **OLD_MISSING["rerank"]}}).rerank
 
 
 def M(a, b):

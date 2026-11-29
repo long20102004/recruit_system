@@ -4,7 +4,7 @@
     nguong muc khop (met / partial) tren c = clip((R - lo) / (hi - lo)): chon cap nguong tren luoi 0,05
     sao cho do chinh xac trung binh 3 lop (khop / mot_phan / khong) cao nhat.
 Kem AUC (khop vs khong) cua R (BERTScore, token) va cosine cau (dense) - so truc tiep hai do phan giai.
-Chi IN gia tri de nguoi dung dua vao config moi (vd `rr-1.2.yaml`), KHONG tu sua.
+Chi IN gia tri de nguoi dung dua vao config rerank dang dung (vd `rr.yaml`), KHONG tu sua.
 """
 
 from __future__ import annotations

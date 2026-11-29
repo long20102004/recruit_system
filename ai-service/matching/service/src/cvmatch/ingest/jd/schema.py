@@ -83,14 +83,18 @@ class JdInput(_Base):
     level: str | None = None
     role_group: str | None = None
     edu_required: str | None = None
+    # S09: tuy chon - khong gui thi doc tu `requirements` ("Ưu tiên tốt nghiệp Bách khoa", "GPA >= 3.0", "TOEIC 550")
+    school_required: list[str] = Field(default_factory=list)
+    gpa_min: float | str | None = None
+    language_required: list[str] = Field(default_factory=list)
     skills: list[JdSkillIn | str] = Field(default_factory=list)
     requirements: list[str] = Field(default_factory=list)
     responsibilities: list[str] = Field(default_factory=list)
     benefits: list[str] = Field(default_factory=list)
     status: str | None = None
 
-    _lists = field_validator("skills", "requirements", "responsibilities", "benefits",
-                             mode="before")(_as_list)
+    _lists = field_validator("skills", "requirements", "responsibilities", "benefits", "school_required",
+                             "language_required", mode="before")(_as_list)
 
     @model_validator(mode="after")
     def _enough_to_match(self) -> "JdInput":

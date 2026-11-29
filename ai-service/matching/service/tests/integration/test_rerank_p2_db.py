@@ -1,4 +1,4 @@
-"""T15: rerank rr-1.1 (du 8 feature) tren Postgres that, FakeEncoder + KB mini."""
+"""T15: rerank kich ban P2 (du 8 feature, fixtures/rerank_p2.yaml) tren Postgres that, FakeEncoder + KB mini."""
 
 import copy
 import json
@@ -8,14 +8,14 @@ import pytest
 import yaml
 
 from cvmatch.api.services import Services, config_and_encoder
-from cvmatch.core.config import DEFAULT_CONFIG_DIR
 from cvmatch.core.db import connect, migrate
 from cvmatch.core.kb.store import import_snapshot
 
 pytestmark = pytest.mark.db
 FIX = Path(__file__).resolve().parents[1] / "fixtures"
 E2E = FIX / "e2e"
-RR11 = yaml.safe_load((DEFAULT_CONFIG_DIR / "rr-1.1.yaml").read_text(encoding="utf-8"))
+RR11 = yaml.safe_load((FIX / "rerank_p2.yaml").read_text(encoding="utf-8"))
+RR11["weights"] |= {"C2": 0.0, "C3": 0.0, "C4": 0.0}     # ghi de len config dang dung: kich ban P2 khong dung C2-C4
 
 JD = {"jd_id": "P2-JAVA", "title": "Senior Java Developer", "location": "TP.HCM", "min_years": 3, "level": "Senior",
       "edu_required": "it_related",

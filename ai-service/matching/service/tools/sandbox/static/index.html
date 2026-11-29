@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>cvmatch sandbox</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">cvmatch <span>sandbox</span></div>
+  <div id="info" class="chips">đang tải cấu hình…</div>
+</header>
+<div id="fake-banner" class="banner hidden">
+  Đang chạy <b>FakeEncoder</b>: vector giả, điểm B4/B5 (BERTScore) <b>không có ý nghĩa ngữ nghĩa</b>. Chỉ dùng để kiểm luồng,
+  kỹ năng, số năm, vai trò. Chạy lại không có <code>--fake-encoder</code> để dùng bge-m3 thật.
+</div>
+
+<main>
+  <section class="inputs">
+    <div class="card jd-card">
+      <div class="card-head">
+        <h2>JD</h2>
+        <select id="jd-sample" class="sample"><option value="">— chọn mẫu —</option></select>
+      </div>
+      <textarea id="jd-text" spellcheck="false" placeholder='{"title": "...", "skills": [...], "responsibilities": [...]}'></textarea>
+      <div class="err" id="jd-err"></div>
+    </div>
+    <div class="cvs">
+      <div id="cv-list" class="cv-list"></div>
+      <button id="add-cv" class="ghost">+ Thêm CV</button>
+    </div>
+  </section>
+
+  <section class="run-bar">
+    <label>Tháng tham chiếu <input id="ref-ym" placeholder="YYYY-MM (trống = hôm nay)" size="22"></label>
+    <button id="run" class="primary">Chạy so sánh</button>
+    <span id="status" class="muted"></span>
+  </section>
+
+  <section id="results" class="results hidden">
+    <nav class="tabs" id="tabs"></nav>
+    <div id="panels"></div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

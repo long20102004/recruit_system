@@ -1,5 +1,6 @@
-# Tang 2 Rerank P2 (T15): bat du 8 feature, A1/A2 qua KB. Giu rr-1.0 (P1) de so. Moi gia tri la (UL).
-version: rr-1.1
+# Kich ban test Rerank P2 (T15): bat du 8 feature, A1/A2 qua KB, trung vi pool. KHONG phai config dang dung -
+# test ghi de len config rerank trong active.yaml. Moi gia tri la (UL).
+version: rr-p2-test
 N: 30
 reverse_N: 10
 

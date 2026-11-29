@@ -17,7 +17,7 @@ import jinja2
 from cvmatch.core.contracts import FinalItem
 
 MASK = "§"
-_UNMASKED_KEYS = {"kind", "level", "reason", "flags", "notes"}
+_UNMASKED_KEYS = {"kind", "level", "reason", "flags", "notes", "met", "school_met", "gpa_met", "has_gap", "has_met"}
 _NOTE_FLAGS = ("low_data_quality", "no_diacritics", "has_negation_bullets", "location_mismatch", "check_language",
                "unmapped_req")
 LEVEL_NAMES = {0: "Intern", 1: "Fresher", 2: "Junior", 3: "Mid", 4: "Senior", 5: "Lead"}
@@ -120,10 +120,20 @@ def build_context(item: FinalItem, names: dict[str, str], band: str, band_label:
     questions += [{"kind": "resp", "text": question_phrase(g["resp_text"])} for g in gaps if g["level"] != "partial"]
     questions += [{"kind": "skill", "text": s} for s in skills["missing"]]
 
+    # S09: truong / GPA / ngoai ngu - chi muc JD co yeu cau
+    cf = item.credential_facts
+    cred = {"school_required": list(cf.school_required), "school_cv": cf.school_cv, "school_met": cf.school_met,
+            "gpa_min": cf.gpa_min, "gpa_cv": cf.gpa_cv, "gpa_met": cf.gpa_met,
+            "languages": [{"lang_name": x.lang_name, "required": x.required, "cv": x.cv, "met": x.met}
+                          for x in cf.languages]}
+    cred["has_gap"] = bool((cf.school_required and not cf.school_met) or (cf.gpa_min and not cf.gpa_met)
+                           or any(not x.met for x in cf.languages))
+    cred["has_met"] = bool(cf.school_met or cf.gpa_met or any(x.met for x in cf.languages))
+
     a1 = item.features.A1
     return {"score": item.score, "scale": 100, "band": band, "band_label": band_label, "cap_applied": item.cap_applied,
             "a1_pct": round(100 * a1) if a1 is not None else None, "skills": skills, "resp": resp, "req": req,
-            "experience": experience, "notes": notes, "questions": questions[:max_questions]}
+            "experience": experience, "cred": cred, "notes": notes, "questions": questions[:max_questions]}
 
 
 def _mask(x, key: str | None = None):

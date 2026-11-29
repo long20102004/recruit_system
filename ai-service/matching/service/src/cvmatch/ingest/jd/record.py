@@ -32,6 +32,11 @@ class JdMeta(BaseModel):
     level_rank: int | None = None
     role_group: str | None = None
     edu_required: Literal["none", "it_related", "any_degree"] | None = None
+    # S09 (prep-1.3): doc tu dong yeu cau + truong rieng `school_required`, `gpa_min`, `language_required`
+    school_tags: list[str] | None = None     # truong / nhom JD uu tien (schools.yaml)
+    gpa_min: float | None = None             # quy ve [0, 1]
+    gpa_min_scale: float | None = None
+    lang_req: list[dict] | None = None       # [{lang, cefr, text}]
 
 
 class RequirementItem(BaseModel):

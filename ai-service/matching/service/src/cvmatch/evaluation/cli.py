@@ -198,7 +198,7 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
             snap = load_snapshot_db(conn, cfg.ontology_version)
     cal = calibrate_pairs(load_pairs(args.pairs), BertScorer(enc, cfg.bertscore, SkillMatcher(snap)), encoder=enc)
     print(f"so cap: {cal.n} · AUC BERTScore {cal.auc_bertscore} · AUC cosine cau {cal.auc_cosine}")
-    print("De xuat (dua vao config moi, vd rr-1.2.yaml - KHONG tu sua):\n" + cal.yaml_snippet())
+    print("De xuat (dua vao config rerank dang dung, vd rr.yaml - KHONG tu sua):\n" + cal.yaml_snippet())
     return 0
 
 

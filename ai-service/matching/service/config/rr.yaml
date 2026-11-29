@@ -1,21 +1,35 @@
-# Tang 2 Rerank (S02): nhu rr-1.0 (4 feature P1), doi chinh sach du lieu thieu de diem KHONG phu thuoc pool
-# (V-04) va moi JD co cung tap feature khi so o Luong D (V-01). Thiet ke 07, 11 muc 1.3. Moi gia tri la (UL) tru khi ghi khac.
-version: rr-1.2
+# Tang 2 Rerank (S09): rr-1.2 + C2 truong JD uu tien, C3 GPA, C4 ngoai ngu (quy doi CEFR). Chi tinh khi JD co yeu cau
+# tuong ung; JD khong nhac -> feature bi bo nen diem cua JD do GIONG HET rr-1.2 (trong so A1, B4, B1, B2 giu nguyen).
+# Trong so C2-C4 la gia thuyet (UL), hieu chuan cung V-03 khi co nhan that.
+version: rr-1.3
 N: 30
 reverse_N: 10
 
-# Feature bat o P1: A1 (= s_skill), B4, B1, B2. A2, B5, B3, C1 bat o P2 (rr-1.1).
-features_enabled: [A1, B4, B1, B2]
+# Feature bat: P1 (A1 = s_skill, B4, B1, B2) + S09 (C2, C3, C4). A2, B5, B3, C1 bat o P2 (rr-1.1).
+features_enabled: [A1, B4, B1, B2, C2, C3, C4]
 
-weights:                 # tong = 1.00 (Q7); R-E13
+weights:                 # tong = 1.00 (Q7); R-E13. Feature tat khong anh huong diem (S_raw chia cho tong trong so dang dung)
   A1: 0.25
-  A2: 0.05
+  A2: 0.03
   B4: 0.28
-  B5: 0.12
+  B5: 0.05
   B1: 0.10
   B2: 0.10
-  B3: 0.05
-  C1: 0.05
+  B3: 0.02
+  C1: 0.02
+  # S09: JD co ca A1, B4, B1, B2 va yeu cau truong -> dat / khong dat lech ~ 100 x 0,06 / 0,79 = 7,6 diem
+  C2: 0.06
+  C3: 0.04
+  C4: 0.05
+
+c2:                      # truong JD uu tien
+  met: 1.0
+  other: 0.0
+c3:                      # GPA quy ve [0, 1]: thieu 0,125 (= 0,5 diem thang 4) -> 0
+  span: 0.125
+c4:                      # ngoai ngu, thang CEFR A1 = 1 ... C2 = 6: thieu mot muc CEFR -> 0
+  span: 1.0
+  lang_missing: 0.3      # CV co ngoai ngu khac nhung khong co ngon ngu JD can = missing.cv_side_fixed.C4
 
 a1:
   use_kb_rel: false      # P1: A1 = s_skill cua Retrieve; P2: qua rel cua KB
@@ -60,6 +74,10 @@ missing:
     B1: 0.400                       #   n = 6839
     B2: 0.000                       #   n = 6839
     B4: 0.207                       #   n = 6681
+    # S09 (UL): CV khong ghi truong -> nhu truong khac; khong ghi GPA -> trung tinh; khong ghi diem ngoai ngu -> thap
+    C2: 0.0
+    C3: 0.5
+    C4: 0.3
   # Thieu PHIA JD: feature "muc phu hop" nhan gia tri trung tinh thay vi bi bo (JD khong ghi vai tro / so nam / cap
   # bac / hoc van). A1, A2, B4, B5 thieu phia JD (khong co ky nang bat buoc / trach nhiem / yeu cau) van bi bo.
   jd_side_policy: neutral           # drop | neutral
@@ -67,6 +85,7 @@ missing:
 
 low_data_quality:
   min_missing: 3
+  exclude: [C2, C3, C4]             # CV hay khong ghi truong / GPA / diem ngoai ngu: khong coi la thieu du lieu
 
 score:
   bands: [80, 60]                   # dai nhan hien thi

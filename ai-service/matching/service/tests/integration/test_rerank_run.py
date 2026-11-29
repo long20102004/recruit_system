@@ -85,7 +85,8 @@ def test_rerank_end_to_end(env):
     assert top.skill_facts.missing == [] and len(top.skill_facts.met) == 3
     assert top.experience_facts.role_group_jd == "Backend" and top.experience_facts.relevant_years > 6
     # thieu phia CV -> trung vi pool + co
-    assert by["no_bullets"].missing == {"B4": "cv_side"} and by["no_acc"].missing == {"B4": "cv_side"}
+    no_req = {"C2": "jd_side", "C3": "jd_side", "C4": "jd_side"}   # S09: JD khong yeu cau truong / GPA / ngoai ngu
+    assert by["no_bullets"].missing == {"B4": "cv_side", **no_req} and by["no_acc"].missing == {"B4": "cv_side", **no_req}
     assert "no_diacritics" in by["no_acc"].flags
     scored_b4 = sorted(by[k].features.B4 for k in ("backend", "backend_py", "frontend", "designer"))
     assert by["no_bullets"].features.B4 == pytest.approx((scored_b4[1] + scored_b4[2]) / 2)

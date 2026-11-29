@@ -31,7 +31,9 @@ _META_COLS = ("cv_id", "location", "years_experience", "intern_months", "level_r
               "role_group", "major_group", "n_bullets")
 _EXP_COLS = ("idx", "kind", "title_raw", "role_group", "role_group_conf", "role_group_src", "start_ym",
              "end_ym", "is_current", "months", "dates_quality")
-_EDU_COLS = ("idx", "level", "major_raw", "major_group", "status", "end_year", "expected_end_ym")
+_EDU_COLS = ("idx", "level", "major_raw", "major_group", "status", "end_year", "expected_end_ym",
+             "school_tags", "gpa", "gpa_scale")
+_LANG_COLS = ("idx", "lang", "test", "score", "cefr", "text")
 _BULLET_COLS = ("section", "item_idx", "pos", "text", "text_raw", "context_text", "has_negation",
                 "is_coursework")
 _SKILL_COLS = ("cv_id", "skill_id", "ev", "source_field", "evidence_snippet", "bullet_id", "last_used")
@@ -93,6 +95,8 @@ def write_cvs(conn: psycopg.Connection, recs: list[CvRecord],
             edu_rows.extend((r.cv_id, *(e.model_dump()[c] for c in _EDU_COLS)) for e in r.education)
         insert_rows(cur, "cv_experience", ("cv_id", *_EXP_COLS), exp_rows)
         insert_rows(cur, "cv_education", ("cv_id", *_EDU_COLS), edu_rows)
+        insert_rows(cur, "cv_language", ("cv_id", *_LANG_COLS),
+                    [(r.cv_id, *(getattr(x, c) for c in _LANG_COLS)) for r in recs for x in r.languages])
 
         # 3) gach + vector gach. RETURNING kem khoa (cv_id, section, item_idx, pos) nen anh xa
         #    bullet_id khong phu thuoc thu tu dong tra ve.

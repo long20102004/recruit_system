@@ -96,7 +96,8 @@ class SkillSummary(BaseModel):
 
 class ItemDetail(BaseModel):
     features: dict[str, float | None] = Field(
-        default_factory=dict, description="A1, A2, B1-B5, C1 trong [0,1]; null = tat hoac thieu du lieu")
+        default_factory=dict,
+        description="A1, A2, B1-B5, C1-C4 trong [0,1] (C2 truong, C3 GPA, C4 ngoai ngu); null = tat hoac thieu du lieu")
     skills: SkillSummary = Field(default_factory=SkillSummary)
 
 

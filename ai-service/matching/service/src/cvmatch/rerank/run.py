@@ -2,7 +2,7 @@
 
     RR1 tai theo lo du lieu JD + CV tu Postgres
     RR2 BERTScore MOT lan cho moi cau JD x moi ung vien phia CV cua ca pool (cache token)
-    RR3 feature: A1, A2 (qua KB khi a1.use_kb_rel), B4, B5 tu R; B1, B2, B3, C1 bang luat
+    RR3 feature: A1, A2 (qua KB khi a1.use_kb_rel), B4, B5 tu R; B1, B2, B3, C1, C2-C4 (S09) bang luat
     RR4 thieu du lieu -> diem tho -> cong must-have -> 0-100 -> xep hang -> top N
     RR6 ghi rerank_run / rerank_feature / rerank_result + dung FinalItem cho Explain
 
@@ -32,18 +32,20 @@ from cvmatch.core.db import insert_rows, transaction
 from cvmatch.core.kb.rel import RoleDistance, SkillRelations
 from cvmatch.core.kb.snapshot import KBSnapshot
 from cvmatch.core.models.base import TokenEmb
+from cvmatch.core.text.credentials import LanguageTests, SchoolCatalog
 from cvmatch.core.text.normalize import normalize
 from cvmatch.core.text.patterns import PatternList, read_pattern_file
 from cvmatch.rerank.bertscore.align import align_words
 from cvmatch.rerank.bertscore.engine import BertScorer
 from cvmatch.rerank.features import skill_match, sentence_match
 from cvmatch.rerank.features.experience_fit import Exp, b1_role, b2_years, b3_level, cv_level, spearman
+from cvmatch.rerank.features.credentials import CvLang, EduCred, c2_school, c3_gpa, c4_language, credential_facts
 from cvmatch.rerank.features.education import Edu, c1_education
 from cvmatch.rerank.scoring import Scored, finalize
 
 log = logging.getLogger(__name__)
 _MAX_GAP_WORDS = 10
-IMPLEMENTED = {"A1", "A2", "B4", "B5", "B1", "B2", "B3", "C1"}
+IMPLEMENTED = {"A1", "A2", "B4", "B5", "B1", "B2", "B3", "C1", "C2", "C3", "C4"}
 
 
 class RerankError(Exception):
@@ -79,6 +81,8 @@ class CvData:
     skills: dict[str, skill_match.CvSkill] = field(default_factory=dict)
     exps: list[Exp] = field(default_factory=list)
     edus: list[Edu] = field(default_factory=list)
+    creds: list[EduCred] = field(default_factory=list)      # S09: truong, GPA
+    langs: list[CvLang] = field(default_factory=list)       # S09: ngoai ngu (CEFR)
 
 
 def _unmapped_required(raw_json: dict, mapped_raw: set[str]) -> list[str]:
@@ -109,7 +113,8 @@ def load_jd(conn: psycopg.Connection, jd_id: str, version: int, *, with_dense: b
               " ORDER BY required DESC, w_imp DESC, skill_id")
     skills = [skill_match.JdSkill(r["skill_id"], r["required"], float(r["w_imp"]), r["group_id"]) for r in srows]
     meta = conn.execute("SELECT * FROM jd_meta WHERE jd_id=%s AND version=%s", (jd_id, version)).fetchone() or {}
-    meta = {k: (float(v) if k in ("min_years", "max_years") and v is not None else v) for k, v in dict(meta).items()}
+    meta = {k: (float(v) if k in ("min_years", "max_years", "gpa_min", "gpa_min_scale") and v is not None else v)
+            for k, v in dict(meta).items()}
     unmapped = _unmapped_required(head["raw_json"], {r["raw_text"] for r in srows if r["source"] == "module1"})
     return JdData(jd_id, version, [dict(r) for r in resp], [dict(r) for r in req], skills, meta, head["status"],
                   unmapped)
@@ -147,9 +152,15 @@ def load_cvs(conn: psycopg.Connection, cv_ids: list[str], *, with_dense: bool = 
     for r in conn.execute("SELECT cv_id::text AS cv_id, kind, role_group, start_ym, end_ym, is_current"
                           " FROM cv_experience WHERE cv_id = ANY(%s::uuid[]) ORDER BY cv_id, idx", (ids,)):
         out[r["cv_id"]].exps.append(Exp(r["kind"], r["role_group"], r["start_ym"], r["end_ym"], r["is_current"]))
-    for r in conn.execute("SELECT cv_id::text AS cv_id, major_group, status, expected_end_ym FROM cv_education"
-                          " WHERE cv_id = ANY(%s::uuid[]) ORDER BY cv_id, idx", (ids,)):
+    for r in conn.execute("SELECT cv_id::text AS cv_id, major_group, status, expected_end_ym, school_tags, gpa,"
+                          " gpa_scale FROM cv_education WHERE cv_id = ANY(%s::uuid[]) ORDER BY cv_id, idx", (ids,)):
         out[r["cv_id"]].edus.append(Edu(r["major_group"], r["status"], r["expected_end_ym"]))
+        out[r["cv_id"]].creds.append(EduCred(list(r["school_tags"]) if r["school_tags"] is not None else None,
+                                             float(r["gpa"]) if r["gpa"] is not None else None,
+                                             float(r["gpa_scale"]) if r["gpa_scale"] is not None else None))
+    for r in conn.execute("SELECT cv_id::text AS cv_id, lang, cefr, text FROM cv_language"
+                          " WHERE cv_id = ANY(%s::uuid[]) ORDER BY cv_id, idx", (ids,)):
+        out[r["cv_id"]].langs.append(CvLang(r["lang"], float(r["cefr"]), r["text"]))
     return out
 
 
@@ -230,6 +241,17 @@ class Reranker:
         self.segmenter = make_segmenter(cfg.prep.segmenter, cfg.prep.protected_tokens)   # gop am tiet -> tu
         path = cfg.config_dir / self.rc.b3.scope_patterns
         self.scope = PatternList(read_pattern_file(path)) if path.exists() else PatternList([])
+        # S09: chi de lay ten hien thi cho Explain (the truong / ma ngon ngu da tinh luc nap)
+        p = cfg.pattern_path("schools")
+        self.schools = SchoolCatalog.from_file(p) if p and p.exists() else None
+        p = cfg.pattern_path("language_tests")
+        self.language_tests = LanguageTests.from_file(p) if p and p.exists() else None
+
+    def _school_name(self, tag: str) -> str:
+        return self.schools.name(tag) if self.schools else tag
+
+    def _lang_name(self, code: str) -> str:
+        return self.language_tests.name(code) if self.language_tests else code
 
     # ----------------------------------------------------------------- RR2 + B4 / B5
 
@@ -391,6 +413,14 @@ class Reranker:
             raw["C1"] = c1_val
             if side:
                 missing["C1"] = side
+        for f, fn, args in (("C2", c2_school, (c.creds, jd.meta.get("school_tags"), rc.c2)),
+                            ("C3", c3_gpa, (c.creds, jd.meta.get("gpa_min"), rc.c3)),
+                            ("C4", c4_language, (c.langs, jd.meta.get("lang_req"), rc.c4))):
+            if f in on:
+                raw[f], side = fn(*args)
+                if side:
+                    missing[f] = side
+        cred = credential_facts(c.creds, c.langs, jd.meta, self._school_name, self._lang_name)
         flags = []
         if "no_diacritics" in c.flags:
             flags.append("no_diacritics")
@@ -401,7 +431,8 @@ class Reranker:
         loc_jd, loc_cv = jd.meta.get("location"), c.meta.get("location")
         if loc_jd and loc_cv and loc_jd != loc_cv and jd.meta.get("work_mode") != "remote":
             flags.append("location_mismatch")
-        if any(r["kind"] == "language" for r in jd.req_items):
+        # C4 bat va JD co yeu cau doc duoc diem -> da cham; con lai (vd "tiếng Anh giao tiếp tốt") -> xem tay
+        if any(r["kind"] == "language" for r in jd.req_items) and not ("C4" in on and jd.meta.get("lang_req")):
             flags.append("check_language")
         if jd.unmapped_required and ("A1" in on):
             flags.append("unmapped_req")
@@ -414,7 +445,7 @@ class Reranker:
         if reverse and "A1" in on and "A1" not in missing:
             gate_a1 = skill_match.coverage(jd.skills, c.skills, True, rel)
         extra = {"resp_detail": details["B4"], "req_detail": details["B5"], "relevant_years": y_any,
-                 "level_cv": level_cv, "level_source": level_src, "edu_fit": c1_val}
+                 "level_cv": level_cv, "level_source": level_src, "edu_fit": c1_val, "credentials": cred}
         return Scored(item_id, raw, missing, flags=flags, gate_a1=gate_a1), extra
 
     # ----------------------------------------------------------------- RR1-RR6
@@ -532,7 +563,7 @@ class Reranker:
                          rank=r.rank, score=r.score, score_raw=round(r.s_raw, 6), gate_cap=r.gate_cap,
                          cap_applied=r.cap_applied, features=Features(**r.used), missing=r.missing,
                          skill_facts=facts, resp_facts=resp_facts, req_facts=req_facts, experience_facts=exp,
-                         gaps=gaps, evidence=evidence, flags=list(r.flags))
+                         credential_facts=ex["credentials"], gaps=gaps, evidence=evidence, flags=list(r.flags))
 
     def _write(self, conn, request: RerankRequest, ordered: list[Scored], rows: list[FeatureRow],
                items: list[FinalItem], timings: dict, ref_ym: str, extra: dict, stats: dict) -> None:
@@ -557,7 +588,8 @@ class Reranker:
                                  "raw": by_id[f.cv_id].raw, "flags": f.flags, "rank": by_id[f.cv_id].rank,
                                  "score": f.score, "relevant_years": extra[f.cv_id]["relevant_years"],
                                  "level_cv": extra[f.cv_id]["level_cv"], "level_source": extra[f.cv_id]["level_source"],
-                                 "edu_fit": extra[f.cv_id]["edu_fit"]}),
+                                 "edu_fit": extra[f.cv_id]["edu_fit"],
+                                 "credentials": extra[f.cv_id]["credentials"].model_dump(mode="json")}),
                           f.s_raw, f.gate_cap) for f in rows])
             insert_rows(cur, "rerank_result",
                         ("run_id", "item_id", "rank", "score", "score_raw", "cap_applied", "facts_json"),

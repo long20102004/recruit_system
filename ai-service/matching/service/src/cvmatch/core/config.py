@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 DEFAULT_CONFIG_DIR = Path(__file__).resolve().parents[3] / "config"
 
-FeatureName = Literal["A1", "A2", "B4", "B5", "B1", "B2", "B3", "C1"]
+FeatureName = Literal["A1", "A2", "B4", "B5", "B1", "B2", "B3", "C1", "C2", "C3", "C4"]
 ViewName = Literal["dense", "bm25", "skill", "resp"]
 
 
@@ -83,6 +83,9 @@ class PatternFiles(_Strict):
     injection: str
     locations: str
     role_keywords: str
+    # S09 (prep-1.3): khong khai bao -> khong doc truong / GPA / ngoai ngu (C2, C3, C4 luon thieu)
+    schools: str | None = None
+    language_tests: str | None = None
 
 
 class PrepConfig(_Strict):
@@ -257,7 +260,7 @@ class B3Config(_Strict):
 
 
 class C1Config(_Strict):
-    """Hoc van (07 muc 5.7). Khong dung ten truong / GPA."""
+    """Hoc van (07 muc 5.7): nganh + trang thai tot nghiep. Truong / GPA la C2 / C3 (S09)."""
 
     w_major: float = 0.6
     w_degree: float = 0.4
@@ -266,6 +269,29 @@ class C1Config(_Strict):
     degree_soon: float = 0.7          # dang hoc, con <= soon_months
     degree_later: float = 0.3
     soon_months: int = 12
+
+
+class C2Config(_Strict):
+    """S09: truong JD uu tien. Mot muc hoc van cua CV co the truong khop -> `met`, co truong khac -> `other`."""
+
+    met: float = 1.0
+    other: float = 0.0
+
+
+class C3Config(_Strict):
+    """S09: GPA (quy ve [0, 1]). Dat `gpa_min` -> 1; thieu d -> max(0, 1 - d / span)."""
+
+    span: float = 0.125               # 0,5 diem tren thang 4 -> thieu bang chung do thi ve 0
+
+
+class C4Config(_Strict):
+    """S09: ngoai ngu tren thang CEFR chung (A1 = 1 ... C2 = 6). Moi yeu cau: dat -> 1; thieu d muc ->
+    max(0, 1 - d / span). Nhieu ngon ngu -> trung binh (lua chon "hoặc" -> lay muc tot nhat); CV co ghi ngoai ngu
+    nhung khong co ngon ngu JD can -> `lang_missing` (nen bang missing.cv_side_fixed.C4: ghi them ngon ngu khac
+    khong bi thiet hon khong ghi gi)."""
+
+    span: float = 1.0
+    lang_missing: float = 0.3
 
 
 class AlignConfig(_Strict):
@@ -309,6 +335,7 @@ class MissingConfig(_Strict):
 
 class LowDataQualityConfig(_Strict):
     min_missing: int = 3
+    exclude: list[FeatureName] = Field(default_factory=list)   # S09: thieu C2-C4 la binh thuong, khong dem
 
 
 class ScoreConfig(_Strict):
@@ -334,6 +361,9 @@ class RerankConfig(_Strict):
     b5: B5Config = B5Config()
     b3: B3Config = B3Config()
     c1: C1Config = C1Config()
+    c2: C2Config = C2Config()
+    c3: C3Config = C3Config()
+    c4: C4Config = C4Config()
     align: AlignConfig
     rel: RelConfig
     b1: B1Config
@@ -376,12 +406,12 @@ class ExplainConfig(_Strict):
     template_version: str
     max_questions: int = 3
     band_labels: BandLabels
-    template_file: str = "templates/explain-tpl-1.0.j2"     # tuong doi thu muc config
+    template_file: str = "templates/explain-tpl.j2"     # tuong doi thu muc config
     forbidden_file: str = "patterns/explain_forbidden.txt"  # tu nhay cam / loi khuyen tuyen-loai (EX4)
     max_examples: int = 3                                   # so trach nhiem vi du o "Diem manh"
     # Luong D (08 muc 5): giong huong ung vien, khong hien diem so / diem feature tho
-    candidate_template_file: str = "templates/explain-candidate-1.0.j2"
-    candidate_template_version: str = "cand-1.0"
+    candidate_template_file: str = "templates/explain-candidate.j2"
+    candidate_template_version: str = "cand-1.1"
 
 
 # --------------------------------------------------------------------------- models
@@ -436,8 +466,9 @@ class AppConfig(_Strict):
             rerank_config_version=self.rerank.version,
         )
 
-    def pattern_path(self, name: str) -> Path:
-        return self.config_dir / getattr(self.prep.patterns, name)
+    def pattern_path(self, name: str) -> Path | None:
+        rel = getattr(self.prep.patterns, name)
+        return self.config_dir / rel if rel else None
 
     def to_json_dict(self) -> dict:
         """Ban dump on dinh de ghi vao match_run.config_json / rerank_run.config_json."""
