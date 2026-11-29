@@ -208,5 +208,80 @@ Khi thay đổi cấu trúc dữ liệu lưu trong cache, đổi luôn tiền t�
 ## 9. Chưa có (làm ở các đợt sau)
 
 - Vai trò trong công ty (OWNER / MANAGER / RECRUITER / VIEWER). Đây là quyền theo phạm vi từng công ty, sẽ làm cùng nhóm task RC-07…10.
-- Một user nhiều role (bảng `user_roles`): hiện chưa cần.
+- Một user nhiều role, phân quyền theo menu / màn hình / hành động: **đã lên kế hoạch**, xem mục 10.
 - Trang tổng hợp dữ liệu toàn hệ thống cho ADMIN (mọi tin, mọi đơn): task JB-10, DB-02.
+
+## 10. Kế hoạch: RBAC theo menu, màn hình, hành động (spec 012, chưa triển khai)
+
+> Mục này mô tả thiết kế **sắp làm**, chưa có trong code. Mục 1–8 vẫn là cách hệ thống đang chạy.
+> Chi tiết: [`specs/012-rbac-menu-screen/spec.md`](../specs/012-rbac-menu-screen/spec.md),
+> [`plan.md`](../specs/012-rbac-menu-screen/plan.md), [`tasks.md`](../specs/012-rbac-menu-screen/tasks.md).
+
+### 10.1 Thay đổi so với hiện tại
+
+| | Hiện tại (spec 004) | Sau spec 012 |
+|---|---|---|
+| Vai trò của một người | Đúng một (`users.role`) | **Nhiều** vai trò (`user_roles`), cùng loại tài khoản |
+| `users.role` | Vai trò | **Loại tài khoản** (CANDIDATE / RECRUITER / ADMIN): quyết định khu giao diện, hồ sơ, JWT |
+| Admin phân quyền theo | Vai trò × quyền API | Vai trò × **màn hình** × hành động (VIEW / EDIT / DELETE) |
+| Menu FE | Viết cứng trong `SiteHeader`, `RecruiterLayout` | Lấy từ API, lọc theo quyền VIEW |
+| Vai trò | 3 vai trò cố định | 3 vai trò hệ thống + vai trò tuỳ chỉnh do admin tạo |
+| Kiểm tra ở backend | `@PreAuthorize("hasAuthority('job:create')")` | **Không đổi** |
+
+### 10.2 Khái niệm
+
+- **Menu**: mục trên sidebar (NTD, admin) hoặc header (ứng viên); cây 2 cấp: nhóm → mục. Mỗi mục gắn một **màn hình chính**.
+- **Màn hình**: một route FE (vd `/recruiter/jobs`); màn hình phụ (sửa, chi tiết) gắn vào cùng menu.
+- **Hành động** (cố định): `VIEW` xem / mở màn hình; `EDIT` thêm + sửa; `DELETE` xoá. Tick `EDIT`/`DELETE` tự tick `VIEW`.
+- **Gói quyền**: mỗi ô (màn hình, hành động) ánh xạ tới các quyền API có sẵn, vd *Tin tuyển dụng · EDIT* → `job:create`, `job:update`.
+
+Quyền hiệu lực của một người:
+
+```
+quyền API = ∪ { gói quyền của ô (màn hình, hành động) | ô được tick ở bất kỳ vai trò ACTIVE nào của người đó }
+```
+
+identity-service tính tập này và trả trong `UserSnapshot.permissions` như hiện nay, nên recruitment / interview /
+notification **không cần sửa**; `@PreAuthorize` vẫn là nơi chặn thật.
+
+### 10.3 Bảng mới (identity, migration `V10__rbac_menu_screen.sql`)
+
+| Bảng | Nội dung |
+|---|---|
+| `user_roles` | Người dùng ↔ vai trò (nhiều-nhiều), migrate từ `users.role` |
+| `roles` (thêm cột) | `user_type`, `is_system`, `status` |
+| `action_types` | VIEW, EDIT, DELETE |
+| `menus` | Cây menu: `code`, `name`, `parent_id`, `portal`, `position` (SIDEBAR/HEADER), `icon`, `sort_order`, `visible`, `main_screen_id` |
+| `screens` | `code`, `name`, `path`, `portal`, `menu_id`, `active` |
+| `screen_action_permissions` | Gói quyền: (màn hình, hành động) → quyền API |
+| `role_screen_actions` | Ma trận: vai trò được làm hành động nào trên màn hình nào |
+
+`role_permissions` giữ lại tới khi chạy ổn định. Migration seed menu / màn hình từ menu FE hiện có và có test bảo đảm
+quyền API hiệu lực của CANDIDATE / RECRUITER / ADMIN **không đổi** sau khi chuyển.
+
+### 10.4 Màn hình quản trị (nhóm "Phân quyền")
+
+| Màn | Việc |
+|---|---|
+| Ma trận phân quyền | Chọn vai trò; cây nhóm / màn hình × THÊM/SỬA · XEM · XOÁ; chọn cả cột, cả nhóm |
+| Vai trò | Thêm / sửa / ẩn / xoá vai trò tuỳ chỉnh; vai trò hệ thống không xoá được |
+| Menu | Thêm / sửa / xoá, sắp xếp cây menu |
+| Màn hình truy cập | Thêm / sửa / xoá màn hình và gói quyền API cho từng hành động |
+| Loại hành động | Chỉ xem |
+| Người dùng → Phân vai trò | Gán nhiều vai trò (cùng loại tài khoản, ít nhất 1) |
+
+Quyền API mới cho các màn này: `rbac:read`, `rbac:manage` (thay `role:manage`), `user:assign-role`.
+
+### 10.5 Quy tắc
+
+1. Backend vẫn là nơi chặn thật; FE ẩn menu / nút chỉ để gọn giao diện.
+2. Vai trò `ADMIN` hệ thống luôn đủ quyền ở nhóm Phân quyền (tránh tự khoá mất quyền quản trị).
+3. Đổi ma trận, vai trò, gán vai trò, gói quyền → xoá cache quyền của người bị ảnh hưởng, có hiệu lực ngay, ghi `audit_logs`.
+4. Quyền sở hữu dữ liệu ("tin này có phải của bạn không") vẫn kiểm tra trong service như mục 4.
+5. Thêm endpoint mới: vẫn tạo quyền API + `@PreAuthorize` như mục 4, **rồi** gắn quyền đó vào gói của màn hình phù hợp
+   (migration hoặc màn "Màn hình truy cập"); nếu không, chưa vai trò nào được cấp quyền đó.
+
+### 10.6 Ngoài phạm vi spec 012
+
+Chức danh (bộ vai trò mặc định), vai trò theo từng công ty (OWNER / MANAGER / … ở R10), phân quyền theo dòng dữ liệu,
+thêm loại hành động mới.
