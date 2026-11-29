@@ -1,0 +1,237 @@
+{
+  "id": "SEQ-NOTIF",
+  "type": "sequence",
+  "name": "Biểu đồ tuần tự - Gửi thông báo qua Transactional Outbox và RabbitMQ",
+  "lifelines": [
+    {
+      "key": "ApplicationServiceImpl",
+      "name": ":ApplicationServiceImpl",
+      "kind": "object",
+      "class": "ApplicationServiceImpl",
+      "stereotype": "control",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:40"
+    },
+    {
+      "key": "OutboxWriter",
+      "name": ":OutboxWriter",
+      "kind": "object",
+      "class": "OutboxWriter",
+      "stereotype": "control",
+      "src": "backend/common/src/main/java/recruit/demo/messaging/OutboxWriter.java:11"
+    },
+    {
+      "key": "OutboxRelay",
+      "name": ":OutboxRelay",
+      "kind": "object",
+      "class": "OutboxRelay",
+      "stereotype": "control",
+      "src": "backend/common/src/main/java/recruit/demo/messaging/OutboxRelay.java:23"
+    },
+    {
+      "key": "RabbitMQ",
+      "name": ":RabbitMQ (hirelens.events)",
+      "kind": "object",
+      "class": "RabbitMQ",
+      "stereotype": "control",
+      "src": "backend/common/src/main/java/recruit/demo/messaging/NotificationConstants.java:8"
+    },
+    {
+      "key": "NotificationConsumer",
+      "name": ":NotificationConsumer",
+      "kind": "object",
+      "class": "NotificationConsumer",
+      "stereotype": "control",
+      "src": "backend/notification-service/src/main/java/recruit/demo/service/NotificationConsumer.java:30"
+    },
+    {
+      "key": "SseHub",
+      "name": ":SseHub",
+      "kind": "object",
+      "class": "SseHub",
+      "stereotype": "control",
+      "src": "backend/notification-service/src/main/java/recruit/demo/service/SseHub.java:16"
+    },
+    {
+      "key": "Browser",
+      "name": "Trình duyệt",
+      "kind": "actor",
+      "src": "backend/notification-service/src/main/java/recruit/demo/service/SseHub.java:41"
+    }
+  ],
+  "messages": [
+    {
+      "seq": 1,
+      "from": "ApplicationServiceImpl",
+      "to": "ApplicationServiceImpl",
+      "label": "transitionStatus()",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:257"
+    },
+    {
+      "seq": 2,
+      "from": "ApplicationServiceImpl",
+      "to": "OutboxWriter",
+      "label": "NotificationOutbox.publish() -> add(rk, event)",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:291"
+    },
+    {
+      "seq": 3,
+      "from": "OutboxWriter",
+      "to": "OutboxWriter",
+      "label": "INSERT outbox_events (cùng giao dịch)",
+      "kind": "sync",
+      "src": "backend/common/src/main/java/recruit/demo/messaging/OutboxWriter.java:35"
+    },
+    {
+      "seq": 4,
+      "from": "OutboxWriter",
+      "to": "ApplicationServiceImpl",
+      "label": "return eventId",
+      "kind": "return",
+      "src": "backend/common/src/main/java/recruit/demo/messaging/OutboxWriter.java:38"
+    },
+    {
+      "seq": 5,
+      "from": "OutboxRelay",
+      "to": "OutboxRelay",
+      "label": "relayBatch() [FOR UPDATE SKIP LOCKED]",
+      "kind": "sync",
+      "src": "backend/common/src/main/java/recruit/demo/messaging/OutboxRelay.java:39-43"
+    },
+    {
+      "seq": 6,
+      "from": "OutboxRelay",
+      "to": "RabbitMQ",
+      "label": "send(hirelens.events, routingKey, msg)",
+      "kind": "sync",
+      "src": "backend/common/src/main/java/recruit/demo/messaging/OutboxRelay.java:68"
+    },
+    {
+      "seq": 7,
+      "from": "RabbitMQ",
+      "to": "OutboxRelay",
+      "label": "confirm.isAck()",
+      "kind": "return",
+      "fragment": {
+        "id": "confirmPublish",
+        "kind": "alt",
+        "guard": "ack && routed"
+      },
+      "src": "backend/common/src/main/java/recruit/demo/messaging/OutboxRelay.java:69-75"
+    },
+    {
+      "seq": 8,
+      "from": "OutboxRelay",
+      "to": "OutboxRelay",
+      "label": "UPDATE outbox_events SET published_at",
+      "kind": "sync",
+      "fragment": {
+        "id": "confirmPublish",
+        "kind": "alt",
+        "guard": "ack && routed"
+      },
+      "src": "backend/common/src/main/java/recruit/demo/messaging/OutboxRelay.java:76"
+    },
+    {
+      "seq": 9,
+      "from": "RabbitMQ",
+      "to": "OutboxRelay",
+      "label": "nack / returned",
+      "kind": "return",
+      "fragment": {
+        "id": "confirmPublish",
+        "kind": "alt",
+        "guard": "lỗi hoặc unroutable"
+      },
+      "src": "backend/common/src/main/java/recruit/demo/messaging/OutboxRelay.java:70-81"
+    },
+    {
+      "seq": 10,
+      "from": "OutboxRelay",
+      "to": "OutboxRelay",
+      "label": "recordFailure() [attempts + 1]",
+      "kind": "sync",
+      "fragment": {
+        "id": "confirmPublish",
+        "kind": "alt",
+        "guard": "lỗi hoặc unroutable"
+      },
+      "src": "backend/common/src/main/java/recruit/demo/messaging/OutboxRelay.java:89-92"
+    },
+    {
+      "seq": 11,
+      "from": "RabbitMQ",
+      "to": "NotificationConsumer",
+      "label": "onMessage(Message)",
+      "kind": "async",
+      "src": "backend/notification-service/src/main/java/recruit/demo/service/NotificationConsumer.java:39"
+    },
+    {
+      "seq": 12,
+      "from": "NotificationConsumer",
+      "to": "NotificationConsumer",
+      "label": "parseEvent(), getNotificationContext()",
+      "kind": "sync",
+      "src": "backend/notification-service/src/main/java/recruit/demo/service/NotificationConsumer.java:40,74"
+    },
+    {
+      "seq": 13,
+      "from": "NotificationConsumer",
+      "to": "NotificationConsumer",
+      "label": "save(NotificationEntity)",
+      "kind": "sync",
+      "fragment": {
+        "id": "inAppNotif",
+        "kind": "opt",
+        "guard": "ctx.isInApp()"
+      },
+      "src": "backend/notification-service/src/main/java/recruit/demo/service/NotificationConsumer.java:90-103"
+    },
+    {
+      "seq": 14,
+      "from": "NotificationConsumer",
+      "to": "SseHub",
+      "label": "pushNotification(userId, dto, unread)",
+      "kind": "sync",
+      "fragment": {
+        "id": "inAppNotif",
+        "kind": "opt",
+        "guard": "ctx.isInApp()"
+      },
+      "src": "backend/notification-service/src/main/java/recruit/demo/service/NotificationConsumer.java:106"
+    },
+    {
+      "seq": 15,
+      "from": "SseHub",
+      "to": "Browser",
+      "label": "SSE: notification + unread",
+      "kind": "async",
+      "fragment": {
+        "id": "inAppNotif",
+        "kind": "opt",
+        "guard": "ctx.isInApp()"
+      },
+      "src": "backend/notification-service/src/main/java/recruit/demo/service/SseHub.java:48-49"
+    },
+    {
+      "seq": 16,
+      "from": "NotificationConsumer",
+      "to": "NotificationConsumer",
+      "label": "save(EmailDeliveryEntity, PENDING)",
+      "kind": "sync",
+      "fragment": {
+        "id": "emailNotif",
+        "kind": "opt",
+        "guard": "ctx.isEmailEnabled()"
+      },
+      "src": "backend/notification-service/src/main/java/recruit/demo/service/NotificationConsumer.java:112-130"
+    }
+  ],
+  "notes": [
+    "EmailDeliveryWorker.processPendingEmails() (@Scheduled mỗi 5 giây) đọc các bản ghi PENDING (attempts < 5) từ email_deliveries để gửi SMTP qua JavaMailSender với backoff 30s–4m.",
+    "Nếu NotificationConsumer nhận payload lỗi sẽ ném AmqpRejectAndDontRequeueException để RabbitMQ chuyển thẳng sang DLQ (notification.events.dlq).",
+    "NotificationConsumer kiểm tra trùng lặp theo (event_id, user_id) trước khi lưu NotificationEntity và EmailDeliveryEntity."
+  ],
+  "open_questions": []
+}

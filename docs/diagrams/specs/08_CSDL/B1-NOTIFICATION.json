@@ -1,0 +1,275 @@
+{
+  "id": "B1-NOTIFICATION",
+  "type": "erd",
+  "name": "Thiết kế CSDL - notification-service",
+  "entities": [
+    {
+      "name": "notifications",
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:2"
+        },
+        {
+          "name": "user_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:3"
+        },
+        {
+          "name": "event_id",
+          "type": "VARCHAR(36)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:4"
+        },
+        {
+          "name": "type",
+          "type": "VARCHAR(40)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:5"
+        },
+        {
+          "name": "category",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:6"
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:7"
+        },
+        {
+          "name": "body",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:8"
+        },
+        {
+          "name": "link",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:9"
+        },
+        {
+          "name": "data",
+          "type": "JSON",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:10"
+        },
+        {
+          "name": "read_at",
+          "type": "TIMESTAMP",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:11"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP",
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:12"
+        }
+      ],
+      "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:1"
+    },
+    {
+      "name": "email_deliveries",
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:19"
+        },
+        {
+          "name": "notification_id",
+          "type": "BIGINT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:20"
+        },
+        {
+          "name": "event_id",
+          "type": "VARCHAR(36)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:21"
+        },
+        {
+          "name": "user_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:22"
+        },
+        {
+          "name": "recipient_email",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:23"
+        },
+        {
+          "name": "recipient_name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:24"
+        },
+        {
+          "name": "subject",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:25"
+        },
+        {
+          "name": "body_text",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:26"
+        },
+        {
+          "name": "link",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:27"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:28"
+        },
+        {
+          "name": "attempts",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "0",
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:29"
+        },
+        {
+          "name": "last_error",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:30"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP",
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:31"
+        },
+        {
+          "name": "sent_at",
+          "type": "TIMESTAMP",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:32"
+        },
+        {
+          "name": "next_attempt_at",
+          "type": "TIMESTAMP",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/notification-service/src/main/resources/db/migration/V2__email_backoff.sql:2"
+        }
+      ],
+      "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:18"
+    }
+  ],
+  "relations": [
+    {
+      "from": "email_deliveries",
+      "to": "notifications",
+      "kind": "relationship",
+      "logical": true,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "notification_id → id",
+      "src": "backend/notification-service/src/main/resources/db/migration/V1__notifications.sql:20"
+    }
+  ],
+  "notes": [
+    "CSDL notification-service (hirelens_notification, MySQL 8.4) gồm 2 bảng: notifications và email_deliveries.",
+    "DDL không khai báo FOREIGN KEY vật lý cho email_deliveries.notification_id, nên quan hệ notifications 1 – n email_deliveries là quan hệ logic (logical: true).",
+    "Cả hai bảng có khóa duy nhất chống trùng sự kiện theo cặp (event_id, user_id): uk_notifications_event_user và uk_email_event_user.",
+    "Tham chiếu chéo service (không vẽ relation): notifications.user_id và email_deliveries.user_id tham chiếu logic tới users.id thuộc hirelens_identity; event_id khớp sự kiện từ outbox của các service phát sự kiện."
+  ],
+  "open_questions": []
+}

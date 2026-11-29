@@ -1,0 +1,85 @@
+{
+  "id": "AI-1",
+  "type": "component",
+  "name": "Tổng quan ba mô-đun AI và cách tích hợp với backend",
+  "elements": [
+    {
+      "key": "RecruitmentService",
+      "kind": "component",
+      "name": "recruitment-service",
+      "notes": "Spring Boot (cổng 8082); điều phối trích xuất CV (CvExtractionModule) và đối sánh JD-CV (CvMatchSync, CvMatchMatching)",
+      "src": "docker-compose.yml:176"
+    },
+    {
+      "key": "InterviewService",
+      "kind": "component",
+      "name": "interview-service",
+      "notes": "Spring Boot (cổng 8083); quản lý phiên phỏng vấn và gọi chấm điểm qua AiScoringClient",
+      "src": "docker-compose.yml:235"
+    },
+    {
+      "key": "CvExtractionAi",
+      "kind": "component",
+      "name": "cv-extraction-ai",
+      "notes": "FastAPI, Python 3.11 (container :8000, host :8001); Qwen3-1.7B GGUF Q4_K_M qua llama.cpp + hậu kiểm grounding + Knowledge Graph",
+      "src": "ai-service/extraction/app/main.py:9"
+    },
+    {
+      "key": "CvMatchAi",
+      "kind": "component",
+      "name": "cvmatch-ai",
+      "notes": "FastAPI, Python 3.11 (container :8000, host :8003); BAAI/bge-m3 (dense + BERTScore L24) + BM25 + Knowledge Base + Template Explain",
+      "src": "ai-service/matching/service/src/cvmatch/api/app.py:100"
+    },
+    {
+      "key": "InterviewAi",
+      "kind": "component",
+      "name": "interview-ai",
+      "notes": "FastAPI, Python 3.11 (cổng :8000); BERTScore (bert-base-multilingual-cased) hoặc lexical + độ phủ barem + Ridge calibration",
+      "src": "ai-service/interview/service/src/api.py:35"
+    },
+    {
+      "key": "CvMatchDb",
+      "kind": "database",
+      "name": "cvmatch-db (PostgreSQL + pgvector)",
+      "notes": "PostgreSQL 16 + pgvector (cổng container 5432, host 5433); lưu CV/JD đã tiền xử lý, vector nhúng, KB snapshot, match_run/rerank_run và bertscore_token_cache",
+      "src": "docker-compose.yml:404"
+    }
+  ],
+  "relations": [
+    {
+      "from": "RecruitmentService",
+      "to": "CvExtractionAi",
+      "kind": "dependency",
+      "label": "HTTP JSON POST /api/v1/extract-cv?include=kg",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:55"
+    },
+    {
+      "from": "RecruitmentService",
+      "to": "CvMatchAi",
+      "kind": "dependency",
+      "label": "HTTP JSON (X-Service-Token): POST /cv, POST /jd, POST /match/jd/{jd_id}, POST /match/cv/{cv_id}, GET /explain",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/client/CvMatchApi.java:13"
+    },
+    {
+      "from": "CvMatchAi",
+      "to": "CvMatchDb",
+      "kind": "dependency",
+      "label": "PostgreSQL / pgvector (CVMATCH_DB_URL)",
+      "src": "docker-compose.yml:429"
+    },
+    {
+      "from": "InterviewService",
+      "to": "InterviewAi",
+      "kind": "dependency",
+      "label": "HTTP JSON POST /v1/interview/evaluate",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/AiScoringClient.java:86"
+    }
+  ],
+  "notes": [
+    "Ba dịch vụ AI chạy độc lập bằng FastAPI (Python 3.11), suy luận cục bộ trên GPU hoặc CPU, không gọi API thương mại.",
+    "Lưu ý sai lệch tài liệu: content_missing.py ghi tóm tắt route interview-ai là POST /score, nhưng mã nguồn hiện tại dùng POST /v1/interview/evaluate.",
+    "Cổng host của cvmatch-ai trong docker-compose.yml là 8003 (ánh xạ vào 8000 trong container); backend trong mạng Docker gọi qua tên dịch vụ http://cvmatch-ai:8000."
+  ],
+  "open_questions": []
+}

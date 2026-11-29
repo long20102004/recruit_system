@@ -1,0 +1,202 @@
+{
+  "id": "DEP-2",
+  "type": "component",
+  "name": "Triển khai dịch vụ AI trên máy GPU thuê theo giờ",
+  "elements": [
+    {
+      "key": "LocalMachine",
+      "kind": "node",
+      "name": "Máy local (Điều phối & Lưu trữ DB)",
+      "notes": "Chạy Docker Compose backend, giữ dữ liệu Postgres cvmatch-db và mở đường hầm SSH",
+      "src": "docs/GPU_REMOTE_HOSTING.md:4"
+    },
+    {
+      "key": "SetupScript",
+      "kind": "component",
+      "name": "setup.sh",
+      "parent": "LocalMachine",
+      "notes": "Cài Docker/NVIDIA runtime, rsync ai-service + model-v4-q4_k_m.gguf + KB snapshot, build & up 3 container AI",
+      "src": "infra/gpu-remote/setup.sh:1"
+    },
+    {
+      "key": "DbTunnelScript",
+      "kind": "component",
+      "name": "db-tunnel.sh",
+      "parent": "LocalMachine",
+      "notes": "Mở reverse SSH tunnel tự động kết nối lại (-R <docker0>:15433:127.0.0.1:5433)",
+      "src": "infra/gpu-remote/db-tunnel.sh:33"
+    },
+    {
+      "key": "LocalCvmatchDb",
+      "kind": "database",
+      "name": "cvmatch-db (PostgreSQL 16 + pgvector)",
+      "parent": "LocalMachine",
+      "notes": "Lắng nghe 127.0.0.1:5433; lưu vector CV/JD, skill_ontology, kết quả đối sánh",
+      "src": "docker-compose.yml:412"
+    },
+    {
+      "key": "LocalJavaBackends",
+      "kind": "component",
+      "name": "recruitment-service & interview-service",
+      "parent": "LocalMachine",
+      "notes": "Gọi 3 dịch vụ AI qua HTTP tới cổng public 42000, 42001, 42003 (kèm SERVICE_TOKEN)",
+      "src": "docs/GPU_REMOTE_HOSTING.md:78"
+    },
+    {
+      "key": "GpuMachine",
+      "kind": "node",
+      "name": "Máy GPU thuê (Ubuntu 24.04 + Docker + RTX 3090)",
+      "notes": "NVIDIA Container Toolkit, CUDA arch 86 (24GB VRAM); không chạy DB cục bộ, dữ liệu xóa khi tắt máy",
+      "src": "docs/GPU_REMOTE_HOSTING.md:34"
+    },
+    {
+      "key": "InterviewAiGpu",
+      "kind": "component",
+      "name": "interview-ai",
+      "parent": "GpuMachine",
+      "notes": "Cổng 0.0.0.0:42000->8000; 8 CPU, 8GB RAM; BERTScore (bert-base-multilingual-cased) + Ridge calibration",
+      "src": "infra/gpu-remote/docker-compose.remote.yml:5"
+    },
+    {
+      "key": "CvExtractionAiGpu",
+      "kind": "component",
+      "name": "cv-extraction-ai",
+      "parent": "GpuMachine",
+      "notes": "Cổng 0.0.0.0:42001->8000; GPU CUDA (N_GPU_LAYERS=99), llama.cpp, LLAMA_FLASH_ATTN=1, PROMPT_LOOKUP_TOKENS=4",
+      "src": "infra/gpu-remote/docker-compose.remote.yml:13"
+    },
+    {
+      "key": "CvMatchAiGpu",
+      "kind": "component",
+      "name": "cvmatch-ai",
+      "parent": "GpuMachine",
+      "notes": "Cổng 0.0.0.0:42003->8000; GPU CUDA (CVMATCH_DEVICE=cuda); BGE-M3 + BM25 + BERTScore",
+      "src": "infra/gpu-remote/docker-compose.remote.yml:20"
+    },
+    {
+      "key": "Docker0Tunnel",
+      "kind": "component",
+      "name": "Reverse SSH Tunnel (docker0:15433)",
+      "parent": "GpuMachine",
+      "notes": "Bind trên bridge docker0 (GatewayPorts clientspecified); container truy cập qua host.docker.internal:15433",
+      "src": "infra/gpu-remote/docker-compose.remote.yml:27"
+    },
+    {
+      "key": "GgufModelVol",
+      "kind": "node",
+      "name": "Volume: models/cv-extraction",
+      "parent": "GpuMachine",
+      "notes": "Mount :ro vào /app/merged_model; chứa model-v4-q4_k_m.gguf (~1,1 GB)",
+      "src": "docker-compose.yml:398"
+    },
+    {
+      "key": "KbSnapshotVol",
+      "kind": "node",
+      "name": "Volume: kb-builder/out/snapshot",
+      "parent": "GpuMachine",
+      "notes": "Mount :ro vào /kb; chứa Knowledge Base snapshot cho cvmatch-ai",
+      "src": "docker-compose.yml:441"
+    },
+    {
+      "key": "HfCacheInterviewVol",
+      "kind": "node",
+      "name": "Volume: /root/data/interview-huggingface & output",
+      "parent": "GpuMachine",
+      "notes": "Cache mô hình bert-base-multilingual-cased và artifact calibration/finetune",
+      "src": "infra/gpu-remote/setup.sh:165"
+    },
+    {
+      "key": "HfCacheCvmatchVol",
+      "kind": "node",
+      "name": "Volume: /root/data/cvmatch-huggingface",
+      "parent": "GpuMachine",
+      "notes": "Cache mô hình BGE-M3 (~2,3 GB) trong /root/.cache/huggingface",
+      "src": "infra/gpu-remote/setup.sh:165"
+    }
+  ],
+  "relations": [
+    {
+      "from": "SetupScript",
+      "to": "GpuMachine",
+      "kind": "dependency",
+      "label": "SSH / rsync (code, GGUF, KB, .env)",
+      "src": "infra/gpu-remote/setup.sh:135"
+    },
+    {
+      "from": "LocalJavaBackends",
+      "to": "InterviewAiGpu",
+      "kind": "dependency",
+      "label": "HTTP POST :42000",
+      "src": "infra/gpu-remote/docker-compose.remote.yml:12"
+    },
+    {
+      "from": "LocalJavaBackends",
+      "to": "CvExtractionAiGpu",
+      "kind": "dependency",
+      "label": "HTTP POST :42001",
+      "src": "infra/gpu-remote/docker-compose.remote.yml:19"
+    },
+    {
+      "from": "LocalJavaBackends",
+      "to": "CvMatchAiGpu",
+      "kind": "dependency",
+      "label": "HTTP POST/PUT :42003",
+      "src": "infra/gpu-remote/docker-compose.remote.yml:29"
+    },
+    {
+      "from": "CvMatchAiGpu",
+      "to": "Docker0Tunnel",
+      "kind": "dependency",
+      "label": "PostgreSQL (host.docker.internal:15433)",
+      "src": "infra/gpu-remote/docker-compose.remote.yml:27"
+    },
+    {
+      "from": "Docker0Tunnel",
+      "to": "DbTunnelScript",
+      "kind": "dependency",
+      "label": "SSH -R (reverse tunnel)",
+      "src": "infra/gpu-remote/db-tunnel.sh:33"
+    },
+    {
+      "from": "DbTunnelScript",
+      "to": "LocalCvmatchDb",
+      "kind": "dependency",
+      "label": "TCP 127.0.0.1:5433",
+      "src": "infra/gpu-remote/db-tunnel.sh:33"
+    },
+    {
+      "from": "CvExtractionAiGpu",
+      "to": "GgufModelVol",
+      "kind": "dependency",
+      "label": "Mount :ro (/app/merged_model)",
+      "src": "docker-compose.yml:398"
+    },
+    {
+      "from": "CvMatchAiGpu",
+      "to": "KbSnapshotVol",
+      "kind": "dependency",
+      "label": "Mount :ro (/kb)",
+      "src": "docker-compose.yml:441"
+    },
+    {
+      "from": "CvMatchAiGpu",
+      "to": "HfCacheCvmatchVol",
+      "kind": "dependency",
+      "label": "HF_HOME (/root/.cache/huggingface)",
+      "src": "docker-compose.yml:442"
+    },
+    {
+      "from": "InterviewAiGpu",
+      "to": "HfCacheInterviewVol",
+      "kind": "dependency",
+      "label": "Cache & output (/root/.cache, /app/output)",
+      "src": "docker-compose.yml:377"
+    }
+  ],
+  "notes": [
+    "Triển khai dùng kết hợp 3 file Compose: docker-compose.yml + docker-compose.gpu.yml + infra/gpu-remote/docker-compose.remote.yml với profile ai, cv-ai, match.",
+    "cv-extraction-ai chạy llama.cpp biên dịch CUDA (arch 86), N_GPU_LAYERS=99, bật FlashAttention và prompt-lookup decoding (4 tokens); cvmatch-ai chạy PyTorch CUDA cho BGE-M3 và BERTScore.",
+    "Reverse SSH tunnel chỉ bind trên giao diện mạng docker0 của máy GPU (không mở ra Internet) nhờ cấu hình GatewayPorts clientspecified."
+  ],
+  "open_questions": []
+}

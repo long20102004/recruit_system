@@ -1,0 +1,335 @@
+{
+  "id": "DEP-1",
+  "type": "component",
+  "name": "Sơ đồ triển khai hệ thống",
+  "elements": [
+    {
+      "key": "UserDevice",
+      "kind": "node",
+      "name": "Máy người dùng",
+      "notes": "Thiết bị máy tính hoặc điện thoại của người dùng cuối",
+      "src": "frontend/src/App.tsx:22"
+    },
+    {
+      "key": "WebBrowser",
+      "kind": "component",
+      "name": "Trình duyệt web",
+      "parent": "UserDevice",
+      "notes": "Chạy SPA React 19 + TypeScript, nhận luồng thông báo SSE",
+      "src": "frontend/package.json:14"
+    },
+    {
+      "key": "AppServer",
+      "kind": "node",
+      "name": "Máy chủ ứng dụng (Docker Compose)",
+      "notes": "Chạy các container dịch vụ Java, cơ sở dữ liệu, Redis, RabbitMQ và Gotenberg",
+      "src": "docker-compose.yml:1"
+    },
+    {
+      "key": "FrontendSpa",
+      "kind": "component",
+      "name": "Frontend React (Vite)",
+      "parent": "AppServer",
+      "notes": "Cổng 5173; phục vụ giao diện SPA và proxy /api tới api-gateway:8080",
+      "src": "frontend/vite.config.ts:9"
+    },
+    {
+      "key": "GatewayContainer",
+      "kind": "component",
+      "name": "api-gateway",
+      "parent": "AppServer",
+      "notes": "Container Spring Cloud Gateway Server MVC, cổng 8080:8080",
+      "src": "docker-compose.yml:328"
+    },
+    {
+      "key": "IdentityContainer",
+      "kind": "component",
+      "name": "identity-service",
+      "parent": "AppServer",
+      "notes": "Container Spring Boot, cổng 8081:8081",
+      "src": "docker-compose.yml:129"
+    },
+    {
+      "key": "RecruitmentContainer",
+      "kind": "component",
+      "name": "recruitment-service",
+      "parent": "AppServer",
+      "notes": "Container Spring Boot, cổng 8082:8082",
+      "src": "docker-compose.yml:176"
+    },
+    {
+      "key": "InterviewContainer",
+      "kind": "component",
+      "name": "interview-service",
+      "parent": "AppServer",
+      "notes": "Container Spring Boot, cổng 8083:8083",
+      "src": "docker-compose.yml:235"
+    },
+    {
+      "key": "NotificationContainer",
+      "kind": "component",
+      "name": "notification-service",
+      "parent": "AppServer",
+      "notes": "Container Spring Boot, cổng 8084:8084",
+      "src": "docker-compose.yml:276"
+    },
+    {
+      "key": "IdentityDbContainer",
+      "kind": "database",
+      "name": "identity-db (MySQL 8.4)",
+      "parent": "AppServer",
+      "notes": "hirelens_identity, cổng 3307:3306",
+      "src": "docker-compose.yml:22"
+    },
+    {
+      "key": "RecruitmentDbContainer",
+      "kind": "database",
+      "name": "recruitment-db (MySQL 8.4)",
+      "parent": "AppServer",
+      "notes": "hirelens_recruitment, cổng 3308:3306",
+      "src": "docker-compose.yml:40"
+    },
+    {
+      "key": "InterviewDbContainer",
+      "kind": "database",
+      "name": "interview-db (MySQL 8.4)",
+      "parent": "AppServer",
+      "notes": "hirelens_interview, cổng 3309:3306",
+      "src": "docker-compose.yml:58"
+    },
+    {
+      "key": "NotificationDbContainer",
+      "kind": "database",
+      "name": "notification-db (MySQL 8.4)",
+      "parent": "AppServer",
+      "notes": "hirelens_notification, cổng 3310:3306",
+      "src": "docker-compose.yml:111"
+    },
+    {
+      "key": "CvmatchDbContainer",
+      "kind": "database",
+      "name": "cvmatch-db (PostgreSQL 16 + pgvector)",
+      "parent": "AppServer",
+      "notes": "CSDL vector của cvmatch, cổng 127.0.0.1:5433:5432",
+      "src": "docker-compose.yml:404"
+    },
+    {
+      "key": "RedisContainer",
+      "kind": "database",
+      "name": "redis:7",
+      "parent": "AppServer",
+      "notes": "Cache RBAC và phiên, cổng 127.0.0.1:6380:6379",
+      "src": "docker-compose.yml:77"
+    },
+    {
+      "key": "RabbitmqContainer",
+      "kind": "component",
+      "name": "rabbitmq:4-management",
+      "parent": "AppServer",
+      "notes": "Message broker AMQP 5672, management 15672",
+      "src": "docker-compose.yml:95"
+    },
+    {
+      "key": "GotenbergContainer",
+      "kind": "component",
+      "name": "gotenberg:8",
+      "parent": "AppServer",
+      "notes": "Chuyển đổi DOCX sang PDF, cổng 127.0.0.1:3100:3000",
+      "src": "docker-compose.yml:457"
+    },
+    {
+      "key": "GpuServer",
+      "kind": "node",
+      "name": "Máy GPU thuê (Docker + NVIDIA RTX 3090)",
+      "notes": "Ubuntu 24.04 AI, NVIDIA Container Toolkit; chỉ chạy 3 dịch vụ AI, không lưu dữ liệu DB",
+      "src": "docs/GPU_REMOTE_HOSTING.md:8"
+    },
+    {
+      "key": "InterviewAiContainer",
+      "kind": "component",
+      "name": "interview-ai",
+      "parent": "GpuServer",
+      "notes": "FastAPI (cổng public 42000:8000), BERTScore + Ridge",
+      "src": "infra/gpu-remote/docker-compose.remote.yml:5"
+    },
+    {
+      "key": "CvExtractionAiContainer",
+      "kind": "component",
+      "name": "cv-extraction-ai",
+      "parent": "GpuServer",
+      "notes": "FastAPI (cổng public 42001:8000), Qwen3-1.7B GGUF trên GPU",
+      "src": "infra/gpu-remote/docker-compose.remote.yml:13"
+    },
+    {
+      "key": "CvMatchAiContainer",
+      "kind": "component",
+      "name": "cvmatch-ai",
+      "parent": "GpuServer",
+      "notes": "FastAPI (cổng public 42003:8000), BGE-M3 + BERTScore trên GPU",
+      "src": "infra/gpu-remote/docker-compose.remote.yml:20"
+    },
+    {
+      "key": "CloudflareR2Node",
+      "kind": "node",
+      "name": "Cloudflare R2",
+      "notes": "Dịch vụ lưu trữ đối tượng đám mây (bucket private & public)",
+      "src": "backend/recruitment-service/src/main/resources/application.yml:91"
+    },
+    {
+      "key": "SmtpNode",
+      "kind": "node",
+      "name": "SMTP Server",
+      "notes": "Mailpit v1.27 (:1025) ở môi trường dev hoặc SMTP production",
+      "src": "docker-compose.yml:89"
+    }
+  ],
+  "relations": [
+    {
+      "from": "WebBrowser",
+      "to": "FrontendSpa",
+      "kind": "dependency",
+      "label": "HTTPS / HTTP (:5173)",
+      "src": "frontend/vite.config.ts:9"
+    },
+    {
+      "from": "WebBrowser",
+      "to": "GatewayContainer",
+      "kind": "dependency",
+      "label": "HTTPS / SSE (:8080)",
+      "src": "backend/api-gateway/src/main/resources/application.yml:22"
+    },
+    {
+      "from": "GatewayContainer",
+      "to": "IdentityContainer",
+      "kind": "dependency",
+      "label": "HTTP/REST (:8081)",
+      "src": "docker-compose.yml:335"
+    },
+    {
+      "from": "GatewayContainer",
+      "to": "RecruitmentContainer",
+      "kind": "dependency",
+      "label": "HTTP/REST (:8082)",
+      "src": "docker-compose.yml:336"
+    },
+    {
+      "from": "GatewayContainer",
+      "to": "InterviewContainer",
+      "kind": "dependency",
+      "label": "HTTP/REST (:8083)",
+      "src": "docker-compose.yml:337"
+    },
+    {
+      "from": "GatewayContainer",
+      "to": "NotificationContainer",
+      "kind": "dependency",
+      "label": "HTTP/REST & SSE (:8084)",
+      "src": "docker-compose.yml:338"
+    },
+    {
+      "from": "IdentityContainer",
+      "to": "IdentityDbContainer",
+      "kind": "dependency",
+      "label": "JDBC (:3306)",
+      "src": "docker-compose.yml:136"
+    },
+    {
+      "from": "RecruitmentContainer",
+      "to": "RecruitmentDbContainer",
+      "kind": "dependency",
+      "label": "JDBC (:3306)",
+      "src": "docker-compose.yml:183"
+    },
+    {
+      "from": "InterviewContainer",
+      "to": "InterviewDbContainer",
+      "kind": "dependency",
+      "label": "JDBC (:3306)",
+      "src": "docker-compose.yml:243"
+    },
+    {
+      "from": "NotificationContainer",
+      "to": "NotificationDbContainer",
+      "kind": "dependency",
+      "label": "JDBC (:3306)",
+      "src": "docker-compose.yml:283"
+    },
+    {
+      "from": "RecruitmentContainer",
+      "to": "RabbitmqContainer",
+      "kind": "dependency",
+      "label": "AMQP (:5672)",
+      "src": "docker-compose.yml:211"
+    },
+    {
+      "from": "NotificationContainer",
+      "to": "RabbitmqContainer",
+      "kind": "dependency",
+      "label": "AMQP (:5672)",
+      "src": "docker-compose.yml:295"
+    },
+    {
+      "from": "RecruitmentContainer",
+      "to": "GotenbergContainer",
+      "kind": "dependency",
+      "label": "HTTP (:3000)",
+      "src": "docker-compose.yml:197"
+    },
+    {
+      "from": "RecruitmentContainer",
+      "to": "CvExtractionAiContainer",
+      "kind": "dependency",
+      "label": "HTTP JSON (:42001)",
+      "src": "infra/gpu-remote/docker-compose.remote.yml:19"
+    },
+    {
+      "from": "RecruitmentContainer",
+      "to": "CvMatchAiContainer",
+      "kind": "dependency",
+      "label": "HTTP JSON (:42003)",
+      "src": "infra/gpu-remote/docker-compose.remote.yml:29"
+    },
+    {
+      "from": "InterviewContainer",
+      "to": "InterviewAiContainer",
+      "kind": "dependency",
+      "label": "HTTP JSON (:42000)",
+      "src": "infra/gpu-remote/docker-compose.remote.yml:12"
+    },
+    {
+      "from": "CvMatchAiContainer",
+      "to": "CvmatchDbContainer",
+      "kind": "dependency",
+      "label": "Reverse SSH tunnel (docker0:15433 -> 127.0.0.1:5433)",
+      "src": "infra/gpu-remote/db-tunnel.sh:33"
+    },
+    {
+      "from": "RecruitmentContainer",
+      "to": "CloudflareR2Node",
+      "kind": "dependency",
+      "label": "S3 API (HTTPS)",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/storage/R2StorageService.java:29"
+    },
+    {
+      "from": "NotificationContainer",
+      "to": "SmtpNode",
+      "kind": "dependency",
+      "label": "SMTP (:1025)",
+      "src": "docker-compose.yml:299"
+    },
+    {
+      "from": "IdentityContainer",
+      "to": "SmtpNode",
+      "kind": "dependency",
+      "label": "SMTP (:1025)",
+      "src": "docker-compose.yml:151"
+    }
+  ],
+  "notes": [
+    "Máy chủ ứng dụng chạy toàn bộ các dịch vụ Java, 4 MySQL, cvmatch-db (PostgreSQL + pgvector), Redis, RabbitMQ và Gotenberg bằng Docker Compose.",
+    "Máy GPU thuê (RTX 3090) chỉ chạy 3 dịch vụ AI và mở các cổng public mặc định 42000 (interview-ai), 42001 (cv-extraction-ai), 42003 (cvmatch-ai).",
+    "cvmatch-ai trên máy GPU kết nối về cvmatch-db trên máy chủ ứng dụng thông qua đường hầm SSH ngược (db-tunnel.sh) bind trên docker0:15433, không mở cổng PostgreSQL ra Internet.",
+    "4 dịch vụ Java đều kết nối tới redis:7 để đọc cache quyền RBAC (60 giây); các đường nối tới Redis được giản lược trên hình để tránh rối."
+  ],
+  "open_questions": []
+}

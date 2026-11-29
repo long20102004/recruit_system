@@ -1,0 +1,721 @@
+{
+  "id": "AN-ALL",
+  "type": "class",
+  "name": "Sơ đồ lớp hệ thống – pha phân tích",
+  "elements": [
+    {
+      "key": "User",
+      "kind": "class",
+      "src": "backend/identity-service/src/main/java/recruit/demo/entity/User.java:21",
+      "attributes": [
+        { "name": "email", "src": "backend/identity-service/src/main/java/recruit/demo/entity/User.java:31" },
+        { "name": "passwordHash", "src": "backend/identity-service/src/main/java/recruit/demo/entity/User.java:34" },
+        { "name": "fullName", "src": "backend/identity-service/src/main/java/recruit/demo/entity/User.java:28" },
+        { "name": "phone", "src": "backend/identity-service/src/main/java/recruit/demo/entity/User.java:36" },
+        { "name": "role", "src": "backend/identity-service/src/main/java/recruit/demo/entity/User.java:53" },
+        { "name": "roleChosen", "src": "backend/identity-service/src/main/java/recruit/demo/entity/User.java:57" },
+        { "name": "status", "src": "backend/identity-service/src/main/java/recruit/demo/entity/User.java:62" }
+      ],
+      "operations": [
+        { "name": "register", "visibility": "+", "src": "backend/identity-service/src/main/java/recruit/demo/service/AuthService.java:17" },
+        { "name": "login", "visibility": "+", "src": "backend/identity-service/src/main/java/recruit/demo/service/AuthService.java:20" },
+        { "name": "chooseRole", "visibility": "+", "src": "backend/identity-service/src/main/java/recruit/demo/service/AuthService.java:24" },
+        { "name": "lock", "visibility": "+", "src": "backend/identity-service/src/main/java/recruit/demo/service/AdminUserService.java:10" },
+        { "name": "invalidateSessions", "visibility": "+", "src": "backend/identity-service/src/main/java/recruit/demo/entity/User.java:101" }
+      ]
+    },
+    {
+      "key": "AppRole",
+      "kind": "class",
+      "src": "backend/identity-service/src/main/java/recruit/demo/entity/AppRole.java:16",
+      "attributes": [
+        { "name": "code", "src": "backend/identity-service/src/main/java/recruit/demo/entity/AppRole.java:19" },
+        { "name": "name", "src": "backend/identity-service/src/main/java/recruit/demo/entity/AppRole.java:22" },
+        { "name": "description", "src": "backend/identity-service/src/main/java/recruit/demo/entity/AppRole.java:24" }
+      ],
+      "operations": [
+        { "name": "permissionsOf", "visibility": "+", "src": "backend/identity-service/src/main/java/recruit/demo/service/RbacService.java:12" },
+        { "name": "updateRolePermissions", "visibility": "+", "src": "backend/identity-service/src/main/java/recruit/demo/service/RbacService.java:16" }
+      ]
+    },
+    {
+      "key": "AppPermission",
+      "kind": "class",
+      "src": "backend/identity-service/src/main/java/recruit/demo/entity/AppPermission.java:13",
+      "attributes": [
+        { "name": "code", "src": "backend/identity-service/src/main/java/recruit/demo/entity/AppPermission.java:16" },
+        { "name": "resource", "src": "backend/identity-service/src/main/java/recruit/demo/entity/AppPermission.java:19" },
+        { "name": "description", "src": "backend/identity-service/src/main/java/recruit/demo/entity/AppPermission.java:22" }
+      ]
+    },
+    {
+      "key": "RolePermission",
+      "kind": "class",
+      "src": "backend/identity-service/src/main/java/recruit/demo/entity/AppRole.java:27",
+      "attributes": [
+        { "name": "roleCode", "src": "backend/identity-service/src/main/java/recruit/demo/entity/AppRole.java:28" },
+        { "name": "permissionCode", "src": "backend/identity-service/src/main/java/recruit/demo/entity/AppRole.java:29" }
+      ]
+    },
+    {
+      "key": "CandidateProfile",
+      "kind": "class",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CandidateProfile.java:19",
+      "attributes": [
+        { "name": "headline", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CandidateProfile.java:32" },
+        { "name": "summary", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CandidateProfile.java:35" },
+        { "name": "address", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CandidateProfile.java:31" },
+        { "name": "yearsOfExperience", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CandidateProfile.java:38" },
+        { "name": "educationLevel", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CandidateProfile.java:41" },
+        { "name": "openForJob", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CandidateProfile.java:44" }
+      ],
+      "operations": [
+        { "name": "ensureProfile", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/ProfileProvisioningService.java:6" }
+      ]
+    },
+    {
+      "key": "RecruiterProfile",
+      "kind": "class",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/RecruiterProfile.java:16",
+      "attributes": [
+        { "name": "position", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/RecruiterProfile.java:29" },
+        { "name": "createdAt", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/RecruiterProfile.java:33" }
+      ]
+    },
+    {
+      "key": "CvDocument",
+      "kind": "class",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CvDocument.java:18",
+      "attributes": [
+        { "name": "title", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CvDocument.java:27" },
+        { "name": "main", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CvDocument.java:30" },
+        { "name": "generatedPdfKey", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CvDocument.java:36" },
+        { "name": "generatedAt", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CvDocument.java:39" }
+      ],
+      "operations": [
+        { "name": "uploadNew", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:32" },
+        { "name": "createBlank", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:43" },
+        { "name": "confirm", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:36" },
+        { "name": "setMain", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:53" },
+        { "name": "generatePdf", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:49" }
+      ]
+    },
+    {
+      "key": "CvData",
+      "kind": "class",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CvData.java:13",
+      "attributes": [
+        { "name": "field", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CvData.java:26" },
+        { "name": "value", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CvData.java:29" }
+      ],
+      "operations": [
+        { "name": "mine", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:24" }
+      ]
+    },
+    {
+      "key": "CvTemplate",
+      "kind": "class",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/cvtemplate/CvTemplate.java:19",
+      "attributes": [
+        { "name": "name", "src": "backend/recruitment-service/src/main/java/recruit/demo/cvtemplate/CvTemplate.java:26" },
+        { "name": "type", "src": "backend/recruitment-service/src/main/java/recruit/demo/cvtemplate/CvTemplate.java:30" },
+        { "name": "status", "src": "backend/recruitment-service/src/main/java/recruit/demo/cvtemplate/CvTemplate.java:35" },
+        { "name": "defaultTemplate", "src": "backend/recruitment-service/src/main/java/recruit/demo/cvtemplate/CvTemplate.java:38" },
+        { "name": "config", "src": "backend/recruitment-service/src/main/java/recruit/demo/cvtemplate/CvTemplate.java:42" }
+      ],
+      "operations": [
+        { "name": "createConfig", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/cvtemplate/AdminCvTemplateService.java:66" },
+        { "name": "createDocx", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/cvtemplate/AdminCvTemplateService.java:100" },
+        { "name": "updateStatus", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/cvtemplate/AdminCvTemplateService.java:199" },
+        { "name": "setDefault", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/cvtemplate/AdminCvTemplateService.java:213" }
+      ]
+    },
+    {
+      "key": "Company",
+      "kind": "class",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Company.java:18",
+      "attributes": [
+        { "name": "name", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Company.java:25" },
+        { "name": "taxCode", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Company.java:34" },
+        { "name": "industry", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Company.java:37" },
+        { "name": "city", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Company.java:49" },
+        { "name": "licenseFileUrl", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Company.java:104" },
+        { "name": "status", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Company.java:121" },
+        { "name": "rejectReason", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Company.java:124" }
+      ],
+      "operations": [
+        { "name": "submitRegistration", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/CompanyService.java:17" },
+        { "name": "approve", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/CompanyService.java:23" },
+        { "name": "reject", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/CompanyService.java:24" },
+        { "name": "lock", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/CompanyService.java:25" }
+      ]
+    },
+    {
+      "key": "CompanyFollower",
+      "kind": "class",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CompanyFollower.java:16",
+      "attributes": [
+        { "name": "createdAt", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CompanyFollower.java:31" }
+      ],
+      "operations": [
+        { "name": "follow", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/CompanyService.java:12" },
+        { "name": "unfollow", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/CompanyService.java:13" }
+      ]
+    },
+    {
+      "key": "Job",
+      "kind": "class",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Job.java:19",
+      "attributes": [
+        { "name": "title", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Job.java:33" },
+        { "name": "description", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Job.java:36" },
+        { "name": "workLocation", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Job.java:48" },
+        { "name": "salaryMin", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Job.java:51" },
+        { "name": "salaryMax", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Job.java:54" },
+        { "name": "deadline", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Job.java:84" },
+        { "name": "status", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Job.java:66" }
+      ],
+      "operations": [
+        { "name": "create", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/JobService.java:21" },
+        { "name": "updateStatus", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/JobService.java:24" },
+        { "name": "renew", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/JobService.java:25" },
+        { "name": "isOpenForApplications", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Job.java:77" }
+      ]
+    },
+    {
+      "key": "Skill",
+      "kind": "class",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Skill.java:13",
+      "attributes": [
+        { "name": "name", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Skill.java:20" },
+        { "name": "category", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Skill.java:22" }
+      ]
+    },
+    {
+      "key": "JobSkill",
+      "kind": "class",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobSkill.java:15",
+      "attributes": [
+        { "name": "required", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobSkill.java:31" },
+        { "name": "minimumYears", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobSkill.java:34" }
+      ]
+    },
+    {
+      "key": "JobApplication",
+      "kind": "class",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:18",
+      "attributes": [
+        { "name": "status", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:38" },
+        { "name": "coverLetter", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:41" },
+        { "name": "appliedAt", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:45" },
+        { "name": "reviewRating", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:60" },
+        { "name": "reviewNote", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:63" }
+      ],
+      "operations": [
+        { "name": "apply", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/ApplicationService.java:11" },
+        { "name": "updateStatus", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/ApplicationService.java:26" },
+        { "name": "withdraw", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/ApplicationService.java:28" },
+        { "name": "saveNote", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/ApplicationService.java:29" }
+      ]
+    },
+    {
+      "key": "ApplicationStatusHistory",
+      "kind": "class",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/ApplicationStatusHistory.java:16",
+      "attributes": [
+        { "name": "fromStatus", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/ApplicationStatusHistory.java:27" },
+        { "name": "toStatus", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/ApplicationStatusHistory.java:30" },
+        { "name": "note", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/ApplicationStatusHistory.java:33" },
+        { "name": "actorName", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/ApplicationStatusHistory.java:39" },
+        { "name": "createdAt", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/ApplicationStatusHistory.java:43" }
+      ],
+      "operations": [
+        { "name": "history", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/ApplicationService.java:30" }
+      ]
+    },
+    {
+      "key": "SavedJob",
+      "kind": "class",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/SavedJob.java:16",
+      "attributes": [
+        { "name": "savedAt", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/SavedJob.java:32" }
+      ],
+      "operations": [
+        { "name": "save", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/SavedJobService.java:9" },
+        { "name": "unsave", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/SavedJobService.java:10" }
+      ]
+    },
+    {
+      "key": "MatchingResult",
+      "kind": "class",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/MatchingResult.java:19",
+      "attributes": [
+        { "name": "overallScore", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/MatchingResult.java:46" },
+        { "name": "semanticScore", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/MatchingResult.java:37" },
+        { "name": "skillsScore", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/MatchingResult.java:40" },
+        { "name": "matchedSkills", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/MatchingResult.java:50" },
+        { "name": "missingSkills", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/MatchingResult.java:54" },
+        { "name": "explanation", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/MatchingResult.java:57" },
+        { "name": "band", "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/MatchingResult.java:75" }
+      ],
+      "operations": [
+        { "name": "refreshMine", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:10" },
+        { "name": "refreshForJob", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:12" },
+        { "name": "explanation", "visibility": "+", "src": "backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:13" }
+      ]
+    },
+    {
+      "key": "InterviewSession",
+      "kind": "class",
+      "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewSession.java:17",
+      "attributes": [
+        { "name": "jobTitle", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewSession.java:32" },
+        { "name": "title", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewSession.java:36" },
+        { "name": "status", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewSession.java:41" },
+        { "name": "startedAt", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewSession.java:44" },
+        { "name": "completedAt", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewSession.java:47" }
+      ],
+      "operations": [
+        { "name": "createSession", "visibility": "+", "src": "backend/interview-service/src/main/java/recruit/demo/service/InterviewService.java:12" },
+        { "name": "submitAndEvaluate", "visibility": "+", "src": "backend/interview-service/src/main/java/recruit/demo/service/InterviewService.java:17" },
+        { "name": "summary", "visibility": "+", "src": "backend/interview-service/src/main/java/recruit/demo/service/InterviewService.java:19" }
+      ]
+    },
+    {
+      "key": "InterviewQuestion",
+      "kind": "class",
+      "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewQuestion.java:17",
+      "attributes": [
+        { "name": "questionText", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewQuestion.java:36" },
+        { "name": "skill", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewQuestion.java:29" },
+        { "name": "topic", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewQuestion.java:38" },
+        { "name": "difficulty", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewQuestion.java:39" },
+        { "name": "maxScore", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewQuestion.java:50" },
+        { "name": "active", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewQuestion.java:54" }
+      ],
+      "operations": [
+        { "name": "listQuestions", "visibility": "+", "src": "backend/interview-service/src/main/java/recruit/demo/service/InterviewService.java:11" }
+      ]
+    },
+    {
+      "key": "InterviewSessionQuestion",
+      "kind": "class",
+      "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewSessionQuestion.java:15",
+      "attributes": [
+        { "name": "questionOrder", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewSessionQuestion.java:30" },
+        { "name": "maxScore", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewSessionQuestion.java:34" },
+        { "name": "timeLimitSeconds", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewSessionQuestion.java:37" }
+      ]
+    },
+    {
+      "key": "InterviewResponse",
+      "kind": "class",
+      "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewResponse.java:16",
+      "attributes": [
+        { "name": "answerText", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewResponse.java:27" },
+        { "name": "submittedAt", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewResponse.java:31" },
+        { "name": "status", "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewResponse.java:38" }
+      ]
+    },
+    {
+      "key": "EvaluationRubric",
+      "kind": "class",
+      "src": "backend/interview-service/src/main/java/recruit/demo/entity/EvaluationRubric.java:20",
+      "attributes": [
+        { "name": "criterionName", "src": "backend/interview-service/src/main/java/recruit/demo/entity/EvaluationRubric.java:31" },
+        { "name": "weight", "src": "backend/interview-service/src/main/java/recruit/demo/entity/EvaluationRubric.java:41" },
+        { "name": "expectedKeywords", "src": "backend/interview-service/src/main/java/recruit/demo/entity/EvaluationRubric.java:45" },
+        { "name": "misconceptions", "src": "backend/interview-service/src/main/java/recruit/demo/entity/EvaluationRubric.java:52" }
+      ]
+    },
+    {
+      "key": "EvaluationResult",
+      "kind": "class",
+      "src": "backend/interview-service/src/main/java/recruit/demo/entity/EvaluationResult.java:20",
+      "attributes": [
+        { "name": "predictedScore", "src": "backend/interview-service/src/main/java/recruit/demo/entity/EvaluationResult.java:44" },
+        { "name": "coverageScore", "src": "backend/interview-service/src/main/java/recruit/demo/entity/EvaluationResult.java:75" },
+        { "name": "bertscoreF1", "src": "backend/interview-service/src/main/java/recruit/demo/entity/EvaluationResult.java:41" },
+        { "name": "strengths", "src": "backend/interview-service/src/main/java/recruit/demo/entity/EvaluationResult.java:60" },
+        { "name": "missingPoints", "src": "backend/interview-service/src/main/java/recruit/demo/entity/EvaluationResult.java:64" },
+        { "name": "feedback", "src": "backend/interview-service/src/main/java/recruit/demo/entity/EvaluationResult.java:56" }
+      ],
+      "operations": [
+        { "name": "latestResult", "visibility": "+", "src": "backend/interview-service/src/main/java/recruit/demo/service/InterviewService.java:9" }
+      ]
+    },
+    {
+      "key": "Notification",
+      "kind": "class",
+      "src": "backend/notification-service/src/main/java/recruit/demo/entity/NotificationEntity.java:19",
+      "attributes": [
+        { "name": "eventId", "src": "backend/notification-service/src/main/java/recruit/demo/entity/NotificationEntity.java:29" },
+        { "name": "type", "src": "backend/notification-service/src/main/java/recruit/demo/entity/NotificationEntity.java:33" },
+        { "name": "category", "src": "backend/notification-service/src/main/java/recruit/demo/entity/NotificationEntity.java:36" },
+        { "name": "title", "src": "backend/notification-service/src/main/java/recruit/demo/entity/NotificationEntity.java:39" },
+        { "name": "link", "src": "backend/notification-service/src/main/java/recruit/demo/entity/NotificationEntity.java:45" },
+        { "name": "readAt", "src": "backend/notification-service/src/main/java/recruit/demo/entity/NotificationEntity.java:52" },
+        { "name": "createdAt", "src": "backend/notification-service/src/main/java/recruit/demo/entity/NotificationEntity.java:55" }
+      ],
+      "operations": [
+        { "name": "markRead", "visibility": "+", "src": "backend/notification-service/src/main/java/recruit/demo/service/NotificationService.java:43" },
+        { "name": "markAllRead", "visibility": "+", "src": "backend/notification-service/src/main/java/recruit/demo/service/NotificationService.java:55" },
+        { "name": "unreadCount", "visibility": "+", "src": "backend/notification-service/src/main/java/recruit/demo/service/NotificationService.java:38" }
+      ]
+    },
+    {
+      "key": "Role",
+      "kind": "enumeration",
+      "src": "backend/common/src/main/java/recruit/demo/enums/Role.java:3",
+      "literals": ["CANDIDATE", "RECRUITER", "ADMIN"]
+    },
+    {
+      "key": "UserStatus",
+      "kind": "enumeration",
+      "src": "backend/common/src/main/java/recruit/demo/enums/UserStatus.java:3",
+      "literals": ["ACTIVE", "INACTIVE", "BANNED"]
+    },
+    {
+      "key": "CompanyStatus",
+      "kind": "enumeration",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/CompanyStatus.java:3",
+      "literals": ["DRAFT", "PENDING", "ACTIVE", "REJECTED", "LOCKED"]
+    },
+    {
+      "key": "JobStatus",
+      "kind": "enumeration",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/JobStatus.java:3",
+      "literals": ["DRAFT", "PUBLISHED", "CLOSED", "EXPIRED", "LOCKED"]
+    },
+    {
+      "key": "ApplicationStatus",
+      "kind": "enumeration",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/ApplicationStatus.java:3",
+      "literals": ["SUBMITTED", "REVIEWING", "INTERVIEW", "REJECTED", "HIRED", "WITHDRAWN"]
+    },
+    {
+      "key": "SessionStatus",
+      "kind": "enumeration",
+      "src": "backend/interview-service/src/main/java/recruit/demo/enums/SessionStatus.java:3",
+      "literals": ["CREATED", "IN_PROGRESS", "COMPLETED"]
+    },
+    {
+      "key": "CvTemplateType",
+      "kind": "enumeration",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/cvtemplate/CvTemplateType.java:3",
+      "literals": ["CONFIG", "DOCX"]
+    }
+  ],
+  "relations": [
+    {
+      "from": "CandidateProfile",
+      "to": "CvDocument",
+      "kind": "composition",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CvDocument.java:25"
+    },
+    {
+      "from": "CvDocument",
+      "to": "CvData",
+      "kind": "composition",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CvData.java:23"
+    },
+    {
+      "from": "Company",
+      "to": "Job",
+      "kind": "composition",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Job.java:27"
+    },
+    {
+      "from": "Job",
+      "to": "JobSkill",
+      "kind": "composition",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobSkill.java:23"
+    },
+    {
+      "from": "JobApplication",
+      "to": "ApplicationStatusHistory",
+      "kind": "composition",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/ApplicationStatusHistory.java:24"
+    },
+    {
+      "from": "InterviewSession",
+      "to": "InterviewSessionQuestion",
+      "kind": "composition",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewSessionQuestion.java:23"
+    },
+    {
+      "from": "InterviewSessionQuestion",
+      "to": "InterviewResponse",
+      "kind": "composition",
+      "fromMult": "1",
+      "toMult": "1",
+      "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewResponse.java:24"
+    },
+    {
+      "from": "InterviewResponse",
+      "to": "EvaluationResult",
+      "kind": "composition",
+      "fromMult": "1",
+      "toMult": "1",
+      "src": "backend/interview-service/src/main/java/recruit/demo/entity/EvaluationResult.java:28"
+    },
+    {
+      "from": "InterviewQuestion",
+      "to": "EvaluationRubric",
+      "kind": "composition",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/interview-service/src/main/java/recruit/demo/entity/EvaluationRubric.java:28"
+    },
+    {
+      "from": "CandidateProfile",
+      "to": "JobApplication",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:26"
+    },
+    {
+      "from": "Job",
+      "to": "JobApplication",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:30"
+    },
+    {
+      "from": "CvDocument",
+      "to": "JobApplication",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "label": "cvId",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:33"
+    },
+    {
+      "from": "CvDocument",
+      "to": "MatchingResult",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/MatchingResult.java:30"
+    },
+    {
+      "from": "Job",
+      "to": "MatchingResult",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/MatchingResult.java:34"
+    },
+    {
+      "from": "CandidateProfile",
+      "to": "SavedJob",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/SavedJob.java:24"
+    },
+    {
+      "from": "Job",
+      "to": "SavedJob",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/SavedJob.java:28"
+    },
+    {
+      "from": "User",
+      "to": "CompanyFollower",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CompanyFollower.java:27"
+    },
+    {
+      "from": "Company",
+      "to": "CompanyFollower",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CompanyFollower.java:24"
+    },
+    {
+      "from": "User",
+      "to": "RecruiterProfile",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/RecruiterProfile.java:23"
+    },
+    {
+      "from": "Company",
+      "to": "RecruiterProfile",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/RecruiterProfile.java:27"
+    },
+    {
+      "from": "AppRole",
+      "to": "RolePermission",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/identity-service/src/main/java/recruit/demo/entity/AppRole.java:27"
+    },
+    {
+      "from": "AppPermission",
+      "to": "RolePermission",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/identity-service/src/main/java/recruit/demo/entity/AppRole.java:29"
+    },
+    {
+      "from": "User",
+      "to": "CandidateProfile",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "1",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CandidateProfile.java:26"
+    },
+    {
+      "from": "Skill",
+      "to": "JobSkill",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobSkill.java:27"
+    },
+    {
+      "from": "InterviewQuestion",
+      "to": "InterviewSessionQuestion",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewSessionQuestion.java:27"
+    },
+    {
+      "from": "CvTemplate",
+      "to": "CvDocument",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CvDocument.java:33"
+    },
+    {
+      "from": "User",
+      "to": "Notification",
+      "kind": "association",
+      "fromMult": "1",
+      "toMult": "n",
+      "src": "backend/notification-service/src/main/java/recruit/demo/entity/NotificationEntity.java:26"
+    },
+    {
+      "from": "User",
+      "to": "AppRole",
+      "kind": "association",
+      "fromMult": "n",
+      "toMult": "1",
+      "src": "backend/identity-service/src/main/java/recruit/demo/service/impl/RbacServiceImpl.java:47"
+    },
+    {
+      "from": "InterviewSession",
+      "to": "CandidateProfile",
+      "kind": "association",
+      "fromMult": "n",
+      "toMult": "1",
+      "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewSession.java:24"
+    },
+    {
+      "from": "InterviewSession",
+      "to": "Job",
+      "kind": "association",
+      "fromMult": "n",
+      "toMult": "1",
+      "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewSession.java:30"
+    },
+    {
+      "from": "User",
+      "to": "Role",
+      "kind": "association",
+      "fromMult": "n",
+      "toMult": "1",
+      "src": "backend/identity-service/src/main/java/recruit/demo/entity/User.java:53"
+    },
+    {
+      "from": "User",
+      "to": "UserStatus",
+      "kind": "association",
+      "fromMult": "n",
+      "toMult": "1",
+      "src": "backend/identity-service/src/main/java/recruit/demo/entity/User.java:62"
+    },
+    {
+      "from": "Company",
+      "to": "CompanyStatus",
+      "kind": "association",
+      "fromMult": "n",
+      "toMult": "1",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Company.java:121"
+    },
+    {
+      "from": "Job",
+      "to": "JobStatus",
+      "kind": "association",
+      "fromMult": "n",
+      "toMult": "1",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Job.java:66"
+    },
+    {
+      "from": "JobApplication",
+      "to": "ApplicationStatus",
+      "kind": "association",
+      "fromMult": "n",
+      "toMult": "1",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:38"
+    },
+    {
+      "from": "InterviewSession",
+      "to": "SessionStatus",
+      "kind": "association",
+      "fromMult": "n",
+      "toMult": "1",
+      "src": "backend/interview-service/src/main/java/recruit/demo/entity/InterviewSession.java:41"
+    },
+    {
+      "from": "CvTemplate",
+      "to": "CvTemplateType",
+      "kind": "association",
+      "fromMult": "n",
+      "toMult": "1",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/cvtemplate/CvTemplate.java:30"
+    }
+  ],
+  "notes": [
+    "Sơ đồ tổng pha phân tích toàn hệ thống chỉ gồm lớp thực thể và kiểu liệt kê, không vẽ lớp biên/điều khiển (không dùng icon boundary/control).",
+    "Quan hệ giữa các lớp thuộc hai dịch vụ khác nhau (ví dụ User – CandidateProfile, User – Notification, User – CompanyFollower, User – RecruiterProfile, InterviewSession – CandidateProfile/Job) là liên kết logic qua mã định danh, không phải khóa ngoại CSDL.",
+    "Do khung spec JSON chưa có connector association class nét đứt riêng, các lớp liên kết (JobApplication, MatchingResult, SavedJob, CompanyFollower, RecruiterProfile, RolePermission) được biểu diễn thành lớp nối hai nhánh tới hai đầu quan hệ; khi dựng trong Visual Paradigm có thể chuyển thành Association Class.",
+    "Quy chuẩn bội số 1/n: CandidateProfile – CvDocument thực tế giới hạn tối đa 5 CV (0..5 quy về n), User – CandidateProfile và InterviewSessionQuestion – InterviewResponse – EvaluationResult là 0..1 quy về 1.",
+    "Lớp Notification tương ứng với entity NotificationEntity trong notification-service; RolePermission tương ứng với bảng nối @JoinTable(name = 'role_permissions') trong AppRole.java:27.",
+    "MatchingResult trong code JPA còn giữ quan hệ tới CandidateProfile (MatchingResult.java:27) ngoài cvId tham chiếu CvDocument."
+  ],
+  "open_questions": [
+    "[cần xác nhận] UserStatus trong mã nguồn (UserStatus.java:3) gồm ACTIVE, INACTIVE, BANNED; trong khi báo cáo mục 2.3.1 (content_ch2.py:317) ghi ACTIVE, LOCKED. Cần thống nhất cập nhật báo cáo theo mã nguồn hay giữ theo mô tả cũ.",
+    "[cần xác nhận] CompanyFollower trong mã nguồn (CompanyFollower.java:27) lưu userId tham chiếu User thay vì candidate_id tham chiếu CandidateProfile như mô tả trong content_missing.py (M-AN-ALL) và content_ch2.py:523.",
+    "[cần xác nhận] Kết quả dựng Visual Paradigm cho association class: giữ hai đường association tới lớp liên kết như TT.json hay chuyển thủ công thành connector nét đứt nối vào đường quan hệ n–n trên VP?"
+  ]
+}

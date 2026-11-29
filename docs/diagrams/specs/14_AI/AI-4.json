@@ -1,0 +1,271 @@
+{
+  "id": "AI-4",
+  "type": "sequence",
+  "name": "Biểu đồ tuần tự - Đối sánh một tin tuyển dụng với tập CV",
+  "lifelines": [
+    {
+      "key": "controller",
+      "name": ":MatchingController",
+      "kind": "object",
+      "stereotype": "control",
+      "class": "MatchingController",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/MatchingController.java:17"
+    },
+    {
+      "key": "cvmatch",
+      "name": ":CvMatchMatching",
+      "kind": "object",
+      "stereotype": "control",
+      "class": "CvMatchMatching",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:34"
+    },
+    {
+      "key": "api",
+      "name": ":cvmatch.api",
+      "kind": "object",
+      "stereotype": "control",
+      "class": "cvmatch.api",
+      "src": "ai-service/matching/service/src/cvmatch/api/app.py:186"
+    },
+    {
+      "key": "retrieve",
+      "name": ":retrieve",
+      "kind": "object",
+      "stereotype": "control",
+      "class": "retrieve",
+      "src": "ai-service/matching/service/src/cvmatch/retrieve/jd_to_cvs.py:183"
+    },
+    {
+      "key": "rerank",
+      "name": ":rerank",
+      "kind": "object",
+      "stereotype": "control",
+      "class": "rerank",
+      "src": "ai-service/matching/service/src/cvmatch/rerank/run.py:218"
+    },
+    {
+      "key": "explain",
+      "name": ":ExplainService",
+      "kind": "object",
+      "stereotype": "control",
+      "class": "ExplainService",
+      "src": "ai-service/matching/service/src/cvmatch/explain/service.py:79"
+    },
+    {
+      "key": "db",
+      "name": ":cvmatch-db",
+      "kind": "object",
+      "stereotype": "entity",
+      "class": "cvmatch-db",
+      "src": "docker-compose.yml:404"
+    }
+  ],
+  "messages": [
+    {
+      "seq": 1,
+      "from": "controller",
+      "to": "controller",
+      "label": "refreshForJob(jobId, scope)",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/MatchingController.java:48"
+    },
+    {
+      "seq": 2,
+      "from": "controller",
+      "to": "cvmatch",
+      "label": "call",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/MatchingServiceImpl.java:70"
+    },
+    {
+      "seq": 3,
+      "from": "cvmatch",
+      "to": "cvmatch",
+      "label": "refreshForJob(job, pool)",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:121"
+    },
+    {
+      "seq": 4,
+      "from": "cvmatch",
+      "to": "api",
+      "label": "POST /match/jd/{jd_id}",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:134"
+    },
+    {
+      "seq": 5,
+      "from": "api",
+      "to": "retrieve",
+      "label": "retrieve_for_jd()",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/api/services.py:273"
+    },
+    {
+      "seq": 6,
+      "from": "retrieve",
+      "to": "retrieve",
+      "label": "chấm 4 view & fusion",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/retrieve/jd_to_cvs.py:204"
+    },
+    {
+      "seq": 7,
+      "from": "retrieve",
+      "to": "db",
+      "label": "INSERT match_run, match_result",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/retrieve/jd_to_cvs.py:258"
+    },
+    {
+      "seq": 8,
+      "from": "db",
+      "to": "retrieve",
+      "label": "return",
+      "kind": "return",
+      "src": "ai-service/matching/service/src/cvmatch/retrieve/jd_to_cvs.py:267"
+    },
+    {
+      "seq": 9,
+      "from": "retrieve",
+      "to": "api",
+      "label": "return RetrieveResult",
+      "kind": "return",
+      "src": "ai-service/matching/service/src/cvmatch/retrieve/jd_to_cvs.py:274"
+    },
+    {
+      "seq": 10,
+      "from": "api",
+      "to": "rerank",
+      "label": "rerank(conn, req)",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/api/services.py:279"
+    },
+    {
+      "seq": 11,
+      "from": "rerank",
+      "to": "db",
+      "label": "đọc/ghi bertscore_token_cache",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/rerank/run.py:275"
+    },
+    {
+      "seq": 12,
+      "from": "db",
+      "to": "rerank",
+      "label": "return TokenEmb",
+      "kind": "return",
+      "src": "ai-service/matching/service/src/cvmatch/rerank/run.py:278"
+    },
+    {
+      "seq": 13,
+      "from": "rerank",
+      "to": "rerank",
+      "label": "BertScorer + A1/B4/B1/B2 + gate",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/rerank/run.py:279"
+    },
+    {
+      "seq": 14,
+      "from": "rerank",
+      "to": "db",
+      "label": "INSERT rerank_run, rerank_result",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/rerank/run.py:6"
+    },
+    {
+      "seq": 15,
+      "from": "db",
+      "to": "rerank",
+      "label": "return",
+      "kind": "return",
+      "src": "ai-service/matching/service/src/cvmatch/rerank/run.py:6"
+    },
+    {
+      "seq": 16,
+      "from": "rerank",
+      "to": "api",
+      "label": "return RerankOutput",
+      "kind": "return",
+      "src": "ai-service/matching/service/src/cvmatch/api/services.py:279"
+    },
+    {
+      "seq": 17,
+      "from": "api",
+      "to": "cvmatch",
+      "label": "return MatchOut (run_id, items)",
+      "kind": "return",
+      "src": "ai-service/matching/service/src/cvmatch/api/app.py:199"
+    },
+    {
+      "seq": 18,
+      "from": "cvmatch",
+      "to": "cvmatch",
+      "label": "saveItems() -> matching_results (MySQL)",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:248"
+    },
+    {
+      "seq": 19,
+      "from": "cvmatch",
+      "to": "controller",
+      "label": "return List<MatchResponse>",
+      "kind": "return",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:141"
+    },
+    {
+      "seq": 20,
+      "from": "controller",
+      "to": "cvmatch",
+      "label": "explanation(matchId)",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/MatchingController.java:55"
+    },
+    {
+      "seq": 21,
+      "from": "cvmatch",
+      "to": "api",
+      "label": "GET /match/{run_id}/cv/{cv_id}/explain",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:181"
+    },
+    {
+      "seq": 22,
+      "from": "api",
+      "to": "explain",
+      "label": "explain(conn, run_id, cv_id)",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/api/app.py:204"
+    },
+    {
+      "seq": 23,
+      "from": "explain",
+      "to": "db",
+      "label": "đọc FinalItem & lưu explanation_json",
+      "kind": "sync",
+      "src": "ai-service/matching/service/src/cvmatch/explain/service.py:92"
+    },
+    {
+      "seq": 24,
+      "from": "explain",
+      "to": "api",
+      "label": "return ExplainOut",
+      "kind": "return",
+      "src": "ai-service/matching/service/src/cvmatch/api/app.py:204"
+    },
+    {
+      "seq": 25,
+      "from": "api",
+      "to": "cvmatch",
+      "label": "return explanation",
+      "kind": "return",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:185"
+    }
+  ],
+  "notes": [
+    "MatchingController gọi qua MatchingServiceImpl tới CvMatchMatching (lược bớt MatchingServiceImpl để giữ <= 7 lifeline).",
+    "CvMatchMatching.saveItems() lưu kết quả vào bảng matching_results (MySQL) thông qua MatchingResultRepository.",
+    "ExplainService chạy lười (lazy): chỉ được gọi khi người dùng mở chi tiết một kết quả đối sánh qua GET /api/matching/{matchId}/explanation."
+  ],
+  "open_questions": []
+}

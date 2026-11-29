@@ -1,0 +1,2407 @@
+{
+  "id": "B1-CVMATCH",
+  "type": "erd",
+  "name": "Thiết kế CSDL - cvmatch (PostgreSQL + pgvector)",
+  "entities": [
+    {
+      "name": "kb_version",
+      "columns": [
+        {
+          "name": "ontology_version",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:6"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:7"
+        },
+        {
+          "name": "imported_at",
+          "type": "TIMESTAMPTZ",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "now()",
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:8"
+        },
+        {
+          "name": "include_candidate",
+          "type": "BOOLEAN",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "false",
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:9"
+        },
+        {
+          "name": "manifest",
+          "type": "JSONB",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "'{}'",
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:10"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:5"
+    },
+    {
+      "name": "skill_ontology",
+      "columns": [
+        {
+          "name": "ontology_version",
+          "type": "TEXT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:15"
+        },
+        {
+          "name": "skill_id",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:16"
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:17"
+        },
+        {
+          "name": "aliases",
+          "type": "TEXT ARRAY",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:18"
+        },
+        {
+          "name": "type",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:19"
+        },
+        {
+          "name": "parents",
+          "type": "TEXT ARRAY",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:20"
+        },
+        {
+          "name": "categories_sibling_ok",
+          "type": "TEXT ARRAY",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:21"
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "accepted",
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:22"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:14"
+    },
+    {
+      "name": "role_title_map",
+      "columns": [
+        {
+          "name": "ontology_version",
+          "type": "TEXT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:28"
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:29"
+        },
+        {
+          "name": "alias",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:30"
+        },
+        {
+          "name": "role_group",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:31"
+        },
+        {
+          "name": "level_rank",
+          "type": "SMALLINT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:32"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:27"
+    },
+    {
+      "name": "role_distance",
+      "columns": [
+        {
+          "name": "ontology_version",
+          "type": "TEXT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:39"
+        },
+        {
+          "name": "group_a",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:40"
+        },
+        {
+          "name": "group_b",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:41"
+        },
+        {
+          "name": "m",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:42"
+        },
+        {
+          "name": "method",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:43"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:38"
+    },
+    {
+      "name": "major_group",
+      "columns": [
+        {
+          "name": "ontology_version",
+          "type": "TEXT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:49"
+        },
+        {
+          "name": "major_alias",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:50"
+        },
+        {
+          "name": "group",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:51"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:48"
+    },
+    {
+      "name": "ambiguous_aliases",
+      "columns": [
+        {
+          "name": "ontology_version",
+          "type": "TEXT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:57"
+        },
+        {
+          "name": "alias",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:58"
+        },
+        {
+          "name": "candidates",
+          "type": "TEXT ARRAY",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:59"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:56"
+    },
+    {
+      "name": "unknown_skill",
+      "columns": [
+        {
+          "name": "text",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/004_common.sql:4"
+        },
+        {
+          "name": "count",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "1",
+          "src": "ai-service/matching/service/migrations/004_common.sql:5"
+        },
+        {
+          "name": "first_seen",
+          "type": "TIMESTAMPTZ",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "now()",
+          "src": "ai-service/matching/service/migrations/004_common.sql:6"
+        },
+        {
+          "name": "last_seen",
+          "type": "TIMESTAMPTZ",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "now()",
+          "src": "ai-service/matching/service/migrations/004_common.sql:7"
+        },
+        {
+          "name": "example",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/004_common.sql:8"
+        },
+        {
+          "name": "sources",
+          "type": "TEXT ARRAY",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/004_common.sql:9"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/004_common.sql:3"
+    },
+    {
+      "name": "ingest_log",
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/004_common.sql:13"
+        },
+        {
+          "name": "entity",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/004_common.sql:14"
+        },
+        {
+          "name": "entity_id",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/004_common.sql:15"
+        },
+        {
+          "name": "version",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/004_common.sql:16"
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/004_common.sql:17"
+        },
+        {
+          "name": "duration_ms",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/004_common.sql:21"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "now()",
+          "src": "ai-service/matching/service/migrations/004_common.sql:22"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/004_common.sql:12"
+    },
+    {
+      "name": "cv",
+      "columns": [
+        {
+          "name": "cv_id",
+          "type": "UUID",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:5"
+        },
+        {
+          "name": "candidate_key",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:6"
+        },
+        {
+          "name": "version",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "1",
+          "src": "ai-service/matching/service/migrations/002_cv.sql:7"
+        },
+        {
+          "name": "is_latest",
+          "type": "BOOLEAN",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "true",
+          "src": "ai-service/matching/service/migrations/002_cv.sql:8"
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "active",
+          "src": "ai-service/matching/service/migrations/002_cv.sql:9"
+        },
+        {
+          "name": "content_hash",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:10"
+        },
+        {
+          "name": "ontology_version",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:15"
+        },
+        {
+          "name": "pipeline_version",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:16"
+        },
+        {
+          "name": "embed_model",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:17"
+        },
+        {
+          "name": "recommendable",
+          "type": "BOOLEAN",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "false",
+          "src": "ai-service/matching/service/migrations/009_cv_recommendable.sql:3"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/002_cv.sql:4"
+    },
+    {
+      "name": "cv_meta",
+      "columns": [
+        {
+          "name": "cv_id",
+          "type": "UUID",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:28"
+        },
+        {
+          "name": "location",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:29"
+        },
+        {
+          "name": "years_experience",
+          "type": "NUMERIC(4,1)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:30"
+        },
+        {
+          "name": "intern_months",
+          "type": "SMALLINT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:31"
+        },
+        {
+          "name": "level_rank",
+          "type": "SMALLINT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:32"
+        },
+        {
+          "name": "level_source",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:33"
+        },
+        {
+          "name": "role_group",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:34"
+        },
+        {
+          "name": "major_group",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:35"
+        },
+        {
+          "name": "n_bullets",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "0",
+          "src": "ai-service/matching/service/migrations/002_cv.sql:36"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/002_cv.sql:27"
+    },
+    {
+      "name": "cv_experience",
+      "columns": [
+        {
+          "name": "cv_id",
+          "type": "UUID",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:41"
+        },
+        {
+          "name": "idx",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:42"
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:43"
+        },
+        {
+          "name": "title_raw",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:44"
+        },
+        {
+          "name": "role_group",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:45"
+        },
+        {
+          "name": "start_ym",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:48"
+        },
+        {
+          "name": "end_ym",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:49"
+        },
+        {
+          "name": "is_current",
+          "type": "BOOLEAN",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "false",
+          "src": "ai-service/matching/service/migrations/002_cv.sql:50"
+        },
+        {
+          "name": "months",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:51"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/002_cv.sql:40"
+    },
+    {
+      "name": "cv_education",
+      "columns": [
+        {
+          "name": "cv_id",
+          "type": "UUID",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:58"
+        },
+        {
+          "name": "idx",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:59"
+        },
+        {
+          "name": "level",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:60"
+        },
+        {
+          "name": "major_raw",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:61"
+        },
+        {
+          "name": "major_group",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:62"
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:63"
+        },
+        {
+          "name": "end_year",
+          "type": "SMALLINT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:64"
+        },
+        {
+          "name": "expected_end_ym",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:65"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/002_cv.sql:57"
+    },
+    {
+      "name": "cv_bullet",
+      "columns": [
+        {
+          "name": "bullet_id",
+          "type": "BIGINT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:71"
+        },
+        {
+          "name": "cv_id",
+          "type": "UUID",
+          "pk": false,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:72"
+        },
+        {
+          "name": "section",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:73"
+        },
+        {
+          "name": "item_idx",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:74"
+        },
+        {
+          "name": "pos",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:75"
+        },
+        {
+          "name": "text",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:76"
+        },
+        {
+          "name": "text_raw",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:77"
+        },
+        {
+          "name": "context_text",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:78"
+        },
+        {
+          "name": "has_negation",
+          "type": "BOOLEAN",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "false",
+          "src": "ai-service/matching/service/migrations/002_cv.sql:79"
+        },
+        {
+          "name": "is_coursework",
+          "type": "BOOLEAN",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "false",
+          "src": "ai-service/matching/service/migrations/002_cv.sql:80"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/002_cv.sql:70"
+    },
+    {
+      "name": "cv_bullet_vector",
+      "columns": [
+        {
+          "name": "bullet_id",
+          "type": "BIGINT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:108"
+        },
+        {
+          "name": "dense",
+          "type": "vector(1024)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:109"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/002_cv.sql:107"
+    },
+    {
+      "name": "cv_skill",
+      "columns": [
+        {
+          "name": "cv_id",
+          "type": "UUID",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:87"
+        },
+        {
+          "name": "skill_id",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:88"
+        },
+        {
+          "name": "ev",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:89"
+        },
+        {
+          "name": "source_field",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:90"
+        },
+        {
+          "name": "evidence_snippet",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:91"
+        },
+        {
+          "name": "bullet_id",
+          "type": "BIGINT",
+          "pk": false,
+          "fk": true,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:92"
+        },
+        {
+          "name": "last_used",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:93"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/002_cv.sql:86"
+    },
+    {
+      "name": "cv_summary_sentence",
+      "columns": [
+        {
+          "name": "cv_id",
+          "type": "UUID",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/007_summary_sentence.sql:4"
+        },
+        {
+          "name": "idx",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/007_summary_sentence.sql:5"
+        },
+        {
+          "name": "text",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/007_summary_sentence.sql:6"
+        },
+        {
+          "name": "text_raw",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/007_summary_sentence.sql:7"
+        },
+        {
+          "name": "has_negation",
+          "type": "BOOLEAN",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "false",
+          "src": "ai-service/matching/service/migrations/007_summary_sentence.sql:8"
+        },
+        {
+          "name": "is_coursework",
+          "type": "BOOLEAN",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "false",
+          "src": "ai-service/matching/service/migrations/007_summary_sentence.sql:9"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/007_summary_sentence.sql:3"
+    },
+    {
+      "name": "cv_vector",
+      "columns": [
+        {
+          "name": "cv_id",
+          "type": "UUID",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:100"
+        },
+        {
+          "name": "dense",
+          "type": "vector(1024)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:101"
+        },
+        {
+          "name": "sparse",
+          "type": "JSONB",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:102"
+        },
+        {
+          "name": "embed_model",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:103"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/002_cv.sql:99"
+    },
+    {
+      "name": "cv_bm25_doc",
+      "columns": [
+        {
+          "name": "cv_id",
+          "type": "UUID",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:114"
+        },
+        {
+          "name": "bm25_noacc",
+          "type": "TEXT ARRAY",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:115"
+        },
+        {
+          "name": "bm25_acc",
+          "type": "TEXT ARRAY",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:116"
+        },
+        {
+          "name": "skill_tokens",
+          "type": "TEXT ARRAY",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/002_cv.sql:117"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/002_cv.sql:113"
+    },
+    {
+      "name": "jd",
+      "columns": [
+        {
+          "name": "jd_id",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:5"
+        },
+        {
+          "name": "version",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:6"
+        },
+        {
+          "name": "is_latest",
+          "type": "BOOLEAN",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "true",
+          "src": "ai-service/matching/service/migrations/003_jd.sql:7"
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:8"
+        },
+        {
+          "name": "raw_json",
+          "type": "JSONB",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:9"
+        },
+        {
+          "name": "ontology_version",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:13"
+        },
+        {
+          "name": "pipeline_version",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:14"
+        },
+        {
+          "name": "embed_model",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:15"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "now()",
+          "src": "ai-service/matching/service/migrations/003_jd.sql:17"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/003_jd.sql:4"
+    },
+    {
+      "name": "jd_meta",
+      "columns": [
+        {
+          "name": "jd_id",
+          "type": "TEXT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:25"
+        },
+        {
+          "name": "version",
+          "type": "INT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:26"
+        },
+        {
+          "name": "location",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:27"
+        },
+        {
+          "name": "work_mode",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:28"
+        },
+        {
+          "name": "min_years",
+          "type": "NUMERIC(4,1)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:29"
+        },
+        {
+          "name": "max_years",
+          "type": "NUMERIC(4,1)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:30"
+        },
+        {
+          "name": "level_rank",
+          "type": "SMALLINT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:31"
+        },
+        {
+          "name": "role_group",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:32"
+        },
+        {
+          "name": "edu_required",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:33"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/003_jd.sql:24"
+    },
+    {
+      "name": "jd_skill",
+      "columns": [
+        {
+          "name": "jd_id",
+          "type": "TEXT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:40"
+        },
+        {
+          "name": "version",
+          "type": "INT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:41"
+        },
+        {
+          "name": "skill_id",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:42"
+        },
+        {
+          "name": "required",
+          "type": "BOOLEAN",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:43"
+        },
+        {
+          "name": "w_imp",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:44"
+        },
+        {
+          "name": "group_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:45"
+        },
+        {
+          "name": "source",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:46"
+        },
+        {
+          "name": "raw_text",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:47"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/003_jd.sql:39"
+    },
+    {
+      "name": "jd_responsibility",
+      "columns": [
+        {
+          "name": "jd_id",
+          "type": "TEXT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:55"
+        },
+        {
+          "name": "version",
+          "type": "INT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:56"
+        },
+        {
+          "name": "idx",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:57"
+        },
+        {
+          "name": "text",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:58"
+        },
+        {
+          "name": "text_raw",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:59"
+        },
+        {
+          "name": "context_text",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:60"
+        },
+        {
+          "name": "is_generic",
+          "type": "BOOLEAN",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "false",
+          "src": "ai-service/matching/service/migrations/003_jd.sql:61"
+        },
+        {
+          "name": "dense",
+          "type": "vector(1024)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:62"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/003_jd.sql:54"
+    },
+    {
+      "name": "jd_requirement_item",
+      "columns": [
+        {
+          "name": "jd_id",
+          "type": "TEXT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:69"
+        },
+        {
+          "name": "version",
+          "type": "INT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:70"
+        },
+        {
+          "name": "idx",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:71"
+        },
+        {
+          "name": "text",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:72"
+        },
+        {
+          "name": "text_raw",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:73"
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:74"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/003_jd.sql:68"
+    },
+    {
+      "name": "jd_vector",
+      "columns": [
+        {
+          "name": "jd_id",
+          "type": "TEXT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:81"
+        },
+        {
+          "name": "version",
+          "type": "INT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:82"
+        },
+        {
+          "name": "dense",
+          "type": "vector(1024)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:83"
+        },
+        {
+          "name": "sparse",
+          "type": "JSONB",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:84"
+        },
+        {
+          "name": "bm25_query_tokens",
+          "type": "TEXT ARRAY",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:85"
+        },
+        {
+          "name": "embed_model",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/003_jd.sql:86"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/003_jd.sql:80"
+    },
+    {
+      "name": "match_run",
+      "columns": [
+        {
+          "name": "run_id",
+          "type": "UUID",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:4"
+        },
+        {
+          "name": "direction",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:5"
+        },
+        {
+          "name": "query_id",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:6"
+        },
+        {
+          "name": "query_version",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:7"
+        },
+        {
+          "name": "k",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:10"
+        },
+        {
+          "name": "n_pool",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:11"
+        },
+        {
+          "name": "ontology_version",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:13"
+        },
+        {
+          "name": "pipeline_version",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:14"
+        },
+        {
+          "name": "embed_model",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:15"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/005_retrieve.sql:3"
+    },
+    {
+      "name": "match_result",
+      "columns": [
+        {
+          "name": "run_id",
+          "type": "UUID",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:21"
+        },
+        {
+          "name": "item_id",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:22"
+        },
+        {
+          "name": "rank",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:23"
+        },
+        {
+          "name": "s_dense",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:24"
+        },
+        {
+          "name": "s_bm25",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:25"
+        },
+        {
+          "name": "s_skill",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:26"
+        },
+        {
+          "name": "s_resp",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:27"
+        },
+        {
+          "name": "fused",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:32"
+        },
+        {
+          "name": "explanation_json",
+          "type": "JSONB",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/005_retrieve.sql:33"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/005_retrieve.sql:20"
+    },
+    {
+      "name": "rerank_run",
+      "columns": [
+        {
+          "name": "run_id",
+          "type": "UUID",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:4"
+        },
+        {
+          "name": "retrieve_run_id",
+          "type": "UUID",
+          "pk": false,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:5"
+        },
+        {
+          "name": "direction",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:6"
+        },
+        {
+          "name": "n",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:7"
+        },
+        {
+          "name": "config_json",
+          "type": "JSONB",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:8"
+        },
+        {
+          "name": "config_hash",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:9"
+        },
+        {
+          "name": "bertscore_config",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:10"
+        },
+        {
+          "name": "rerank_config_version",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:11"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "now()",
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:13"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/006_rerank.sql:3"
+    },
+    {
+      "name": "rerank_feature",
+      "columns": [
+        {
+          "name": "run_id",
+          "type": "UUID",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:17"
+        },
+        {
+          "name": "item_id",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:18"
+        },
+        {
+          "name": "features_json",
+          "type": "JSONB",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:19"
+        },
+        {
+          "name": "missing_json",
+          "type": "JSONB",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "'{}'",
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:20"
+        },
+        {
+          "name": "detail_json",
+          "type": "JSONB",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "'{}'",
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:21"
+        },
+        {
+          "name": "s_raw",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:22"
+        },
+        {
+          "name": "gate_cap",
+          "type": "SMALLINT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:23"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/006_rerank.sql:16"
+    },
+    {
+      "name": "rerank_result",
+      "columns": [
+        {
+          "name": "run_id",
+          "type": "UUID",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:28"
+        },
+        {
+          "name": "item_id",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:29"
+        },
+        {
+          "name": "rank",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:30"
+        },
+        {
+          "name": "score",
+          "type": "SMALLINT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:31"
+        },
+        {
+          "name": "score_raw",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:32"
+        },
+        {
+          "name": "cap_applied",
+          "type": "BOOLEAN",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "false",
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:33"
+        },
+        {
+          "name": "facts_json",
+          "type": "JSONB",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:34"
+        },
+        {
+          "name": "explanation_json",
+          "type": "JSONB",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:35"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/006_rerank.sql:27"
+    },
+    {
+      "name": "bertscore_token_cache",
+      "columns": [
+        {
+          "name": "text_hash",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:42"
+        },
+        {
+          "name": "bertscore_config",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:43"
+        },
+        {
+          "name": "n_tokens",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:44"
+        },
+        {
+          "name": "tokens_json",
+          "type": "JSONB",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:45"
+        },
+        {
+          "name": "emb",
+          "type": "BYTEA",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:46"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "now()",
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:47"
+        },
+        {
+          "name": "last_used_at",
+          "type": "TIMESTAMPTZ",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "now()",
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:48"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/006_rerank.sql:41"
+    },
+    {
+      "name": "bertscore_pair_cache",
+      "columns": [
+        {
+          "name": "jd_text_hash",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:53"
+        },
+        {
+          "name": "cv_text_hash",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:54"
+        },
+        {
+          "name": "bertscore_config",
+          "type": "TEXT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:55"
+        },
+        {
+          "name": "recall",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:56"
+        },
+        {
+          "name": "precision",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:57"
+        },
+        {
+          "name": "f1",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:58"
+        },
+        {
+          "name": "align_json",
+          "type": "JSONB",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/006_rerank.sql:59"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/006_rerank.sql:52"
+    }
+  ],
+  "relations": [
+    {
+      "from": "skill_ontology",
+      "to": "kb_version",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "ontology_version → ontology_version",
+      "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:15"
+    },
+    {
+      "from": "role_title_map",
+      "to": "kb_version",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "ontology_version → ontology_version",
+      "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:28"
+    },
+    {
+      "from": "role_distance",
+      "to": "kb_version",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "ontology_version → ontology_version",
+      "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:39"
+    },
+    {
+      "from": "major_group",
+      "to": "kb_version",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "ontology_version → ontology_version",
+      "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:49"
+    },
+    {
+      "from": "ambiguous_aliases",
+      "to": "kb_version",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "ontology_version → ontology_version",
+      "src": "ai-service/matching/service/migrations/001_kb_snapshot.sql:57"
+    },
+    {
+      "from": "cv_meta",
+      "to": "cv",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "1",
+      "toMult": "1",
+      "label": "cv_id → cv_id",
+      "src": "ai-service/matching/service/migrations/002_cv.sql:28"
+    },
+    {
+      "from": "cv_experience",
+      "to": "cv",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "cv_id → cv_id",
+      "src": "ai-service/matching/service/migrations/002_cv.sql:41"
+    },
+    {
+      "from": "cv_education",
+      "to": "cv",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "cv_id → cv_id",
+      "src": "ai-service/matching/service/migrations/002_cv.sql:58"
+    },
+    {
+      "from": "cv_bullet",
+      "to": "cv",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "cv_id → cv_id",
+      "src": "ai-service/matching/service/migrations/002_cv.sql:72"
+    },
+    {
+      "from": "cv_bullet_vector",
+      "to": "cv_bullet",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "1",
+      "toMult": "1",
+      "label": "bullet_id → bullet_id",
+      "src": "ai-service/matching/service/migrations/002_cv.sql:108"
+    },
+    {
+      "from": "cv_skill",
+      "to": "cv",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "cv_id → cv_id",
+      "src": "ai-service/matching/service/migrations/002_cv.sql:87"
+    },
+    {
+      "from": "cv_skill",
+      "to": "cv_bullet",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "bullet_id → bullet_id",
+      "src": "ai-service/matching/service/migrations/002_cv.sql:92"
+    },
+    {
+      "from": "cv_skill",
+      "to": "skill_ontology",
+      "kind": "relationship",
+      "logical": true,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "skill_id → skill_id",
+      "src": "ai-service/matching/service/migrations/002_cv.sql:88"
+    },
+    {
+      "from": "cv_summary_sentence",
+      "to": "cv",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "cv_id → cv_id",
+      "src": "ai-service/matching/service/migrations/007_summary_sentence.sql:4"
+    },
+    {
+      "from": "cv_vector",
+      "to": "cv",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "1",
+      "toMult": "1",
+      "label": "cv_id → cv_id",
+      "src": "ai-service/matching/service/migrations/002_cv.sql:100"
+    },
+    {
+      "from": "cv_bm25_doc",
+      "to": "cv",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "1",
+      "toMult": "1",
+      "label": "cv_id → cv_id",
+      "src": "ai-service/matching/service/migrations/002_cv.sql:114"
+    },
+    {
+      "from": "jd_meta",
+      "to": "jd",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "1",
+      "toMult": "1",
+      "label": "jd_id, version → jd_id, version",
+      "src": "ai-service/matching/service/migrations/003_jd.sql:35"
+    },
+    {
+      "from": "jd_skill",
+      "to": "jd",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "jd_id, version → jd_id, version",
+      "src": "ai-service/matching/service/migrations/003_jd.sql:49"
+    },
+    {
+      "from": "jd_skill",
+      "to": "skill_ontology",
+      "kind": "relationship",
+      "logical": true,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "skill_id → skill_id",
+      "src": "ai-service/matching/service/migrations/003_jd.sql:42"
+    },
+    {
+      "from": "jd_responsibility",
+      "to": "jd",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "jd_id, version → jd_id, version",
+      "src": "ai-service/matching/service/migrations/003_jd.sql:64"
+    },
+    {
+      "from": "jd_requirement_item",
+      "to": "jd",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "jd_id, version → jd_id, version",
+      "src": "ai-service/matching/service/migrations/003_jd.sql:76"
+    },
+    {
+      "from": "jd_vector",
+      "to": "jd",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "1",
+      "toMult": "1",
+      "label": "jd_id, version → jd_id, version",
+      "src": "ai-service/matching/service/migrations/003_jd.sql:88"
+    },
+    {
+      "from": "match_result",
+      "to": "match_run",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "run_id → run_id",
+      "src": "ai-service/matching/service/migrations/005_retrieve.sql:21"
+    },
+    {
+      "from": "rerank_run",
+      "to": "match_run",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "retrieve_run_id → run_id",
+      "src": "ai-service/matching/service/migrations/006_rerank.sql:5"
+    },
+    {
+      "from": "rerank_feature",
+      "to": "rerank_run",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "run_id → run_id",
+      "src": "ai-service/matching/service/migrations/006_rerank.sql:17"
+    },
+    {
+      "from": "rerank_result",
+      "to": "rerank_run",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "run_id → run_id",
+      "src": "ai-service/matching/service/migrations/006_rerank.sql:28"
+    }
+  ],
+  "notes": [
+    "CSDL cvmatch (PostgreSQL 16 + pgvector) gồm 31 bảng nghiệp vụ từ migrations 001–009 (bỏ qua schema_migrations do công cụ migrate tạo).",
+    "Lược bớt cột phụ ở một số bảng nhiều cột (cv, cv_experience, jd, ingest_log, match_run, match_result), giữ PK/FK, cột vector và các cột chính.",
+    "Các cột vector trong DDL dùng kiểu halfvec(1024), trên ERD ghi thống nhất là vector(1024); kiểu text[] của PostgreSQL ghi là TEXT ARRAY.",
+    "cv_skill.skill_id và jd_skill.skill_id tham chiếu logic (logical: true) tới skill_ontology.skill_id theo ontology_version.",
+    "Tham chiếu chéo service (không vẽ relation): recruitment-service đồng bộ CV/JD sang cvmatch qua match_cv_link.cv_id và match_jd_link.jd_id (dạng job-<id>)."
+  ],
+  "open_questions": []
+}

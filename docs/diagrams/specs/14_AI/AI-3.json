@@ -1,0 +1,134 @@
+{
+  "id": "AI-3",
+  "type": "component",
+  "name": "Kiến trúc mô-đun đối sánh cvmatch",
+  "elements": [
+    {
+      "key": "CvMatchApi",
+      "kind": "component",
+      "name": "cvmatch.api (FastAPI)",
+      "notes": "app.py & Services: /cv, /jd, /match/jd/{jd_id}, /match/cv/{cv_id}, /match/{run_id}/.../explain; điều phối RWLock & warm_cache",
+      "src": "ai-service/matching/service/src/cvmatch/api/app.py:100"
+    },
+    {
+      "key": "IngestFlowA",
+      "kind": "component",
+      "name": "Luồng A: CvIngestor (A1–A11)",
+      "notes": "Ẩn danh HMAC, chuẩn hoá, gắn mã kỹ năng KB + mức bằng chứng ev (1.0/0.8/0.6), tách bullet, vector BGE-M3 & token BM25",
+      "src": "ai-service/matching/service/src/cvmatch/api/services.py:156"
+    },
+    {
+      "key": "IngestFlowB",
+      "kind": "component",
+      "name": "Luồng B: JdIngestor (B1–B8)",
+      "notes": "Tách yêu cầu/trách nhiệm, gắn mã kỹ năng KB + w_imp (core 1.0, medium 0.7, minor 0.4), vector BGE-M3 & token BM25",
+      "src": "ai-service/matching/service/src/cvmatch/api/services.py:230"
+    },
+    {
+      "key": "RetrieveLayer",
+      "kind": "component",
+      "name": "Tầng 1: Retrieve (retrieve-1.1)",
+      "notes": "CvIndex/JdIndex trong RAM; 4 view: dense, bm25 (k1=1.2, b=0.75), skill, resp; min-max / RRF -> top K=200 (hoặc toàn bộ nếu <= 300)",
+      "src": "ai-service/matching/service/src/cvmatch/retrieve/jd_to_cvs.py:183"
+    },
+    {
+      "key": "RerankLayer",
+      "kind": "component",
+      "name": "Tầng 2: Rerank (rr-1.2)",
+      "notes": "BertScorer (BAAI/bge-m3 L24, no-idf, Recall) + TokenCache (RAM/DB) + feature A1 (0.25), B4 (0.28), B1 (0.10), B2 (0.10) + gate must-have (<0.5 -> cap 50, <0.7 -> cap 70)",
+      "src": "ai-service/matching/service/src/cvmatch/rerank/run.py:218"
+    },
+    {
+      "key": "ExplainLayer",
+      "kind": "component",
+      "name": "Tầng 3: Explain (ExplainService)",
+      "notes": "TemplateExplainer (mẫu xác định) + checks.find_problems(); cache explanation_json theo hash(facts, template_version)",
+      "src": "ai-service/matching/service/src/cvmatch/explain/service.py:79"
+    },
+    {
+      "key": "PostgresDb",
+      "kind": "database",
+      "name": "cvmatch-db (PostgreSQL 16 + pgvector)",
+      "notes": "Lưu CV (cv, cv_meta, cv_skill, cv_bullet, cv_bullet_vector, cv_vector, cv_bm), JD (jd, jd_meta, jd_skill, jd_responsibility, jd_vector), KB (skill_ontology), kết quả & cache (match_run, match_result, rerank_run, rerank_result, bertscore_token_cache)",
+      "src": "docker-compose.yml:404"
+    }
+  ],
+  "relations": [
+    {
+      "from": "CvMatchApi",
+      "to": "IngestFlowA",
+      "kind": "dependency",
+      "label": "POST /cv -> ingest_cv()",
+      "src": "ai-service/matching/service/src/cvmatch/api/app.py:141"
+    },
+    {
+      "from": "CvMatchApi",
+      "to": "IngestFlowB",
+      "kind": "dependency",
+      "label": "POST /jd -> ingest_jd()",
+      "src": "ai-service/matching/service/src/cvmatch/api/app.py:171"
+    },
+    {
+      "from": "CvMatchApi",
+      "to": "RetrieveLayer",
+      "kind": "dependency",
+      "label": "POST /match/jd|cv -> retrieve_for_jd()/cv()",
+      "src": "ai-service/matching/service/src/cvmatch/api/services.py:273"
+    },
+    {
+      "from": "RetrieveLayer",
+      "to": "RerankLayer",
+      "kind": "dependency",
+      "label": "RerankRequest (top K) -> rerank()",
+      "src": "ai-service/matching/service/src/cvmatch/api/services.py:279"
+    },
+    {
+      "from": "CvMatchApi",
+      "to": "ExplainLayer",
+      "kind": "dependency",
+      "label": "GET /match/{run_id}/.../explain -> explain()",
+      "src": "ai-service/matching/service/src/cvmatch/api/app.py:201"
+    },
+    {
+      "from": "IngestFlowA",
+      "to": "PostgresDb",
+      "kind": "dependency",
+      "label": "Ghi cv, cv_bullet_vector, cv_vector, cv_skill",
+      "src": "ai-service/matching/service/src/cvmatch/api/services.py:155"
+    },
+    {
+      "from": "IngestFlowB",
+      "to": "PostgresDb",
+      "kind": "dependency",
+      "label": "Ghi jd, jd_responsibility, jd_vector, jd_skill",
+      "src": "ai-service/matching/service/src/cvmatch/api/services.py:229"
+    },
+    {
+      "from": "RetrieveLayer",
+      "to": "PostgresDb",
+      "kind": "dependency",
+      "label": "Đọc chỉ mục & ghi match_run, match_result",
+      "src": "ai-service/matching/service/src/cvmatch/retrieve/jd_to_cvs.py:258"
+    },
+    {
+      "from": "RerankLayer",
+      "to": "PostgresDb",
+      "kind": "dependency",
+      "label": "Đọc/ghi bertscore_token_cache, rerank_run, rerank_result",
+      "src": "ai-service/matching/service/src/cvmatch/rerank/run.py:118"
+    },
+    {
+      "from": "ExplainLayer",
+      "to": "PostgresDb",
+      "kind": "dependency",
+      "label": "Đọc FinalItem & cache explanation_json",
+      "src": "ai-service/matching/service/src/cvmatch/explain/service.py:90"
+    }
+  ],
+  "notes": [
+    "Cấu hình tham số đọc từ ai-service/matching/service/config/retrieve-1.1.yaml, rr-1.2.yaml và bertscore.yaml.",
+    "Cả Tầng 1 (vector câu/đoạn) và Tầng 2 (BERTScore embedding token lớp 24) đều dùng chung backbone BAAI/bge-m3.",
+    "Trong gói mã nguồn cvmatch, Tầng 0 (tiền xử lý) nằm ở package cvmatch.ingest (thay cho tên gọi cũ prep/profile-indexer)."
+  ],
+  "open_questions": []
+}

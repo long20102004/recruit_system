@@ -1,0 +1,328 @@
+{
+  "id": "AI-5",
+  "type": "activity",
+  "name": "Biểu đồ hoạt động - Quy trình chấm một câu trả lời phỏng vấn",
+  "partitions": [
+    {
+      "key": "be_client",
+      "name": "AiScoringClient",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/AiScoringClient.java:26"
+    },
+    {
+      "key": "ai_api",
+      "name": "interview-ai (api.py)",
+      "src": "ai-service/interview/service/src/api.py:206"
+    },
+    {
+      "key": "ai_score",
+      "name": "scoring.py & features.py",
+      "src": "ai-service/interview/service/src/scoring.py:62"
+    },
+    {
+      "key": "ai_rubric",
+      "name": "rubric.py & coverage.py",
+      "src": "ai-service/interview/service/src/rubric.py:28"
+    }
+  ],
+  "nodes": [
+    {
+      "key": "start",
+      "kind": "initial",
+      "name": "Bắt đầu",
+      "partition": "be_client",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/AiScoringClient.java:38"
+    },
+    {
+      "key": "validate_in",
+      "kind": "action",
+      "name": "evaluate(): kiểm tra enabled, answer, reference_answer, criteria",
+      "partition": "be_client",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/AiScoringClient.java:45"
+    },
+    {
+      "key": "dec_in",
+      "kind": "decision",
+      "name": "",
+      "partition": "be_client",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/AiScoringClient.java:45"
+    },
+    {
+      "key": "err_client",
+      "kind": "action",
+      "name": "Ném ApiException 400 / 503",
+      "partition": "be_client",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/AiScoringClient.java:46"
+    },
+    {
+      "key": "post_eval",
+      "kind": "action",
+      "name": "Gửi POST /v1/interview/evaluate",
+      "partition": "be_client",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/AiScoringClient.java:86"
+    },
+    {
+      "key": "api_eval",
+      "kind": "action",
+      "name": "evaluate(): _normalize_criteria() & gọi evaluate_question()",
+      "partition": "ai_api",
+      "src": "ai-service/interview/service/src/api.py:206"
+    },
+    {
+      "key": "load_calib",
+      "kind": "action",
+      "name": "load_calibration(mode): nạp hệ số Ridge",
+      "partition": "ai_score",
+      "src": "ai-service/interview/service/src/scoring.py:81"
+    },
+    {
+      "key": "dec_mode",
+      "kind": "decision",
+      "name": "",
+      "partition": "ai_score",
+      "src": "ai-service/interview/service/src/scoring.py:84"
+    },
+    {
+      "key": "lex_prf",
+      "kind": "action",
+      "name": "lexical_prf(): tính P, R, F1 theo token overlap",
+      "partition": "ai_score",
+      "src": "ai-service/interview/service/src/features.py:17"
+    },
+    {
+      "key": "bert_prf",
+      "kind": "action",
+      "name": "bertscore_prf(): tính P, R, F1 (bert-base-multilingual-cased)",
+      "partition": "ai_score",
+      "src": "ai-service/interview/service/src/features.py:31"
+    },
+    {
+      "key": "merge_prf",
+      "kind": "merge",
+      "name": "",
+      "partition": "ai_score",
+      "src": "ai-service/interview/service/src/scoring.py:91"
+    },
+    {
+      "key": "build_feat",
+      "kind": "action",
+      "name": "build_feature_row(): tổng hợp đặc trưng & score_coverage()",
+      "partition": "ai_score",
+      "src": "ai-service/interview/service/src/features.py:43"
+    },
+    {
+      "key": "eval_rubric",
+      "kind": "action",
+      "name": "evaluate_rubric(): kiểm tra has_conflict() (ngộ nhận) & keyword_only()",
+      "partition": "ai_rubric",
+      "src": "ai-service/interview/service/src/rubric.py:28"
+    },
+    {
+      "key": "dec_conflict",
+      "kind": "decision",
+      "name": "",
+      "partition": "ai_rubric",
+      "src": "ai-service/interview/service/src/rubric.py:54"
+    },
+    {
+      "key": "zero_credit",
+      "kind": "action",
+      "name": "Gán credit = 0.0 (contradicted / missing)",
+      "partition": "ai_rubric",
+      "src": "ai-service/interview/service/src/rubric.py:54"
+    },
+    {
+      "key": "calc_credit",
+      "kind": "action",
+      "name": "Tính mức đạt từng tiêu chí (credit 0 / 0.5 / 1.0)",
+      "partition": "ai_rubric",
+      "src": "ai-service/interview/service/src/rubric.py:59"
+    },
+    {
+      "key": "merge_rubric",
+      "kind": "merge",
+      "name": "",
+      "partition": "ai_rubric",
+      "src": "ai-service/interview/service/src/rubric.py:71"
+    },
+    {
+      "key": "ridge_pred",
+      "kind": "action",
+      "name": "predict_score(): hiệu chỉnh điểm bằng hồi quy Ridge",
+      "partition": "ai_score",
+      "src": "ai-service/interview/service/src/scoring.py:30"
+    },
+    {
+      "key": "combine",
+      "kind": "action",
+      "name": "combine_model_and_rubric(): trộn điểm & chặn nhồi từ khoá (0–10)",
+      "partition": "ai_score",
+      "src": "ai-service/interview/service/src/scoring.py:37"
+    },
+    {
+      "key": "build_out",
+      "kind": "action",
+      "name": "build_comment(): xuất điểm, covered_points, missing_points",
+      "partition": "ai_score",
+      "src": "ai-service/interview/service/src/scoring.py:46"
+    },
+    {
+      "key": "ret_resp",
+      "kind": "action",
+      "name": "Trả EvaluateResponse JSON",
+      "partition": "ai_api",
+      "src": "ai-service/interview/service/src/api.py:250"
+    },
+    {
+      "key": "parse_resp",
+      "kind": "action",
+      "name": "parse(): trả EvaluateResult cho InterviewService",
+      "partition": "be_client",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/AiScoringClient.java:106"
+    },
+    {
+      "key": "end",
+      "kind": "final",
+      "name": "Kết thúc",
+      "partition": "be_client",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/AiScoringClient.java:106"
+    }
+  ],
+  "flows": [
+    {
+      "from": "start",
+      "to": "validate_in",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/AiScoringClient.java:45"
+    },
+    {
+      "from": "validate_in",
+      "to": "dec_in",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/AiScoringClient.java:45"
+    },
+    {
+      "from": "dec_in",
+      "to": "err_client",
+      "guard": "[Tắt / Thiếu dữ liệu]",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/AiScoringClient.java:46"
+    },
+    {
+      "from": "dec_in",
+      "to": "post_eval",
+      "guard": "[Hợp lệ]",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/AiScoringClient.java:86"
+    },
+    {
+      "from": "err_client",
+      "to": "end",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/AiScoringClient.java:46"
+    },
+    {
+      "from": "post_eval",
+      "to": "api_eval",
+      "src": "ai-service/interview/service/src/api.py:206"
+    },
+    {
+      "from": "api_eval",
+      "to": "load_calib",
+      "src": "ai-service/interview/service/src/scoring.py:81"
+    },
+    {
+      "from": "load_calib",
+      "to": "dec_mode",
+      "src": "ai-service/interview/service/src/scoring.py:84"
+    },
+    {
+      "from": "dec_mode",
+      "to": "lex_prf",
+      "guard": "[mode == \"fast\"]",
+      "src": "ai-service/interview/service/src/scoring.py:84"
+    },
+    {
+      "from": "dec_mode",
+      "to": "bert_prf",
+      "guard": "[mode == \"bertscore\"]",
+      "src": "ai-service/interview/service/src/scoring.py:87"
+    },
+    {
+      "from": "lex_prf",
+      "to": "merge_prf",
+      "src": "ai-service/interview/service/src/scoring.py:85"
+    },
+    {
+      "from": "bert_prf",
+      "to": "merge_prf",
+      "src": "ai-service/interview/service/src/scoring.py:89"
+    },
+    {
+      "from": "merge_prf",
+      "to": "build_feat",
+      "src": "ai-service/interview/service/src/scoring.py:91"
+    },
+    {
+      "from": "build_feat",
+      "to": "eval_rubric",
+      "src": "ai-service/interview/service/src/scoring.py:92"
+    },
+    {
+      "from": "eval_rubric",
+      "to": "dec_conflict",
+      "src": "ai-service/interview/service/src/rubric.py:54"
+    },
+    {
+      "from": "dec_conflict",
+      "to": "zero_credit",
+      "guard": "[Ngộ nhận / Nhồi từ khoá]",
+      "src": "ai-service/interview/service/src/rubric.py:54"
+    },
+    {
+      "from": "dec_conflict",
+      "to": "calc_credit",
+      "guard": "[Không vi phạm]",
+      "src": "ai-service/interview/service/src/rubric.py:55"
+    },
+    {
+      "from": "zero_credit",
+      "to": "merge_rubric",
+      "src": "ai-service/interview/service/src/rubric.py:54"
+    },
+    {
+      "from": "calc_credit",
+      "to": "merge_rubric",
+      "src": "ai-service/interview/service/src/rubric.py:60"
+    },
+    {
+      "from": "merge_rubric",
+      "to": "ridge_pred",
+      "src": "ai-service/interview/service/src/scoring.py:94"
+    },
+    {
+      "from": "ridge_pred",
+      "to": "combine",
+      "src": "ai-service/interview/service/src/scoring.py:95"
+    },
+    {
+      "from": "combine",
+      "to": "build_out",
+      "src": "ai-service/interview/service/src/scoring.py:105"
+    },
+    {
+      "from": "build_out",
+      "to": "ret_resp",
+      "src": "ai-service/interview/service/src/api.py:250"
+    },
+    {
+      "from": "ret_resp",
+      "to": "parse_resp",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/AiScoringClient.java:106"
+    },
+    {
+      "from": "parse_resp",
+      "to": "end",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/AiScoringClient.java:106"
+    }
+  ],
+  "notes": [
+    "Nếu phát hiện câu trả lời chỉ liệt kê từ khoá gợi ý (keyword_only), điểm tổng bị chặn tối đa 1.0 ở combine_model_and_rubric().",
+    "Ngoài chế độ fast và bertscore, mã nguồn còn hỗ trợ mode finetune (_evaluate_finetune) nhưng mặc định hệ thống chạy bertscore."
+  ],
+  "open_questions": []
+}

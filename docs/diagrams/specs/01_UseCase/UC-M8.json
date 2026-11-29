@@ -1,0 +1,133 @@
+{
+  "id": "UC-M8",
+  "type": "usecase",
+  "name": "Biểu đồ use case chi tiết - Ứng viên tạo CV từ mẫu",
+  "elements": [
+    {
+      "key": "system",
+      "kind": "system",
+      "name": "HireLens - Tạo CV từ mẫu",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:28"
+    },
+    {
+      "key": "member",
+      "kind": "actor",
+      "name": "Thành viên",
+      "src": "frontend/src/App.tsx:51"
+    },
+    {
+      "key": "candidate",
+      "kind": "actor",
+      "name": "Ứng viên",
+      "src": "frontend/src/App.tsx:118"
+    },
+    {
+      "key": "main",
+      "kind": "usecase",
+      "name": "Tạo CV từ mẫu",
+      "parent": "system",
+      "extensionPoints": ["Sinh lại PDF", "Tải PDF", "Đặt làm CV chính"],
+      "src": "frontend/src/pages/candidate/CandidateCvEditorPage.tsx:38"
+    },
+    {
+      "key": "choose_template",
+      "kind": "usecase",
+      "name": "Chọn mẫu CV (xem trước)",
+      "parent": "system",
+      "src": "frontend/src/pages/candidate/CandidateCvListPage.tsx:51"
+    },
+    {
+      "key": "edit_sections",
+      "kind": "usecase",
+      "name": "Nhập nội dung CV theo mục",
+      "parent": "system",
+      "src": "frontend/src/pages/candidate/CandidateCvEditorPage.tsx:164"
+    },
+    {
+      "key": "save_cv",
+      "kind": "usecase",
+      "name": "Lưu CV",
+      "parent": "system",
+      "src": "frontend/src/pages/candidate/CandidateCvEditorPage.tsx:261"
+    },
+    {
+      "key": "regen_pdf",
+      "kind": "usecase",
+      "name": "Sinh lại PDF khi sửa CV",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:107"
+    },
+    {
+      "key": "download_pdf",
+      "kind": "usecase",
+      "name": "Tải PDF",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:129"
+    },
+    {
+      "key": "set_main",
+      "kind": "usecase",
+      "name": "Đặt làm CV chính",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:117"
+    }
+  ],
+  "relations": [
+    {
+      "from": "candidate",
+      "to": "member",
+      "kind": "generalization",
+      "src": "frontend/src/App.tsx:118"
+    },
+    {
+      "from": "candidate",
+      "to": "main",
+      "kind": "association",
+      "src": "frontend/src/pages/candidate/CandidateCvEditorPage.tsx:38"
+    },
+    {
+      "from": "main",
+      "to": "choose_template",
+      "kind": "include",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:87"
+    },
+    {
+      "from": "main",
+      "to": "edit_sections",
+      "kind": "include",
+      "src": "frontend/src/pages/candidate/CandidateCvEditorPage.tsx:38"
+    },
+    {
+      "from": "main",
+      "to": "save_cv",
+      "kind": "include",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:79"
+    },
+    {
+      "from": "regen_pdf",
+      "to": "main",
+      "kind": "extend",
+      "extensionPoint": "Sinh lại PDF",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/cvtemplate/CvRenderServiceImpl.java:39"
+    },
+    {
+      "from": "download_pdf",
+      "to": "main",
+      "kind": "extend",
+      "extensionPoint": "Tải PDF",
+      "src": "frontend/src/pages/candidate/CandidateCvListPage.tsx:114"
+    },
+    {
+      "from": "set_main",
+      "to": "main",
+      "kind": "extend",
+      "extensionPoint": "Đặt làm CV chính",
+      "src": "frontend/src/pages/candidate/CandidateCvListPage.tsx:83"
+    }
+  ],
+  "notes": [
+    "Tối đa 5 CV mỗi ứng viên; chỉ chọn được mẫu đang hiển thị (ACTIVE).",
+    "Mẫu CONFIG sinh PDF từ HTML; mẫu DOCX điền Word rồi chuyển PDF qua Gotenberg."
+  ],
+  "open_questions": []
+}
