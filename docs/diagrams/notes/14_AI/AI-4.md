@@ -6,7 +6,7 @@
 2. `CvMatchMatching.refreshForJob(job, pool)` lấy danh sách `include_cv_ids` (nếu không phải `pool`) rồi gọi `POST /match/jd/{jd_id}` sang `cvmatch.api`.
 3. `cvmatch.api` gọi `retrieve_for_jd()` để chấm 4 góc nhìn (`dense`, `bm25`, `skill`, `resp`), chuẩn hoá min-max và hợp nhất, sau đó ghi `match_run` và `match_result` vào `cvmatch-db`.
 4. `retrieve` trả `RetrieveResult` (`RerankRequest`) cho `cvmatch.api`; `cvmatch.api` gọi `rerank(conn, req)`.
-5. `rerank` đọc/ghi `bertscore_token_cache` trong `cvmatch-db`, tính `BertScorer` (BGE-M3 L24), tính các feature `A1`, `B4`, `B1`, `B2` và áp dụng cổng must-have, sau đó ghi `rerank_run` và `rerank_result` vào `cvmatch-db`.
+5. `rerank` đọc/ghi `bertscore_token_cache` trong `cvmatch-db`, tính `BertScorer` (BGE-M3 L24), tính các feature `A1`, `B4`, `B1`, `B2`, `C2`, `C3`, `C4` (C2–C4 chỉ khi JD có yêu cầu tương ứng) và áp dụng cổng must-have, sau đó ghi `rerank_run` và `rerank_result` vào `cvmatch-db`.
 6. `cvmatch.api` trả `MatchOut` (`run_id`, `items`) về `CvMatchMatching`; `CvMatchMatching.saveItems()` lưu vào bảng `matching_results` (MySQL) và trả `List<MatchResponse>`.
 7. Khi người dùng xem giải thích chi tiết (`explanation(matchId)`), `CvMatchMatching` gọi `GET /match/{run_id}/cv/{cv_id}/explain` → `ExplainService.explain()` đọc `FinalItem` từ `cvmatch-db`, sinh/cache `explanation_json` và trả về.
 

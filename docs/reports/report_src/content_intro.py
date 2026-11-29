@@ -48,14 +48,14 @@ INTRO = [
     Section("Lý do chọn đề tài", numbered=False),
     P("Các mô hình học sâu cho xử lý ngôn ngữ tự nhiên (mô hình ngôn ngữ lớn, mô hình nhúng văn bản đa ngôn ngữ) "
       "đã đủ tốt để đọc hiểu CV tiếng Việt lẫn tiếng Anh. Kết hợp chúng với một hệ thống tuyển dụng hoàn chỉnh cho "
-      "phép tự động hoá ba khâu tốn công nhất: nhập thông tin CV, đánh giá mức phù hợp giữa CV và tin tuyển dụng, "
+      "phép tự động hoá ba khâu tốn công nhất: nhập thông tin CV, đánh giá mức phù hợp giữa CV và tin tuyển dụng (Job Description – JD), "
       "và chấm câu trả lời phỏng vấn. Vì vậy nhóm chọn đề tài xây dựng hệ thống tuyển dụng trực tuyến **HireLens** "
       "tích hợp ba mô-đun AI cho ba khâu này."),
     Section("Mục tiêu nghiên cứu", numbered=False),
     UL([
         "Xây dựng hệ thống tuyển dụng trực tuyến đầy đủ cho ba nhóm người dùng: ứng viên, nhà tuyển dụng và quản trị viên.",
         "Trích xuất thông tin có cấu trúc từ CV (PDF, DOCX) bằng mô hình ngôn ngữ nhỏ được tinh chỉnh, có tầng hậu kiểm chống bịa thông tin.",
-        "Đối sánh CV với tin tuyển dụng theo hai tầng (truy hồi và xếp hạng lại), có giải thích lý do cho nhà tuyển dụng.",
+        "Đối sánh CV với JD theo hai tầng (truy hồi và xếp hạng lại), có giải thích lý do cho nhà tuyển dụng.",
         "Chấm câu trả lời phỏng vấn kỹ thuật theo barem, trả về điểm và các ý còn thiếu.",
         "Triển khai theo kiến trúc microservice, có phân quyền, thông báo thời gian thực và lưu trữ tệp trên đám mây.",
     ]),
@@ -102,12 +102,12 @@ CH1 = [
               ["Đăng tin, tìm việc, nộp đơn", "Có, tìm theo từ khoá và bộ lọc", "Có, bộ lọc theo kỹ năng, địa điểm, mức lương"],
               ["Tạo CV", "Trình tạo CV theo mẫu", "Tải CV PDF/DOCX + AI điền form; tạo CV từ mẫu (cấu hình hoặc Word)"],
               ["Gợi ý việc làm", "Dựa trên từ khoá, lịch sử", "Đối sánh ngữ nghĩa hai tầng, có giải thích"],
-              ["Hỗ trợ nhà tuyển dụng sàng lọc", "Lọc theo trường thông tin", "Xếp hạng CV theo tin, điểm và lý do"],
+              ["Hỗ trợ nhà tuyển dụng sàng lọc", "Lọc theo trường thông tin", "Xếp hạng CV theo JD, điểm và lý do"],
               ["Luyện phỏng vấn", "Ít nền tảng hỗ trợ", "Phiên luyện tập, chấm theo barem"],
               ["Thông báo", "Email, thông báo trong ứng dụng", "Trong ứng dụng thời gian thực + email theo cài đặt"],
           ], [0.28, 0.32, 0.40]),
     Section("Cơ hội phát triển", level=2),
-    P("Khoảng trống chính là **hiểu nội dung** CV và tin tuyển dụng thay vì chỉ so khớp từ khoá: nhận ra hai cách "
+    P("Khoảng trống chính là **hiểu nội dung** CV và JD thay vì chỉ so khớp từ khoá: nhận ra hai cách "
       "diễn đạt khác nhau của cùng một kỹ năng, phân biệt kỹ năng đã dùng thật với kỹ năng chỉ liệt kê, và chấm câu "
       "trả lời tự do của ứng viên. Đây là những bài toán xử lý ngôn ngữ tự nhiên mà học sâu giải quyết tốt."),
     Section("Kiến thức nền tảng về học sâu và xử lý ngôn ngữ tự nhiên"),
@@ -129,15 +129,16 @@ CH1 = [
     P("**BM25** là hàm xếp hạng dựa trên tần suất từ, mạnh khi truy vấn và tài liệu dùng chung thuật ngữ (tên công "
       "nghệ, chứng chỉ). **BERTScore** so khớp từng token của hai văn bản bằng độ tương đồng cosine giữa các vector "
       "ngữ cảnh rồi tổng hợp thành độ chính xác, độ bao phủ và F1. BERTScore nhạy với ngữ nghĩa hơn so khớp từ, phù hợp "
-      "để đo mức một CV bao phủ các yêu cầu của tin tuyển dụng, hoặc mức một câu trả lời bao phủ các ý của barem."),
+      "để đo mức một CV bao phủ các yêu cầu của JD, hoặc mức một câu trả lời bao phủ các ý của barem."),
     Section("Đồ thị tri thức kỹ năng", level=2),
     P("Đồ thị tri thức (knowledge base) kỹ năng lưu các kỹ năng chuẩn, tên gọi khác (alias) và quan hệ giữa chúng "
       "(ví dụ Spring Boot thuộc hệ sinh thái Java). Nhờ đó hệ thống chuẩn hoá cách viết kỹ năng trong CV, suy ra kỹ năng "
-      "ngầm định và so khớp kỹ năng giữa CV với tin tuyển dụng một cách nhất quán."),
+      "ngầm định và so khớp kỹ năng giữa CV với JD một cách nhất quán. HireLens dùng hai bộ tri thức: một bộ "
+      "cho mô-đun trích xuất CV và một đồ thị tri thức kỹ năng riêng cho mô-đun đối sánh (mục 3.4.2)."),
     Section("Tổng quan về hệ thống gợi ý và đối sánh việc làm"),
     Section("Các phương pháp", level=2),
     UL([
-        "**Lọc dựa trên nội dung**: so sánh nội dung CV với nội dung tin tuyển dụng; không cần lịch sử tương tác, phù hợp hệ thống mới.",
+        "**Lọc dựa trên nội dung**: so sánh nội dung CV với nội dung JD; không cần lịch sử tương tác, phù hợp hệ thống mới.",
         "**Lọc cộng tác**: dựa trên hành vi của người dùng tương tự; cần nhiều dữ liệu tương tác.",
         "**Truy hồi hai tầng**: tầng 1 lọc nhanh trên toàn kho bằng phương pháp rẻ (vector, BM25), tầng 2 xếp hạng lại tập nhỏ bằng mô hình chính xác hơn. HireLens dùng hướng này.",
     ]),
@@ -166,7 +167,7 @@ CH1 = [
               ["Triển khai", "Docker, Docker Compose; máy GPU thuê theo giờ cho dịch vụ AI"],
           ], [0.28, 0.72]),
     Section("Kết luận chương"),
-    P("Chương 1 đã khảo sát các nền tảng tuyển dụng, xác định khoảng trống về hiểu nội dung CV và tin tuyển dụng, "
+    P("Chương 1 đã khảo sát các nền tảng tuyển dụng, xác định khoảng trống về hiểu nội dung CV và JD, "
       "trình bày kiến thức nền (Transformer, LoRA, nhúng văn bản, BM25, BERTScore, đồ thị tri thức) và công nghệ lựa chọn. "
       "Chương 2 sẽ phân tích và thiết kế hệ thống dựa trên các nội dung này."),
 ]

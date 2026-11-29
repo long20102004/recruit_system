@@ -58,7 +58,7 @@ def fill_missing(rows: list[Scored], cfg: RerankConfig) -> None:
                 v = m.jd_side_neutral.get(f)
             used[f] = v
         r.used = used
-        n_cv = sum(1 for f in enabled if r.missing.get(f) == "cv_side")
+        n_cv = sum(1 for f in enabled if r.missing.get(f) == "cv_side" and f not in cfg.low_data_quality.exclude)
         if n_cv >= cfg.low_data_quality.min_missing and "low_data_quality" not in r.flags:
             r.flags.append("low_data_quality")
 

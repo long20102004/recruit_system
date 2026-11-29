@@ -22,7 +22,7 @@ Các gói chứa:
 - `Entity/identity`: `User`.
 - `Entity/recruitment`: `CandidateProfile`, `RecruiterProfile`, `Company`, `CvData`, `Job`, `Skill`, `JobSkill`, `JobApplication`, `MatchingResult`.
 - `Entity/interview`: `InterviewSession`, `InterviewSessionQuestion`, `InterviewQuestion`, `InterviewResponse`, `EvaluationResult`, `EvaluationRubric`, `ModelVersion`.
-- `AI`: các route/module FastAPI và module/client AI được đưa vào CLS-M2, M3, M4, gồm `routes`, `generator`, `main`, `CvMatchingModule`, `AiJsonClient`, `FastApiApp`, `ScoringModule`.
+- `AI`: các route/module FastAPI và module/client AI được đưa vào CLS-M2, M3, M4, gồm `routes`, `generator`, `cvmatch.api`, `FastApiApp`, `ScoringModule`; `CvMatchMatching` (gọi cvmatch-ai) và `AiJsonClient` (gọi cv-extraction-ai) nằm trong gói service của recruitment-service.
 
 `Recruiter` không được tạo vì không có trang Recruiter trong phạm vi M1–M4. Gói AI được giữ chung theo yêu cầu, không suy diễn package con cho các dịch vụ AI khác nhau.
 

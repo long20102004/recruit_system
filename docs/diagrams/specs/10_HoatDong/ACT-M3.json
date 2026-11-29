@@ -41,12 +41,12 @@
     {
       "key": "Service/Repository",
       "name": "Service/Repository",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:20"
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/impl/MatchingServiceImpl.java:27"
     },
     {
       "key": "AI",
       "name": "AI",
-      "src": "source/recruit_system/services/cv-matching-ai/app/main.py:18"
+      "src": "source/recruit_system/ai-service/matching/service/src/cvmatch/api/app.py:217"
     }
   ],
   "nodes": [
@@ -102,23 +102,23 @@
     {
       "key": "N08",
       "kind": "action",
-      "name": "Gọi hàm MatchingService.refreshMine()",
+      "name": "Gọi hàm CvMatchMatching.refreshForCandidate()",
       "partition": "Service/Repository",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:48"
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:84"
     },
     {
       "key": "N09",
       "kind": "action",
-      "name": "Gọi hàm match_without_llm()",
+      "name": "Gọi hàm match_cv() – POST /match/cv/{cv_id}",
       "partition": "AI",
-      "src": "source/recruit_system/services/cv-matching-ai/app/main.py:91"
+      "src": "source/recruit_system/ai-service/matching/service/src/cvmatch/api/app.py:219"
     },
     {
       "key": "N10",
       "kind": "action",
-      "name": "Gọi hàm MatchingResultRepository.findByCandidateId()",
+      "name": "Gọi hàm CvMatchMatching.saveItems()",
       "partition": "Service/Repository",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/repository/MatchingResultRepository.java:12"
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:248"
     },
     {
       "key": "N11",
@@ -372,19 +372,19 @@
       "from": "N07",
       "to": "N08",
       "guard": "",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:48"
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/impl/MatchingServiceImpl.java:45"
     },
     {
       "from": "N08",
       "to": "N09",
       "guard": "",
-      "src": "source/recruit_system/services/cv-matching-ai/app/main.py:91"
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/client/HttpCvMatchClient.java:53"
     },
     {
       "from": "N09",
       "to": "N10",
       "guard": "",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/repository/MatchingResultRepository.java:12"
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:87"
     },
     {
       "from": "N10",
@@ -586,9 +586,9 @@
     }
   ],
   "notes": [
-    "Biểu đồ hoạt động mô hình hóa 3 luồng chính của M3: đối sánh CV với tin việc làm, xem chi tiết tin tuyển dụng, và ứng tuyển việc làm.",
+    "Biểu đồ hoạt động mô hình hóa 3 luồng chính của M3: đối sánh CV với JD, xem chi tiết tin tuyển dụng, và ứng tuyển việc làm.",
     "Mỗi lớp giao diện (CandidateHomePage.tsx, CandidateMatchingPage.tsx, CandidateJobDetailPage.tsx) tương ứng một làn hoạt động (partition).",
-    "Mỗi yêu cầu từ giao diện đi qua module client (fetch() / api<T>()) tới Controller tương ứng (MatchingController, JobsController, ApplicationsController), gọi Service/Repository (MatchingService, JobService, ApplicationService, MatchingResultRepository) và AI (match_without_llm()), sau đó trả kết quả ngược lại giao diện (luồng hai chiều).",
+    "Mỗi yêu cầu từ giao diện đi qua module client (fetch() / api<T>()) tới Controller tương ứng (MatchingController, JobsController, ApplicationsController), gọi Service (MatchingService → CvMatchMatching, JobService, ApplicationService) và dịch vụ cvmatch-ai (POST /match/cv/{cv_id}), sau đó trả kết quả ngược lại giao diện (luồng hai chiều).",
     "Ứng tuyển thực hiện tại CandidateHomePage.tsx; trang chi tiết việc CandidateJobDetailPage.tsx chỉ hiển thị thông tin và điều hướng ôn tập phỏng vấn theo đúng mã nguồn thật."
   ],
   "open_questions": []

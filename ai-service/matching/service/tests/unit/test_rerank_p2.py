@@ -19,10 +19,13 @@ def cfg11():
 def _rr11():
     import yaml
 
-    from cvmatch.core.config import DEFAULT_CONFIG_DIR
+    from pathlib import Path
 
-    rr = yaml.safe_load((DEFAULT_CONFIG_DIR / "rr-1.1.yaml").read_text(encoding="utf-8"))
-    rr["missing"] |= {"jd_side_policy": "drop"}    # ghi de len active (rr-1.2): giu chinh sach cua rr-1.1
+    # Kich ban P2 (du 8 feature, A1/A2 qua KB) - ghi de len config rerank dang dung
+    rr = yaml.safe_load((Path(__file__).resolve().parents[1] / "fixtures" / "rerank_p2.yaml")
+                        .read_text(encoding="utf-8"))
+    rr["missing"] |= {"jd_side_policy": "drop"}    # active dung neutral; kich ban P2 giu drop
+    rr["weights"] |= {"C2": 0.0, "C3": 0.0, "C4": 0.0}   # active co them C2-C4; kich ban P2 khong dung
     return rr
 
 

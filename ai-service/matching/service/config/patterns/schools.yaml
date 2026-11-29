@@ -1,0 +1,86 @@
+# S09 (feature C2): danh muc truong de JD "ưu tiên ứng viên trường X" so voi truong trong CV.
+# So khop khong dau, khong phan biet hoa thuong, theo ca tu ("TP.HCM" = "tp hcm").
+# - groups: nhom truong. JD ghi ten NHOM ("Bách khoa") thi moi truong trong nhom deu dat.
+# - schools: tung truong. JD ghi ten TRUONG ("Bách khoa Hà Nội") thi chi truong do dat (phia JD khong mo rong nhom).
+# - Alias KHONG duoc trung ten nganh / linh vuc / ky nang ("khoa học tự nhiên", "bưu chính viễn thông",
+#   "kỹ thuật mật mã"): dong yeu cau JD hay dung cac cum nay de noi nganh. Dung kem "trường", "đại học", "học viện".
+# Alias cap truong duoc xet truoc alias nhom; alias dai truoc ngan ("hcmute" truoc "hcmut").
+# Them truong: them muc o `schools` (ten hien thi o `name` cung la mot alias). Doi file -> tang prep version + backfill.
+
+groups:
+  bach_khoa:
+    name: "các trường Bách khoa"
+    aliases: ["bách khoa", "đại học bách khoa", "đh bách khoa", "đhbk", "trường bách khoa"]
+  dhqg_hn:
+    name: "Đại học Quốc gia Hà Nội"
+    aliases: ["đại học quốc gia hà nội", "đhqg hà nội", "đhqghn", "đhqg hn", "vnu hanoi", "vnu hà nội", "vnu hn"]
+  dhqg_hcm:
+    name: "Đại học Quốc gia TP.HCM"
+    aliases: ["đại học quốc gia tp hcm", "đại học quốc gia thành phố hồ chí minh", "đhqg tp hcm", "đhqg tphcm",
+              "đhqg hcm", "đhqg-hcm", "vnu hcm", "vnuhcm", "vnu-hcm"]
+  khtn:
+    name: "các trường Khoa học Tự nhiên"
+    aliases: ["trường khoa học tự nhiên", "đại học khoa học tự nhiên", "đh khoa học tự nhiên", "đh khtn", "đhkhtn",
+              "trường khtn", "khtn"]
+
+schools:
+  hust:
+    name: "Đại học Bách khoa Hà Nội"
+    groups: [bach_khoa]
+    aliases: ["bách khoa hà nội", "bách khoa hn", "đhbk hà nội", "đhbk hn", "đhbkhn", "bkhn", "hust",
+              "hanoi university of science and technology", "ha noi university of science and technology"]
+  hcmut:
+    name: "Đại học Bách khoa - ĐHQG TP.HCM"
+    groups: [bach_khoa, dhqg_hcm]
+    aliases: ["bách khoa tp hcm", "bách khoa tphcm", "bách khoa hcm", "bách khoa hồ chí minh",
+              "bách khoa thành phố hồ chí minh", "bách khoa sài gòn", "đhbk tp hcm", "đhbk tphcm", "đhbk hcm",
+              "hcmut", "ho chi minh city university of technology", "hcmc university of technology"]
+  dut:
+    name: "Đại học Bách khoa - ĐH Đà Nẵng"
+    groups: [bach_khoa]
+    aliases: ["bách khoa đà nẵng", "đhbk đà nẵng", "đhbk đn", "dut", "danang university of science and technology",
+              "the university of danang university of science and technology",
+              "university of science and technology the university of danang"]
+  hcmute:
+    name: "Đại học Sư phạm Kỹ thuật TP.HCM"
+    aliases: ["sư phạm kỹ thuật tp hcm", "sư phạm kỹ thuật tphcm", "sư phạm kỹ thuật hcm", "spkt tp hcm", "hcmute",
+              "ho chi minh city university of technology and education"]
+  uet:
+    name: "Đại học Công nghệ - ĐHQG Hà Nội"
+    groups: [dhqg_hn]
+    aliases: ["đại học công nghệ đhqghn", "đại học công nghệ đhqg hà nội", "đại học công nghệ đại học quốc gia hà nội",
+              "công nghệ đhqghn", "uet", "vnu uet", "vnu university of engineering and technology",
+              "university of engineering and technology vnu", "university of engineering and technology"]
+  hus:
+    name: "Đại học Khoa học Tự nhiên - ĐHQG Hà Nội"
+    groups: [dhqg_hn, khtn]
+    aliases: ["khoa học tự nhiên hà nội", "khoa học tự nhiên đhqghn", "khoa học tự nhiên đhqg hà nội",
+              "khoa học tự nhiên đhqg hn", "khtn hà nội", "khtn hn", "hus",
+              "vnu university of science hanoi"]
+  hcmus:
+    name: "Đại học Khoa học Tự nhiên - ĐHQG TP.HCM"
+    groups: [dhqg_hcm, khtn]
+    aliases: ["khoa học tự nhiên tp hcm", "khoa học tự nhiên tphcm", "khoa học tự nhiên hcm",
+              "khoa học tự nhiên đhqg tp hcm", "khoa học tự nhiên đhqg hcm", "khtn tp hcm",
+              "khtn tphcm", "khtn hcm", "hcmus", "vnuhcm university of science", "vnu hcm university of science"]
+  uit:
+    name: "Đại học Công nghệ Thông tin - ĐHQG TP.HCM"
+    groups: [dhqg_hcm]
+    # KHONG dung "đại học công nghệ thông tin" tron: JD hay viet "tốt nghiệp đại học công nghệ thông tin" (nganh, khong phai truong)
+    aliases: ["đại học công nghệ thông tin đhqg", "đại học công nghệ thông tin tp hcm", "công nghệ thông tin đhqg tp hcm",
+              "cntt đhqg tp hcm", "uit", "university of information technology"]
+  ptit:
+    name: "Học viện Công nghệ Bưu chính Viễn thông"
+    aliases: ["học viện công nghệ bưu chính viễn thông", "học viện bưu chính viễn thông", "hv bưu chính viễn thông",
+              "hv công nghệ bưu chính viễn thông", "hvcnbcvt", "hvbcvt", "ptit",
+              "posts and telecommunications institute of technology"]
+  fpt:
+    name: "Đại học FPT"
+    aliases: ["đại học fpt", "đh fpt", "fpt university"]
+  kma:
+    name: "Học viện Kỹ thuật Mật mã"
+    aliases: ["học viện kỹ thuật mật mã", "hv kỹ thuật mật mã", "hvktmm", "kma", "actvn"]
+  mta:
+    name: "Học viện Kỹ thuật Quân sự"
+    aliases: ["học viện kỹ thuật quân sự", "hv kỹ thuật quân sự", "hvktqs", "đại học kỹ thuật lê quý đôn",
+              "le quy don technical university"]

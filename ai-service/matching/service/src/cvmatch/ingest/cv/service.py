@@ -186,7 +186,9 @@ def _delete_one(conn: psycopg.Connection, cv_id: str) -> bool:
             cur.execute("DELETE FROM cv_bm25_doc WHERE cv_id = %s", (cv_id,))
             cur.execute("UPDATE cv_skill SET evidence_snippet = NULL WHERE cv_id = %s", (cv_id,))
             cur.execute("UPDATE cv_experience SET title_raw = NULL WHERE cv_id = %s", (cv_id,))
-            cur.execute("UPDATE cv_education SET major_raw = NULL WHERE cv_id = %s", (cv_id,))
+            cur.execute("UPDATE cv_education SET major_raw = NULL, school_tags = NULL, gpa = NULL, gpa_scale = NULL"
+                        " WHERE cv_id = %s", (cv_id,))
+            cur.execute("DELETE FROM cv_language WHERE cv_id = %s", (cv_id,))
             log_ingest(cur, "cv", cv_id, "deleted")
     events.emit("cv_deleted", events.CvDeleted(cv_id, texts))
     return True

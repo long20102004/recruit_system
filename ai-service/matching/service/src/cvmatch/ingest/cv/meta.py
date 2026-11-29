@@ -16,7 +16,8 @@ import re
 from cvmatch.core.text.normalize import normalize
 from cvmatch.core.timeutil import add_months, count_months, month_span, ym_to_index
 from cvmatch.ingest.cv.bullets import split_description
-from cvmatch.ingest.cv.record import CvContext, CvRecord, EducationRow, ExperienceRow
+from cvmatch.core.text.credentials import cv_language_scores, gpa_from_text, parse_gpa
+from cvmatch.ingest.cv.record import CvContext, CvRecord, EducationRow, ExperienceRow, LanguageRow
 
 def months_between(a: str, b: str) -> int:
     return ym_to_index(b) - ym_to_index(a)
@@ -139,8 +140,10 @@ def step_a06(rec: CvRecord, ctx: CvContext) -> CvRecord:
         if inferred is not None:
             rec.meta.level_rank, rec.meta.level_source = inferred, "inferred"
 
-    # ---- hoc van (khong luu ten truong)
+    # ---- hoc van. Ten truong / GPA bi A3 bo khoi anon_json -> doc tu raw_json (cung thu tu muc), chi luu THE truong
+    #      (ma trong schools.yaml) va GPA da quy doi (S09, prep-1.3).
     edu_items = cv.get("education") or []
+    raw_edu = (rec.raw_json or {}).get("education") or []
     order = sorted(range(len(edu_items)), key=lambda i: edu_items[i].get("end") or "", reverse=True)
     edu_rows: list[EducationRow] = []
     for idx, src in enumerate(order):
@@ -159,12 +162,24 @@ def step_a06(rec: CvRecord, ctx: CvContext) -> CvRecord:
         else:
             status = "unknown"
         major = e.get("major")
+        raw = raw_edu[src] if src < len(raw_edu) and isinstance(raw_edu[src], dict) else {}
+        school_tags, gpa = None, None
+        if ctx.schools is not None:
+            school = raw.get("school")
+            school_tags = ctx.schools.tags(school) if school and str(school).strip() else None
+            # khong co o GPA -> xep loai trong cac o chu khac cua muc hoc van ("Tốt nghiệp loại Giỏi")
+            gpa = parse_gpa(raw.get("gpa")) or gpa_from_text(" ".join(
+                str(v) for k, v in raw.items() if k not in ("school", "major", "gpa") and isinstance(v, str)))
         edu_rows.append(EducationRow(
             idx=idx, level=e.get("level"), major_raw=major,
             major_group=ctx.lookup.major_group_of(major) if major else None,
             status=status, end_year=int(end[:4]) if end else None,
             expected_end_ym=expected if status == "studying" else None,
+            school_tags=school_tags, gpa=gpa[0] if gpa else None, gpa_scale=gpa[1] if gpa else None,
         ))
     rec.education = edu_rows
+    if ctx.language_tests is not None:
+        rec.languages = [LanguageRow(idx=i, lang=s.lang, test=s.test, score=s.score, cefr=s.cefr, text=s.text)
+                         for i, s in enumerate(cv_language_scores(rec.raw_json or {}, ctx.language_tests))]
     rec.meta.major_group = next((r.major_group for r in edu_rows if r.major_group), None)
     return rec

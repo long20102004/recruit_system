@@ -18,13 +18,16 @@ def test_default_config_loads_with_design_values():
     # 11 muc 1.3
     assert cfg.rerank.b4.calib.lo == 0.65 and cfg.rerank.b4.calib.hi == 0.90
     assert cfg.rerank.gate.caps == (50, 70)
-    assert cfg.rerank.features_enabled == ["A1", "B4", "B1", "B2"]
+    # S09 (rr-1.3): P1 + truong / GPA / ngoai ngu
+    assert cfg.rerank.features_enabled == ["A1", "B4", "B1", "B2", "C2", "C3", "C4"]
 
 
 def test_rerank_weights_sum_to_one():
     cfg = load_config()
     assert abs(sum(cfg.rerank.weights.values()) - 1.0) < 1e-9
-    assert cfg.rerank.weights["B4"] + cfg.rerank.weights["B5"] == pytest.approx(0.40)
+    # rr-1.3 giu nguyen trong so P1 cua rr-1.2 -> JD khong yeu cau truong / GPA / ngoai ngu cho diem nhu cu
+    w = cfg.rerank.weights
+    assert (w["A1"], w["B4"], w["B1"], w["B2"]) == pytest.approx((0.25, 0.28, 0.10, 0.10))
 
 
 def test_weights_not_summing_to_one_rejected():
@@ -42,9 +45,9 @@ def test_bertscore_config_key():
 
 def test_versions_bundle():
     v = load_config().versions
-    assert v.pipeline_version == "prep-1.2"
+    assert v.pipeline_version == "prep-1.3"
     assert v.embed_model == "bge-m3@5617a9f61b"
-    assert v.rerank_config_version == "rr-1.2"
+    assert v.rerank_config_version == "rr-1.3"
     assert v.ontology_version == load_config().ontology_version  # lay tu active.yaml
 
 

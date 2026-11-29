@@ -68,7 +68,7 @@ def test_ingest_match_explain(client):
     assert all(set(it) == {"cv_id", "rank", "score", "band", "cap_applied", "flags", "features", "skills"}
                for it in body["items"])
     it0 = body["items"][0]
-    assert set(it0["features"]) == {"A1", "A2", "B4", "B5", "B1", "B2", "B3", "C1"}
+    assert set(it0["features"]) == {"A1", "A2", "B4", "B5", "B1", "B2", "B3", "C1", "C2", "C3", "C4"}
     assert it0["features"]["A1"] is not None and 0 <= it0["features"]["A1"] <= 1
     assert set(it0["skills"]) == {"met", "partial", "missing"} and it0["skills"]["met"]
     assert body["items"][0]["score"] >= body["items"][-1]["score"]
@@ -86,9 +86,9 @@ def test_ingest_match_explain(client):
     v = h["versions"]
     assert (mr["ontology_version"], mr["pipeline_version"], mr["embed_model"]) == (
         v["ontology_version"], v["pipeline_version"], v["embed_model"])
-    assert mr["config_json"]["rerank"]["version"] == "rr-1.2" and mr["config_hash"]
+    assert mr["config_json"]["rerank"]["version"] == "rr-1.3" and mr["config_hash"]
     assert rr["config_json"]["versions"] == v and rr["bertscore_config"] == v["bertscore_config"]
-    assert rr["config_json"]["bertscore"]["layer"] == 24 and rr["rerank_config_version"] == "rr-1.2"
+    assert rr["config_json"]["bertscore"]["layer"] == 24 and rr["rerank_config_version"] == "rr-1.3"
 
     # loc dia diem: chuoi nguoi dung nhap ("Hồ Chí Minh") phai doi ve cung ma voi cv_meta.location
     lf = c.post("/match/jd/E2E-JAVA", json={"hard_filters": {"location": "Hồ Chí Minh", "allow_remote": False}}).json()

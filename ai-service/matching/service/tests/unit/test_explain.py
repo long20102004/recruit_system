@@ -61,7 +61,7 @@ def test_sample_text(ex):
     assert "Điểm bị giới hạn" not in t and "ứng viên không có" not in t
     # moi chu so trong van ban deu do code dien: ban che du lieu khong con chu so
     assert not re.search(r"\d", out["masked"] if "masked" in out else ex_masked(ex, sample_item()))
-    assert out["band"] == "mid" and out["template_version"] == "tpl-1.1"
+    assert out["band"] == "mid" and out["template_version"] == "tpl-1.2"
     assert "Cấp bậc ước lượng: Mid (JD cần Senior)." in t          # tpl-1.1: B3 co gia tri
     assert out["sections"]["resp"]["examples"][0]["highlight"][1] == (23, 26)   # "API" trong resp_text
 
@@ -72,15 +72,10 @@ def ex_masked(ex, item):
     return render(ctx, ex.template_path).masked
 
 
-TPL10 = {"explain": {"version": "explain-1.0", "template_version": "tpl-1.0",
-                     "template_file": "templates/explain-tpl-1.0.j2"}}
-
-
-@pytest.mark.parametrize("over,fname", [(TPL10, "sample_79.txt"), (None, "sample_79_tpl11.txt")])
-def test_snapshot_text(kb_mini, over, fname):
-    """Phat hien thay doi cau chu ngoai y muon. Cap nhat co chu dich: CVMATCH_UPDATE_SNAPSHOT=1.
-    tpl-1.0 giu nguyen (P1); tpl-1.1 them dong cap bac / B5."""
-    ex = TemplateExplainer(load_config(overrides=over), kb_mini)
+def test_snapshot_text(kb_mini):
+    """Phat hien thay doi cau chu ngoai y muon (mau dang dung). Cap nhat co chu dich: CVMATCH_UPDATE_SNAPSHOT=1."""
+    fname = "sample_79.txt"
+    ex = TemplateExplainer(load_config(), kb_mini)
     t = ex.explain(sample_item())["text"]
     path = FIX / fname
     if os.environ.get("CVMATCH_UPDATE_SNAPSHOT") or not path.exists():

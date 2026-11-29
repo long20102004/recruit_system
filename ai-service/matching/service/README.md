@@ -2,11 +2,15 @@
 
 Thiết kế: `ai-service/matching/service/docs/design/` (00–12). Kế hoạch và trạng thái từng phần: `ai-service/matching/service/docs/plan/` (đọc `00 Tổng quan kế hoạch.md` trước).
 Những chỗ còn chạy chưa đúng / cần tối ưu: [`docs/Vấn đề tồn tại và cần tối ưu.md`](docs/Vấn%20đề%20tồn%20tại%20và%20cần%20tối%20ưu.md).
+Chạy thử bằng giao diện web (local, không vào image): [`tools/sandbox/README.md`](tools/sandbox/README.md).
 
-Cấu hình đang bật (`config/active.yaml`): `prep-1.2` · `retrieve-1.1` · `rr-1.2` (P1: A1, B4, B1, B2) · `explain-1.1`.
-Đợt sửa 26/11 (kế hoạch `docs/plan/S00`–`S08`): `prep-1.2` sửa dữ liệu vào (V-02, V-05, V-06, V-07), `retrieve-1.1`
-chấm toàn bộ người đã nộp ≤ 300 (V-20), `rr-1.2` điểm không phụ thuộc pool (V-01, V-04).
-`rr-1.1.yaml` bật đủ 8 feature (P2) — chỉ chuyển sang khi ablation trên nhãn thật cho thấy có ích.
+Cấu hình đang bật (`config/active.yaml`): `prep-1.3` · `retrieve-1.1` · `rr-1.3` (P1: A1, B4, B1, B2 + C2 trường, C3 GPA,
+C4 ngoại ngữ) · `explain-1.2`. Đợt S09 (28/11, `docs/plan/S09`): trường / GPA / ngoại ngữ chỉ tính khi JD yêu cầu; điểm
+ngoại ngữ quy đổi theo CEFR (TOEIC 550 ↔ IELTS 6.0). Đổi tiền xử lý: phải backfill CV / JD đã nạp.
+Giai đoạn phát triển: mỗi loại config chỉ giữ một file tên gọn (`prep.yaml`, `retrieve.yaml`, `rr.yaml`, `explain.yaml`,
+`templates/explain-tpl.j2`, `templates/explain-candidate.j2`), sửa thẳng vào đó; lịch sử xem git. Số phiên bản
+(`prep-1.3`, ...) chỉ còn là trường `version` bên trong file, ghi vào DB để biết dữ liệu nạp theo cách nào. Kịch bản
+P2 (đủ 8 feature) chỉ còn là fixture test `tests/fixtures/rerank_p2.yaml`.
 
 ## Cài đặt
 

@@ -19,6 +19,7 @@ from cvmatch.core.config import AppConfig
 from cvmatch.core.kb.lookup import TitleLookup
 from cvmatch.core.kb.matcher import SkillMatcher
 from cvmatch.core.kb.snapshot import KBSnapshot
+from cvmatch.core.text.credentials import LanguageTests, SchoolCatalog
 from cvmatch.core.text.normalize import LocationNormalizer, normalize
 from cvmatch.core.text.patterns import Patterns
 from cvmatch.core.text.segment import Segmenter, make_segmenter
@@ -68,6 +69,21 @@ class EducationRow(BaseModel):
     status: Literal["graduated", "studying", "unknown"]
     end_year: int | None
     expected_end_ym: str | None
+    # S09 (prep-1.3). school_tags: None = CV khong ghi truong; [] = truong ngoai danh muc. Khong luu ten truong.
+    school_tags: list[str] | None = None
+    gpa: float | None = None                # quy ve [0, 1]
+    gpa_scale: float | None = None          # thang goc (4, 10, 100) - de hien thi
+
+
+class LanguageRow(BaseModel):
+    """Mot dong `cv_language` (S09): mot diem ngoai ngu doc duoc tu `languages` / `certificates`."""
+
+    idx: int
+    lang: str
+    test: str
+    score: float
+    cefr: float
+    text: str
 
 
 class Meta(BaseModel):
@@ -131,6 +147,7 @@ class CvRecord(BaseModel):
     meta: Meta = Field(default_factory=Meta)                        # A6
     experiences: list[ExperienceRow] = Field(default_factory=list)
     education: list[EducationRow] = Field(default_factory=list)
+    languages: list[LanguageRow] = Field(default_factory=list)      # S09
     bullets: list[Bullet] = Field(default_factory=list)             # A7
     summary_sentences: list[SummarySentence] = Field(default_factory=list)  # A7 (prep-1.1)
     doc_text: str | None = None                                     # A8
@@ -202,6 +219,8 @@ class CvContext:
     hmac_key: bytes
     ingest_ym: str
     dedup: DedupLookup | None = None
+    schools: SchoolCatalog | None = None          # S09: None (prep < 1.3) -> khong doc truong / GPA / ngoai ngu
+    language_tests: LanguageTests | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
@@ -234,4 +253,6 @@ class CvContext:
             hmac_key=key.encode("utf-8") if isinstance(key, str) else key,
             ingest_ym=ingest_ym or date.today().strftime("%Y-%m"),
             dedup=dedup,
+            schools=SchoolCatalog.from_file(p) if (p := cfg.pattern_path("schools")) else None,
+            language_tests=LanguageTests.from_file(p) if (p := cfg.pattern_path("language_tests")) else None,
         )

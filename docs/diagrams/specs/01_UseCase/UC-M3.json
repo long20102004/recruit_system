@@ -134,7 +134,7 @@
   "notes": [
     "Module M3 bao gồm ba giao diện React chính: CandidateHomePage (/candidate), CandidateMatchingPage (/candidate/matching) và CandidateJobDetailPage (/candidate/jobs/:jobId).",
     "Thao tác ứng tuyển (apply) được thực hiện trực tiếp từ trang chủ ứng viên CandidateHomePage.tsx (nút Ứng tuyển trong SidePanel và JobCard), không có nút ứng tuyển trên trang chi tiết việc CandidateJobDetailPage.tsx (chỉ có nút Ôn tập phỏng vấn chuyển tiếp sang Module M4).",
-    "Tính năng đối sánh sử dụng microservice cv-matching-ai qua endpoint POST /match/no-llm để xếp hạng và tính điểm cho các việc làm theo hồ sơ CV đã phân tích."
+    "Tính năng đối sánh gọi dịch vụ cvmatch-ai qua endpoint POST /match/cv/{cv_id} (CvMatchMatching → CvMatchApi) để xếp hạng các JD đang mở theo CV chính đã phân tích; kết quả lưu vào matching_results."
   ],
   "open_questions": [
     "Trang chi tiết việc làm (CandidateJobDetailPage.tsx) hiện chỉ có nút 'Ôn tập phỏng vấn' dẫn sang Module M4 mà không có nút 'Ứng tuyển'; ứng viên phải quay lại trang chủ để ứng tuyển. Cần xác nhận trong thiết kế báo cáo có cần bổ sung nút ứng tuyển vào trang chi tiết việc hay giữ nguyên theo source code thực tế."

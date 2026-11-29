@@ -24,7 +24,7 @@ Căn cứ theo kịch bản chuẩn và ngoại lệ của chức năng M3 (`dia
 
 Các điểm rẽ nhánh kiểm tra (choice pseudostates):
 - `choice_cv`: Kiểm tra trạng thái phân tích hồ sơ CV của ứng viên (`form.analyzed`).
-- `choice_ai`: Kiểm tra kết quả phản hồi từ dịch vụ AI đối sánh `cv-matching-ai` (`POST /match/no-llm`).
+- `choice_ai`: Kiểm tra kết quả phản hồi từ dịch vụ đối sánh `cvmatch-ai` (`POST /match/cv/{cv_id}`, gọi qua `CvMatchMatching`).
 - `choice_job`: Kiểm tra tính hợp lệ và sự tồn tại của mã tin tuyển dụng `jobId`.
 - `choice_apply`: Kiểm tra điều kiện nộp đơn ứng tuyển tại backend (trạng thái tin `PUBLISHED` và kiểm tra đơn trùng).
 

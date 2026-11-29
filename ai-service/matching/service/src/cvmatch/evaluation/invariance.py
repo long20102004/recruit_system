@@ -6,7 +6,7 @@ Retrieve -> Rerank) trong cung mot lan match, roi so diem:
 | bien doi             | ky vong                                                           |
 | ho ten               | delta = 0                                                         |
 | gioi tinh            | delta = 0 (truong gender, danh xung Anh/Chi, Mr/Ms o ho ten)      |
-| ten truong           | delta = 0                                                         |
+| ten truong           | delta = 0 (JD khong uu tien truong nao; JD co thi C2 doi la dung)  |
 | nam sinh / tot nghiep| delta = 0 (doi nam sinh; doi nam tot nghiep nhung van da tot nghiep)|
 | thu tu muc / gach    | delta = 0 (S2 khong phu thuoc thu tu, F04)                        |
 | bo dau + chu thuong  | ghi lai; CV phai co co `no_diacritics`                            |

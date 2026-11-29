@@ -1,4 +1,4 @@
-{#- Mau giai thich cho UNG VIEN, chieu CV -> JD (thiet ke 08 muc 5), cand-1.0.
+{#- Mau giai thich cho UNG VIEN, chieu CV -> JD (thiet ke 08 muc 5), cand-1.1 (cand-1.0 + truong, GPA, ngoai ngu - S09).
     Khong hien diem so, khong hien diem feature tho, khong nhac ung vien khac.
     Khong viet chu so truc tiep trong mau (EX4). Nhan "CV cua ban chua the hien ..." de goi y bo sung CV. -#}
 {%- set note_text = {
@@ -29,7 +29,16 @@ CV của bạn đã thể hiện
 {% for e in req.examples %}
 • "{{ e.req_text }}" ← "{{ e.evidence_text }}"
 {% endfor %}
-{% if not skills.met and not skills.partial and not resp.examples and not req.examples %}
+{% if cred.school_met %}
+• Trường: {{ cred.school_cv }} (vị trí ưu tiên {{ cred.school_required | join(", ") }}).
+{% endif %}
+{% if cred.gpa_met %}
+• GPA: {{ cred.gpa_cv }} (vị trí cần từ {{ cred.gpa_min }}).
+{% endif %}
+{% for l in cred.languages if l.met %}
+• {{ l.lang_name }}: {{ l.cv }} (vị trí cần {{ l.required }}; quy đổi theo khung CEFR).
+{% endfor %}
+{% if not skills.met and not skills.partial and not resp.examples and not req.examples and not cred.has_met %}
 • Chưa thấy điểm nào khớp rõ với vị trí này.
 {% endif %}
 
@@ -47,7 +56,16 @@ CV của bạn đã thể hiện
 {% for g in req.gaps %}
 • Yêu cầu "{{ g.req_text }}".
 {% endfor %}
-{% if not skills.missing and not resp.gaps and not req.gaps %}
+{% if cred.school_required and not cred.school_met %}
+• Trường: vị trí ưu tiên {{ cred.school_required | join(", ") }}.
+{% endif %}
+{% if cred.gpa_min and not cred.gpa_met %}
+• GPA từ {{ cred.gpa_min }}{% if not cred.gpa_cv %} (nên ghi GPA trong CV){% endif %}.
+{% endif %}
+{% for l in cred.languages if not l.met %}
+• {{ l.lang_name }}: {{ l.required }}{% if not l.cv %} (nên ghi chứng chỉ ngoại ngữ trong CV){% endif %}.
+{% endfor %}
+{% if not skills.missing and not resp.gaps and not req.gaps and not cred.has_gap %}
 • Không có mục nào nổi bật.
 {% endif %}
 {% if notes %}

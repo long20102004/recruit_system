@@ -73,10 +73,10 @@ def test_rates_and_feature_decisions(cfg):
     assert rep.feature_on("B4") == (False, ["cv_has_bullet", "jd_responsibilities"])
     assert rep.feature_on("B1") == (False, ["cv_exp_dated"])     # 66,7% < 80%
     assert rep.feature_on("A1") == (True, [])
-    assert rep.suggested_features() == ["A1"]
+    assert rep.suggested_features() == ["A1", "C2", "C3", "C4"]   # C2-C4 (S09) chua co dong do phu -> giu
     assert len(rep.invalid) == 1 and rep.invalid[0][0] == "cv3"
     md = rep.to_markdown()
-    assert "features_enabled: [A1]" in md and "66.7%" in md
+    assert "features_enabled: [A1, C2, C3, C4]" in md and "66.7%" in md
 
 
 def test_all_full_keeps_features(cfg):

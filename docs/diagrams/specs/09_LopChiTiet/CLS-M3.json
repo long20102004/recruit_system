@@ -21,7 +21,7 @@
     {
       "key": "Service/Repository",
       "kind": "package",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:20"
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/impl/MatchingServiceImpl.java:27"
     },
     {
       "key": "Entity",
@@ -31,7 +31,7 @@
     {
       "key": "AI",
       "kind": "package",
-      "src": "source/recruit_system/services/cv-matching-ai/app/main.py:18"
+      "src": "source/recruit_system/ai-service/matching/service/src/cvmatch/api/app.py:73"
     },
     {
       "key": "CandidateHomePage.tsx",
@@ -467,19 +467,19 @@
       "key": "MatchingService",
       "kind": "class",
       "parent": "Service/Repository",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:20",
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/impl/MatchingServiceImpl.java:27",
       "operations": [
         {
           "name": "myMatches",
           "params": [],
           "returns": "List<MatchingDtos.MatchResponse>",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:35"
+          "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/impl/MatchingServiceImpl.java:35"
         },
         {
           "name": "refreshMine",
           "params": [],
           "returns": "List<MatchingDtos.MatchResponse>",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:48"
+          "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/impl/MatchingServiceImpl.java:45"
         }
       ]
     },
@@ -563,15 +563,23 @@
       "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/repository/MatchingResultRepository.java:11",
       "operations": [
         {
-          "name": "findByCandidateId",
+          "name": "findByCandidateAndEngine",
           "params": [
             {
               "name": "candidateId",
               "type": "Integer"
+            },
+            {
+              "name": "engine",
+              "type": "String"
+            },
+            {
+              "name": "direction",
+              "type": "String"
             }
           ],
           "returns": "List<MatchingResult>",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/repository/MatchingResultRepository.java:12"
+          "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/repository/MatchingResultRepository.java:44"
         }
       ]
     },
@@ -749,84 +757,138 @@
       ]
     },
     {
-      "key": "CvMatchingModule",
+      "key": "CvMatchMatching",
       "kind": "class",
       "parent": "AI",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/matching/CvMatchingModule.java:11",
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:34",
       "operations": [
         {
-          "name": "match",
+          "name": "refreshForCandidate",
           "params": [
             {
-              "name": "candidate",
-              "type": "Map<String,Object>"
-            },
-            {
-              "name": "jd",
-              "type": "Map<String,Object>"
+              "name": "c",
+              "type": "CandidateProfile"
             }
           ],
-          "returns": "JsonNode",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/matching/CvMatchingModule.java:17"
+          "returns": "List<MatchResponse>",
+          "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:84"
+        },
+        {
+          "name": "resultsForCandidate",
+          "params": [
+            {
+              "name": "c",
+              "type": "CandidateProfile"
+            }
+          ],
+          "returns": "List<MatchResponse>",
+          "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:77"
+        },
+        {
+          "name": "saveItems",
+          "params": [
+            {
+              "name": "out",
+              "type": "JsonNode"
+            },
+            {
+              "name": "direction",
+              "type": "String"
+            },
+            {
+              "name": "candidate",
+              "type": "CandidateProfile"
+            },
+            {
+              "name": "job",
+              "type": "Job"
+            },
+            {
+              "name": "cvId",
+              "type": "String"
+            }
+          ],
+          "returns": "List<MatchingResult>",
+          "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:248"
         }
       ]
     },
     {
-      "key": "AiJsonClient",
-      "kind": "class",
+      "key": "CvMatchApi",
+      "kind": "interface",
       "parent": "AI",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/client/AiJsonClient.java:11",
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/client/CvMatchApi.java:11",
       "operations": [
         {
-          "name": "post",
+          "name": "matchCv",
           "params": [
             {
-              "name": "url",
+              "name": "cvId",
               "type": "String"
             },
             {
               "name": "body",
-              "type": "Object"
+              "type": "Map<String,Object>"
             }
           ],
-          "returns": "JsonNode",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/client/AiJsonClient.java:15"
+          "returns": "Response",
+          "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/client/CvMatchApi.java:25"
+        },
+        {
+          "name": "explainForCandidate",
+          "params": [
+            {
+              "name": "runId",
+              "type": "String"
+            },
+            {
+              "name": "jdId",
+              "type": "String"
+            }
+          ],
+          "returns": "Response",
+          "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/client/CvMatchApi.java:31"
         }
       ]
     },
     {
-      "key": "main",
+      "key": "cvmatchApi",
       "kind": "class",
       "parent": "AI",
-      "src": "source/recruit_system/services/cv-matching-ai/app/main.py:18",
+      "src": "source/recruit_system/ai-service/matching/service/src/cvmatch/api/app.py:73",
       "operations": [
         {
-          "name": "match_without_llm",
+          "name": "match_cv",
           "params": [
             {
-              "name": "request",
-              "type": "MatchRequest"
-            }
-          ],
-          "returns": "dict[str, Any]",
-          "src": "source/recruit_system/services/cv-matching-ai/app/main.py:91"
-        },
-        {
-          "name": "_run_match",
-          "params": [
-            {
-              "name": "request",
-              "type": "MatchRequest"
+              "name": "cv_id",
+              "type": "str"
             },
             {
-              "name": "use_llm",
-              "type": "bool"
+              "name": "body",
+              "type": "MatchCvIn"
             }
           ],
-          "returns": "dict[str, Any]",
-          "src": "source/recruit_system/services/cv-matching-ai/app/main.py:57"
+          "returns": "MatchCvOut",
+          "src": "source/recruit_system/ai-service/matching/service/src/cvmatch/api/app.py:219"
+        },
+        {
+          "name": "get_explain_candidate",
+          "params": [
+            {
+              "name": "run_id",
+              "type": "str"
+            },
+            {
+              "name": "jd_id",
+              "type": "str"
+            }
+          ],
+          "returns": "ExplainOut",
+          "src": "source/recruit_system/ai-service/matching/service/src/cvmatch/api/app.py:236"
         }
-      ]
+      ],
+      "name": "cvmatch.api"
     }
   ],
   "relations": [
@@ -933,19 +995,19 @@
       "from": "MatchingService",
       "to": "MatchingResultRepository",
       "kind": "dependency",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:135"
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/impl/MatchingServiceImpl.java:76"
     },
     {
       "from": "MatchingService",
       "to": "JobRepository",
       "kind": "dependency",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:56"
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/impl/MatchingServiceImpl.java:122"
     },
     {
       "from": "MatchingService",
       "to": "CvDataRepository",
       "kind": "dependency",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:196"
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/impl/MatchingServiceImpl.java:139"
     },
     {
       "from": "ApplicationService",
@@ -1025,26 +1087,32 @@
     },
     {
       "from": "MatchingService",
-      "to": "CvMatchingModule",
+      "to": "CvMatchMatching",
       "kind": "dependency",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/MatchingService.java:125"
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/impl/MatchingServiceImpl.java:48"
     },
     {
-      "from": "CvMatchingModule",
-      "to": "AiJsonClient",
+      "from": "CvMatchMatching",
+      "to": "CvMatchApi",
       "kind": "dependency",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/matching/CvMatchingModule.java:18"
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:86"
     },
     {
-      "from": "AiJsonClient",
-      "to": "main",
+      "from": "CvMatchApi",
+      "to": "cvmatchApi",
       "kind": "dependency",
-      "label": "HTTP POST /match/no-llm",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/matching/CvMatchingModule.java:18"
+      "label": "HTTP POST /match/cv/{cv_id}",
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/client/HttpCvMatchClient.java:53"
+    },
+    {
+      "from": "CvMatchMatching",
+      "to": "MatchingResultRepository",
+      "kind": "dependency",
+      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:90"
     }
   ],
   "notes": [
-    "client và main là module, các XxxPage.tsx là React function component, không phải lớp khai báo thực; ký hiệu lớp dùng để trình bày thiết kế.",
+    "client và cvmatch.api là module, các XxxPage.tsx là React function component, không phải lớp khai báo thực; ký hiệu lớp dùng để trình bày thiết kế.",
     "Các tên txt/btn là thuộc tính giao diện đề xuất từ JSX; JobList không phải bảng HTML. Các kiểu Decimal theo E1, tương ứng BigDecimal trong Java.",
     "Giới hạn 24 lớp/interface: lược JobSkillRepository, CandidateProfileRepository, Company, Skill, JobSkill, User và các DTO; quan hệ giữa các thực thể còn lại giữ như E1. Tầng AI mô tả route chính, không vẽ các module nội bộ.",
     "Nút tìm kiếm onSubmit hiện không làm gì; lọc keyword/city diễn ra theo state. Ứng tuyển ở trang chủ, trang chi tiết chỉ có ôn phỏng vấn.",

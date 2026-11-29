@@ -1,4 +1,4 @@
-{#- Mau giai thich xac dinh tpl-1.0 (thiet ke 08 muc 3). Moi so va trich dan do code dien.
+{#- Mau giai thich xac dinh tpl-1.2 (thiet ke 08 muc 3; tpl-1.1 + truong, GPA, ngoai ngu - S09). Moi so va trich dan do code dien.
     Khong viet chu so truc tiep trong mau (EX4 kiem bang regex tren ban render da che du lieu).
     Cach viet co dinh: "chua thay bang chung ve X trong CV", khong viet "ung vien khong co X". -#}
 {%- set flag_label = {"has_negation": "(câu có phủ định, cần xác minh)", "is_coursework": "(mô tả học tập)"} -%}
@@ -12,6 +12,7 @@
     "has_negation_bullets": "CV có câu mang nghĩa phủ định, đã giảm trọng số khi chấm.",
     "location_mismatch": "Địa điểm làm việc khác với JD.",
     "check_language": "JD có yêu cầu ngoại ngữ: cần kiểm tra riêng.",
+    "unmapped_req": "JD có kỹ năng bắt buộc chưa có trong danh mục kỹ năng: không tính vào điểm kỹ năng, nên xem tay.",
 } -%}
 Điểm {{ score }}/{{ scale }} ({{ band_label }}, điểm xếp hạng tương đối).
 {%- if cap_applied %} Điểm bị giới hạn vì mới đáp ứng {{ a1_pct }}% kỹ năng bắt buộc.{% endif %}
@@ -34,9 +35,29 @@
 {% elif resp.reason == "cv_side" %}
 • Việc đã làm: thiếu dữ liệu trong CV, chưa chấm được.
 {% endif %}
+{% if req.n_total and req.examples %}
+• Yêu cầu chuyên môn: {{ req.n_met }}/{{ req.n_total }} có bằng chứng. Ví dụ:
+
+{% for e in req.examples %}
+  – "{{ e.req_text }}" ← "{{ e.evidence_text }}"{% for f in e.flags %} {{ flag_label[f] }}{% endfor %}{% if e.matched %}  (khớp: {{ e.matched | join(", ") }}){% endif %}
+
+{% endfor %}
+{% endif %}
+{% if experience.level_cv is not none and experience.level_jd is not none %}
+• Cấp bậc ước lượng: {{ experience.level_cv }} (JD cần {{ experience.level_jd }}).
+{% endif %}
 {% if experience.years is not none %}
 • Kinh nghiệm liên quan: {{ experience.years }} năm{% if experience.role_group %}, nhóm {{ experience.role_group }}{% endif %}.
 {% endif %}
+{% if cred.school_met %}
+• Trường: {{ cred.school_cv }} (JD ưu tiên {{ cred.school_required | join(", ") }}).
+{% endif %}
+{% if cred.gpa_met %}
+• GPA: {{ cred.gpa_cv }} (JD cần từ {{ cred.gpa_min }}).
+{% endif %}
+{% for l in cred.languages if l.met %}
+• {{ l.lang_name }}: {{ l.cv }} (JD cần {{ l.required }}; quy đổi theo khung CEFR).
+{% endfor %}
 
 Chưa thấy bằng chứng
 {% if skills.missing %}
@@ -49,7 +70,22 @@ Chưa thấy bằng chứng
 • Trách nhiệm: chưa thấy bằng chứng về "{{ g.resp_text }}" trong CV.
 {% endif %}
 {% endfor %}
-{% if not skills.missing and not resp.gaps %}
+{% for g in req.gaps %}
+• Yêu cầu: chưa thấy bằng chứng về "{{ g.req_text }}" trong CV.
+{% endfor %}
+{% if cred.school_required and not cred.school_met %}
+• Trường: JD ưu tiên {{ cred.school_required | join(", ") }}; {% if cred.school_met is none %}CV chưa ghi trường.{% elif cred.school_cv %}CV ghi {{ cred.school_cv }}.{% else %}trường trong CV không thuộc danh sách này.{% endif %}
+
+{% endif %}
+{% if cred.gpa_min and not cred.gpa_met %}
+• GPA: JD cần từ {{ cred.gpa_min }}; {% if cred.gpa_cv %}CV ghi {{ cred.gpa_cv }}.{% else %}chưa thấy GPA trong CV.{% endif %}
+
+{% endif %}
+{% for l in cred.languages if not l.met %}
+• {{ l.lang_name }}: JD cần {{ l.required }}; {% if l.cv %}CV ghi {{ l.cv }} (chưa đạt khi quy đổi theo khung CEFR).{% else %}chưa thấy chứng chỉ trong CV.{% endif %}
+
+{% endfor %}
+{% if not skills.missing and not resp.gaps and not req.gaps and not cred.has_gap %}
 • Không có mục nào nổi bật.
 {% endif %}
 {% if notes %}

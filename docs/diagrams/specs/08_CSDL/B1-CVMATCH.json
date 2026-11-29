@@ -787,9 +787,105 @@
           "nullable": true,
           "unique": false,
           "src": "ai-service/matching/service/migrations/002_cv.sql:65"
+        },
+        {
+          "name": "school_tags",
+          "type": "TEXT ARRAY",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/010_credentials.sql:5"
+        },
+        {
+          "name": "gpa",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/010_credentials.sql:6"
+        },
+        {
+          "name": "gpa_scale",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/010_credentials.sql:7"
         }
       ],
       "src": "ai-service/matching/service/migrations/002_cv.sql:57"
+    },
+    {
+      "name": "cv_language",
+      "columns": [
+        {
+          "name": "cv_id",
+          "type": "UUID",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/010_credentials.sql:11"
+        },
+        {
+          "name": "idx",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/010_credentials.sql:12"
+        },
+        {
+          "name": "lang",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/010_credentials.sql:13"
+        },
+        {
+          "name": "test",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/010_credentials.sql:14"
+        },
+        {
+          "name": "score",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/010_credentials.sql:15"
+        },
+        {
+          "name": "cefr",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/010_credentials.sql:16"
+        },
+        {
+          "name": "text",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/010_credentials.sql:17"
+        }
+      ],
+      "src": "ai-service/matching/service/migrations/010_credentials.sql:10"
     },
     {
       "name": "cv_bullet",
@@ -1300,6 +1396,42 @@
           "nullable": true,
           "unique": false,
           "src": "ai-service/matching/service/migrations/003_jd.sql:33"
+        },
+        {
+          "name": "school_tags",
+          "type": "TEXT ARRAY",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/010_credentials.sql:22"
+        },
+        {
+          "name": "gpa_min",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/010_credentials.sql:23"
+        },
+        {
+          "name": "gpa_min_scale",
+          "type": "REAL",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/010_credentials.sql:24"
+        },
+        {
+          "name": "lang_req",
+          "type": "JSONB",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "ai-service/matching/service/migrations/010_credentials.sql:25"
         }
       ],
       "src": "ai-service/matching/service/migrations/003_jd.sql:24"
@@ -2394,10 +2526,20 @@
       "toMult": "1",
       "label": "run_id → run_id",
       "src": "ai-service/matching/service/migrations/006_rerank.sql:28"
+    },
+    {
+      "from": "cv_language",
+      "to": "cv",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "cv_id → cv_id",
+      "src": "ai-service/matching/service/migrations/010_credentials.sql:11"
     }
   ],
   "notes": [
-    "CSDL cvmatch (PostgreSQL 16 + pgvector) gồm 31 bảng nghiệp vụ từ migrations 001–009 (bỏ qua schema_migrations do công cụ migrate tạo).",
+    "CSDL cvmatch (PostgreSQL 16 + pgvector) gồm 32 bảng nghiệp vụ từ migrations 001–010 (bỏ qua schema_migrations do công cụ migrate tạo).",
     "Lược bớt cột phụ ở một số bảng nhiều cột (cv, cv_experience, jd, ingest_log, match_run, match_result), giữ PK/FK, cột vector và các cột chính.",
     "Các cột vector trong DDL dùng kiểu halfvec(1024), trên ERD ghi thống nhất là vector(1024); kiểu text[] của PostgreSQL ghi là TEXT ARRAY.",
     "cv_skill.skill_id và jd_skill.skill_id tham chiếu logic (logical: true) tới skill_ontology.skill_id theo ontology_version.",
