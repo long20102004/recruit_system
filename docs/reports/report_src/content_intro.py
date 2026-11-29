@@ -9,12 +9,12 @@ META = {
     "faculty": "KHOA CÔNG NGHỆ THÔNG TIN 1",
     "kind1": "ĐỒ ÁN",
     "kind2": "TỐT NGHIỆP ĐẠI HỌC",
-    "title": "ĐỀ TÀI: XÂY DỰNG HỆ THỐNG TUYỂN DỤNG TRỰC TUYẾN HIRELENS "
-             "TÍCH HỢP TRÍCH XUẤT CV, ĐỐI SÁNH CV – VIỆC LÀM VÀ CHẤM PHỎNG VẤN BẰNG HỌC SÂU",
-    "short_title": "Hệ thống tuyển dụng trực tuyến HireLens",
+    "title": "ĐỀ TÀI: HỆ THỐNG TUYỂN DỤNG THÔNG MINH DỰA TRÊN BERTSCORE ĐỂ PHÂN TÍCH VÀ ĐÁNH GIÁ CV "
+             "CHO ỨNG VIÊN NGÀNH CÔNG NGHỆ THÔNG TIN",
+    "short_title": "Hệ thống tuyển dụng thông minh dựa trên BERTScore",
     "advisor": "GVCC.TS. Trần Đình Quế",
     "students": [
-        "Hoàng Hải Long – B22DCCN496 (Trưởng nhóm)",
+        "Hoàng Hải Long – B22DCCN496",
         "Nguyễn Văn Học – B22DCCN352",
         "Nguyễn Hữu Lộc – B22DCCN508",
     ],
