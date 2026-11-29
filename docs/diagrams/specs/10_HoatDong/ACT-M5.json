@@ -1,0 +1,348 @@
+{
+  "id": "ACT-M5",
+  "type": "activity",
+  "name": "Biểu đồ hoạt động - Đăng tin tuyển dụng",
+  "partitions": [
+    {
+      "key": "page",
+      "name": "RecruiterJobEditorPage.tsx"
+    },
+    {
+      "key": "client",
+      "name": "client"
+    },
+    {
+      "key": "ctrl",
+      "name": "JobsController"
+    },
+    {
+      "key": "svc",
+      "name": "JobServiceImpl"
+    },
+    {
+      "key": "sync",
+      "name": "CvMatchSync"
+    }
+  ],
+  "nodes": [
+    {
+      "key": "start",
+      "kind": "initial",
+      "name": "Bắt đầu",
+      "partition": "page",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:38"
+    },
+    {
+      "key": "open_form",
+      "kind": "action",
+      "name": "Nhập thông tin tin tuyển dụng",
+      "partition": "page",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:47"
+    },
+    {
+      "key": "choose_action",
+      "kind": "action",
+      "name": "Bấm Lưu nháp hoặc Đăng tin",
+      "partition": "page",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:146"
+    },
+    {
+      "key": "submit_fe",
+      "kind": "action",
+      "name": "submit(status) — kiểm tra trường bắt buộc",
+      "partition": "page",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:146"
+    },
+    {
+      "key": "dec_fe",
+      "kind": "decision",
+      "name": "",
+      "partition": "page",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:148"
+    },
+    {
+      "key": "fe_err",
+      "kind": "action",
+      "name": "toast() — thông báo thiếu trường bắt buộc",
+      "partition": "page",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:149"
+    },
+    {
+      "key": "call_api",
+      "kind": "action",
+      "name": "jobsApi.create() — api<T>() / fetch()",
+      "partition": "client",
+      "src": "frontend/src/api/client.ts:317"
+    },
+    {
+      "key": "ctrl_recv",
+      "kind": "action",
+      "name": "create() / updateStatus()",
+      "partition": "ctrl",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:83"
+    },
+    {
+      "key": "svc_exec",
+      "kind": "action",
+      "name": "create() / updateStatus()",
+      "partition": "svc",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:129"
+    },
+    {
+      "key": "dec_status",
+      "kind": "decision",
+      "name": "",
+      "partition": "svc",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:135"
+    },
+    {
+      "key": "check_company",
+      "kind": "action",
+      "name": "ensureCompanyActiveForPublish()",
+      "partition": "svc",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:390"
+    },
+    {
+      "key": "dec_company",
+      "kind": "decision",
+      "name": "",
+      "partition": "svc",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:391"
+    },
+    {
+      "key": "be_err",
+      "kind": "action",
+      "name": "Ném ApiException(BAD_REQUEST)",
+      "partition": "svc",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:392"
+    },
+    {
+      "key": "fe_err_be",
+      "kind": "action",
+      "name": "toast() — thông báo công ty chưa duyệt",
+      "partition": "page",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:196"
+    },
+    {
+      "key": "merge_save",
+      "kind": "merge",
+      "name": "",
+      "partition": "svc",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:164"
+    },
+    {
+      "key": "save_job",
+      "kind": "action",
+      "name": "jobRepository.save(job) và attachSkills()",
+      "partition": "svc",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:164"
+    },
+    {
+      "key": "pub_event",
+      "kind": "action",
+      "name": "Phát sự kiện CvMatchEvents.JobChanged",
+      "partition": "svc",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:167"
+    },
+    {
+      "key": "fork_commit",
+      "kind": "fork",
+      "name": "",
+      "partition": "svc",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchSyncListener.java:33"
+    },
+    {
+      "key": "ret_be",
+      "kind": "action",
+      "name": "Trả về JobDtos.JobResponse",
+      "partition": "svc",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:168"
+    },
+    {
+      "key": "fe_done",
+      "kind": "action",
+      "name": "toast() và chuyển hướng /recruiter/jobs",
+      "partition": "page",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:192"
+    },
+    {
+      "key": "sync_listener",
+      "kind": "action",
+      "name": "onJobChanged() sau commit",
+      "partition": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchSyncListener.java:34"
+    },
+    {
+      "key": "sync_job",
+      "kind": "action",
+      "name": "syncJob() — postJd() tới cvmatch-ai",
+      "partition": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchSync.java:176"
+    },
+    {
+      "key": "join_end",
+      "kind": "join",
+      "name": "",
+      "partition": "page",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:194"
+    },
+    {
+      "key": "finish",
+      "kind": "final",
+      "name": "Kết thúc",
+      "partition": "page",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:194"
+    }
+  ],
+  "flows": [
+    {
+      "from": "start",
+      "to": "open_form",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:38"
+    },
+    {
+      "from": "open_form",
+      "to": "choose_action",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:146"
+    },
+    {
+      "from": "choose_action",
+      "to": "submit_fe",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:146"
+    },
+    {
+      "from": "submit_fe",
+      "to": "dec_fe",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:148"
+    },
+    {
+      "from": "dec_fe",
+      "to": "fe_err",
+      "guard": "[Thiếu trường bắt buộc]",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:148"
+    },
+    {
+      "from": "fe_err",
+      "to": "open_form",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:150"
+    },
+    {
+      "from": "dec_fe",
+      "to": "call_api",
+      "guard": "[Hợp lệ]",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:191"
+    },
+    {
+      "from": "call_api",
+      "to": "ctrl_recv",
+      "src": "frontend/src/api/client.ts:317"
+    },
+    {
+      "from": "ctrl_recv",
+      "to": "svc_exec",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:84"
+    },
+    {
+      "from": "svc_exec",
+      "to": "dec_status",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:135"
+    },
+    {
+      "from": "dec_status",
+      "to": "check_company",
+      "guard": "[status == PUBLISHED]",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:135"
+    },
+    {
+      "from": "dec_status",
+      "to": "merge_save",
+      "guard": "[status == DRAFT]",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:134"
+    },
+    {
+      "from": "check_company",
+      "to": "dec_company",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:391"
+    },
+    {
+      "from": "dec_company",
+      "to": "be_err",
+      "guard": "[CompanyStatus != ACTIVE]",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:391"
+    },
+    {
+      "from": "be_err",
+      "to": "fe_err_be",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:196"
+    },
+    {
+      "from": "fe_err_be",
+      "to": "open_form",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:196"
+    },
+    {
+      "from": "dec_company",
+      "to": "merge_save",
+      "guard": "[CompanyStatus == ACTIVE]",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:391"
+    },
+    {
+      "from": "merge_save",
+      "to": "save_job",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:164"
+    },
+    {
+      "from": "save_job",
+      "to": "pub_event",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:167"
+    },
+    {
+      "from": "pub_event",
+      "to": "fork_commit",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchSyncListener.java:33"
+    },
+    {
+      "from": "fork_commit",
+      "to": "ret_be",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:168"
+    },
+    {
+      "from": "ret_be",
+      "to": "fe_done",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:192"
+    },
+    {
+      "from": "fe_done",
+      "to": "join_end",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:194"
+    },
+    {
+      "from": "fork_commit",
+      "to": "sync_listener",
+      "guard": "[Sau commit]",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchSyncListener.java:34"
+    },
+    {
+      "from": "sync_listener",
+      "to": "sync_job",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchSyncListener.java:37"
+    },
+    {
+      "from": "sync_job",
+      "to": "join_end",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchSync.java:192"
+    },
+    {
+      "from": "join_end",
+      "to": "finish",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:194"
+    }
+  ],
+  "notes": [
+    "Làn cvmatch-ai thể hiện phần đồng bộ bất đồng bộ sau commit qua CvMatchSyncListener.onJobChanged() và CvMatchSync.syncJob() sang dịch vụ cvmatch-ai.",
+    "Chuyển trạng thái tin (đóng/mở lại) đi từ RecruiterJobsPage.tsx qua JobsController.updateStatus() -> JobServiceImpl.updateStatus(), cùng kiểm tra ensureCompanyActiveForPublish() và phát CvMatchEvents.JobChanged."
+  ],
+  "open_questions": [
+    "[cần xác nhận] Đích điều hướng khi token hết hạn hoặc thiếu quyền job:create/job:update (RequireAuth chuyển về /login hoặc trang chủ theo vai trò)."
+  ]
+}

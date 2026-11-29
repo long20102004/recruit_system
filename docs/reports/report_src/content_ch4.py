@@ -1,0 +1,131 @@
+"""Chương 4, Kết luận, Tài liệu tham khảo."""
+from __future__ import annotations
+
+from .model import Chapter, Section, P, UL, OL, Table, Figure, diag
+
+CH4 = [
+    Chapter("Cài đặt và triển khai hệ thống HireLens"),
+    Section("Cài đặt hệ thống"),
+    Section("Môi trường và cấu hình triển khai", level=2),
+    P("Toàn bộ hạ tầng được khai báo trong `docker-compose.yml`. Môi trường phát triển chạy hạ tầng bằng Docker và các "
+      "dịch vụ Java trong IDE để gỡ lỗi; môi trường demo chạy toàn bộ bằng Docker Compose. Dịch vụ AI có thể chạy cục bộ "
+      "trên CPU hoặc trên máy GPU thuê theo giờ bằng một lệnh (`infra/gpu-remote/setup.sh`)."),
+    Table("Các thành phần triển khai",
+          ["Thành phần", "Cổng", "Ghi chú"],
+          [
+              ["identity-db, recruitment-db, interview-db, notification-db", "3307–3310", "MySQL 8.4, mỗi dịch vụ một CSDL"],
+              ["cvmatch-db", "5433", "PostgreSQL 16 + pgvector"],
+              ["redis", "6380", "Bộ nhớ đệm quyền và phiên"],
+              ["rabbitmq", "5672 / 15672", "Hàng đợi sự kiện thông báo"],
+              ["gotenberg", "3100", "Chuyển mẫu CV Word sang PDF (LibreOffice)"],
+              ["Dịch vụ Java", "8080–8084", "Gateway, identity, recruitment, interview, notification"],
+              ["Dịch vụ AI", "8000, 8001, 8003", "interview-ai, cv-extraction-ai, cvmatch-ai"],
+              ["Giao diện", "5173", "Vite (phát triển)"],
+          ], [0.42, 0.18, 0.4]),
+    P("Cấu hình bí mật (khoá ký JWT, token giữa các dịch vụ, khoá Cloudflare R2, khoá HMAC của cvmatch, SMTP) đặt trong "
+      "tệp `.env` không đưa lên Git. Với máy GPU, script đồng bộ mã nguồn và mô hình, build image, mở cổng công khai cho "
+      "ba dịch vụ AI và mở đường hầm SSH ngược để cvmatch-ai dùng cơ sở dữ liệu ở máy chủ ứng dụng."),
+    Figure("DEP-2", "Triển khai dịch vụ AI trên máy GPU thuê theo giờ", diag("13_TrienKhai/DEP-2.png")),
+    Section("Triển khai mã nguồn"),
+    Table("Cấu trúc mã nguồn",
+          ["Thư mục", "Nội dung"],
+          [
+              ["backend/common", "Bảo mật JWT, client gọi dịch vụ, outbox và hợp đồng sự kiện dùng chung"],
+              ["backend/*-service", "Các dịch vụ Spring Boot; migration Flyway trong src/main/resources/db/migration"],
+              ["frontend/src", "React: pages (theo vai trò), components, api (client), hooks, styles"],
+              ["ai-service/extraction", "Dịch vụ trích xuất CV, mã huấn luyện LoRA, bộ đánh giá"],
+              ["ai-service/matching", "Dịch vụ cvmatch, bộ dựng đồ thị tri thức (kb-builder), báo cáo thí nghiệm"],
+              ["ai-service/interview", "Dịch vụ chấm phỏng vấn, mẫu barem"],
+              ["infra/gpu-remote", "Script dựng dịch vụ AI trên máy GPU, đường hầm CSDL"],
+              ["specs/", "Đặc tả, kế hoạch và danh sách công việc của từng tính năng (Spec Kit)"],
+          ], [0.3, 0.7]),
+    P("Một số điểm cài đặt đáng chú ý:"),
+    UL([
+        "**Quy trình phát triển theo đặc tả**: mỗi tính năng có spec, plan, tasks trong thư mục `specs/` trước khi lập trình; thay đổi hợp đồng API được ghi rõ.",
+        "**Nhiều CV và mẫu CV**: ứng viên có tối đa 5 CV; CV tạo từ mẫu được sinh PDF ở server (mẫu cấu hình qua Thymeleaf + Flying Saucer, mẫu Word qua poi-tl + Gotenberg) và lưu lên R2.",
+        "**Thông báo thời gian thực**: trình duyệt nhận luồng SSE qua fetch có kèm JWT; chuông thông báo cập nhật ngay khi có sự kiện hoặc khi đánh dấu đã đọc ở tab khác.",
+        "**Lưu trữ tệp**: hai bucket R2 (private cho CV, giấy phép; public cho ảnh); có lệnh chuyển tệp cũ từ đĩa lên R2.",
+    ]),
+    Section("Giao diện hệ thống"),
+    Section("Giao diện ứng viên", level=2),
+    Figure("M-UI-01", "Giao diện trang chủ ứng viên"),
+    Figure("M-UI-02", "Giao diện ứng viên xem chi tiết việc làm và ứng tuyển"),
+    Figure("M-UI-03", "Giao diện ứng viên quản lý CV"),
+    Figure("M-UI-04", "Giao diện ứng viên tải CV và kiểm tra thông tin AI trích xuất"),
+    Figure("M-UI-05", "Giao diện ứng viên tạo, sửa CV theo mẫu"),
+    Figure("M-UI-06", "Giao diện việc làm phù hợp với CV"),
+    Figure("M-UI-07", "Giao diện phiên luyện phỏng vấn và kết quả chấm"),
+    Figure("M-UI-08", "Giao diện trung tâm thông báo"),
+    Section("Giao diện nhà tuyển dụng", level=2),
+    Figure("M-UI-09", "Giao diện nhà tuyển dụng quản lý đơn ứng tuyển"),
+    Figure("M-UI-10", "Giao diện nhà tuyển dụng xếp hạng ứng viên theo tin"),
+    Figure("M-UI-11", "Giao diện nhà tuyển dụng quản lý tin tuyển dụng"),
+    Section("Giao diện quản trị viên", level=2),
+    Figure("M-UI-12", "Giao diện quản trị viên duyệt công ty"),
+    Figure("M-UI-13", "Giao diện quản trị viên quản lý mẫu CV"),
+    Figure("M-UI-14", "Giao diện quản trị viên phân quyền"),
+    Section("Giao diện trên thiết bị di động", level=2),
+    Figure("M-UI-15", "Giao diện trên điện thoại"),
+    Section("Kiểm thử"),
+    UL([
+        "**Kiểm thử đơn vị backend**: khoảng 250 test JUnit cho sáu mô-đun Maven (nghiệp vụ CV, ứng tuyển, công ty, mẫu CV, outbox, thông báo, phân quyền, cấu hình), chạy bằng `mvn test`.",
+        "**Kiểm thử dịch vụ AI**: pytest cho trích xuất (hậu kiểm, chống vòng lặp, chọn engine) và cvmatch; bộ golden BERTScore và benchmark thời gian.",
+        "**Kiểm thử giao diện**: kiểm tra kiểu TypeScript, lint và build.",
+        "**Kiểm thử toàn luồng**: kịch bản 11 phần trong `docs/KICH_BAN_CHAY_FULL_LUONG.md` (đăng ký → công ty → tin → CV → ứng tuyển → xử lý đơn → phỏng vấn → quản trị → độ tin cậy RabbitMQ → phân quyền).",
+    ]),
+    Section("Kết luận chương"),
+    P("Chương 4 đã trình bày môi trường triển khai, cấu trúc mã nguồn, giao diện và cách kiểm thử. Hệ thống chạy được "
+      "toàn bộ luồng nghiệp vụ, với dịch vụ AI triển khai linh hoạt trên CPU cục bộ hoặc máy GPU thuê theo giờ."),
+]
+
+CONCLUSION = [
+    Chapter("Kết luận và hướng phát triển", numbered=False),
+    Section("Kết quả đạt được", numbered=False),
+    UL([
+        "Xây dựng hệ thống tuyển dụng trực tuyến HireLens theo kiến trúc microservice cho ba nhóm người dùng, với phân quyền, thông báo thời gian thực, lưu trữ tệp trên đám mây và mẫu CV.",
+        "Mô-đun trích xuất CV dùng Qwen3-1.7B tinh chỉnh LoRA, tỉ lệ bịa thông tin 0,2% nhờ tầng hậu kiểm.",
+        "Mô-đun đối sánh hai tầng với BGE-M3 và BERTScore, có giải thích, xử lý 300 CV dưới 1,5 giây trên GPU.",
+        "Mô-đun chấm phỏng vấn theo barem, sai số khoảng 1 điểm trên thang 10 sau hiệu chỉnh.",
+    ]),
+    Section("Hạn chế", numbered=False),
+    UL([
+        "Chưa có bộ dữ liệu nhãn thật quy mô lớn để đo nDCG cho đối sánh và đánh giá đầy đủ chấm phỏng vấn.",
+        "Đối sánh giảm chất lượng với CV viết không dấu.",
+        "Dịch vụ AI cần GPU để đạt độ trễ tốt; trên CPU thời gian trích xuất CV dài.",
+    ]),
+    Section("Hướng phát triển", numbered=False),
+    UL([
+        "Thu thập nhãn từ hành vi của nhà tuyển dụng (mời phỏng vấn, tuyển) để đánh giá và tinh chỉnh BGE-M3.",
+        "Phân quyền theo menu, màn hình và hành động, một người dùng nhiều vai trò.",
+        "Nhận CV qua email gắn với từng tin tuyển dụng.",
+        "Phiên phỏng vấn bằng giọng nói và tạo câu hỏi theo tin tuyển dụng.",
+    ]),
+]
+
+REFERENCES = [
+    "A. Vaswani et al., “Attention Is All You Need,” in Advances in Neural Information Processing Systems (NeurIPS), 2017.",
+    "E. J. Hu et al., “LoRA: Low-Rank Adaptation of Large Language Models,” in International Conference on Learning Representations (ICLR), 2022.",
+    "Qwen Team, “Qwen3 Technical Report,” arXiv preprint, 2025.",
+    "J. Chen et al., “BGE M3-Embedding: Multi-Lingual, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation,” arXiv:2402.03216, 2024.",
+    "T. Zhang, V. Kishore, F. Wu, K. Q. Weinberger, Y. Artzi, “BERTScore: Evaluating Text Generation with BERT,” in ICLR, 2020.",
+    "S. Robertson, H. Zaragoza, “The Probabilistic Relevance Framework: BM25 and Beyond,” Foundations and Trends in Information Retrieval, 2009.",
+    "J. Devlin, M.-W. Chang, K. Lee, K. Toutanova, “BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding,” in NAACL, 2019.",
+    "G. Gerganov et al., llama.cpp, https://github.com/ggml-org/llama.cpp.",
+    "pgvector: Open-source vector similarity search for Postgres, https://github.com/pgvector/pgvector.",
+    "Spring Boot Reference Documentation, https://docs.spring.io/spring-boot/.",
+    "React Documentation, https://react.dev/.",
+    "RabbitMQ Documentation: Publisher Confirms, https://www.rabbitmq.com/docs/confirms.",
+    "C. Richardson, Microservices Patterns, Manning, 2018 (Transactional Outbox, Database per Service).",
+    "T. Dettmers, A. Pagnoni, A. Holtzman, L. Zettlemoyer, “QLoRA: Efficient Finetuning of Quantized LLMs,” in NeurIPS, 2023.",
+    "T. Dao, D. Y. Fu, S. Ermon, A. Rudra, C. Ré, “FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness,” in NeurIPS, 2022.",
+    "Y. Leviathan, M. Kalman, Y. Matias, “Fast Inference from Transformers via Speculative Decoding,” in ICML, 2023.",
+    "A. Saxena, “Prompt Lookup Decoding,” https://github.com/apoorvumang/prompt-lookup-decoding, 2023.",
+    "A. Conneau et al., “Unsupervised Cross-lingual Representation Learning at Scale,” in ACL, 2020.",
+    "A. E. Hoerl, R. W. Kennard, “Ridge Regression: Biased Estimation for Nonorthogonal Problems,” Technometrics, vol. 12, no. 1, 1970.",
+    "K. Järvelin, J. Kekäläinen, “Cumulated Gain-Based Evaluation of IR Techniques,” ACM Transactions on Information Systems, vol. 20, no. 4, 2002.",
+    "G. V. Cormack, C. L. A. Clarke, S. Büttcher, “Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods,” in SIGIR, 2009.",
+    "Y. A. Malkov, D. A. Yashunin, “Efficient and Robust Approximate Nearest Neighbor Search Using Hierarchical Navigable Small World Graphs,” IEEE TPAMI, 2018.",
+    "A. van den Oord, Y. Li, O. Vinyals, “Representation Learning with Contrastive Predictive Coding,” arXiv:1807.03748, 2018.",
+    "Z. Ji et al., “Survey of Hallucination in Natural Language Generation,” ACM Computing Surveys, vol. 55, no. 12, 2023.",
+    "M. Mohler, R. Bunescu, R. Mihalcea, “Learning to Grade Short Answer Questions using Semantic Similarity Measures and Dependency Graph Alignments,” in ACL, 2011.",
+]

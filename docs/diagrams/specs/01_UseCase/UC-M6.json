@@ -1,0 +1,147 @@
+{
+  "id": "UC-M6",
+  "type": "usecase",
+  "name": "Biểu đồ use case chi tiết - Nhà tuyển dụng xử lý đơn ứng tuyển",
+  "elements": [
+    {
+      "key": "system",
+      "kind": "system",
+      "name": "HireLens - Xử lý đơn ứng tuyển",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:17"
+    },
+    {
+      "key": "member",
+      "kind": "actor",
+      "name": "Thành viên",
+      "src": "frontend/src/App.tsx:51"
+    },
+    {
+      "key": "recruiter",
+      "kind": "actor",
+      "name": "Nhà tuyển dụng",
+      "src": "frontend/src/App.tsx:207"
+    },
+    {
+      "key": "main",
+      "kind": "usecase",
+      "name": "Xử lý đơn ứng tuyển",
+      "parent": "system",
+      "extensionPoints": ["Ghi chú đơn", "Tải CV", "Xếp hạng ứng viên", "Chuyển trạng thái hàng loạt"],
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:257"
+    },
+    {
+      "key": "list_apps",
+      "kind": "usecase",
+      "name": "Xem danh sách đơn",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:41"
+    },
+    {
+      "key": "view_detail",
+      "kind": "usecase",
+      "name": "Xem chi tiết đơn và CV",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:94"
+    },
+    {
+      "key": "change_status",
+      "kind": "usecase",
+      "name": "Chuyển trạng thái đơn",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:100"
+    },
+    {
+      "key": "note_app",
+      "kind": "usecase",
+      "name": "Ghi chú đơn",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:119"
+    },
+    {
+      "key": "download_cv",
+      "kind": "usecase",
+      "name": "Tải CV (link ký tạm)",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:132"
+    },
+    {
+      "key": "rank_candidates",
+      "kind": "usecase",
+      "name": "Xếp hạng ứng viên (cvmatch)",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/MatchingController.java:48"
+    },
+    {
+      "key": "bulk_status",
+      "kind": "usecase",
+      "name": "Chuyển trạng thái hàng loạt",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:107"
+    }
+  ],
+  "relations": [
+    {
+      "from": "recruiter",
+      "to": "member",
+      "kind": "generalization",
+      "src": "frontend/src/App.tsx:207"
+    },
+    {
+      "from": "recruiter",
+      "to": "main",
+      "kind": "association",
+      "src": "frontend/src/pages/recruiter/RecruiterCandidatesPage.tsx:43"
+    },
+    {
+      "from": "main",
+      "to": "list_apps",
+      "kind": "include",
+      "src": "frontend/src/pages/recruiter/RecruiterCandidatesPage.tsx:56"
+    },
+    {
+      "from": "main",
+      "to": "view_detail",
+      "kind": "include",
+      "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:50"
+    },
+    {
+      "from": "main",
+      "to": "change_status",
+      "kind": "include",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:257"
+    },
+    {
+      "from": "note_app",
+      "to": "main",
+      "kind": "extend",
+      "extensionPoint": "Ghi chú đơn",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:211"
+    },
+    {
+      "from": "download_cv",
+      "to": "main",
+      "kind": "extend",
+      "extensionPoint": "Tải CV",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:237"
+    },
+    {
+      "from": "rank_candidates",
+      "to": "main",
+      "kind": "extend",
+      "extensionPoint": "Xếp hạng ứng viên",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/MatchingController.java:48"
+    },
+    {
+      "from": "bulk_status",
+      "to": "main",
+      "kind": "extend",
+      "extensionPoint": "Chuyển trạng thái hàng loạt",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:169"
+    }
+  ],
+  "notes": [
+    "Chuyển trạng thái đơn ghi lịch sử (ApplicationStatusHistory) và phát sự kiện outbox để notification-service gửi thông báo cho ứng viên.",
+    "Dịch vụ đối sánh cvmatch-ai là thành phần nội bộ hệ thống, không vẽ thành actor ngoài."
+  ],
+  "open_questions": []
+}

@@ -1,0 +1,347 @@
+{
+  "id": "AI-2",
+  "type": "activity",
+  "name": "Biểu đồ hoạt động - Quy trình trích xuất CV",
+  "partitions": [
+    {
+      "key": "be_extract",
+      "name": "CvExtractionModule",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:13"
+    },
+    {
+      "key": "be_client",
+      "name": "AiJsonClient",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/client/AiJsonClient.java:11"
+    },
+    {
+      "key": "ai_llm",
+      "name": "cv-extraction-ai (API & LLM)",
+      "src": "ai-service/extraction/app/api/routes.py:64"
+    },
+    {
+      "key": "ai_pp",
+      "name": "cv-extraction-ai (Postprocess & KG)",
+      "src": "ai-service/extraction/app/postprocess/pipeline.py:48"
+    }
+  ],
+  "nodes": [
+    {
+      "key": "start",
+      "kind": "initial",
+      "name": "Bắt đầu",
+      "partition": "be_extract",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:24"
+    },
+    {
+      "key": "read_file",
+      "kind": "action",
+      "name": "extractText(): đọc PDF (PdfTextExtractor) / DOCX (DocxTextExtractor)",
+      "partition": "be_extract",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:29"
+    },
+    {
+      "key": "dec_file",
+      "kind": "decision",
+      "name": "",
+      "partition": "be_extract",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:34"
+    },
+    {
+      "key": "err_400",
+      "kind": "action",
+      "name": "Ném ApiException 400 BAD_REQUEST",
+      "partition": "be_extract",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:35"
+    },
+    {
+      "key": "err_422",
+      "kind": "action",
+      "name": "Ném ApiException 422 UNPROCESSABLE_ENTITY",
+      "partition": "be_extract",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:38"
+    },
+    {
+      "key": "call_api",
+      "kind": "action",
+      "name": "callExtractionApi(): gọi POST /api/v1/extract-cv?include=kg",
+      "partition": "be_extract",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:54"
+    },
+    {
+      "key": "http_post",
+      "kind": "action",
+      "name": "post(): gửi HTTP JSON {cv_text}",
+      "partition": "be_client",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/client/AiJsonClient.java:15"
+    },
+    {
+      "key": "dec_conn",
+      "kind": "decision",
+      "name": "",
+      "partition": "be_client",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/client/AiJsonClient.java:25"
+    },
+    {
+      "key": "err_503_be",
+      "kind": "action",
+      "name": "Ném ApiException 503 SERVICE_UNAVAILABLE",
+      "partition": "be_client",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/client/AiJsonClient.java:27"
+    },
+    {
+      "key": "check_ready",
+      "kind": "decision",
+      "name": "",
+      "partition": "ai_llm",
+      "src": "ai-service/extraction/app/api/routes.py:81"
+    },
+    {
+      "key": "err_503_ai",
+      "kind": "action",
+      "name": "Trả HTTP 503 (Model chưa load / bận)",
+      "partition": "ai_llm",
+      "src": "ai-service/extraction/app/api/routes.py:82"
+    },
+    {
+      "key": "err_400_ai",
+      "kind": "action",
+      "name": "Trả HTTP 400 (cv_text rỗng / include sai)",
+      "partition": "ai_llm",
+      "src": "ai-service/extraction/app/api/routes.py:89"
+    },
+    {
+      "key": "gen_json",
+      "kind": "action",
+      "name": "generate_cv_result(): sinh JSON Qwen3 GGUF (llama.cpp) + LoopGuard / salvage",
+      "partition": "ai_llm",
+      "src": "ai-service/extraction/app/services/generator.py:38"
+    },
+    {
+      "key": "parse_json",
+      "kind": "action",
+      "name": "extract_json() & _has_content()",
+      "partition": "ai_llm",
+      "src": "ai-service/extraction/app/api/routes.py:110"
+    },
+    {
+      "key": "dec_json",
+      "kind": "decision",
+      "name": "",
+      "partition": "ai_llm",
+      "src": "ai-service/extraction/app/api/routes.py:111"
+    },
+    {
+      "key": "err_502_ai",
+      "kind": "action",
+      "name": "Trả HTTP 502 (ModelOutputError)",
+      "partition": "ai_llm",
+      "src": "ai-service/extraction/app/api/routes.py:211"
+    },
+    {
+      "key": "postproc",
+      "kind": "action",
+      "name": "postprocess(): chuẩn hoá schema, clean_skill_list, ground_profile",
+      "partition": "ai_pp",
+      "src": "ai-service/extraction/app/postprocess/pipeline.py:48"
+    },
+    {
+      "key": "kg_enrich",
+      "kind": "action",
+      "name": "enrich(): chuẩn hoá kỹ năng KB, suy ra implied_skills, gắn flags",
+      "partition": "ai_pp",
+      "src": "ai-service/extraction/app/kg/enrich.py:94"
+    },
+    {
+      "key": "kb_norm",
+      "kind": "action",
+      "name": "normalize_profile_with_kb(): chuẩn hoá hồ sơ theo KB",
+      "partition": "ai_pp",
+      "src": "ai-service/extraction/app/api/routes.py:160"
+    },
+    {
+      "key": "ret_ai",
+      "kind": "action",
+      "name": "Trả HTTP 200 {\"data\": response_data}",
+      "partition": "ai_llm",
+      "src": "ai-service/extraction/app/api/routes.py:192"
+    },
+    {
+      "key": "err_502_be",
+      "kind": "action",
+      "name": "Ném ApiException 502 BAD_GATEWAY",
+      "partition": "be_extract",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:58"
+    },
+    {
+      "key": "ret_profile",
+      "kind": "action",
+      "name": "Trả về JsonNode hồ sơ CandidateProfile",
+      "partition": "be_extract",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:59"
+    },
+    {
+      "key": "end",
+      "kind": "final",
+      "name": "Kết thúc",
+      "partition": "be_extract",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:59"
+    }
+  ],
+  "flows": [
+    {
+      "from": "start",
+      "to": "read_file",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:25"
+    },
+    {
+      "from": "read_file",
+      "to": "dec_file",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:34"
+    },
+    {
+      "from": "dec_file",
+      "to": "err_400",
+      "guard": "[Tệp hỏng / quá trang]",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:35"
+    },
+    {
+      "from": "dec_file",
+      "to": "err_422",
+      "guard": "[Văn bản rỗng]",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:38"
+    },
+    {
+      "from": "dec_file",
+      "to": "call_api",
+      "guard": "[Hợp lệ]",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:26"
+    },
+    {
+      "from": "call_api",
+      "to": "http_post",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:55"
+    },
+    {
+      "from": "http_post",
+      "to": "dec_conn",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/client/AiJsonClient.java:20"
+    },
+    {
+      "from": "dec_conn",
+      "to": "err_503_be",
+      "guard": "[Mất kết nối / gián đoạn]",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/client/AiJsonClient.java:27"
+    },
+    {
+      "from": "dec_conn",
+      "to": "check_ready",
+      "guard": "[Kết nối thành công]",
+      "src": "ai-service/extraction/app/api/routes.py:64"
+    },
+    {
+      "from": "check_ready",
+      "to": "err_503_ai",
+      "guard": "[Model chưa sẵn sàng]",
+      "src": "ai-service/extraction/app/api/routes.py:82"
+    },
+    {
+      "from": "check_ready",
+      "to": "err_400_ai",
+      "guard": "[cv_text rỗng / sai tham số]",
+      "src": "ai-service/extraction/app/api/routes.py:89"
+    },
+    {
+      "from": "check_ready",
+      "to": "gen_json",
+      "guard": "[Hợp lệ]",
+      "src": "ai-service/extraction/app/api/routes.py:100"
+    },
+    {
+      "from": "gen_json",
+      "to": "parse_json",
+      "src": "ai-service/extraction/app/api/routes.py:110"
+    },
+    {
+      "from": "parse_json",
+      "to": "dec_json",
+      "src": "ai-service/extraction/app/api/routes.py:111"
+    },
+    {
+      "from": "dec_json",
+      "to": "err_502_ai",
+      "guard": "[JSON lỗi / rỗng]",
+      "src": "ai-service/extraction/app/api/routes.py:112"
+    },
+    {
+      "from": "dec_json",
+      "to": "postproc",
+      "guard": "[JSON hợp lệ]",
+      "src": "ai-service/extraction/app/api/routes.py:121"
+    },
+    {
+      "from": "postproc",
+      "to": "kg_enrich",
+      "src": "ai-service/extraction/app/api/routes.py:138"
+    },
+    {
+      "from": "kg_enrich",
+      "to": "kb_norm",
+      "src": "ai-service/extraction/app/api/routes.py:160"
+    },
+    {
+      "from": "kb_norm",
+      "to": "ret_ai",
+      "src": "ai-service/extraction/app/api/routes.py:192"
+    },
+    {
+      "from": "ret_ai",
+      "to": "ret_profile",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:59"
+    },
+    {
+      "from": "err_503_ai",
+      "to": "err_502_be",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/client/AiJsonClient.java:22"
+    },
+    {
+      "from": "err_400_ai",
+      "to": "err_502_be",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/client/AiJsonClient.java:22"
+    },
+    {
+      "from": "err_502_ai",
+      "to": "err_502_be",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/client/AiJsonClient.java:22"
+    },
+    {
+      "from": "err_400",
+      "to": "end",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:35"
+    },
+    {
+      "from": "err_422",
+      "to": "end",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:38"
+    },
+    {
+      "from": "err_503_be",
+      "to": "end",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/client/AiJsonClient.java:27"
+    },
+    {
+      "from": "err_502_be",
+      "to": "end",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:58"
+    },
+    {
+      "from": "ret_profile",
+      "to": "end",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:59"
+    }
+  ],
+  "notes": [
+    "Khi mô hình sinh bị lặp hoặc vượt ngưỡng token, LoopGuard dừng luồng sinh và gọi salvage() để sửa JSON trước khi đưa vào extract_json().",
+    "Nếu cv-extraction-ai trả về HTTP >= 400 (400/502/503) hoặc data rỗng, AiJsonClient và CvExtractionModule quy đổi thành 502 BAD_GATEWAY cho phía gọi backend; riêng lỗi kết nối hoặc gián đoạn mạng trả về 503 SERVICE_UNAVAILABLE."
+  ],
+  "open_questions": []
+}

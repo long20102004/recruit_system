@@ -1,0 +1,214 @@
+{
+  "id": "SEQ-M5",
+  "type": "sequence",
+  "name": "Biểu đồ tuần tự - Nhà tuyển dụng đăng tin tuyển dụng",
+  "lifelines": [
+    {
+      "key": "actor",
+      "name": "Nhà tuyển dụng",
+      "kind": "actor",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:38"
+    },
+    {
+      "key": "page",
+      "name": ":RecruiterJobEditorPage.tsx",
+      "kind": "object",
+      "class": "RecruiterJobEditorPage",
+      "stereotype": "boundary",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:38"
+    },
+    {
+      "key": "client",
+      "name": ":jobsApi",
+      "kind": "object",
+      "class": "jobsApi",
+      "stereotype": "control",
+      "src": "frontend/src/api/client.ts:302"
+    },
+    {
+      "key": "controller",
+      "name": ":JobsController",
+      "kind": "object",
+      "class": "JobsController",
+      "stereotype": "control",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:19"
+    },
+    {
+      "key": "service",
+      "name": ":JobServiceImpl",
+      "kind": "object",
+      "class": "JobServiceImpl",
+      "stereotype": "control",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:34"
+    },
+    {
+      "key": "entity",
+      "name": ":Job",
+      "kind": "object",
+      "class": "Job",
+      "stereotype": "entity",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Job.java:19"
+    },
+    {
+      "key": "cvmatch",
+      "name": ":CvMatchSync",
+      "kind": "object",
+      "class": "CvMatchSync",
+      "stereotype": "control",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchSync.java:33"
+    }
+  ],
+  "messages": [
+    {
+      "seq": 1,
+      "from": "actor",
+      "to": "page",
+      "label": "Nhập thông tin và bấm Đăng tin",
+      "kind": "sync",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:146"
+    },
+    {
+      "seq": 2,
+      "from": "page",
+      "to": "page",
+      "label": "submit(\"PUBLISHED\")",
+      "kind": "sync",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:146"
+    },
+    {
+      "seq": 3,
+      "from": "page",
+      "to": "client",
+      "label": "call",
+      "kind": "sync",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:191"
+    },
+    {
+      "seq": 4,
+      "from": "client",
+      "to": "client",
+      "label": "create(payload)",
+      "kind": "sync",
+      "src": "frontend/src/api/client.ts:317"
+    },
+    {
+      "seq": 5,
+      "from": "client",
+      "to": "controller",
+      "label": "POST /api/jobs",
+      "kind": "sync",
+      "src": "frontend/src/api/client.ts:318"
+    },
+    {
+      "seq": 6,
+      "from": "controller",
+      "to": "controller",
+      "label": "create(request)",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:83"
+    },
+    {
+      "seq": 7,
+      "from": "controller",
+      "to": "service",
+      "label": "call",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:84"
+    },
+    {
+      "seq": 8,
+      "from": "service",
+      "to": "service",
+      "label": "ensureCompanyActiveForPublish()",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:136"
+    },
+    {
+      "seq": 9,
+      "from": "service",
+      "to": "entity",
+      "label": "call",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:139"
+    },
+    {
+      "seq": 10,
+      "from": "entity",
+      "to": "entity",
+      "label": "Job(), jobRepository.save(job)",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:164"
+    },
+    {
+      "seq": 11,
+      "from": "entity",
+      "to": "service",
+      "label": "return",
+      "kind": "return",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:164"
+    },
+    {
+      "seq": 12,
+      "from": "service",
+      "to": "controller",
+      "label": "return JobResponse",
+      "kind": "return",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:168"
+    },
+    {
+      "seq": 13,
+      "from": "controller",
+      "to": "client",
+      "label": "return",
+      "kind": "return",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:84"
+    },
+    {
+      "seq": 14,
+      "from": "client",
+      "to": "page",
+      "label": "return JobDto",
+      "kind": "return",
+      "src": "frontend/src/api/client.ts:318"
+    },
+    {
+      "seq": 15,
+      "from": "page",
+      "to": "actor",
+      "label": "show",
+      "kind": "return",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:192"
+    },
+    {
+      "seq": 16,
+      "from": "service",
+      "to": "cvmatch",
+      "label": "JobChanged(jobId) [sau commit]",
+      "kind": "async",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:167"
+    },
+    {
+      "seq": 17,
+      "from": "cvmatch",
+      "to": "cvmatch",
+      "label": "syncJob(jobId) -> postJd() (cvmatch-ai)",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchSync.java:176"
+    },
+    {
+      "seq": 18,
+      "from": "cvmatch",
+      "to": "cvmatch",
+      "label": "saveJd(SYNCED)",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchSync.java:212"
+    }
+  ],
+  "notes": [
+    "Giữ 7 lifeline để bảo đảm đọc rõ trên trang A4: thao tác lưu qua JobRepository được gộp cùng thực thể :Job, và lời gọi HTTP sang dịch vụ cvmatch-ai được thể hiện trong :CvMatchSync.syncJob().",
+    "Sự kiện CvMatchEvents.JobChanged được CvMatchSyncListener.onJobChanged() xử lý bất đồng bộ (@Async) ở pha AFTER_COMMIT nên không làm chậm phản hồi trả về cho nhà tuyển dụng."
+  ],
+  "open_questions": [
+    "[cần xác nhận] Có cần tách riêng lifeline :JobRepository và :cvmatch-ai thành biểu đồ phụ khi vượt giới hạn 7 lifeline trên một trang A4 không?"
+  ]
+}

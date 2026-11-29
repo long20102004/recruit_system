@@ -1,0 +1,154 @@
+{
+  "id": "ST-APP",
+  "type": "state",
+  "name": "Biểu đồ trạng thái - Đơn ứng tuyển",
+  "states": [
+    {
+      "key": "initial",
+      "name": "Bắt đầu",
+      "kind": "initial",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:64-95"
+    },
+    {
+      "key": "SUBMITTED",
+      "name": "SUBMITTED (Đã nộp)",
+      "kind": "state",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/ApplicationStatus.java:4"
+    },
+    {
+      "key": "REVIEWING",
+      "name": "REVIEWING (Đang xem xét)",
+      "kind": "state",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/ApplicationStatus.java:5"
+    },
+    {
+      "key": "INTERVIEW",
+      "name": "INTERVIEW (Phỏng vấn)",
+      "kind": "state",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/ApplicationStatus.java:6"
+    },
+    {
+      "key": "HIRED",
+      "name": "HIRED (Đã tuyển)",
+      "kind": "state",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/ApplicationStatus.java:8"
+    },
+    {
+      "key": "REJECTED",
+      "name": "REJECTED (Từ chối)",
+      "kind": "state",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/ApplicationStatus.java:7"
+    },
+    {
+      "key": "WITHDRAWN",
+      "name": "WITHDRAWN (Đã rút)",
+      "kind": "state",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/ApplicationStatus.java:9"
+    },
+    {
+      "key": "final",
+      "name": "Kết thúc",
+      "kind": "final",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:266"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "initial",
+      "to": "SUBMITTED",
+      "label": "nộp đơn",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:64-92"
+    },
+    {
+      "from": "SUBMITTED",
+      "to": "REVIEWING",
+      "label": "xem xét",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:263,273-299"
+    },
+    {
+      "from": "SUBMITTED",
+      "to": "INTERVIEW",
+      "label": "mời phỏng vấn",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:263,273-299"
+    },
+    {
+      "from": "SUBMITTED",
+      "to": "REJECTED",
+      "label": "từ chối",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:263,273-299"
+    },
+    {
+      "from": "REVIEWING",
+      "to": "INTERVIEW",
+      "label": "mời phỏng vấn",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:264,273-299"
+    },
+    {
+      "from": "REVIEWING",
+      "to": "HIRED",
+      "label": "tuyển",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:264,273-299"
+    },
+    {
+      "from": "REVIEWING",
+      "to": "REJECTED",
+      "label": "từ chối",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:264,273-299"
+    },
+    {
+      "from": "INTERVIEW",
+      "to": "HIRED",
+      "label": "tuyển",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:265,273-299"
+    },
+    {
+      "from": "INTERVIEW",
+      "to": "REJECTED",
+      "label": "từ chối",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:265,273-299"
+    },
+    {
+      "from": "SUBMITTED",
+      "to": "WITHDRAWN",
+      "label": "rút đơn",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:184-205"
+    },
+    {
+      "from": "REVIEWING",
+      "to": "WITHDRAWN",
+      "label": "rút đơn",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:184-205"
+    },
+    {
+      "from": "INTERVIEW",
+      "to": "WITHDRAWN",
+      "label": "rút đơn",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:184-205"
+    },
+    {
+      "from": "HIRED",
+      "to": "final",
+      "label": "",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:266"
+    },
+    {
+      "from": "REJECTED",
+      "to": "final",
+      "label": "",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:266"
+    },
+    {
+      "from": "WITHDRAWN",
+      "to": "final",
+      "label": "",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:266"
+    }
+  ],
+  "notes": [
+    "Nộp đơn: apply() khi tin PUBLISHED và ứng viên chưa ứng tuyển.",
+    "Xem xét / mời phỏng vấn / tuyển / từ chối: transitionStatus() của nhà tuyển dụng sở hữu tin; ghi lịch sử và gửi thông báo cho ứng viên.",
+    "Rút đơn: withdraw() của ứng viên khi đơn chưa kết thúc.",
+    "HIRED, REJECTED, WITHDRAWN là trạng thái kết thúc."
+  ],
+  "open_questions": []
+}

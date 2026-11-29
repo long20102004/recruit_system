@@ -1,0 +1,136 @@
+{
+  "id": "UC-M7",
+  "type": "usecase",
+  "name": "Biểu đồ use case chi tiết - Quản trị viên kiểm duyệt công ty",
+  "elements": [
+    {
+      "key": "system",
+      "kind": "system",
+      "name": "HireLens - Kiểm duyệt công ty",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/AdminCompanyController.java:15"
+    },
+    {
+      "key": "member",
+      "kind": "actor",
+      "name": "Thành viên",
+      "src": "frontend/src/App.tsx:51"
+    },
+    {
+      "key": "admin",
+      "kind": "actor",
+      "name": "Quản trị viên",
+      "src": "frontend/src/App.tsx:339"
+    },
+    {
+      "key": "main",
+      "kind": "usecase",
+      "name": "Kiểm duyệt công ty",
+      "parent": "system",
+      "extensionPoints": ["Duyệt", "Từ chối", "Khoá", "Mở khoá"],
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/AdminCompanyController.java:18"
+    },
+    {
+      "key": "list_pending",
+      "kind": "usecase",
+      "name": "Xem danh sách công ty chờ duyệt",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/AdminCompanyController.java:23"
+    },
+    {
+      "key": "view_license",
+      "kind": "usecase",
+      "name": "Xem chi tiết và giấy phép",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/AdminCompanyController.java:58"
+    },
+    {
+      "key": "approve",
+      "kind": "usecase",
+      "name": "Duyệt công ty",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/AdminCompanyController.java:38"
+    },
+    {
+      "key": "reject",
+      "kind": "usecase",
+      "name": "Từ chối công ty (bắt buộc lý do)",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/AdminCompanyController.java:43"
+    },
+    {
+      "key": "lock",
+      "kind": "usecase",
+      "name": "Khoá công ty",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/AdminCompanyController.java:48"
+    },
+    {
+      "key": "unlock",
+      "kind": "usecase",
+      "name": "Mở khoá công ty",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/AdminCompanyController.java:53"
+    }
+  ],
+  "relations": [
+    {
+      "from": "admin",
+      "to": "member",
+      "kind": "generalization",
+      "src": "frontend/src/App.tsx:339"
+    },
+    {
+      "from": "admin",
+      "to": "main",
+      "kind": "association",
+      "src": "frontend/src/pages/admin/AdminCompaniesPage.tsx:40"
+    },
+    {
+      "from": "main",
+      "to": "list_pending",
+      "kind": "include",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/AdminCompanyController.java:23"
+    },
+    {
+      "from": "main",
+      "to": "view_license",
+      "kind": "include",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:359"
+    },
+    {
+      "from": "approve",
+      "to": "main",
+      "kind": "extend",
+      "extensionPoint": "Duyệt",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:280"
+    },
+    {
+      "from": "reject",
+      "to": "main",
+      "kind": "extend",
+      "extensionPoint": "Từ chối",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:295"
+    },
+    {
+      "from": "lock",
+      "to": "main",
+      "kind": "extend",
+      "extensionPoint": "Khoá",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:331"
+    },
+    {
+      "from": "unlock",
+      "to": "main",
+      "kind": "extend",
+      "extensionPoint": "Mở khoá",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:345"
+    }
+  ],
+  "notes": [
+    "Duyệt hoặc từ chối công ty ghi nhật ký quản trị (recordAdminAudit) và phát sự kiện outbox thông báo tới nhà tuyển dụng của công ty.",
+    "Lưu ý nguồn: AdminCompanyController và CompanyServiceImpl đã cài đặt API thật, nhưng AdminCompaniesPage.tsx hiện vẫn nhập hàm từ companyMock."
+  ],
+  "open_questions": [
+    "AdminCompaniesPage.tsx dòng 4-12 hiện đang gọi companyMock thay vì API /api/admin/companies của AdminCompanyController; cần xác nhận kế hoạch nối API thật trên frontend."
+  ]
+}

@@ -1,0 +1,279 @@
+{
+  "id": "SEQ-M6",
+  "type": "sequence",
+  "name": "Biểu đồ tuần tự - Nhà tuyển dụng xử lý đơn ứng tuyển",
+  "lifelines": [
+    {
+      "key": "actor",
+      "name": "Nhà tuyển dụng",
+      "kind": "actor",
+      "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:50"
+    },
+    {
+      "key": "page",
+      "name": ":RecruiterApplicationDetailPage.tsx",
+      "kind": "object",
+      "class": "RecruiterApplicationDetailPage",
+      "stereotype": "boundary",
+      "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:50"
+    },
+    {
+      "key": "controller",
+      "name": ":ApplicationsController",
+      "kind": "object",
+      "class": "ApplicationsController",
+      "stereotype": "control",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:19"
+    },
+    {
+      "key": "service",
+      "name": ":ApplicationServiceImpl",
+      "kind": "object",
+      "class": "ApplicationServiceImpl",
+      "stereotype": "control",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:40"
+    },
+    {
+      "key": "app",
+      "name": ":JobApplication",
+      "kind": "object",
+      "class": "JobApplication",
+      "stereotype": "entity",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:18"
+    },
+    {
+      "key": "history",
+      "name": ":ApplicationStatusHistory",
+      "kind": "object",
+      "class": "ApplicationStatusHistory",
+      "stereotype": "entity",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/ApplicationStatusHistory.java:16"
+    },
+    {
+      "key": "outbox",
+      "name": ":OutboxWriter",
+      "kind": "object",
+      "class": "OutboxWriter",
+      "stereotype": "control",
+      "src": "backend/common/src/main/java/recruit/demo/messaging/OutboxWriter.java:11"
+    }
+  ],
+  "messages": [
+    {
+      "seq": 1,
+      "from": "actor",
+      "to": "page",
+      "label": "Chọn trạng thái mới và bấm cập nhật",
+      "kind": "sync",
+      "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:127"
+    },
+    {
+      "seq": 2,
+      "from": "page",
+      "to": "controller",
+      "label": "PATCH /api/applications/{id}/status",
+      "kind": "sync",
+      "src": "frontend/src/api/client.ts:366"
+    },
+    {
+      "seq": 3,
+      "from": "controller",
+      "to": "controller",
+      "label": "updateStatus(id, request)",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:100"
+    },
+    {
+      "seq": 4,
+      "from": "controller",
+      "to": "service",
+      "label": "call",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:102"
+    },
+    {
+      "seq": 5,
+      "from": "service",
+      "to": "service",
+      "label": "transitionStatus(app, next, note, actor)",
+      "kind": "sync",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:257"
+    },
+    {
+      "seq": 6,
+      "from": "service",
+      "to": "app",
+      "label": "setStatus(next) / save(app)",
+      "kind": "sync",
+      "fragment": {
+        "kind": "alt",
+        "guard": "[Chuyển trạng thái hợp lệ]",
+        "id": "transition"
+      },
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:273"
+    },
+    {
+      "seq": 7,
+      "from": "app",
+      "to": "service",
+      "label": "return",
+      "kind": "return",
+      "fragment": {
+        "kind": "alt",
+        "guard": "[Chuyển trạng thái hợp lệ]",
+        "id": "transition"
+      },
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:274"
+    },
+    {
+      "seq": 8,
+      "from": "service",
+      "to": "history",
+      "label": "builder() / save(history)",
+      "kind": "sync",
+      "fragment": {
+        "kind": "alt",
+        "guard": "[Chuyển trạng thái hợp lệ]",
+        "id": "transition"
+      },
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:279"
+    },
+    {
+      "seq": 9,
+      "from": "history",
+      "to": "service",
+      "label": "return",
+      "kind": "return",
+      "fragment": {
+        "kind": "alt",
+        "guard": "[Chuyển trạng thái hợp lệ]",
+        "id": "transition"
+      },
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:286"
+    },
+    {
+      "seq": 10,
+      "from": "service",
+      "to": "outbox",
+      "label": "NotificationOutbox.publish() -> add(event)",
+      "kind": "sync",
+      "fragment": {
+        "kind": "alt",
+        "guard": "[Chuyển trạng thái hợp lệ]",
+        "id": "transition"
+      },
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:291"
+    },
+    {
+      "seq": 11,
+      "from": "outbox",
+      "to": "outbox",
+      "label": "INSERT INTO outbox_events",
+      "kind": "sync",
+      "fragment": {
+        "kind": "alt",
+        "guard": "[Chuyển trạng thái hợp lệ]",
+        "id": "transition"
+      },
+      "src": "backend/common/src/main/java/recruit/demo/messaging/OutboxWriter.java:35"
+    },
+    {
+      "seq": 12,
+      "from": "outbox",
+      "to": "service",
+      "label": "return eventId",
+      "kind": "return",
+      "fragment": {
+        "kind": "alt",
+        "guard": "[Chuyển trạng thái hợp lệ]",
+        "id": "transition"
+      },
+      "src": "backend/common/src/main/java/recruit/demo/messaging/OutboxWriter.java:38"
+    },
+    {
+      "seq": 13,
+      "from": "service",
+      "to": "controller",
+      "label": "return ApplicationDetailResponse",
+      "kind": "return",
+      "fragment": {
+        "kind": "alt",
+        "guard": "[Chuyển trạng thái hợp lệ]",
+        "id": "transition"
+      },
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:164"
+    },
+    {
+      "seq": 14,
+      "from": "controller",
+      "to": "page",
+      "label": "return HTTP 200",
+      "kind": "return",
+      "fragment": {
+        "kind": "alt",
+        "guard": "[Chuyển trạng thái hợp lệ]",
+        "id": "transition"
+      },
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:102"
+    },
+    {
+      "seq": 15,
+      "from": "page",
+      "to": "actor",
+      "label": "show",
+      "kind": "return",
+      "fragment": {
+        "kind": "alt",
+        "guard": "[Chuyển trạng thái hợp lệ]",
+        "id": "transition"
+      },
+      "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:137"
+    },
+    {
+      "seq": 16,
+      "from": "service",
+      "to": "controller",
+      "label": "throw ApiException(400)",
+      "kind": "return",
+      "fragment": {
+        "kind": "alt",
+        "guard": "[Bước chuyển không hợp lệ]",
+        "id": "transition"
+      },
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:269"
+    },
+    {
+      "seq": 17,
+      "from": "controller",
+      "to": "page",
+      "label": "return HTTP 400",
+      "kind": "return",
+      "fragment": {
+        "kind": "alt",
+        "guard": "[Bước chuyển không hợp lệ]",
+        "id": "transition"
+      },
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:102"
+    },
+    {
+      "seq": 18,
+      "from": "page",
+      "to": "actor",
+      "label": "show (toast lỗi)",
+      "kind": "return",
+      "fragment": {
+        "kind": "alt",
+        "guard": "[Bước chuyển không hợp lệ]",
+        "id": "transition"
+      },
+      "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:139"
+    }
+  ],
+  "notes": [
+    "Giữ 7 lifeline để vừa trang A4: lời gọi qua applicationsApi.updateStatus() (client.ts:366) được gộp vào thông điệp PATCH từ :RecruiterApplicationDetailPage.tsx tới :ApplicationsController.",
+    "NotificationOutbox.publish() ghi vào bảng outbox_events qua OutboxWriter.add() trong cùng transaction với việc lưu JobApplication và ApplicationStatusHistory."
+  ],
+  "open_questions": [
+    "[cần xác nhận] RecruiterApplicationDetailPage.tsx hiện gọi updateMockApplicationStatus() ở dòng 131 thay vì applicationsApi.updateStatus() (client.ts:366); biểu đồ bám luồng thật của backend."
+  ]
+}

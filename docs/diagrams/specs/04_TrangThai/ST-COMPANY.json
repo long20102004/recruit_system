@@ -1,0 +1,121 @@
+{
+  "id": "ST-COMPANY",
+  "type": "state",
+  "name": "Biểu đồ trạng thái - Công ty",
+  "states": [
+    {
+      "key": "initial",
+      "name": "Bắt đầu",
+      "kind": "initial",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/Company.java:118-121"
+    },
+    {
+      "key": "choiceStart",
+      "name": "",
+      "kind": "choice"
+    },
+    {
+      "key": "DRAFT",
+      "name": "DRAFT (Nháp)",
+      "kind": "state",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/CompanyStatus.java:4"
+    },
+    {
+      "key": "PENDING",
+      "name": "PENDING (Chờ duyệt)",
+      "kind": "state",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/CompanyStatus.java:5"
+    },
+    {
+      "key": "ACTIVE",
+      "name": "ACTIVE (Hoạt động)",
+      "kind": "state",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/CompanyStatus.java:6"
+    },
+    {
+      "key": "REJECTED",
+      "name": "REJECTED (Bị từ chối)",
+      "kind": "state",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/CompanyStatus.java:7"
+    },
+    {
+      "key": "LOCKED",
+      "name": "LOCKED (Bị khoá)",
+      "kind": "state",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/CompanyStatus.java:8"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "initial",
+      "to": "choiceStart",
+      "label": ""
+    },
+    {
+      "from": "choiceStart",
+      "to": "DRAFT",
+      "label": "[lưu nháp]",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:119-130"
+    },
+    {
+      "from": "choiceStart",
+      "to": "PENDING",
+      "label": "[gửi duyệt]",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:134-163"
+    },
+    {
+      "from": "DRAFT",
+      "to": "PENDING",
+      "label": "gửi duyệt",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:134-163"
+    },
+    {
+      "from": "PENDING",
+      "to": "ACTIVE",
+      "label": "duyệt",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:279-291"
+    },
+    {
+      "from": "PENDING",
+      "to": "REJECTED",
+      "label": "từ chối",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:295-310"
+    },
+    {
+      "from": "REJECTED",
+      "to": "PENDING",
+      "label": "sửa và gửi lại",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:134-163"
+    },
+    {
+      "from": "ACTIVE",
+      "to": "LOCKED",
+      "label": "khoá",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:331-341"
+    },
+    {
+      "from": "LOCKED",
+      "to": "ACTIVE",
+      "label": "mở khoá",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:345-355"
+    },
+    {
+      "from": "ACTIVE",
+      "to": "PENDING",
+      "label": "đổi mã số thuế",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:176-178,201-205"
+    },
+    {
+      "from": "ACTIVE",
+      "to": "DRAFT",
+      "label": "xoá mã số thuế",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:125-127"
+    }
+  ],
+  "notes": [
+    "Lưu nháp: saveDraft(); gửi duyệt: submitRegistration() (đủ trường bắt buộc, giấy phép).",
+    "Duyệt / từ chối (bắt buộc lý do) / khoá / mở khoá: quản trị viên; ghi nhật ký và gửi thông báo.",
+    "Đổi mã số thuế khi đang ACTIVE đưa công ty về PENDING để duyệt lại."
+  ],
+  "open_questions": []
+}

@@ -1,0 +1,7 @@
+__pycache__/
+latex/*.aux
+latex/*.log
+latex/*.out
+latex/*.toc
+latex/*.lof
+latex/*.lot

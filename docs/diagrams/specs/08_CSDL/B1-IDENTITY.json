@@ -1,12 +1,9 @@
 {
   "id": "B1-IDENTITY",
   "type": "erd",
-  "name": "Biểu đồ ERD - CSDL hirelens_identity (identity-service)",
-  "database": "hirelens_identity",
+  "name": "Thiết kế CSDL - identity-service",
   "entities": [
     {
-      "key": "users",
-      "kind": "entity",
       "name": "users",
       "columns": [
         {
@@ -16,7 +13,7 @@
           "fk": false,
           "nullable": false,
           "unique": false,
-          "default": null
+          "src": "backend/identity-service/src/main/resources/db/migration/V1__schema.sql:2"
         },
         {
           "name": "full_name",
@@ -25,7 +22,7 @@
           "fk": false,
           "nullable": false,
           "unique": false,
-          "default": null
+          "src": "backend/identity-service/src/main/resources/db/migration/V1__schema.sql:3"
         },
         {
           "name": "email",
@@ -34,8 +31,7 @@
           "fk": false,
           "nullable": false,
           "unique": true,
-          "default": null,
-          "constraint": "uq_users_email"
+          "src": "backend/identity-service/src/main/resources/db/migration/V1__schema.sql:4"
         },
         {
           "name": "password_hash",
@@ -44,7 +40,7 @@
           "fk": false,
           "nullable": false,
           "unique": false,
-          "default": null
+          "src": "backend/identity-service/src/main/resources/db/migration/V1__schema.sql:5"
         },
         {
           "name": "phone",
@@ -53,26 +49,17 @@
           "fk": false,
           "nullable": true,
           "unique": false,
-          "default": null
+          "src": "backend/identity-service/src/main/resources/db/migration/V1__schema.sql:6"
         },
         {
           "name": "role",
           "type": "VARCHAR(32)",
           "pk": false,
-          "fk": false,
+          "fk": true,
           "nullable": false,
           "unique": false,
-          "default": "'CANDIDATE'",
-          "constraint": "chk_users_role: CHECK (role IN ('CANDIDATE', 'RECRUITER', 'ADMIN'))"
-        },
-        {
-          "name": "role_chosen",
-          "type": "TINYINT(1)",
-          "pk": false,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "default": "0"
+          "default": "CANDIDATE",
+          "src": "backend/identity-service/src/main/resources/db/migration/V1__schema.sql:7"
         },
         {
           "name": "status",
@@ -81,8 +68,8 @@
           "fk": false,
           "nullable": false,
           "unique": false,
-          "default": "'ACTIVE'",
-          "constraint": "chk_users_status: CHECK (status IN ('ACTIVE', 'INACTIVE', 'BANNED'))"
+          "default": "ACTIVE",
+          "src": "backend/identity-service/src/main/resources/db/migration/V1__schema.sql:8"
         },
         {
           "name": "created_at",
@@ -91,7 +78,8 @@
           "fk": false,
           "nullable": false,
           "unique": false,
-          "default": "CURRENT_TIMESTAMP"
+          "default": "CURRENT_TIMESTAMP",
+          "src": "backend/identity-service/src/main/resources/db/migration/V1__schema.sql:9"
         },
         {
           "name": "updated_at",
@@ -100,33 +88,365 @@
           "fk": false,
           "nullable": true,
           "unique": false,
-          "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+          "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+          "src": "backend/identity-service/src/main/resources/db/migration/V1__schema.sql:10"
+        },
+        {
+          "name": "role_chosen",
+          "type": "TINYINT(1)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "0",
+          "src": "backend/identity-service/src/main/resources/db/migration/V3__role_chosen_once.sql:2"
+        },
+        {
+          "name": "email_verified_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V4__auth_flow.sql:3"
+        },
+        {
+          "name": "locked_reason",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V4__auth_flow.sql:4"
+        },
+        {
+          "name": "locked_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V4__auth_flow.sql:5"
+        },
+        {
+          "name": "sessions_valid_after",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V4__auth_flow.sql:6"
+        },
+        {
+          "name": "google_sub",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": true,
+          "src": "backend/identity-service/src/main/resources/db/migration/V6__google_login.sql:3"
+        },
+        {
+          "name": "date_of_birth",
+          "type": "DATE",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V7__account_settings.sql:3"
+        },
+        {
+          "name": "gender",
+          "type": "VARCHAR(16)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V7__account_settings.sql:4"
+        },
+        {
+          "name": "password_set",
+          "type": "BOOLEAN",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "TRUE",
+          "src": "backend/identity-service/src/main/resources/db/migration/V7__account_settings.sql:6"
         }
       ],
-      "src": "source/recruit_system/backend/identity-service/src/main/resources/db/migration/V1__schema.sql:1",
-      "columns_src": {
-        "id": "source/recruit_system/backend/identity-service/src/main/resources/db/migration/V1__schema.sql:2",
-        "full_name": "source/recruit_system/backend/identity-service/src/main/resources/db/migration/V1__schema.sql:3",
-        "email": "source/recruit_system/backend/identity-service/src/main/resources/db/migration/V1__schema.sql:4",
-        "password_hash": "source/recruit_system/backend/identity-service/src/main/resources/db/migration/V1__schema.sql:5",
-        "phone": "source/recruit_system/backend/identity-service/src/main/resources/db/migration/V1__schema.sql:6",
-        "role": "source/recruit_system/backend/identity-service/src/main/resources/db/migration/V1__schema.sql:7",
-        "status": "source/recruit_system/backend/identity-service/src/main/resources/db/migration/V1__schema.sql:8",
-        "created_at": "source/recruit_system/backend/identity-service/src/main/resources/db/migration/V1__schema.sql:9",
-        "updated_at": "source/recruit_system/backend/identity-service/src/main/resources/db/migration/V1__schema.sql:10",
-        "uq_users_email": "source/recruit_system/backend/identity-service/src/main/resources/db/migration/V1__schema.sql:13",
-        "chk_users_role": "source/recruit_system/backend/identity-service/src/main/resources/db/migration/V1__schema.sql:11",
-        "chk_users_status": "source/recruit_system/backend/identity-service/src/main/resources/db/migration/V1__schema.sql:12",
-        "role_chosen": "source/recruit_system/backend/identity-service/src/main/resources/db/migration/V3__role_chosen_once.sql:2"
-      }
+      "src": "backend/identity-service/src/main/resources/db/migration/V1__schema.sql:1"
+    },
+    {
+      "name": "roles",
+      "columns": [
+        {
+          "name": "code",
+          "type": "VARCHAR(32)",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:3"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:4"
+        },
+        {
+          "name": "description",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:5"
+        }
+      ],
+      "src": "backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:2"
+    },
+    {
+      "name": "permissions",
+      "columns": [
+        {
+          "name": "code",
+          "type": "VARCHAR(64)",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:9"
+        },
+        {
+          "name": "resource",
+          "type": "VARCHAR(32)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:10"
+        },
+        {
+          "name": "description",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:11"
+        }
+      ],
+      "src": "backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:8"
+    },
+    {
+      "name": "role_permissions",
+      "columns": [
+        {
+          "name": "role_code",
+          "type": "VARCHAR(32)",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:15"
+        },
+        {
+          "name": "permission_code",
+          "type": "VARCHAR(64)",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:16"
+        }
+      ],
+      "src": "backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:14"
+    },
+    {
+      "name": "notification_preferences",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "INT",
+          "pk": true,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V7__account_settings.sql:10"
+        },
+        {
+          "name": "type",
+          "type": "VARCHAR(40)",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V7__account_settings.sql:11"
+        },
+        {
+          "name": "in_app",
+          "type": "BOOLEAN",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V7__account_settings.sql:12"
+        },
+        {
+          "name": "email",
+          "type": "BOOLEAN",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/resources/db/migration/V7__account_settings.sql:13"
+        }
+      ],
+      "src": "backend/identity-service/src/main/resources/db/migration/V7__account_settings.sql:9"
+    },
+    {
+      "name": "audit_logs",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/java/recruit/demo/entity/AuditLog.java:18"
+        },
+        {
+          "name": "event_type",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/java/recruit/demo/entity/AuditLog.java:22"
+        },
+        {
+          "name": "event_label",
+          "type": "VARCHAR(120)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/java/recruit/demo/entity/AuditLog.java:25"
+        },
+        {
+          "name": "badge_class",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "badge b-brand",
+          "src": "backend/identity-service/src/main/java/recruit/demo/entity/AuditLog.java:28"
+        },
+        {
+          "name": "target",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/java/recruit/demo/entity/AuditLog.java:32"
+        },
+        {
+          "name": "actor_user_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/identity-service/src/main/java/recruit/demo/entity/AuditLog.java:35"
+        },
+        {
+          "name": "actor_email",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/java/recruit/demo/entity/AuditLog.java:38"
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/identity-service/src/main/java/recruit/demo/entity/AuditLog.java:41"
+        }
+      ],
+      "src": "backend/identity-service/src/main/java/recruit/demo/entity/AuditLog.java:10"
     }
   ],
-  "relations": [],
-  "notes": [
-    "CSDL hirelens_identity chỉ có 1 bảng users (Flyway V1-V3 của identity-service); không có bảng nào khác.",
-    "Không có FOREIGN KEY nào trong DDL và không có cột *_id, nên relations rỗng.",
-    "Tham chiếu chéo service (không vẽ relation, chỉ ghi note): users.id được các bảng thuộc hirelens_recruitment tham chiếu bằng id - candidate_profiles.user_id, recruiter_profiles.user_id, jobs.created_by (Ref trong docs/schema.dbml, nhưng các bảng này đã nằm ở recruitment-service).",
-    "users.id là INT AUTO_INCREMENT."
+  "relations": [
+    {
+      "from": "users",
+      "to": "roles",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "role → code",
+      "src": "backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:59"
+    },
+    {
+      "from": "role_permissions",
+      "to": "roles",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "role_code → code",
+      "src": "backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:18"
+    },
+    {
+      "from": "role_permissions",
+      "to": "permissions",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "permission_code → code",
+      "src": "backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:19"
+    },
+    {
+      "from": "notification_preferences",
+      "to": "users",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "user_id → id",
+      "src": "backend/identity-service/src/main/resources/db/migration/V7__account_settings.sql:15"
+    },
+    {
+      "from": "audit_logs",
+      "to": "users",
+      "kind": "relationship",
+      "logical": true,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "actor_user_id → id",
+      "src": "backend/identity-service/src/main/java/recruit/demo/entity/AuditLog.java:35"
+    }
   ],
-  "open_questions": []
+  "notes": [
+    "CSDL identity-service (hirelens_identity, MySQL 8.4) gồm 6 bảng: users, roles, permissions, role_permissions, notification_preferences, audit_logs.",
+    "Quan hệ giữa các service khác nhau (ví dụ candidate_profiles.user_id, recruiter_profiles.user_id, jobs.created_by ở recruitment-service; interview_sessions.candidate_user_id ở interview-service; notifications.user_id ở notification-service tham chiếu users.id) chỉ là liên kết logic qua mã định danh, không có khóa ngoại và không vẽ trên hình.",
+    "audit_logs.actor_user_id được thể hiện là quan hệ logic (logical: true) tới users.id."
+  ],
+  "open_questions": [
+    "[cần xác nhận] Chưa mở được file Flyway V8 tạo bảng audit_logs (tên file chưa xác định khi không chạy shell); cấu trúc bảng audit_logs được đối chiếu trực tiếp từ JPA entity AuditLog.java (spring.jpa.hibernate.ddl-auto=validate bảo đảm khớp DB) và cần kiểm tra lại xem actor_user_id có FK vật lý trong DDL V8 hay không."
+  ]
 }

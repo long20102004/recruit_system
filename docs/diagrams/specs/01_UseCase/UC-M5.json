@@ -1,0 +1,133 @@
+{
+  "id": "UC-M5",
+  "type": "usecase",
+  "name": "Biểu đồ use case chi tiết - Nhà tuyển dụng đăng tin tuyển dụng",
+  "elements": [
+    {
+      "key": "system",
+      "kind": "system",
+      "name": "HireLens - Đăng tin tuyển dụng",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:17"
+    },
+    {
+      "key": "member",
+      "kind": "actor",
+      "name": "Thành viên",
+      "src": "frontend/src/App.tsx:51"
+    },
+    {
+      "key": "recruiter",
+      "kind": "actor",
+      "name": "Nhà tuyển dụng",
+      "src": "frontend/src/App.tsx:175"
+    },
+    {
+      "key": "main",
+      "kind": "usecase",
+      "name": "Đăng tin tuyển dụng",
+      "parent": "system",
+      "extensionPoints": ["Sửa tin", "Đóng tin", "Gia hạn tin"],
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:83"
+    },
+    {
+      "key": "input_info",
+      "kind": "usecase",
+      "name": "Nhập thông tin tin tuyển dụng",
+      "parent": "system",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:47"
+    },
+    {
+      "key": "save_draft",
+      "kind": "usecase",
+      "name": "Lưu nháp",
+      "parent": "system",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:225"
+    },
+    {
+      "key": "publish",
+      "kind": "usecase",
+      "name": "Đăng tin",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:135"
+    },
+    {
+      "key": "edit",
+      "kind": "usecase",
+      "name": "Sửa tin",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:89"
+    },
+    {
+      "key": "close",
+      "kind": "usecase",
+      "name": "Đóng tin",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:103"
+    },
+    {
+      "key": "renew",
+      "kind": "usecase",
+      "name": "Gia hạn tin",
+      "parent": "system",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:110"
+    }
+  ],
+  "relations": [
+    {
+      "from": "recruiter",
+      "to": "member",
+      "kind": "generalization",
+      "src": "frontend/src/App.tsx:175"
+    },
+    {
+      "from": "recruiter",
+      "to": "main",
+      "kind": "association",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:38"
+    },
+    {
+      "from": "main",
+      "to": "input_info",
+      "kind": "include",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:47"
+    },
+    {
+      "from": "main",
+      "to": "save_draft",
+      "kind": "include",
+      "src": "frontend/src/pages/recruiter/RecruiterJobEditorPage.tsx:225"
+    },
+    {
+      "from": "main",
+      "to": "publish",
+      "kind": "include",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:135"
+    },
+    {
+      "from": "edit",
+      "to": "main",
+      "kind": "extend",
+      "extensionPoint": "Sửa tin",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:173"
+    },
+    {
+      "from": "close",
+      "to": "main",
+      "kind": "extend",
+      "extensionPoint": "Đóng tin",
+      "src": "frontend/src/pages/recruiter/RecruiterJobsPage.tsx:91"
+    },
+    {
+      "from": "renew",
+      "to": "main",
+      "kind": "extend",
+      "extensionPoint": "Gia hạn tin",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:274"
+    }
+  ],
+  "notes": [
+    "Chỉ công ty ở trạng thái Hoạt động (ACTIVE) mới đăng được tin (ensureCompanyActiveForPublish); công ty chưa duyệt chỉ được lưu nháp.",
+    "Khi đăng, sửa hoặc gia hạn tin, hệ thống phát sự kiện JobChanged để đồng bộ JD sang cvmatch-ai."
+  ],
+  "open_questions": []
+}

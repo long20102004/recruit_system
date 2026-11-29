@@ -1,0 +1,133 @@
+{
+  "id": "ST-JOB",
+  "type": "state",
+  "name": "Biểu đồ trạng thái - Tin tuyển dụng",
+  "states": [
+    {
+      "key": "initial",
+      "name": "Bắt đầu",
+      "kind": "initial",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:129-169"
+    },
+    {
+      "key": "choiceStart",
+      "name": "",
+      "kind": "choice"
+    },
+    {
+      "key": "DRAFT",
+      "name": "DRAFT (Nháp)",
+      "kind": "state",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/JobStatus.java:4"
+    },
+    {
+      "key": "PUBLISHED",
+      "name": "PUBLISHED (Đang tuyển)",
+      "kind": "state",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/JobStatus.java:5"
+    },
+    {
+      "key": "CLOSED",
+      "name": "CLOSED (Đã đóng)",
+      "kind": "state",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/JobStatus.java:6"
+    },
+    {
+      "key": "EXPIRED",
+      "name": "EXPIRED (Hết hạn)",
+      "kind": "state",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/JobStatus.java:7"
+    },
+    {
+      "key": "LOCKED",
+      "name": "LOCKED (Bị khoá)",
+      "kind": "state",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/enums/JobStatus.java:8"
+    },
+    {
+      "key": "final",
+      "name": "Kết thúc",
+      "kind": "final",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:234-245"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "initial",
+      "to": "choiceStart",
+      "label": ""
+    },
+    {
+      "from": "choiceStart",
+      "to": "DRAFT",
+      "label": "[lưu nháp]",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:134,158-168"
+    },
+    {
+      "from": "choiceStart",
+      "to": "PUBLISHED",
+      "label": "[đăng ngay]",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:135-137,159,167"
+    },
+    {
+      "from": "DRAFT",
+      "to": "PUBLISHED",
+      "label": "đăng tin",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:261-268,287-294"
+    },
+    {
+      "from": "PUBLISHED",
+      "to": "CLOSED",
+      "label": "đóng tin",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:249-269"
+    },
+    {
+      "from": "CLOSED",
+      "to": "PUBLISHED",
+      "label": "mở lại",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:261-268,287-294"
+    },
+    {
+      "from": "PUBLISHED",
+      "to": "EXPIRED",
+      "label": "quá hạn nộp",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobExpirationScheduler.java:27-38"
+    },
+    {
+      "from": "EXPIRED",
+      "to": "PUBLISHED",
+      "label": "gia hạn",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:274-295"
+    },
+    {
+      "from": "PUBLISHED",
+      "to": "LOCKED",
+      "label": "admin khoá",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:332-366"
+    },
+    {
+      "from": "LOCKED",
+      "to": "PUBLISHED",
+      "label": "admin mở khoá [còn hạn]",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:370-388"
+    },
+    {
+      "from": "LOCKED",
+      "to": "EXPIRED",
+      "label": "admin mở khoá [quá hạn]",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:370-388"
+    },
+    {
+      "from": "DRAFT",
+      "to": "final",
+      "label": "xoá",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:234-245"
+    }
+  ],
+  "notes": [
+    "Đăng, mở lại, gia hạn: chỉ khi công ty ACTIVE (updateStatus(), renew()).",
+    "Quá hạn: JobExpirationScheduler.expireOverdueJobs() khi deadline < hiện tại.",
+    "Khoá / mở khoá: lockJob(), unlockJob() của quản trị viên; mọi thay đổi đồng bộ sang cvmatch-ai."
+  ],
+  "open_questions": []
+}

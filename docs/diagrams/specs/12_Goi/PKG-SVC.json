@@ -1,0 +1,660 @@
+{
+  "id": "PKG-SVC",
+  "type": "package",
+  "name": "Sơ đồ gói tổng quan theo dịch vụ",
+  "elements": [
+    {
+      "key": "frontend",
+      "kind": "package",
+      "parent": null,
+      "src": "frontend/src/App.tsx:1"
+    },
+    {
+      "key": "frontend/pages",
+      "kind": "package",
+      "parent": "frontend",
+      "src": "frontend/src/App.tsx:5"
+    },
+    {
+      "key": "frontend/api",
+      "kind": "package",
+      "parent": "frontend",
+      "src": "frontend/src/api/client.ts:1"
+    },
+    {
+      "key": "frontend/context",
+      "kind": "package",
+      "parent": "frontend",
+      "src": "frontend/src/context/AuthContext.tsx:1"
+    },
+    {
+      "key": "LoginPage.tsx",
+      "name": "LoginPage.tsx",
+      "kind": "class",
+      "parent": "frontend/pages",
+      "src": "frontend/src/App.tsx:5"
+    },
+    {
+      "key": "CandidateHomePage.tsx",
+      "name": "CandidateHomePage.tsx",
+      "kind": "class",
+      "parent": "frontend/pages",
+      "src": "frontend/src/App.tsx:16"
+    },
+    {
+      "key": "RecruiterJobsPage.tsx",
+      "name": "RecruiterJobsPage.tsx",
+      "kind": "class",
+      "parent": "frontend/pages",
+      "src": "frontend/src/App.tsx:23"
+    },
+    {
+      "key": "AdminCompaniesPage.tsx",
+      "name": "AdminCompaniesPage.tsx",
+      "kind": "class",
+      "parent": "frontend/pages",
+      "src": "frontend/src/App.tsx:45"
+    },
+    {
+      "key": "client.ts",
+      "name": "client.ts",
+      "kind": "class",
+      "parent": "frontend/api",
+      "src": "frontend/src/api/client.ts:1"
+    },
+    {
+      "key": "AuthContext.tsx",
+      "name": "AuthContext.tsx",
+      "kind": "class",
+      "parent": "frontend/context",
+      "src": "frontend/src/context/AuthContext.tsx:22"
+    },
+    {
+      "key": "api-gateway",
+      "kind": "package",
+      "parent": null,
+      "src": "backend/api-gateway/src/main/resources/application.yml:1"
+    },
+    {
+      "key": "GatewayRoutes",
+      "name": "GatewayRoutes (application.yml)",
+      "kind": "class",
+      "parent": "api-gateway",
+      "src": "backend/api-gateway/src/main/resources/application.yml:31"
+    },
+    {
+      "key": "identity-service",
+      "kind": "package",
+      "parent": null,
+      "src": "backend/identity-service/src/main/resources/application.yml:5"
+    },
+    {
+      "key": "identity/controller",
+      "kind": "package",
+      "parent": "identity-service",
+      "src": "backend/identity-service/src/main/java/recruit/demo/controller/AuthController.java:1"
+    },
+    {
+      "key": "identity/service",
+      "kind": "package",
+      "parent": "identity-service",
+      "src": "backend/identity-service/src/main/java/recruit/demo/controller/AuthController.java:19"
+    },
+    {
+      "key": "identity/repository",
+      "kind": "package",
+      "parent": "identity-service",
+      "src": "backend/identity-service/src/main/java/recruit/demo/repository/UserRepository.java:1"
+    },
+    {
+      "key": "identity/entity",
+      "kind": "package",
+      "parent": "identity-service",
+      "src": "backend/identity-service/src/main/java/recruit/demo/repository/UserRepository.java:8"
+    },
+    {
+      "key": "identity/dto",
+      "kind": "package",
+      "parent": "identity-service",
+      "src": "backend/identity-service/src/main/java/recruit/demo/controller/AuthController.java:3"
+    },
+    {
+      "key": "AuthController",
+      "name": "AuthController",
+      "kind": "class",
+      "parent": "identity/controller",
+      "src": "backend/identity-service/src/main/java/recruit/demo/controller/AuthController.java:19"
+    },
+    {
+      "key": "AuthService",
+      "name": "AuthService",
+      "kind": "class",
+      "parent": "identity/service",
+      "src": "backend/identity-service/src/main/java/recruit/demo/controller/AuthController.java:19"
+    },
+    {
+      "key": "UserRepository",
+      "name": "UserRepository",
+      "kind": "interface",
+      "parent": "identity/repository",
+      "src": "backend/identity-service/src/main/java/recruit/demo/repository/UserRepository.java:15"
+    },
+    {
+      "key": "User",
+      "name": "User",
+      "kind": "class",
+      "parent": "identity/entity",
+      "src": "backend/identity-service/src/main/java/recruit/demo/repository/UserRepository.java:8"
+    },
+    {
+      "key": "AuthResponse",
+      "name": "AuthResponse",
+      "kind": "class",
+      "parent": "identity/dto",
+      "src": "backend/identity-service/src/main/java/recruit/demo/controller/AuthController.java:3"
+    },
+    {
+      "key": "recruitment-service",
+      "kind": "package",
+      "parent": null,
+      "src": "backend/recruitment-service/src/main/resources/application.yml:9"
+    },
+    {
+      "key": "recruitment/controller",
+      "kind": "package",
+      "parent": "recruitment-service",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:1"
+    },
+    {
+      "key": "recruitment/service",
+      "kind": "package",
+      "parent": "recruitment-service",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:23"
+    },
+    {
+      "key": "recruitment/service.impl",
+      "kind": "package",
+      "parent": "recruitment-service",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:1"
+    },
+    {
+      "key": "recruitment/service.cvmatch",
+      "kind": "package",
+      "parent": "recruitment-service",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchSync.java:1"
+    },
+    {
+      "key": "recruitment/repository",
+      "kind": "package",
+      "parent": "recruitment-service",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CvServiceImpl.java:33"
+    },
+    {
+      "key": "recruitment/entity",
+      "kind": "package",
+      "parent": "recruitment-service",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CvServiceImpl.java:25"
+    },
+    {
+      "key": "recruitment/dto",
+      "kind": "package",
+      "parent": "recruitment-service",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:9"
+    },
+    {
+      "key": "recruitment/client",
+      "kind": "package",
+      "parent": "recruitment-service",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/client/CvMatchApi.java:1"
+    },
+    {
+      "key": "recruitment/cvtemplate",
+      "kind": "package",
+      "parent": "recruitment-service",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/cvtemplate/CvTemplate.java:1"
+    },
+    {
+      "key": "recruitment/storage",
+      "kind": "package",
+      "parent": "recruitment-service",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/storage/R2StorageService.java:1"
+    },
+    {
+      "key": "recruitment/extraction",
+      "kind": "package",
+      "parent": "recruitment-service",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/extraction/pdf/PdfTextExtractor.java:1"
+    },
+    {
+      "key": "JobsController",
+      "name": "JobsController",
+      "kind": "class",
+      "parent": "recruitment/controller",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:19"
+    },
+    {
+      "key": "CvController",
+      "name": "CvController",
+      "kind": "class",
+      "parent": "recruitment/controller",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:25"
+    },
+    {
+      "key": "JobService",
+      "name": "JobService",
+      "kind": "interface",
+      "parent": "recruitment/service",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:23"
+    },
+    {
+      "key": "JobServiceImpl",
+      "name": "JobServiceImpl",
+      "kind": "class",
+      "parent": "recruitment/service.impl",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:55"
+    },
+    {
+      "key": "CvServiceImpl",
+      "name": "CvServiceImpl",
+      "kind": "class",
+      "parent": "recruitment/service.impl",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CvServiceImpl.java:55"
+    },
+    {
+      "key": "CvMatchSync",
+      "name": "CvMatchSync",
+      "kind": "class",
+      "parent": "recruitment/service.cvmatch",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchSync.java:30"
+    },
+    {
+      "key": "CvMatchMatching",
+      "name": "CvMatchMatching",
+      "kind": "class",
+      "parent": "recruitment/service.cvmatch",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cvmatch/CvMatchMatching.java:30"
+    },
+    {
+      "key": "CvDocumentRepository",
+      "name": "CvDocumentRepository",
+      "kind": "interface",
+      "parent": "recruitment/repository",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CvServiceImpl.java:35"
+    },
+    {
+      "key": "CvDocument",
+      "name": "CvDocument",
+      "kind": "class",
+      "parent": "recruitment/entity",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CvServiceImpl.java:27"
+    },
+    {
+      "key": "JobDtos",
+      "name": "JobDtos",
+      "kind": "class",
+      "parent": "recruitment/dto",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:9"
+    },
+    {
+      "key": "CvMatchApi",
+      "name": "CvMatchApi",
+      "kind": "interface",
+      "parent": "recruitment/client",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/client/CvMatchApi.java:11"
+    },
+    {
+      "key": "CvTemplate",
+      "name": "CvTemplate",
+      "kind": "class",
+      "parent": "recruitment/cvtemplate",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/cvtemplate/CvTemplate.java:19"
+    },
+    {
+      "key": "R2StorageService",
+      "name": "R2StorageService",
+      "kind": "class",
+      "parent": "recruitment/storage",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/storage/R2StorageService.java:30"
+    },
+    {
+      "key": "PdfTextExtractor",
+      "name": "PdfTextExtractor",
+      "kind": "class",
+      "parent": "recruitment/extraction",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/extraction/pdf/PdfTextExtractor.java:24"
+    },
+    {
+      "key": "interview-service",
+      "kind": "package",
+      "parent": null,
+      "src": "backend/interview-service/src/main/resources/application.yml:9"
+    },
+    {
+      "key": "interview/controller",
+      "kind": "package",
+      "parent": "interview-service",
+      "src": "backend/interview-service/src/main/java/recruit/demo/controller/InterviewController.java:1"
+    },
+    {
+      "key": "interview/service",
+      "kind": "package",
+      "parent": "interview-service",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/InterviewService.java:1"
+    },
+    {
+      "key": "interview/dto",
+      "kind": "package",
+      "parent": "interview-service",
+      "src": "backend/interview-service/src/main/java/recruit/demo/controller/InterviewController.java:8"
+    },
+    {
+      "key": "InterviewController",
+      "name": "InterviewController",
+      "kind": "class",
+      "parent": "interview/controller",
+      "src": "backend/interview-service/src/main/java/recruit/demo/controller/InterviewController.java:16"
+    },
+    {
+      "key": "InterviewService",
+      "name": "InterviewService",
+      "kind": "interface",
+      "parent": "interview/service",
+      "src": "backend/interview-service/src/main/java/recruit/demo/service/InterviewService.java:8"
+    },
+    {
+      "key": "InterviewDtos",
+      "name": "InterviewDtos",
+      "kind": "class",
+      "parent": "interview/dto",
+      "src": "backend/interview-service/src/main/java/recruit/demo/controller/InterviewController.java:8"
+    },
+    {
+      "key": "notification-service",
+      "kind": "package",
+      "parent": null,
+      "src": "backend/notification-service/src/main/resources/application.yml:5"
+    },
+    {
+      "key": "notification/controller",
+      "kind": "package",
+      "parent": "notification-service",
+      "src": "backend/notification-service/src/main/java/recruit/demo/controller/NotificationController.java:1"
+    },
+    {
+      "key": "notification/service",
+      "kind": "package",
+      "parent": "notification-service",
+      "src": "backend/notification-service/src/main/java/recruit/demo/service/NotificationConsumer.java:1"
+    },
+    {
+      "key": "notification/repository",
+      "kind": "package",
+      "parent": "notification-service",
+      "src": "backend/notification-service/src/main/java/recruit/demo/repository/NotificationRepository.java:1"
+    },
+    {
+      "key": "notification/entity",
+      "kind": "package",
+      "parent": "notification-service",
+      "src": "backend/notification-service/src/main/java/recruit/demo/entity/NotificationEntity.java:1"
+    },
+    {
+      "key": "NotificationController",
+      "name": "NotificationController",
+      "kind": "class",
+      "parent": "notification/controller",
+      "src": "backend/notification-service/src/main/java/recruit/demo/controller/NotificationController.java:23"
+    },
+    {
+      "key": "NotificationConsumer",
+      "name": "NotificationConsumer",
+      "kind": "class",
+      "parent": "notification/service",
+      "src": "backend/notification-service/src/main/java/recruit/demo/service/NotificationConsumer.java:30"
+    },
+    {
+      "key": "SseHub",
+      "name": "SseHub",
+      "kind": "class",
+      "parent": "notification/service",
+      "src": "backend/notification-service/src/main/java/recruit/demo/service/SseHub.java:16"
+    },
+    {
+      "key": "EmailDeliveryWorker",
+      "name": "EmailDeliveryWorker",
+      "kind": "class",
+      "parent": "notification/service",
+      "src": "backend/notification-service/src/main/java/recruit/demo/service/EmailDeliveryWorker.java:21"
+    },
+    {
+      "key": "NotificationRepository",
+      "name": "NotificationRepository",
+      "kind": "interface",
+      "parent": "notification/repository",
+      "src": "backend/notification-service/src/main/java/recruit/demo/repository/NotificationRepository.java:14"
+    },
+    {
+      "key": "NotificationEntity",
+      "name": "NotificationEntity",
+      "kind": "class",
+      "parent": "notification/entity",
+      "src": "backend/notification-service/src/main/java/recruit/demo/entity/NotificationEntity.java:19"
+    },
+    {
+      "key": "common",
+      "kind": "package",
+      "parent": null,
+      "src": "backend/pom.xml:38"
+    },
+    {
+      "key": "common/messaging",
+      "kind": "package",
+      "parent": "common",
+      "src": "backend/common/src/main/java/recruit/demo/messaging/OutboxWriter.java:1"
+    },
+    {
+      "key": "common/security",
+      "kind": "package",
+      "parent": "common",
+      "src": "backend/common/src/main/java/recruit/demo/security/JwtService.java:1"
+    },
+    {
+      "key": "common/client",
+      "kind": "package",
+      "parent": "common",
+      "src": "backend/common/src/main/java/recruit/demo/client/IdentityServiceClient.java:1"
+    },
+    {
+      "key": "common/config",
+      "kind": "package",
+      "parent": "common",
+      "src": "backend/common/src/main/java/recruit/demo/config/AppProperties.java:1"
+    },
+    {
+      "key": "OutboxWriter",
+      "name": "OutboxWriter",
+      "kind": "class",
+      "parent": "common/messaging",
+      "src": "backend/common/src/main/java/recruit/demo/messaging/OutboxWriter.java:11"
+    },
+    {
+      "key": "JwtService",
+      "name": "JwtService",
+      "kind": "class",
+      "parent": "common/security",
+      "src": "backend/common/src/main/java/recruit/demo/security/JwtService.java:15"
+    },
+    {
+      "key": "IdentityServiceClient",
+      "name": "IdentityServiceClient",
+      "kind": "interface",
+      "parent": "common/client",
+      "src": "backend/common/src/main/java/recruit/demo/client/IdentityServiceClient.java:18"
+    },
+    {
+      "key": "AppProperties",
+      "name": "AppProperties",
+      "kind": "class",
+      "parent": "common/config",
+      "src": "backend/common/src/main/java/recruit/demo/config/AppProperties.java:12"
+    },
+    {
+      "key": "ai-services",
+      "kind": "package",
+      "parent": null,
+      "src": "ai-service/extraction/app/main.py:1"
+    },
+    {
+      "key": "ai/cv-extraction-ai",
+      "kind": "package",
+      "parent": "ai-services",
+      "src": "ai-service/extraction/app/main.py:9"
+    },
+    {
+      "key": "ai/cvmatch-ai",
+      "kind": "package",
+      "parent": "ai-services",
+      "src": "ai-service/matching/service/src/cvmatch/cli.py:1"
+    },
+    {
+      "key": "ai/interview-ai",
+      "kind": "package",
+      "parent": "ai-services",
+      "src": "ai-service/interview/service/src/api.py:1"
+    },
+    {
+      "key": "extraction_main.py",
+      "name": "main.py (FastAPI)",
+      "kind": "class",
+      "parent": "ai/cv-extraction-ai",
+      "src": "ai-service/extraction/app/main.py:9"
+    },
+    {
+      "key": "cvmatch_cli.py",
+      "name": "cli.py (cvmatch)",
+      "kind": "class",
+      "parent": "ai/cvmatch-ai",
+      "src": "ai-service/matching/service/src/cvmatch/cli.py:1"
+    },
+    {
+      "key": "interview_api.py",
+      "name": "api.py (FastAPI)",
+      "kind": "class",
+      "parent": "ai/interview-ai",
+      "src": "ai-service/interview/service/src/api.py:18"
+    }
+  ],
+  "relations": [
+    {
+      "from": "frontend",
+      "to": "api-gateway",
+      "kind": "dependency",
+      "label": "",
+      "src": "frontend/vite.config.ts:11"
+    },
+    {
+      "from": "api-gateway",
+      "to": "identity-service",
+      "kind": "dependency",
+      "label": "",
+      "src": "backend/api-gateway/src/main/resources/application.yml:32"
+    },
+    {
+      "from": "api-gateway",
+      "to": "recruitment-service",
+      "kind": "dependency",
+      "label": "",
+      "src": "backend/api-gateway/src/main/resources/application.yml:44"
+    },
+    {
+      "from": "api-gateway",
+      "to": "interview-service",
+      "kind": "dependency",
+      "label": "",
+      "src": "backend/api-gateway/src/main/resources/application.yml:36"
+    },
+    {
+      "from": "api-gateway",
+      "to": "notification-service",
+      "kind": "dependency",
+      "label": "",
+      "src": "backend/api-gateway/src/main/resources/application.yml:40"
+    },
+    {
+      "from": "identity-service",
+      "to": "common",
+      "kind": "dependency",
+      "label": "",
+      "src": "backend/pom.xml:38"
+    },
+    {
+      "from": "recruitment-service",
+      "to": "common",
+      "kind": "dependency",
+      "label": "",
+      "src": "backend/pom.xml:38"
+    },
+    {
+      "from": "interview-service",
+      "to": "common",
+      "kind": "dependency",
+      "label": "",
+      "src": "backend/pom.xml:38"
+    },
+    {
+      "from": "notification-service",
+      "to": "common",
+      "kind": "dependency",
+      "label": "",
+      "src": "backend/pom.xml:38"
+    },
+    {
+      "from": "recruitment-service",
+      "to": "ai/cv-extraction-ai",
+      "kind": "dependency",
+      "label": "",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:13"
+    },
+    {
+      "from": "recruitment-service",
+      "to": "ai/cvmatch-ai",
+      "kind": "dependency",
+      "label": "",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/client/CvMatchApi.java:11"
+    },
+    {
+      "from": "interview-service",
+      "to": "ai/interview-ai",
+      "kind": "dependency",
+      "label": "",
+      "src": "backend/interview-service/src/main/resources/application.yml:56"
+    },
+    {
+      "from": "recruitment-service",
+      "to": "identity-service",
+      "kind": "dependency",
+      "label": "",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/JobServiceImpl.java:10"
+    },
+    {
+      "from": "notification-service",
+      "to": "identity-service",
+      "kind": "dependency",
+      "label": "",
+      "src": "backend/notification-service/src/main/java/recruit/demo/service/NotificationConsumer.java:11"
+    },
+    {
+      "from": "interview-service",
+      "to": "recruitment-service",
+      "kind": "dependency",
+      "label": "",
+      "src": "backend/interview-service/src/main/resources/application.yml:51"
+    }
+  ],
+  "notes": [
+    "Mỗi dịch vụ Spring Boot tổ chức gói theo kiến trúc phân tầng (controller, service, service.impl, repository, entity, dto) và phụ thuộc vào module dùng chung common (messaging, security, client, config).",
+    "recruitment-service có thêm các gói chuyên biệt: cvtemplate (mẫu CV), storage (Cloudflare R2), extraction (đọc PDF/DOCX) và service.cvmatch (đồng bộ và gọi đối sánh).",
+    "Theo quy tắc biểu đồ gói (SKILL.md mục 12), không ghi nhãn trên các đường phụ thuộc giữa các gói."
+  ],
+  "open_questions": []
+}

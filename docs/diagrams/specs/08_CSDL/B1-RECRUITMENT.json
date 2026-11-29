@@ -5,104 +5,6 @@
   "database": "hirelens_recruitment",
   "entities": [
     {
-      "name": "candidate_profiles",
-      "columns": [
-        {
-          "name": "id",
-          "type": "INT",
-          "pk": true,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:2"
-        },
-        {
-          "name": "user_id",
-          "type": "INT",
-          "pk": false,
-          "fk": false,
-          "nullable": false,
-          "unique": true,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:3"
-        },
-        {
-          "name": "date_of_birth",
-          "type": "DATE",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:4"
-        },
-        {
-          "name": "address",
-          "type": "VARCHAR(500)",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:5"
-        },
-        {
-          "name": "headline",
-          "type": "VARCHAR(255)",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:6"
-        },
-        {
-          "name": "summary",
-          "type": "TEXT",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:7"
-        },
-        {
-          "name": "years_of_experience",
-          "type": "DECIMAL(4,1)",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:8"
-        },
-        {
-          "name": "education_level",
-          "type": "VARCHAR(120)",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:9"
-        },
-        {
-          "name": "created_at",
-          "type": "DATETIME",
-          "pk": false,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "default": "CURRENT_TIMESTAMP",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:10"
-        },
-        {
-          "name": "updated_at",
-          "type": "DATETIME",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:11"
-        }
-      ],
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:1"
-    },
-    {
       "name": "companies",
       "columns": [
         {
@@ -112,7 +14,7 @@
           "fk": false,
           "nullable": false,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:104"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:104"
         },
         {
           "name": "name",
@@ -121,7 +23,133 @@
           "fk": false,
           "nullable": false,
           "unique": true,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:105"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:105"
+        },
+        {
+          "name": "legal_name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:5"
+        },
+        {
+          "name": "display_name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:6"
+        },
+        {
+          "name": "tax_code",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:7"
+        },
+        {
+          "name": "industry",
+          "type": "VARCHAR(120)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:8"
+        },
+        {
+          "name": "company_size",
+          "type": "VARCHAR(80)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:9"
+        },
+        {
+          "name": "company_type",
+          "type": "VARCHAR(80)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:10"
+        },
+        {
+          "name": "founded_year",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:11"
+        },
+        {
+          "name": "city",
+          "type": "VARCHAR(120)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:12"
+        },
+        {
+          "name": "headquarters",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:13"
+        },
+        {
+          "name": "office_address",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:14"
+        },
+        {
+          "name": "contact_email",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:15"
+        },
+        {
+          "name": "contact_phone",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:16"
+        },
+        {
+          "name": "tagline",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:17"
+        },
+        {
+          "name": "short_bio",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:18"
         },
         {
           "name": "description",
@@ -130,7 +158,52 @@
           "fk": false,
           "nullable": true,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:106"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:106"
+        },
+        {
+          "name": "why_work_here",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:19"
+        },
+        {
+          "name": "working_days",
+          "type": "VARCHAR(120)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:20"
+        },
+        {
+          "name": "overtime_policy",
+          "type": "VARCHAR(120)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:21"
+        },
+        {
+          "name": "tech_stack",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:22"
+        },
+        {
+          "name": "perks",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:23"
         },
         {
           "name": "website",
@@ -139,7 +212,7 @@
           "fk": false,
           "nullable": true,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:107"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:107"
         },
         {
           "name": "address",
@@ -148,7 +221,135 @@
           "fk": false,
           "nullable": true,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:108"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:108"
+        },
+        {
+          "name": "logo_file_name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:24"
+        },
+        {
+          "name": "cover_file_name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:25"
+        },
+        {
+          "name": "license_file_name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:26"
+        },
+        {
+          "name": "license_file_meta",
+          "type": "VARCHAR(120)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:27"
+        },
+        {
+          "name": "license_file_url",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:28"
+        },
+        {
+          "name": "logo_key",
+          "type": "VARCHAR(512)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V11__r2_storage.sql:3"
+        },
+        {
+          "name": "cover_key",
+          "type": "VARCHAR(512)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V11__r2_storage.sql:4"
+        },
+        {
+          "name": "confirmed",
+          "type": "TINYINT(1)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "0",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:29"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "ACTIVE",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:30"
+        },
+        {
+          "name": "reject_reason",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:31"
+        },
+        {
+          "name": "submitted_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:32"
+        },
+        {
+          "name": "approved_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:33"
+        },
+        {
+          "name": "submitted_by_user_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:34"
+        },
+        {
+          "name": "submitted_by_label",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:35"
         },
         {
           "name": "created_at",
@@ -158,10 +359,20 @@
           "nullable": false,
           "unique": false,
           "default": "CURRENT_TIMESTAMP",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:109"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:109"
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:36"
         }
       ],
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:103"
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:103"
     },
     {
       "name": "recruiter_profiles",
@@ -173,7 +384,7 @@
           "fk": false,
           "nullable": false,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:114"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:114"
         },
         {
           "name": "user_id",
@@ -182,7 +393,7 @@
           "fk": false,
           "nullable": false,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:115"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:115"
         },
         {
           "name": "company_id",
@@ -191,7 +402,7 @@
           "fk": false,
           "nullable": false,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:116"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:116"
         },
         {
           "name": "position",
@@ -200,7 +411,7 @@
           "fk": false,
           "nullable": true,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:117"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:117"
         },
         {
           "name": "created_at",
@@ -210,13 +421,13 @@
           "nullable": false,
           "unique": false,
           "default": "CURRENT_TIMESTAMP",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:118"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:118"
         }
       ],
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:113"
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:113"
     },
     {
-      "name": "skills",
+      "name": "company_followers",
       "columns": [
         {
           "name": "id",
@@ -225,453 +436,212 @@
           "fk": false,
           "nullable": false,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:73"
-        },
-        {
-          "name": "name",
-          "type": "VARCHAR(120)",
-          "pk": false,
-          "fk": false,
-          "nullable": false,
-          "unique": true,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:74"
-        },
-        {
-          "name": "category",
-          "type": "VARCHAR(80)",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:75"
-        }
-      ],
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:72"
-    },
-    {
-      "name": "jobs",
-      "columns": [
-        {
-          "name": "id",
-          "type": "INT",
-          "pk": true,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:124"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:40"
         },
         {
           "name": "company_id",
           "type": "INT",
           "pk": false,
-          "fk": false,
+          "fk": true,
           "nullable": false,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:125"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:41"
         },
         {
-          "name": "created_by",
+          "name": "user_id",
           "type": "INT",
           "pk": false,
           "fk": false,
           "nullable": false,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:126"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:42"
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:43"
+        }
+      ],
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:39"
+    },
+    {
+      "name": "candidate_profiles",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:2"
+        },
+        {
+          "name": "user_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": true,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:3"
+        },
+        {
+          "name": "date_of_birth",
+          "type": "DATE",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:4"
+        },
+        {
+          "name": "address",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:5"
+        },
+        {
+          "name": "headline",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:6"
+        },
+        {
+          "name": "summary",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:7"
+        },
+        {
+          "name": "years_of_experience",
+          "type": "DECIMAL(4,1)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:8"
+        },
+        {
+          "name": "education_level",
+          "type": "VARCHAR(120)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:9"
+        },
+        {
+          "name": "is_open_for_job",
+          "type": "TINYINT(1)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/CandidateProfile.java:43"
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:10"
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:11"
+        }
+      ],
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:1"
+    },
+    {
+      "name": "cv_documents",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V10__multi_cv.sql:5"
+        },
+        {
+          "name": "candidate_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V10__multi_cv.sql:6"
         },
         {
           "name": "title",
           "type": "VARCHAR(255)",
           "pk": false,
           "fk": false,
-          "nullable": false,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:127"
-        },
-        {
-          "name": "description",
-          "type": "TEXT",
-          "pk": false,
-          "fk": false,
           "nullable": true,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:128"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V10__multi_cv.sql:7"
         },
         {
-          "name": "requirements",
-          "type": "TEXT",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:129"
-        },
-        {
-          "name": "responsibilities",
-          "type": "TEXT",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:130"
-        },
-        {
-          "name": "employment_type",
-          "type": "VARCHAR(80)",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:131"
-        },
-        {
-          "name": "work_location",
-          "type": "VARCHAR(255)",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:132"
-        },
-        {
-          "name": "salary_min",
-          "type": "DECIMAL(14,2)",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:133"
-        },
-        {
-          "name": "salary_max",
-          "type": "DECIMAL(14,2)",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:134"
-        },
-        {
-          "name": "currency",
-          "type": "VARCHAR(16)",
-          "pk": false,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "default": "VND",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:135"
-        },
-        {
-          "name": "experience_required",
-          "type": "DECIMAL(4,1)",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:136"
-        },
-        {
-          "name": "status",
-          "type": "VARCHAR(32)",
-          "pk": false,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "default": "DRAFT",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:137"
-        },
-        {
-          "name": "posted_at",
-          "type": "DATETIME",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:138"
-        },
-        {
-          "name": "deadline",
-          "type": "DATETIME",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:139"
-        },
-        {
-          "name": "created_at",
-          "type": "DATETIME",
-          "pk": false,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "default": "CURRENT_TIMESTAMP",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:140"
-        },
-        {
-          "name": "updated_at",
-          "type": "DATETIME",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:141"
-        }
-      ],
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:123"
-    },
-    {
-      "name": "job_skills",
-      "columns": [
-        {
-          "name": "id",
-          "type": "INT",
-          "pk": true,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:150"
-        },
-        {
-          "name": "job_id",
-          "type": "INT",
-          "pk": false,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:151"
-        },
-        {
-          "name": "skill_id",
-          "type": "INT",
-          "pk": false,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:152"
-        },
-        {
-          "name": "is_required",
+          "name": "is_main",
           "type": "TINYINT(1)",
           "pk": false,
           "fk": false,
           "nullable": false,
           "unique": false,
-          "default": "1",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:153"
+          "default": "0",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V10__multi_cv.sql:8"
         },
         {
-          "name": "minimum_years",
-          "type": "DECIMAL(4,1)",
+          "name": "template_id",
+          "type": "INT",
+          "pk": false,
+          "fk": true,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:19"
+        },
+        {
+          "name": "generated_pdf_key",
+          "type": "VARCHAR(512)",
           "pk": false,
           "fk": false,
           "nullable": true,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:154"
-        }
-      ],
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:149"
-    },
-    {
-      "name": "job_applications",
-      "columns": [
-        {
-          "name": "id",
-          "type": "INT",
-          "pk": true,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:161"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:20"
         },
         {
-          "name": "candidate_id",
-          "type": "INT",
-          "pk": false,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:162"
-        },
-        {
-          "name": "job_id",
-          "type": "INT",
-          "pk": false,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:163"
-        },
-        {
-          "name": "cv_id",
-          "type": "INT",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:164"
-        },
-        {
-          "name": "status",
-          "type": "VARCHAR(32)",
-          "pk": false,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "default": "SUBMITTED",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:165"
-        },
-        {
-          "name": "cover_letter",
-          "type": "TEXT",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:166"
-        },
-        {
-          "name": "applied_at",
-          "type": "DATETIME",
-          "pk": false,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "default": "CURRENT_TIMESTAMP",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:167"
-        },
-        {
-          "name": "updated_at",
+          "name": "generated_at",
           "type": "DATETIME",
           "pk": false,
           "fk": false,
           "nullable": true,
           "unique": false,
-          "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:168"
-        }
-      ],
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:160"
-    },
-    {
-      "name": "matching_results",
-      "columns": [
-        {
-          "name": "id",
-          "type": "INT",
-          "pk": true,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:179"
-        },
-        {
-          "name": "candidate_id",
-          "type": "INT",
-          "pk": false,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:180"
-        },
-        {
-          "name": "cv_id",
-          "type": "INT",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:181"
-        },
-        {
-          "name": "job_id",
-          "type": "INT",
-          "pk": false,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:182"
-        },
-        {
-          "name": "semantic_score",
-          "type": "DECIMAL(6,4)",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:183"
-        },
-        {
-          "name": "skills_score",
-          "type": "DECIMAL(6,4)",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:184"
-        },
-        {
-          "name": "experience_score",
-          "type": "DECIMAL(6,4)",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:185"
-        },
-        {
-          "name": "overall_score",
-          "type": "DECIMAL(6,4)",
-          "pk": false,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:186"
-        },
-        {
-          "name": "matched_skills",
-          "type": "JSON",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:187"
-        },
-        {
-          "name": "missing_skills",
-          "type": "JSON",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:188"
-        },
-        {
-          "name": "explanation",
-          "type": "TEXT",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:189"
-        },
-        {
-          "name": "model_name",
-          "type": "VARCHAR(120)",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:190"
-        },
-        {
-          "name": "model_version",
-          "type": "VARCHAR(120)",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:191"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:21"
         },
         {
           "name": "created_at",
@@ -681,43 +651,20 @@
           "nullable": false,
           "unique": false,
           "default": "CURRENT_TIMESTAMP",
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:192"
-        }
-      ],
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:178"
-    },
-    {
-      "name": "setting",
-      "columns": [
-        {
-          "name": "id",
-          "type": "INT",
-          "pk": true,
-          "fk": false,
-          "nullable": false,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:5"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V10__multi_cv.sql:9"
         },
         {
-          "name": "name",
-          "type": "VARCHAR(255)",
+          "name": "updated_at",
+          "type": "DATETIME",
           "pk": false,
           "fk": false,
           "nullable": false,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:6"
-        },
-        {
-          "name": "value",
-          "type": "TEXT",
-          "pk": false,
-          "fk": false,
-          "nullable": true,
-          "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:7"
+          "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V10__multi_cv.sql:10"
         }
       ],
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:4"
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V10__multi_cv.sql:4"
     },
     {
       "name": "cv_data",
@@ -729,7 +676,7 @@
           "fk": false,
           "nullable": false,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:11"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:11"
         },
         {
           "name": "candidate_id",
@@ -738,7 +685,16 @@
           "fk": false,
           "nullable": false,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:12"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:12"
+        },
+        {
+          "name": "cv_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V10__multi_cv.sql:25"
         },
         {
           "name": "field",
@@ -747,7 +703,7 @@
           "fk": false,
           "nullable": false,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:13"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:13"
         },
         {
           "name": "value",
@@ -756,10 +712,1329 @@
           "fk": false,
           "nullable": true,
           "unique": false,
-          "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:14"
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:14"
         }
       ],
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:10"
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:10"
+    },
+    {
+      "name": "cv_templates",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:3"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(80)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": true,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:4"
+        },
+        {
+          "name": "type",
+          "type": "VARCHAR(16)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:5"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(16)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "ACTIVE",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:6"
+        },
+        {
+          "name": "is_default",
+          "type": "BOOLEAN",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "FALSE",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:7"
+        },
+        {
+          "name": "config",
+          "type": "JSON",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:8"
+        },
+        {
+          "name": "docx_key",
+          "type": "VARCHAR(512)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:9"
+        },
+        {
+          "name": "preview_pdf_key",
+          "type": "VARCHAR(512)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:10"
+        },
+        {
+          "name": "thumbnail_key",
+          "type": "VARCHAR(512)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:11"
+        },
+        {
+          "name": "created_by",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:12"
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:13"
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:14"
+        }
+      ],
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:2"
+    },
+    {
+      "name": "skills",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:73"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(120)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": true,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:74"
+        },
+        {
+          "name": "category",
+          "type": "VARCHAR(80)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:75"
+        }
+      ],
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:72"
+    },
+    {
+      "name": "jobs",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:124"
+        },
+        {
+          "name": "company_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:125"
+        },
+        {
+          "name": "created_by",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:126"
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:127"
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:128"
+        },
+        {
+          "name": "requirements",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:129"
+        },
+        {
+          "name": "responsibilities",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:130"
+        },
+        {
+          "name": "employment_type",
+          "type": "VARCHAR(80)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:131"
+        },
+        {
+          "name": "work_location",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:132"
+        },
+        {
+          "name": "level",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:52"
+        },
+        {
+          "name": "salary_min",
+          "type": "DECIMAL(14,2)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:133"
+        },
+        {
+          "name": "salary_max",
+          "type": "DECIMAL(14,2)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:134"
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(16)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "VND",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:135"
+        },
+        {
+          "name": "experience_required",
+          "type": "DECIMAL(4,1)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:136"
+        },
+        {
+          "name": "headcount",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:53"
+        },
+        {
+          "name": "benefits",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:54"
+        },
+        {
+          "name": "hot",
+          "type": "TINYINT(1)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "0",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:55"
+        },
+        {
+          "name": "default_interview_questions",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "default": "5",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:56"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "DRAFT",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:137"
+        },
+        {
+          "name": "lock_reason",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:57"
+        },
+        {
+          "name": "lock_note",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:58"
+        },
+        {
+          "name": "locked_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:59"
+        },
+        {
+          "name": "locked_by",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:60"
+        },
+        {
+          "name": "posted_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:138"
+        },
+        {
+          "name": "deadline",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:139"
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:140"
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:141"
+        }
+      ],
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:123"
+    },
+    {
+      "name": "job_skills",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:150"
+        },
+        {
+          "name": "job_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:151"
+        },
+        {
+          "name": "skill_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:152"
+        },
+        {
+          "name": "is_required",
+          "type": "TINYINT(1)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "1",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:153"
+        },
+        {
+          "name": "minimum_years",
+          "type": "DECIMAL(4,1)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:154"
+        }
+      ],
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:149"
+    },
+    {
+      "name": "job_applications",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:161"
+        },
+        {
+          "name": "candidate_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:162"
+        },
+        {
+          "name": "job_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:163"
+        },
+        {
+          "name": "cv_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:164"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "SUBMITTED",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:165"
+        },
+        {
+          "name": "cover_letter",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:166"
+        },
+        {
+          "name": "applied_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:167"
+        },
+        {
+          "name": "interview_score",
+          "type": "DECIMAL",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:47"
+        },
+        {
+          "name": "interview_completed_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:50"
+        },
+        {
+          "name": "interview_session_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:53"
+        },
+        {
+          "name": "submitted_cv",
+          "type": "LONGTEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:56"
+        },
+        {
+          "name": "review_rating",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:59"
+        },
+        {
+          "name": "review_note",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/JobApplication.java:62"
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:168"
+        }
+      ],
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:160"
+    },
+    {
+      "name": "application_status_history",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:69"
+        },
+        {
+          "name": "application_id",
+          "type": "INT",
+          "pk": false,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:70"
+        },
+        {
+          "name": "from_status",
+          "type": "VARCHAR(32)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:71"
+        },
+        {
+          "name": "to_status",
+          "type": "VARCHAR(32)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:72"
+        },
+        {
+          "name": "note",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:73"
+        },
+        {
+          "name": "actor_user_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:74"
+        },
+        {
+          "name": "actor_name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:75"
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:76"
+        }
+      ],
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:68"
+    },
+    {
+      "name": "application_notes",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:82"
+        },
+        {
+          "name": "application_id",
+          "type": "INT",
+          "pk": false,
+          "fk": true,
+          "nullable": false,
+          "unique": true,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:83"
+        },
+        {
+          "name": "rating",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "0",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:84"
+        },
+        {
+          "name": "internal_note",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:85"
+        },
+        {
+          "name": "updated_by",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:86"
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:87"
+        }
+      ],
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:81"
+    },
+    {
+      "name": "saved_jobs",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:94"
+        },
+        {
+          "name": "candidate_id",
+          "type": "INT",
+          "pk": false,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:95"
+        },
+        {
+          "name": "job_id",
+          "type": "INT",
+          "pk": false,
+          "fk": true,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:96"
+        },
+        {
+          "name": "saved_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:97"
+        }
+      ],
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:93"
+    },
+    {
+      "name": "matching_results",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:179"
+        },
+        {
+          "name": "candidate_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:180"
+        },
+        {
+          "name": "cv_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:181"
+        },
+        {
+          "name": "job_id",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:182"
+        },
+        {
+          "name": "semantic_score",
+          "type": "DECIMAL(6,4)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:183"
+        },
+        {
+          "name": "skills_score",
+          "type": "DECIMAL(6,4)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:184"
+        },
+        {
+          "name": "experience_score",
+          "type": "DECIMAL(6,4)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:185"
+        },
+        {
+          "name": "overall_score",
+          "type": "DECIMAL(6,4)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:186"
+        },
+        {
+          "name": "matched_skills",
+          "type": "JSON",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:187"
+        },
+        {
+          "name": "missing_skills",
+          "type": "JSON",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:188"
+        },
+        {
+          "name": "explanation",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:189"
+        },
+        {
+          "name": "model_name",
+          "type": "VARCHAR(120)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:190"
+        },
+        {
+          "name": "model_version",
+          "type": "VARCHAR(120)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:191"
+        },
+        {
+          "name": "engine",
+          "type": "VARCHAR(16)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "legacy",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V7__matching_results_cvmatch.sql:5"
+        },
+        {
+          "name": "direction",
+          "type": "VARCHAR(16)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V7__matching_results_cvmatch.sql:6"
+        },
+        {
+          "name": "band",
+          "type": "VARCHAR(8)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V7__matching_results_cvmatch.sql:7"
+        },
+        {
+          "name": "cap_applied",
+          "type": "TINYINT(1)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V7__matching_results_cvmatch.sql:8"
+        },
+        {
+          "name": "flags",
+          "type": "JSON",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V7__matching_results_cvmatch.sql:9"
+        },
+        {
+          "name": "rank_position",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V7__matching_results_cvmatch.sql:10"
+        },
+        {
+          "name": "run_id",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V7__matching_results_cvmatch.sql:11"
+        },
+        {
+          "name": "cvmatch_cv_id",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V7__matching_results_cvmatch.sql:12"
+        },
+        {
+          "name": "explanation_json",
+          "type": "JSON",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V7__matching_results_cvmatch.sql:13"
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:192"
+        }
+      ],
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:178"
+    },
+    {
+      "name": "match_cv_link",
+      "columns": [
+        {
+          "name": "candidate_id",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:5"
+        },
+        {
+          "name": "cv_id",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:6"
+        },
+        {
+          "name": "cv_version",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:7"
+        },
+        {
+          "name": "content_hash",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:8"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(16)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:9"
+        },
+        {
+          "name": "flags",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:10"
+        },
+        {
+          "name": "last_error",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:11"
+        },
+        {
+          "name": "attempts",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "0",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:12"
+        },
+        {
+          "name": "synced_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:13"
+        },
+        {
+          "name": "suggestion_cv_hash",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/MatchCvLink.java:48"
+        },
+        {
+          "name": "suggestion_catalog_hash",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/java/recruit/demo/entity/MatchCvLink.java:51"
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:14"
+        }
+      ],
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:4"
+    },
+    {
+      "name": "match_jd_link",
+      "columns": [
+        {
+          "name": "job_id",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:20"
+        },
+        {
+          "name": "jd_id",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": true,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:21"
+        },
+        {
+          "name": "jd_version",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:22"
+        },
+        {
+          "name": "content_hash",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:23"
+        },
+        {
+          "name": "jd_status",
+          "type": "VARCHAR(16)",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:24"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(16)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:25"
+        },
+        {
+          "name": "last_error",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:26"
+        },
+        {
+          "name": "attempts",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "0",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:27"
+        },
+        {
+          "name": "synced_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:28"
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:29"
+        }
+      ],
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:19"
+    },
+    {
+      "name": "outbox_events",
+      "columns": [
+        {
+          "name": "id",
+          "type": "BIGINT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V12__outbox_events.sql:2"
+        },
+        {
+          "name": "event_id",
+          "type": "VARCHAR(36)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": true,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V12__outbox_events.sql:3"
+        },
+        {
+          "name": "routing_key",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V12__outbox_events.sql:4"
+        },
+        {
+          "name": "payload",
+          "type": "JSON",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V12__outbox_events.sql:5"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "CURRENT_TIMESTAMP",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V12__outbox_events.sql:6"
+        },
+        {
+          "name": "published_at",
+          "type": "TIMESTAMP",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V12__outbox_events.sql:7"
+        },
+        {
+          "name": "attempts",
+          "type": "INT",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "default": "0",
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V12__outbox_events.sql:8"
+        },
+        {
+          "name": "last_error",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V12__outbox_events.sql:9"
+        }
+      ],
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V12__outbox_events.sql:1"
+    },
+    {
+      "name": "setting",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "pk": true,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:5"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "fk": false,
+          "nullable": false,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:6"
+        },
+        {
+          "name": "value",
+          "type": "TEXT",
+          "pk": false,
+          "fk": false,
+          "nullable": true,
+          "unique": false,
+          "src": "backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:7"
+        }
+      ],
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:4"
     }
   ],
   "relations": [
@@ -768,80 +2043,210 @@
       "to": "companies",
       "kind": "relationship",
       "logical": true,
+      "fromMult": "n",
+      "toMult": "1",
       "label": "company_id → id",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:116"
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:116"
     },
     {
-      "from": "jobs",
+      "from": "company_followers",
       "to": "companies",
       "kind": "relationship",
-      "logical": true,
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
       "label": "company_id → id",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:125"
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:45"
     },
     {
-      "from": "job_skills",
-      "to": "jobs",
-      "kind": "relationship",
-      "logical": true,
-      "label": "job_id → id",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:151"
-    },
-    {
-      "from": "job_skills",
-      "to": "skills",
-      "kind": "relationship",
-      "logical": true,
-      "label": "skill_id → id",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:152"
-    },
-    {
-      "from": "job_applications",
+      "from": "cv_documents",
       "to": "candidate_profiles",
       "kind": "relationship",
       "logical": true,
+      "fromMult": "n",
+      "toMult": "1",
       "label": "candidate_id → id",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:162"
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V10__multi_cv.sql:6"
     },
     {
-      "from": "job_applications",
-      "to": "jobs",
+      "from": "cv_documents",
+      "to": "cv_templates",
       "kind": "relationship",
-      "logical": true,
-      "label": "job_id → id",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:163"
-    },
-    {
-      "from": "matching_results",
-      "to": "candidate_profiles",
-      "kind": "relationship",
-      "logical": true,
-      "label": "candidate_id → id",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:180"
-    },
-    {
-      "from": "matching_results",
-      "to": "jobs",
-      "kind": "relationship",
-      "logical": true,
-      "label": "job_id → id",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:182"
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "template_id → id",
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V13__cv_templates.sql:22"
     },
     {
       "from": "cv_data",
       "to": "candidate_profiles",
       "kind": "relationship",
       "logical": true,
+      "fromMult": "n",
+      "toMult": "1",
       "label": "candidate_id → id",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:12"
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V4__cv_data.sql:12"
+    },
+    {
+      "from": "cv_data",
+      "to": "cv_documents",
+      "kind": "relationship",
+      "logical": true,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "cv_id → id",
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V10__multi_cv.sql:25"
+    },
+    {
+      "from": "jobs",
+      "to": "companies",
+      "kind": "relationship",
+      "logical": true,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "company_id → id",
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:125"
+    },
+    {
+      "from": "job_skills",
+      "to": "jobs",
+      "kind": "relationship",
+      "logical": true,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "job_id → id",
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:151"
+    },
+    {
+      "from": "job_skills",
+      "to": "skills",
+      "kind": "relationship",
+      "logical": true,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "skill_id → id",
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:152"
+    },
+    {
+      "from": "job_applications",
+      "to": "candidate_profiles",
+      "kind": "relationship",
+      "logical": true,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "candidate_id → id",
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:162"
+    },
+    {
+      "from": "job_applications",
+      "to": "jobs",
+      "kind": "relationship",
+      "logical": true,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "job_id → id",
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:163"
+    },
+    {
+      "from": "job_applications",
+      "to": "cv_documents",
+      "kind": "relationship",
+      "logical": true,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "cv_id → id",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:645"
+    },
+    {
+      "from": "application_status_history",
+      "to": "job_applications",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "application_id → id",
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:77"
+    },
+    {
+      "from": "application_notes",
+      "to": "job_applications",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "1",
+      "toMult": "1",
+      "label": "application_id → id",
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:89"
+    },
+    {
+      "from": "saved_jobs",
+      "to": "candidate_profiles",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "candidate_id → id",
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:99"
+    },
+    {
+      "from": "saved_jobs",
+      "to": "jobs",
+      "kind": "relationship",
+      "logical": false,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "job_id → id",
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V9__common_features.sql:100"
+    },
+    {
+      "from": "matching_results",
+      "to": "candidate_profiles",
+      "kind": "relationship",
+      "logical": true,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "candidate_id → id",
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:180"
+    },
+    {
+      "from": "matching_results",
+      "to": "jobs",
+      "kind": "relationship",
+      "logical": true,
+      "fromMult": "n",
+      "toMult": "1",
+      "label": "job_id → id",
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V1__schema.sql:182"
+    },
+    {
+      "from": "match_cv_link",
+      "to": "candidate_profiles",
+      "kind": "relationship",
+      "logical": true,
+      "fromMult": "1",
+      "toMult": "1",
+      "label": "candidate_id → id",
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:5"
+    },
+    {
+      "from": "match_jd_link",
+      "to": "jobs",
+      "kind": "relationship",
+      "logical": true,
+      "fromMult": "1",
+      "toMult": "1",
+      "label": "job_id → id",
+      "src": "backend/recruitment-service/src/main/resources/db/migration/V6__cvmatch_links.sql:20"
     }
   ],
   "notes": [
-    "CSDL hirelens_recruitment gồm 10 bảng sau khi áp dụng migration Flyway V1 → V5: candidate_profiles, companies, recruiter_profiles, skills, jobs, job_skills, job_applications, matching_results, setting, cv_data.",
-    "Sáu bảng CV ban đầu (cv_documents, cv_educations, cv_experiences, cv_projects, cv_skills, cv_certificates) đã bị DROP ở V4__cv_data.sql:118-123 và thay thế bằng hai bảng linh hoạt setting và cv_data.",
-    "Toàn bộ FOREIGN KEY vật lý trong CSDL hirelens_recruitment đã bị DROP tại migration V4__cv_data.sql (dòng 115-116, 125-132). Do đó toàn bộ 9 quan hệ giữa các bảng trong cùng CSDL được thể hiện là quan hệ logic (logical: true, kiểm tra ở tầng ứng dụng/mã nguồn), hoàn toàn khớp với ghi chú tại docs/schema.dbml:3 ('Cơ sở dữ liệu không còn khóa ngoại. Các Ref bên dưới là quan hệ kiểm tra trong mã').",
-    "Tham chiếu chéo service (không vẽ relation, chỉ ghi note): candidate_profiles.user_id, recruiter_profiles.user_id, jobs.created_by tham chiếu sang users.id thuộc CSDL hirelens_identity (identity-service). CSDL interview-service (hirelens_interview) cũng tham chiếu candidate_id, job_id, application_id từ recruitment-service nhưng không có FK vật lý liên service.",
-    "Cột cv_id trong job_applications và matching_results: trước đây ở V1 có FK trỏ tới cv_documents.id; tại V4 bảng cv_documents và FK đã bị DROP. Cột này hiện là cột số lưu giá trị lịch sử, không còn bảng đích trên CSDL nên không vẽ relation."
+    "CSDL hirelens_recruitment gồm 19 bảng theo các migration Flyway V1..V13+ và entity hiện hành; 5 bảng CV cũ (cv_educations, cv_experiences, cv_projects, cv_skills, cv_certificates) đã bị DROP ở V4__cv_data.sql:118-122 nên không vẽ.",
+    "Bảng cv_documents bị DROP ở V4__cv_data.sql:123 rồi được tạo lại ở V10__multi_cv.sql:4 (nhiều CV mỗi ứng viên) và bổ sung cột template_id, generated_pdf_key, generated_at ở V13__cv_templates.sql:18-22.",
+    "Quan hệ trong cùng CSDL: 6 quan hệ có FOREIGN KEY vật lý (company_followers.company_id, cv_documents.template_id, application_status_history.application_id, application_notes.application_id, saved_jobs.candidate_id, saved_jobs.job_id); 14 quan hệ còn lại là quan hệ logic (logical: true) do các FK ở V1 bị DROP tại V4__cv_data.sql:115-116,125-132 hoặc V6/V10 không tạo FK vật lý.",
+    "Tham chiếu chéo service (logical, không vẽ relation): cột user_id (candidate_profiles, recruiter_profiles, company_followers), created_by (jobs, cv_templates), locked_by (jobs), submitted_by_user_id (companies), actor_user_id (application_status_history), updated_by (application_notes) trỏ logic tới users.id (hirelens_identity); job_applications.interview_session_id trỏ logic tới interview_sessions.id (hirelens_interview).",
+    "Cột cv_id: ở job_applications, từ V10__multi_cv.sql và ApplicationServiceImpl.java:640-650 đã dùng lại để trỏ logic tới cv_documents.id (đơn cũ có thể NULL). Ở matching_results, cv_id là cột lịch sử không còn dùng cho cvmatch (dùng cvmatch_cv_id + candidate_id) nên không vẽ relation."
   ],
-  "open_questions": []
+  "open_questions": [
+    "[cần xác nhận] Chưa đọc được trực tiếp file migration Flyway (dự kiến V8/V14) do môi trường không liệt kê thư mục migration; cần kiểm tra lại nguồn DDL chính xác cho: (1) candidate_profiles.is_open_for_job (default value nếu có, hiện lấy từ CandidateProfile.java:43), (2) job_applications.interview_score (precision/scale DECIMAL), interview_completed_at, interview_session_id, submitted_cv, review_rating, review_note (hiện lấy từ JobApplication.java:47-63), (3) match_cv_link.suggestion_cv_hash, suggestion_catalog_hash (hiện lấy từ MatchCvLink.java:48-52)."
+  ]
 }

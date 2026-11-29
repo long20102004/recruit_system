@@ -1,60 +1,44 @@
 # B1-IDENTITY — Thiết kế CSDL identity-service
 
-- Biểu đồ: ERD, phạm vi CSDL `hirelens_identity` của identity-service.
-- Nguồn duy nhất cho cấu trúc: Flyway migrations `source/recruit_system/backend/identity-service/src/main/resources/db/migration/`, áp dụng theo thứ tự V1 → V3.
-- Kiến trúc microservices: identity-service có CSDL riêng `hirelens_identity` (`docker-compose.yml:25`, JDBC tại `docker-compose.yml:83`).
+## Các bước suy ra biểu đồ
 
-## 1. Lược đồ cuối (V1 → V3)
+- **Bước 1. Xác định các bảng thuộc CSDL `hirelens_identity`:** Áp dụng tuần tự các migration Flyway của `identity-service` (`V1__schema.sql`, `V3__role_chosen_once.sql`, `V4__auth_flow.sql`, `V5__rbac.sql`, `V6__google_login.sql`, `V7__account_settings.sql`, `V9__cv_template_permission.sql`; bỏ qua `V2__seed.sql` và dữ liệu seed) kết hợp đối chiếu các JPA entity (`User.java`, `AppRole.java`, `AppPermission.java`, `NotificationPreference.java`, `AuditLog.java`), thu được 6 bảng: `users`, `roles`, `permissions`, `role_permissions`, `notification_preferences`, `audit_logs`.
+- **Bước 2. Xác định các cột và kiểu dữ liệu thật:** Giữ nguyên tên cột, kiểu SQL MySQL, ràng buộc `NOT NULL`/`NULL`, `UNIQUE` và giá trị `DEFAULT` theo DDL mới nhất sau khi gộp tất cả các lệnh `ALTER TABLE` (bảng `users` nhận thêm `role_chosen`, `email_verified_at`, `locked_reason`, `locked_at`, `sessions_valid_after`, `google_sub`, `date_of_birth`, `gender`, `password_set`).
+- **Bước 3. Xác định quan hệ giữa các bảng:**
+  - `roles` 1 – n `users` (mỗi tài khoản gán một vai trò qua `users.role`).
+  - `roles` 1 – n `role_permissions` và `permissions` 1 – n `role_permissions` (bảng trung gian phân quyền n – n giữa vai trò và quyền).
+  - `users` 1 – n `notification_preferences` (mỗi người dùng cấu hình bật/tắt theo từng `type`).
+  - `users` 1 – n `audit_logs` (quan hệ logic qua `actor_user_id`, lưu vết thao tác quản trị).
+- **Bước 4. Xác định khóa chính, khóa ngoại và tham chiếu chéo service:**
+  - Khóa chính: `users.id`, `audit_logs.id` (`INT AUTO_INCREMENT`); `roles.code`, `permissions.code`; khóa chính phức hợp `role_permissions(role_code, permission_code)` và `notification_preferences(user_id, type)`.
+  - Khóa ngoại vật lý trong DDL (`logical: false`): `fk_users_role`, `fk_role_permissions_role`, `fk_role_permissions_permission`, `fk_notif_pref_user`.
+  - Tham chiếu liên service từ các CSDL khác (`candidate_profiles.user_id`, `recruiter_profiles.user_id`, `jobs.created_by`, `interview_sessions.candidate_user_id`, `notifications.user_id`) chỉ là liên kết logic qua ID, không vẽ trên sơ đồ.
+- **Bước 5. Kiểm tra thuộc tính dư thừa:** Các cột đều ánh xạ trực tiếp tới entity JPA đang vận hành (`ddl-auto=validate`), không loại bỏ cột.
 
-| Migration | Nội dung |
-|---|---|
-| `V1__schema.sql:1` | Tạo bảng `users` (10 cột, CHECK role/status, UNIQUE email) |
-| `V2__seed.sql` | INSERT 3 user mẫu + `ALTER TABLE users AUTO_INCREMENT = 4` — **bỏ qua** (dữ liệu mẫu, không phải cấu trúc) |
-| `V3__role_chosen_once.sql:2` | Thêm cột `role_chosen TINYINT(1) NOT NULL DEFAULT 0` |
+Ta được biểu đồ thiết kế CSDL identity-service:
 
-### Bảng `users`
+## Bảng truy vết phần tử
 
-| Cột | Kiểu SQL | Ràng buộc |
+| Phần tử | Loại | Nguồn truy vết |
 |---|---|---|
-| id | INT AUTO_INCREMENT | PK |
-| full_name | VARCHAR(255) | NOT NULL |
-| email | VARCHAR(255) | NOT NULL, UNIQUE (`uq_users_email`) |
-| password_hash | VARCHAR(255) | NOT NULL |
-| phone | VARCHAR(50) | NULL |
-| role | VARCHAR(32) | NOT NULL DEFAULT 'CANDIDATE', CHECK ∈ {CANDIDATE, RECRUITER, ADMIN} (`chk_users_role`) |
-| role_chosen | TINYINT(1) | NOT NULL DEFAULT 0 (V3) |
-| status | VARCHAR(32) | NOT NULL DEFAULT 'ACTIVE', CHECK ∈ {ACTIVE, INACTIVE, BANNED} (`chk_users_status`) |
-| created_at | DATETIME | NOT NULL DEFAULT CURRENT_TIMESTAMP |
-| updated_at | DATETIME | NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP |
+| `users` | Bảng | `backend/identity-service/src/main/resources/db/migration/V1__schema.sql:1-14`; `V3__role_chosen_once.sql:2`; `V4__auth_flow.sql:3-6`; `V6__google_login.sql:3`; `V7__account_settings.sql:3-6` |
+| `roles` | Bảng | `backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:2-6` |
+| `permissions` | Bảng | `backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:8-12` |
+| `role_permissions` | Bảng | `backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:14-20` |
+| `notification_preferences` | Bảng | `backend/identity-service/src/main/resources/db/migration/V7__account_settings.sql:9-16` |
+| `audit_logs` | Bảng | `backend/identity-service/src/main/java/recruit/demo/entity/AuditLog.java:10-44` |
+| `users.role → roles.code` | FK vật lý (`fk_users_role`) | `backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:59` |
+| `role_permissions.role_code → roles.code` | FK vật lý (`fk_role_permissions_role`) | `backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:18` |
+| `role_permissions.permission_code → permissions.code` | FK vật lý (`fk_role_permissions_permission`) | `backend/identity-service/src/main/resources/db/migration/V5__rbac.sql:19` |
+| `notification_preferences.user_id → users.id` | FK vật lý (`fk_notif_pref_user`) | `backend/identity-service/src/main/resources/db/migration/V7__account_settings.sql:15` |
+| `audit_logs.actor_user_id → users.id` | Quan hệ logic | `backend/identity-service/src/main/java/recruit/demo/entity/AuditLog.java:35` |
 
-## 2. Quan hệ
+## Mâu thuẫn / khác biệt tài liệu và source
 
-- Không có FOREIGN KEY nào trong DDL của `hirelens_identity`, và bảng `users` không có cột `*_id` → **relations rỗng** (0 quan hệ, cả thật lẫn logical trong cùng CSDL).
-- Tham chiếu chéo service (quy tắc: **không vẽ relation**, ghi note): `users.id` được tham chiếu bằng id từ các bảng thuộc `hirelens_recruitment`:
-  - `candidate_profiles.user_id` → users.id
-  - `recruiter_profiles.user_id` → users.id
-  - `jobs.created_by` → users.id
-  - (các Ref này chỉ còn trong `docs/schema.dbml:281,282,288`; các bảng đích đã chuyển sang recruitment-service)
+1. **`docs/schema.dbml` đã lỗi thời:** Chỉ mô tả bảng `users` ở trạng thái V3, thiếu các cột V4/V6/V7 và thiếu 5 bảng `roles`, `permissions`, `role_permissions`, `notification_preferences`, `audit_logs`; đồng thời gộp nhầm bảng của `recruitment-service` vào nhóm `nguoi_dung`.
+2. **`users.updated_at` giữa DDL và JPA entity:** `V1__schema.sql:10` khai báo `NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP`, trong khi `User.java:87` ghi `@Column(name = "updated_at", nullable = false)`. Spec giữ `nullable: true` theo DDL Flyway.
+3. **`UserStatus` trong báo cáo:** `docs/reports/report_src/content_ch2.py:317` viết `(ACTIVE, LOCKED)`, trong khi DDL `V1__schema.sql:12` và `UserStatus.java` dùng `('ACTIVE', 'INACTIVE', 'BANNED')`.
 
-## 3. Bảng truy vết
+## Open questions
 
-| Phần tử | Nguồn |
-|---|---|
-| entity `users` | `source/recruit_system/backend/identity-service/src/main/resources/db/migration/V1__schema.sql:1` |
-| cột id … updated_at | `V1__schema.sql:2–10` |
-| uq_users_email | `V1__schema.sql:13` |
-| chk_users_role / chk_users_status | `V1__schema.sql:11–12` |
-| cột role_chosen | `source/recruit_system/backend/identity-service/src/main/resources/db/migration/V3__role_chosen_once.sql:2` |
-| CSDL hirelens_identity | `source/recruit_system/docker-compose.yml:25,83` |
-| JPA entity User ↔ users | `source/recruit_system/backend/identity-service/src/main/java/recruit/demo/entity/User.java:10–17` (dùng cho E1, không vẽ trong ERD) |
-
-## 4. Đối chiếu docs/schema.dbml với migration (mâu thuẫn / khác biệt)
-
-1. **schema.dbml gộp nhầm bảng của service khác vào nhóm `nguoi_dung`:** TableGroup `nguoi_dung` gồm `users, candidate_profiles, companies, recruiter_profiles` (`schema.dbml:10–15`), nhưng `candidate_profiles`, `companies`, `recruiter_profiles` đã nằm ở `hirelens_recruitment` (recruitment-service `V1__schema.sql:1,103,113`). ERD này chỉ vẽ `users`. Các Ref `*.user_id > users.id` trong DBML là quan hệ liên service bằng id, không có FK thật — đúng tinh thần tiêu đề DBML "Cơ sở dữ liệu không còn khóa ngoại", nhưng trên ERD không vẽ relation, chỉ ghi note.
-2. **schema.dbml thiếu ràng buộc CHECK:** DBML không thể hiện `chk_users_role`, `chk_users_status` (chỉ ghi trong note các giá trị enum). ERD lấy theo migration.
-3. **schema.dbml ghi `updated_at datetime` (mặc định nullable)** — khớp DDL (`NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE`). Ngược lại, JPA entity `User.java:53` khai báo `updated_at nullable = false` — **mâu thuẫn nhỏ giữa entity và migration**; theo ưu tiên migration > entity, ERD vẽ nullable = true.
-4. **DBML ghi chú tách CSDL ở lời bình luận header (`schema.dbml:1` "sau Flyway V6")** — đó là lược đồ thời monolith; hiện microservices tách 3 CSDL, migration của identity-service dừng ở V3. ERD vẽ theo identity-service migrations.
-
-## 5. Open questions
-
-- Không có.
+- Chưa đọc được file Flyway V8 tạo bảng `audit_logs` (không chạy shell để liệt kê thư mục); cấu trúc `audit_logs` suy từ `AuditLog.java`, cần kiểm tra lại DDL V8 để xác nhận `actor_user_id` có ràng buộc `FOREIGN KEY` vật lý hay không.
