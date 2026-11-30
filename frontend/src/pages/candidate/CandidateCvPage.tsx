@@ -190,14 +190,13 @@ export function CandidateCvPage() {
   const isSaved = analyzed && !dirty;
 
   async function removeCv() {
-    if (!window.confirm("Xóa CV đã tải và dữ liệu phân tích? Bạn cần tải lại PDF để dùng tính năng ghép việc.")) return;
+    if (cvId == null) return;
+    if (!window.confirm("Xóa CV đã tải và dữ liệu phân tích? Không khôi phục được.")) return;
     setSaving(true);
     try {
-      applyForm(await cvsApi.remove());
-      setPreview(null);
-      setFileSize(null);
-      setUploadError(null);
+      await cvsApi.remove(cvId);
       toast("Đã xóa CV.");
+      navigate("/candidate/cvs");
     } catch (error) {
       toast(error instanceof Error ? error.message : "Không xóa được CV");
     } finally {

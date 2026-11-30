@@ -32,4 +32,4 @@
 
 ## Phase 5 · Kiểm chứng
 - [x] T016 Test backend, FE lint, chạy thật hai công ty; cập nhật `docs/RBAC.md`
-- [ ] T017 FE build: `CandidateCvPage.tsx:196` hỏng từ trước, ngoài phạm vi spec này
+- [x] T017 FE build (lỗi có sẵn ở `CandidateCvPage.tsx`)

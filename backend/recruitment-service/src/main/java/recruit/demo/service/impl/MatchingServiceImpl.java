@@ -126,13 +126,13 @@ public class MatchingServiceImpl implements MatchingService {
     private void requireAnalyzedCv(CandidateProfile candidate) {
         if (!hasAnalyzedCv(candidate)) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "Hãy tải CV để hệ thống phân tích và trích xuất dữ liệu trước khi xem việc phù hợp");
+                    "Hãy tải hoặc tạo CV trước khi xem việc phù hợp");
         }
     }
 
     private boolean hasAnalyzedCv(CandidateProfile candidate) {
-        return "COMPLETED".equals(fieldValue(candidate.getId(), CvService.PARSING_STATUS))
-                && !fieldValue(candidate.getId(), CvService.FILE_NAME).isBlank();
+        // CV tạo từ form hoặc mẫu không có file gốc vẫn dùng được, cùng quy tắc "analyzed" của CvServiceImpl.
+        return "COMPLETED".equals(fieldValue(candidate.getId(), CvService.PARSING_STATUS));
     }
 
     private String fieldValue(Integer candidateId, String field) {

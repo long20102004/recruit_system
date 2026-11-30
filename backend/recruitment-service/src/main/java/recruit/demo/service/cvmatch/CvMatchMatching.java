@@ -83,7 +83,7 @@ public class CvMatchMatching {
     @org.springframework.transaction.annotation.Transactional
     public List<MatchingDtos.MatchResponse> refreshForCandidate(CandidateProfile c) {
         String cvId = requireCv(c);
-        JsonNode out = call(api.matchCv(cvId, Map.of("N", candidateN)), "match CV");
+        JsonNode out = call(() -> api.matchCv(cvId, Map.of("N", candidateN)), "match CV");
         List<MatchingResult> saved = saveItems(out, TO_JD, c, null, cvId);
         Set<Integer> keep = new HashSet<>();
         saved.forEach(m -> keep.add(m.getId()));
@@ -97,7 +97,7 @@ public class CvMatchMatching {
     public MatchingDtos.MatchResponse runForCandidate(CandidateProfile c, Job job) {
         String cvId = requireCv(c);
         String jdId = requireJd(job);
-        JsonNode out = call(api.matchCv(cvId, Map.of("include_jd_ids", List.of(jdId), "N", 1)), "match CV");
+        JsonNode out = call(() -> api.matchCv(cvId, Map.of("include_jd_ids", List.of(jdId), "N", 1)), "match CV");
         List<MatchingResult> saved = saveItems(out, TO_JD, c, null, cvId);
         if (saved.isEmpty()) {
             throw new ApiException(HttpStatus.CONFLICT, "Việc làm chưa mở hoặc chưa sẵn sàng để ghép hồ sơ");
@@ -131,7 +131,7 @@ public class CvMatchMatching {
             if (cvIds.isEmpty()) return List.of();
             body.put("include_cv_ids", cvIds);
         }
-        JsonNode out = call(api.matchJd(jdId, body), "match JD");
+        JsonNode out = call(() -> api.matchJd(jdId, body), "match JD");
         List<MatchingResult> saved = saveItems(out, TO_CV, null, job, null);
         Set<Integer> keep = new HashSet<>();
         saved.forEach(m -> keep.add(m.getId()));
@@ -145,7 +145,7 @@ public class CvMatchMatching {
     public MatchingDtos.MatchResponse runForRecruiter(Job job, CandidateProfile c) {
         String jdId = requireJd(job);
         String cvId = requireCv(c);
-        JsonNode out = call(api.matchJd(jdId, Map.of("include_cv_ids", List.of(cvId), "N", 1)), "match JD");
+        JsonNode out = call(() -> api.matchJd(jdId, Map.of("include_cv_ids", List.of(cvId), "N", 1)), "match JD");
         List<MatchingResult> saved = saveItems(out, TO_CV, null, job, null);
         if (saved.isEmpty()) throw new ApiException(HttpStatus.CONFLICT, "CV của ứng viên chưa sẵn sàng để ghép");
         return toResponse(saved.get(0));
@@ -176,13 +176,13 @@ public class CvMatchMatching {
         if (m.getRunId() == null || m.getCvmatchCvId() == null) {
             throw new ApiException(HttpStatus.CONFLICT, "Kết quả chưa có giải thích; hãy chạy lại ghép hồ sơ");
         }
-        CvMatchApi.Response r = candidateView
+        CvMatchApi.Response r = send(() -> candidateView
                 ? api.explainForCandidate(m.getRunId(), CvMatchPayloads.jdId(m.getJob().getId()))
-                : api.explainForHr(m.getRunId(), m.getCvmatchCvId());
+                : api.explainForHr(m.getRunId(), m.getCvmatchCvId()));
         if (r.status() == 404) {
             throw new ApiException(HttpStatus.CONFLICT, "Kết quả ghép đã cũ (dữ liệu AI đã dựng lại); hãy chạy lại ghép hồ sơ");
         }
-        JsonNode body = call(r, "explain");
+        JsonNode body = check(r, "explain");
         Map<String, Object> stored = mapper.convertValue(body, Map.class);
         m.setExplanationJson(stored);
         m.setExplanation(body.path("text").asString(""));
@@ -233,7 +233,21 @@ public class CvMatchMatching {
         throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Tin tuyển dụng đang được xử lý cho việc ghép hồ sơ, hãy thử lại sau");
     }
 
-    private JsonNode call(CvMatchApi.Response r, String what) {
+    private static JsonNode call(java.util.function.Supplier<CvMatchApi.Response> request, String what) {
+        return check(send(request), what);
+    }
+
+    /** cvmatch tắt hoặc quá thời gian: 503 thay vì 500. */
+    private static CvMatchApi.Response send(java.util.function.Supplier<CvMatchApi.Response> request) {
+        try {
+            return request.get();
+        } catch (CvMatchApi.CvMatchUnavailableException ex) {
+            log.warn("cvmatch: {}", ex.getMessage());
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Dịch vụ ghép hồ sơ đang tạm ngưng, vui lòng thử lại sau");
+        }
+    }
+
+    private static JsonNode check(CvMatchApi.Response r, String what) {
         if (r.ok() && r.body() != null) return r.body();
         if (r.status() == 404 || r.status() == 409) {
             throw new ApiException(HttpStatus.CONFLICT, "Dữ liệu ghép hồ sơ chưa sẵn sàng (" + what + ": " + r.detail() + ")");

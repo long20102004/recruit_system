@@ -19,7 +19,7 @@ public class ApplicationNotificationsController {
              JOIN job_applications a ON a.id = h.application_id
              JOIN candidate_profiles p ON p.id = a.candidate_id
              JOIN jobs j ON j.id = a.job_id
-             WHERE p.user_id = ? AND h.status <> 'WITHDRAWN'
+             WHERE p.user_id = ? AND h.to_status <> 'WITHDRAWN'
             """;
     private final JdbcTemplate jdbc;
 
@@ -27,13 +27,13 @@ public class ApplicationNotificationsController {
     @PreAuthorize("hasAuthority('CAN_APPLICATIONS:VIEW')")
     public List<Notification> list(@RequestParam(required = false) Long before) {
         return jdbc.query("""
-                SELECT h.id, j.title, h.status, h.changed_at, h.read_at IS NULL AS unread
+                SELECT h.id, j.title, h.to_status, h.created_at, h.read_at IS NULL AS unread
                 FROM application_status_history h
                 """ + OWNED + """
                 AND h.id < ?
                 ORDER BY h.id DESC LIMIT 20
                 """, (row, index) -> new Notification(row.getLong("id"), row.getString("title"),
-                row.getString("status"), row.getObject("changed_at", LocalDateTime.class), row.getBoolean("unread")),
+                row.getString("to_status"), row.getObject("created_at", LocalDateTime.class), row.getBoolean("unread")),
                 userId(), before == null ? Long.MAX_VALUE : before);
     }
 
@@ -55,7 +55,7 @@ public class ApplicationNotificationsController {
                 JOIN job_applications a ON a.id = h.application_id
                 JOIN candidate_profiles p ON p.id = a.candidate_id
                 SET h.read_at = CURRENT_TIMESTAMP(6)
-                WHERE p.user_id = ? AND h.id = ? AND h.read_at IS NULL AND h.status <> 'WITHDRAWN'
+                WHERE p.user_id = ? AND h.id = ? AND h.read_at IS NULL AND h.to_status <> 'WITHDRAWN'
                 """, userId(), id);
     }
 
