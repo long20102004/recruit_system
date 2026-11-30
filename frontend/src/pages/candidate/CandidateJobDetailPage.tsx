@@ -39,7 +39,7 @@ export function CandidateJobDetailPage() {
   const { jobId } = useParams();
   const { user, can } = useAuth();
   const { toast } = useToast();
-  const canReadMatch = can("matching:read-own");
+  const canReadMatch = can("CAN_MATCHING:VIEW");
   const [job, setJob] = useState<Job | null>(null);
   const [loading, setLoading] = useState(true);
   const [match, setMatch] = useState<MatchResult | null>(null);
@@ -85,7 +85,7 @@ export function CandidateJobDetailPage() {
 
   useEffect(() => {
     const numericId = Number(jobId);
-    if (!Number.isFinite(numericId) || user?.role !== "CANDIDATE") return;
+    if (!Number.isFinite(numericId) || user?.accountType !== "CANDIDATE") return;
     savedJobsMock
       .list()
       .then((items) => setSaved(items.some((x) => x.jobId === numericId)))
@@ -165,15 +165,15 @@ export function CandidateJobDetailPage() {
                     .map((x) => <span key={x}>{x}</span>)}
                 </div>
                 <div className="row" style={{ gap: 10 }}>
-                  <Can perm="application:apply">
+                  <Can perm="CAN_APPLICATIONS:EDIT">
                     <Button variant="primary" onClick={apply} style={{ flex: "1 1 240px" }}>Ứng tuyển ngay</Button>
                   </Can>
-                  {user?.role === "CANDIDATE" ? (
+                  {user?.accountType === "CANDIDATE" ? (
                     <Button variant="ghost" disabled={saveBusy} onClick={() => void toggleSave()}>
                       {saved ? "Đã lưu ✓" : "Lưu tin"}
                     </Button>
                   ) : null}
-                  <Can perm="interview:practice">
+                  <Can perm="CAN_INTERVIEW:EDIT">
                     <Button variant="ghost"
                       to={Number.isFinite(id) ? `/candidate/interview?jobId=${id}` : "/candidate/interview"}>
                       Luyện phỏng vấn cho tin này

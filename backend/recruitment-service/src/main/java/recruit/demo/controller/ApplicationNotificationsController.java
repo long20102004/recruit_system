@@ -13,7 +13,6 @@ import recruit.demo.security.SecurityUtils;
 
 @RestController
 @RequestMapping("/api/applications/mine/notifications")
-@PreAuthorize("hasAuthority('application:read-own')")
 @RequiredArgsConstructor
 public class ApplicationNotificationsController {
     private static final String OWNED = """
@@ -25,6 +24,7 @@ public class ApplicationNotificationsController {
     private final JdbcTemplate jdbc;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('CAN_APPLICATIONS:VIEW')")
     public List<Notification> list(@RequestParam(required = false) Long before) {
         return jdbc.query("""
                 SELECT h.id, j.title, h.status, h.changed_at, h.read_at IS NULL AS unread
@@ -38,6 +38,7 @@ public class ApplicationNotificationsController {
     }
 
     @GetMapping("/unread")
+    @PreAuthorize("hasAuthority('CAN_APPLICATIONS:VIEW')")
     public Map<String, Long> unread() {
         Long count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM application_status_history h " + OWNED + " AND h.read_at IS NULL",
@@ -46,6 +47,7 @@ public class ApplicationNotificationsController {
     }
 
     @PatchMapping("/{id}")
+    @PreAuthorize("hasAuthority('CAN_APPLICATIONS:VIEW')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void read(@PathVariable long id) {
         jdbc.update("""

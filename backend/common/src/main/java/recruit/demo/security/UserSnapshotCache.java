@@ -5,7 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import recruit.demo.dto.ServiceDtos.UserSnapshot;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.UserStatus;
 
 import java.time.Duration;
@@ -22,8 +22,8 @@ import java.util.Optional;
 @Component
 public class UserSnapshotCache {
 
-    /** v2: thêm permissions (specs/004-rbac). Đổi tiền tố để entry cũ (không có permissions) bị bỏ qua sau deploy. */
-    static final String PREFIX = "auth:user:v2:";
+    /** v4: thêm công ty và vai trò (specs/012). Đổi tiền tố để entry cũ bị bỏ qua sau deploy. */
+    static final String PREFIX = "auth:user:v4:";
 
     private final StringRedisTemplate redis;
     private final Duration ttl;
@@ -43,10 +43,12 @@ public class UserSnapshotCache {
                     blankToNull(h.get("fullName")),
                     (String) h.get("email"),
                     blankToNull(h.get("phone")),
-                    Role.valueOf((String) h.get("role")),
+                    AccountType.valueOf((String) h.get("accountType")),
                     UserStatus.valueOf((String) h.get("status")),
                     parseLong(h.get("sessionsValidAfter")),
-                    parseList(h.get("permissions"))));
+                    parseList(h.get("permissions")),
+                    parseInt(h.get("companyId")),
+                    parseList(h.get("roles"))));
         } catch (RuntimeException ex) {
             log.warn("User cache read failed for {}: {}", userId, ex.getClass().getSimpleName());
             return Optional.empty();
@@ -60,10 +62,12 @@ public class UserSnapshotCache {
             h.put("fullName", nullToBlank(u.fullName()));
             h.put("email", u.email());
             h.put("phone", nullToBlank(u.phone()));
-            h.put("role", u.role().name());
+            h.put("accountType", u.accountType().name());
             h.put("status", u.status().name());
             h.put("sessionsValidAfter", u.sessionsValidAfter() == null ? "" : String.valueOf(u.sessionsValidAfter()));
             h.put("permissions", u.permissions() == null ? "" : String.join(",", u.permissions()));
+            h.put("companyId", u.companyId() == null ? "" : String.valueOf(u.companyId()));
+            h.put("roles", u.roles() == null ? "" : String.join(",", u.roles()));
             String key = PREFIX + u.id();
             redis.opsForHash().putAll(key, h);
             redis.expire(key, ttl);
@@ -99,6 +103,10 @@ public class UserSnapshotCache {
 
     private static String blankToNull(Object v) {
         return v == null || ((String) v).isEmpty() ? null : (String) v;
+    }
+
+    private static Integer parseInt(Object v) {
+        return v == null || ((String) v).isEmpty() ? null : Integer.valueOf((String) v);
     }
 
     private static Long parseLong(Object v) {

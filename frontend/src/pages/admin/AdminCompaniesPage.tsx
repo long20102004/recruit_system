@@ -12,6 +12,7 @@ import {
 } from "../../api/mock/companyMock";
 import { EmptyNote, RecruiterLayout } from "../../components/common";
 import { useToast } from "../../context/ToastContext";
+import { BUSINESS_MODELS } from "../../utils/companyOptions";
 import { shortDate } from "../../utils/format";
 
 const STATUS_TABS: { key: CompanyStatus; label: string }[] = [
@@ -305,6 +306,10 @@ export function AdminCompaniesPage() {
                 <div>
                   <dt className="muted small">Quy mô</dt>
                   <dd style={{ margin: "2px 0 0", fontWeight: 600 }}>{selected.size}</dd>
+                </div>
+                <div>
+                  <dt className="muted small">Mô hình</dt>
+                  <dd style={{ margin: "2px 0 0", fontWeight: 600 }}>{BUSINESS_MODELS.find((b) => b.value === selected.businessModel)?.title ?? "Chưa khai"}</dd>
                 </div>
                 <div>
                   <dt className="muted small">Website</dt>

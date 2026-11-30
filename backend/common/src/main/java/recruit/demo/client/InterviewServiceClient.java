@@ -23,7 +23,7 @@ public interface InterviewServiceClient {
     @GetMapping("/internal/interviews/admin-stats")
     InterviewAdminStats adminStats();
 
-    @GetMapping("/internal/interviews/recruiter-stats")
-    RecruiterInterviewStats recruiterStats(@RequestParam("recruiterUserId") Integer recruiterUserId,
-                                           @RequestParam(value = "days", defaultValue = "30") int days);
+    @org.springframework.web.bind.annotation.PostMapping("/internal/interviews/recruiter-stats")
+    RecruiterInterviewStats recruiterStats(@org.springframework.web.bind.annotation.RequestBody
+                                           recruit.demo.dto.ServiceDtos.RecruiterStatsRequest request);
 }

@@ -17,20 +17,7 @@ public interface RecruiterProfileRepository extends JpaRepository<RecruiterProfi
 
     Optional<RecruiterProfile> findFirstByUserIdOrderByCreatedAtAsc(Integer userId);
 
-    List<RecruiterProfile> findByUserId(Integer userId);
-
-    List<RecruiterProfile> findByCompanyId(Integer companyId);
-
-    @org.springframework.data.jpa.repository.Modifying
-    @Query("DELETE FROM RecruiterProfile rp WHERE rp.userId = :userId AND rp.company.id = :companyId")
-    int deleteByUserIdAndCompanyId(@Param("userId") Integer userId, @Param("companyId") Integer companyId);
-
-    boolean existsByUserIdAndCompanyId(Integer userId, Integer companyId);
-
-    @Query("""
-            SELECT rp FROM RecruiterProfile rp
-            JOIN FETCH rp.company
-            WHERE rp.userId = :userId
-            """)
-    List<RecruiterProfile> findByUserIdWithCompany(@Param("userId") Integer userId);
+    /** Người chưa báo công ty sang identity-service. */
+    @Query("SELECT DISTINCT rp.userId FROM RecruiterProfile rp WHERE rp.linked = false")
+    List<Integer> findUnlinkedUserIds();
 }

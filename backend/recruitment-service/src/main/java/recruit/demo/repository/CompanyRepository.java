@@ -12,7 +12,7 @@ import java.util.Optional;
 
 public interface CompanyRepository extends JpaRepository<Company, Integer> {
     @Modifying
-    @Query(value = "INSERT IGNORE INTO companies (name) VALUES (:name)", nativeQuery = true)
+    @Query(value = "INSERT IGNORE INTO companies (name, status) VALUES (:name, 'DRAFT')", nativeQuery = true)
     int insertIfAbsent(@Param("name") String name);
 
     Optional<Company> findByNameIgnoreCase(String name);

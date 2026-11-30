@@ -11,7 +11,7 @@ import recruit.demo.dto.ServiceDtos.RecruitmentAdminStats;
 public interface RecruitmentServiceClient {
 
     @GetMapping("/internal/interview-access")
-    boolean canReadInterview(@RequestParam("userId") Integer userId, @RequestParam("jobId") Integer jobId);
+    boolean canReadInterview(@RequestParam("companyId") Integer companyId, @RequestParam("jobId") Integer jobId);
 
     @GetMapping("/internal/interview-eligibility")
     boolean interviewEligible(@RequestParam("userId") Integer userId,
@@ -26,6 +26,13 @@ public interface RecruitmentServiceClient {
     InterviewContext interviewContext(@RequestParam("userId") Integer userId,
                                       @RequestParam(value = "jobId", required = false) Integer jobId,
                                       @RequestParam(value = "applicationId", required = false) Integer applicationId);
+
+    @GetMapping("/internal/companies/name-taken")
+    recruit.demo.dto.ServiceDtos.NameTaken companyNameTaken(@RequestParam("name") String name);
+
+    @GetMapping("/internal/companies/{companyId}/name")
+    recruit.demo.dto.ServiceDtos.CompanyName companyName(
+            @org.springframework.web.bind.annotation.PathVariable("companyId") Integer companyId);
 
     @GetMapping("/internal/stats/admin")
     RecruitmentAdminStats adminStats();

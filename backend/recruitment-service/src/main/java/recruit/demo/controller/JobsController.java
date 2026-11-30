@@ -35,26 +35,26 @@ public class JobsController {
     }
 
     @GetMapping("/moderation")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('SYS_JOBS:VIEW')")
     public BaseResponse<PageResponse<JobDtos.ModeratedJob>> moderation(
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return BaseResponse.success(jobService.moderationJobs(Paging.of(page, size)));
     }
 
     @PutMapping("/moderation/{id}/lock")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('SYS_JOBS:EDIT')")
     public JobDtos.ModeratedJob lock(@PathVariable Integer id, @Valid @RequestBody JobDtos.LockRequest request) {
         return jobService.moderate(id, request);
     }
 
     @DeleteMapping("/moderation/{id}/lock")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('SYS_JOBS:EDIT')")
     public JobDtos.ModeratedJob unlock(@PathVariable Integer id) {
         return jobService.moderate(id, null);
     }
 
     @GetMapping("/mine")
-    @PreAuthorize("hasAuthority('job:read-own')")
+    @PreAuthorize("hasAnyAuthority('COM_JOBS:VIEW', 'COM_HOME:VIEW', 'COM_MATCHING:VIEW')")
     public BaseResponse<PageResponse<JobDtos.JobResponse>> myJobs(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
@@ -63,6 +63,7 @@ public class JobsController {
     }
 
     @GetMapping("/{id}/similar")
+    @PreAuthorize("isAuthenticated()")
     public java.util.List<JobDtos.JobResponse> similar(@PathVariable Integer id) {
         return jobService.similar(id);
     }
@@ -73,40 +74,40 @@ public class JobsController {
     }
 
     @GetMapping("/mine/{id}")
-    @PreAuthorize("hasAuthority('job:update')")
+    @PreAuthorize("hasAuthority('COM_JOBS:VIEW')")
     public JobDtos.JobResponse getOwn(@PathVariable Integer id) {
         return jobService.getOwn(id);
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('job:create')")
+    @PreAuthorize("hasAuthority('COM_JOBS:EDIT')")
     public JobDtos.JobResponse create(@Valid @RequestBody JobDtos.CreateJobRequest request) {
         return jobService.create(request);
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('job:update')")
+    @PreAuthorize("hasAuthority('COM_JOBS:EDIT')")
     public JobDtos.JobResponse update(@PathVariable Integer id,
                                       @Valid @RequestBody JobDtos.UpdateJobRequest request) {
         return jobService.update(id, request);
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('job:update')")
+    @PreAuthorize("hasAuthority('COM_JOBS:DELETE')")
     public ResponseEntity<Void> delete(@PathVariable Integer id) {
         jobService.delete(id);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAuthority('job:update')")
+    @PreAuthorize("hasAuthority('COM_JOBS:EDIT')")
     public JobDtos.JobResponse updateStatus(@PathVariable Integer id,
                                             @Valid @RequestBody JobDtos.UpdateJobStatusRequest request) {
         return jobService.updateStatus(id, request.status());
     }
 
     @PostMapping("/{id}/renew")
-    @PreAuthorize("hasAuthority('job:update')")
+    @PreAuthorize("hasAuthority('COM_JOBS:EDIT')")
     public JobDtos.JobResponse renew(@PathVariable Integer id,
                                      @RequestBody(required = false) JobDtos.RenewJobRequest request) {
         return jobService.renew(id, request != null ? request.deadline() : null);

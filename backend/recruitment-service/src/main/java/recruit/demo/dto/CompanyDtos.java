@@ -45,7 +45,9 @@ public final class CompanyDtos {
             long followersCount,
             /** URL công khai trên R2; null khi chưa tải ảnh. */
             String logoUrl,
-            String coverUrl
+            String coverUrl,
+            /** IN_HOUSE, AGENCY hoặc null. */
+            String businessModel
     ) {
     }
 

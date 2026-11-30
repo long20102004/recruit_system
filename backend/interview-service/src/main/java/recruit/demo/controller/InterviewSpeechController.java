@@ -34,7 +34,7 @@ public class InterviewSpeechController {
     }
 
     @PostMapping("/api/interviews/speech/token")
-    @PreAuthorize("hasAuthority('interview:practice')")
+    @PreAuthorize("hasAuthority('CAN_INTERVIEW:EDIT')")
     public ResponseEntity<SpeechToken> token() {
         if (apiKey.isEmpty()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Chưa cấu hình Deepgram cho luyện phỏng vấn.");

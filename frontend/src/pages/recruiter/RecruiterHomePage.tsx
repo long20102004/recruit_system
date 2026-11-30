@@ -10,6 +10,7 @@ import {
   type JobDto,
   type RecruiterStatsDto,
 } from "../../api/client";
+import { getCompanyProfile, type CompanyVerificationStatus } from "../../api/mock/recruiterMock";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { applicationBadge, initials, jobBadge, shortDate } from "../../utils/format";
@@ -17,13 +18,15 @@ import { applicationBadge, initials, jobBadge, shortDate } from "../../utils/for
 export function RecruiterHomePage() {
   const { toast } = useToast();
   const { can } = useAuth();
-  const canReadJobs = can("job:read-own");
-  const canReadApps = can("application:read-received");
+  const canReadJobs = can("COM_JOBS:VIEW");
+  const canReadApps = can("COM_APPLICATIONS:VIEW");
   const [stats, setStats] = useState<RecruiterStatsDto | null>(null);
   const [jobs, setJobs] = useState<JobDto[]>([]);
   const [apps, setApps] = useState<ApplicationDto[]>([]);
   const [days, setDays] = useState(30);
   const [renewingId, setRenewingId] = useState<number | null>(null);
+  const canReadCompany = can("COM_COMPANY:VIEW");
+  const [companyStatus, setCompanyStatus] = useState<CompanyVerificationStatus | null>(null);
   const [now] = useState(() => Date.now());
 
   const load = useCallback(async () => {
@@ -40,6 +43,13 @@ export function RecruiterHomePage() {
   useEffect(() => {
     load().catch((e) => toast(e instanceof Error ? e.message : "Không tải được dashboard"));
   }, [load, toast]);
+
+  useEffect(() => {
+    if (!canReadCompany) return;
+    let active = true;
+    getCompanyProfile().then((c) => { if (active) setCompanyStatus(c.status); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [canReadCompany]);
 
   async function handleRenew(jobId: number, title: string) {
     setRenewingId(jobId);
@@ -86,11 +96,20 @@ export function RecruiterHomePage() {
             <option value={30}>30 ngày qua</option>
             <option value={7}>7 ngày qua</option>
           </select>
-          <Can perm="job:create">
+          <Can perm="COM_JOBS:EDIT">
             <Button variant="primary" to="/recruiter/jobs/new">+ Đăng tin mới</Button>
           </Can>
         </div>
       </div>
+
+      {companyStatus === "DRAFT" || companyStatus === "REJECTED" ? (
+        <div className="note note-warn">
+          {companyStatus === "DRAFT" ? "Công ty chưa gửi duyệt nên chỉ soạn được tin nháp." : "Hồ sơ công ty bị từ chối."}{" "}
+          <Can perm="COM_COMPANY:EDIT"><Link to="/recruiter/company/register" style={{ fontWeight: 650, textDecoration: "underline" }}>Hoàn tất hồ sơ để đăng tin</Link></Can>
+        </div>
+      ) : companyStatus === "PENDING" ? (
+        <div className="note">Hồ sơ công ty đang chờ duyệt. Trong lúc chờ, bạn soạn được tin nháp.</div>
+      ) : null}
 
       <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 20 }}>
         <div className="stat"><p className="l">Tin đang mở</p>
@@ -130,7 +149,7 @@ export function RecruiterHomePage() {
         <div className="card" style={{ flex: "1 1 360px", display: "flex", flexDirection: "column", gap: 4 }}>
           <div className="between" style={{ marginBottom: 8 }}>
             <h3 style={{ fontSize: 18 }}>Tin của bạn</h3>
-            <Can perm="job:read-own">
+            <Can perm="COM_JOBS:VIEW">
               <Link to="/recruiter/jobs" className="small" style={{ color: "var(--brand)", fontWeight: 650 }}>Tất cả tin</Link>
             </Can>
           </div>

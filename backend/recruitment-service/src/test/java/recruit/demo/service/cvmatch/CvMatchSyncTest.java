@@ -1,7 +1,7 @@
 package recruit.demo.service.cvmatch;
 
 import recruit.demo.enums.JobStatus;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.SyncStatus;
 import recruit.demo.enums.UserStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -113,7 +113,7 @@ class CvMatchSyncTest {
 
         var identity = mock(IdentityClient.class);
         when(identity.get(50)).thenReturn(new ServiceDtos.UserSnapshot(50, "A", "acct@x.test", null,
-                Role.CANDIDATE, UserStatus.ACTIVE));
+                AccountType.CANDIDATE, UserStatus.ACTIVE));
         var tm = mock(PlatformTransactionManager.class);
         when(tm.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
 

@@ -15,12 +15,12 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/admin/jobs")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN') or hasAuthority('job:moderate')")
 public class AdminJobController {
 
     private final JobService jobService;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('SYS_JOBS:VIEW')")
     public BaseResponse<PageResponse<JobDtos.JobResponse>> list(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Integer companyId,
@@ -32,17 +32,20 @@ public class AdminJobController {
     }
 
     @GetMapping("/locks")
+    @PreAuthorize("hasAuthority('SYS_JOBS:VIEW')")
     public BaseResponse<Map<Integer, JobDtos.JobLockStateDto>> lockStates() {
         return BaseResponse.success(jobService.adminLockStates());
     }
 
     @PostMapping("/{id}/lock")
+    @PreAuthorize("hasAuthority('SYS_JOBS:EDIT')")
     public BaseResponse<JobDtos.JobLockStateDto> lock(@PathVariable Integer id,
                                                       @Valid @RequestBody JobDtos.AdminLockJobRequest request) {
         return BaseResponse.success(jobService.lockJob(id, request.reason(), request.note()));
     }
 
     @PostMapping("/{id}/unlock")
+    @PreAuthorize("hasAuthority('SYS_JOBS:EDIT')")
     public BaseResponse<Void> unlock(@PathVariable Integer id) {
         jobService.unlockJob(id);
         return BaseResponse.success(null);

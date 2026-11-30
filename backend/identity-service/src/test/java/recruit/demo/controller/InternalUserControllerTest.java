@@ -39,7 +39,8 @@ class InternalUserControllerTest {
 
     @BeforeEach
     void setUp() {
-        controller = new InternalUserController(users, userCache, rbac, notificationPreferences);
+        controller = new InternalUserController(users, userCache, rbac, notificationPreferences,
+                org.mockito.Mockito.mock(recruit.demo.service.CompanyRegistrationService.class));
         user = User.builder()
                 .id(70)
                 .email("candidate@example.com")

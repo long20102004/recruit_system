@@ -1,32 +1,35 @@
-# Tasks · 012 RBAC menu / màn hình / hành động
+# Tasks · 012 RBAC
 
-## Phase 1 · Dữ liệu (identity)
-- [ ] T001 `V10__rbac_menu_screen.sql`: sửa `roles`, tạo `user_roles` (migrate từ `users.role`), `action_types`, `menus`,
-      `screens`, `screen_action_permissions`, `role_screen_actions`; quyền `rbac:read`, `rbac:manage`, `user:assign-role`
-- [ ] T002 Seed menu/màn hình/gói quyền/ma trận 3 vai trò hệ thống từ menu FE hiện tại
-- [ ] T003 Test tương đương: quyền API hiệu lực mỗi vai trò hệ thống = `role_permissions` cũ (FR-009)
+## Phase 0 · Chốt yêu cầu
+- [x] T000 Danh sách menu, màn hình, ánh xạ API (`seed-data.md`)
+- [x] T001 Chốt Q1–Q6 trong `spec.md`
 
-## Phase 2 · Lõi phân quyền (identity)
-- [ ] T004 Entity + repository; `RbacService.effectiveAccess`, hợp nhiều vai trò, EDIT/DELETE ⇒ VIEW, FR-004; cache
-- [ ] T005 `UserSnapshot` thêm `roles[]`, `permissions` từ mô hình mới; `/api/auth/me` trả `roles`; xoá cache đúng người dùng
-- [ ] T006 Nhật ký thay đổi phân quyền vào `audit_logs`
+## Phase 1 · Nền tảng (phải làm trước khi đổi tên vai trò)
+- [x] T002 `common`: mã màn hình, `UserPrincipal`/`UserSnapshot` mới, cache v3
+- [x] T003 Thay `hasRole`/`hasAuthority` của 111 API và kiểm tra trong service; test quét controller
+- [x] T004 `V10` + seed; đổi tên `ADMIN`→`SUPER_ADMIN` rồi `RECRUITER`→`ADMIN`; test leo thang
 
-## Phase 3 · API quản trị (identity)
-- [ ] T007 Vai trò: CRUD, trạng thái, chặn xoá vai trò hệ thống / đang dùng
-- [ ] T008 Ma trận: GET cây + PUT thay toàn bộ
-- [ ] T009 Menu: CRUD, thứ tự, tối đa 2 cấp, chặn xoá khi còn con / đang gắn màn hình
-- [ ] T010 Màn hình: CRUD + gói quyền theo hành động; danh mục hành động, quyền API
-- [ ] T011 Gán vai trò cho người dùng (cùng loại tài khoản, ≥ 1 vai trò); `/api/me/access`
-- [ ] T012 Gateway route `/api/admin/rbac/**`, `/api/me/**`; cập nhật `docs/RBAC.md`
+## Phase 2 · Dữ liệu theo công ty
+- [x] T005 `company_id` cho người dùng; chép từ `recruiter_profiles`
+- [x] T006 Đổi kiểm tra theo người tạo sang theo công ty; test hai công ty
 
-## Phase 4 · Frontend [P] (sau T008, T011)
-- [ ] T013 `AccessContext` + `useAccess().can()`; `RequireAuth` theo mã màn hình; trang 403; `ROUTE_SCREENS`
-- [ ] T014 Menu động cho `SiteHeader` và `RecruiterLayout` (dự phòng menu tĩnh)
-- [ ] T015 Màn Ma trận phân quyền (cây nhóm, chọn cả cột / cả nhóm, tự tick XEM)
-- [ ] T016 Màn Vai trò, Menu, Màn hình truy cập (gói quyền), Loại hành động
-- [ ] T017 Popup Phân vai trò ở trang Người dùng; ẩn nút theo EDIT/DELETE ở các trang có thao tác; bỏ `AdminRolesPage` cũ
+## Phase 3 · API
+- [x] T007 Menu, màn hình, hành động
+- [x] T008 Vai trò hệ thống + ma trận
+- [x] T009 Vai trò công ty + ma trận
+- [x] T010a Gán vai trò cho tài khoản, gửi liên kết đặt lại mật khẩu (site hệ thống)
+- [x] T010c Thêm quản trị viên, khoá/mở khoá quản trị viên khác (chỉ SUPER_ADMIN)
+- [x] T010 Thành viên công ty, gán vai trò trong công ty
+- [x] T010b Lời mời: gửi email + thông báo, chấp nhận/từ chối, gửi lại, huỷ, hết hạn
+- [x] T011 `/api/account/menus`, gateway, `audit_logs`
+
+## Phase 4 · Frontend
+- [x] T012 Menu động, guard, nút; bỏ so sánh `role`
+- [x] T013 Màn Menu, Màn hình, Hành động
+- [x] T014 Màn Vai trò & ma trận (hệ thống)
+- [x] T014b Màn Vai trò & ma trận của công ty
+- [x] T015 Màn Thành viên dùng API thật; trang chấp nhận lời mời; luồng đăng ký từ lời mời
 
 ## Phase 5 · Kiểm chứng
-- [ ] T018 `mvn test` (identity, common, services), FE lint + build, review diff
-- [ ] T019 Chạy thật: tạo vai trò "Admin nội dung" (chỉ Mẫu CV, Câu hỏi), gán cùng "Admin hỗ trợ" cho 1 tài khoản → thấy đúng
-      menu hợp lại; bỏ vai trò → mất menu + API 403 ngay; tạo màn hình/menu mới; tự khoá quyền bị chặn
+- [x] T016 Test backend, FE lint, chạy thật hai công ty; cập nhật `docs/RBAC.md`
+- [ ] T017 FE build: `CandidateCvPage.tsx:196` hỏng từ trước, ngoài phạm vi spec này

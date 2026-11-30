@@ -14,12 +14,12 @@ import recruit.demo.security.SecurityUtils;
 
 @RestController
 @RequestMapping("/api/jobs/saved")
-@PreAuthorize("hasAuthority('application:read-own')")
 @RequiredArgsConstructor
 public class SavedJobsController {
     private final JdbcTemplate jdbc;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('CAN_SAVED_JOBS:VIEW')")
     public List<SavedJob> list() {
         return jdbc.query("""
                 SELECT j.id, j.title, c.name AS company, j.work_location, j.deadline,
@@ -37,6 +37,7 @@ public class SavedJobsController {
     }
 
     @GetMapping("/{jobId}")
+    @PreAuthorize("hasAuthority('CAN_SAVED_JOBS:VIEW')")
     public Map<String, Boolean> status(@PathVariable int jobId) {
         Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM saved_jobs WHERE user_id = ? AND job_id = ?",
                 Integer.class, userId(), jobId);
@@ -44,6 +45,7 @@ public class SavedJobsController {
     }
 
     @PutMapping("/{jobId}")
+    @PreAuthorize("hasAuthority('CAN_SAVED_JOBS:EDIT')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void save(@PathVariable int jobId) {
         int userId = userId();
@@ -60,6 +62,7 @@ public class SavedJobsController {
     }
 
     @DeleteMapping("/{jobId}")
+    @PreAuthorize("hasAuthority('CAN_SAVED_JOBS:DELETE')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void remove(@PathVariable int jobId) {
         jdbc.update("DELETE FROM saved_jobs WHERE user_id = ? AND job_id = ?", userId(), jobId);

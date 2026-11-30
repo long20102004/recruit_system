@@ -32,7 +32,7 @@ spring:
             - id: identity
               uri: ${IDENTITY_URL:http://localhost:8081}
               predicates:
-                - Path=/api/auth/**,/api/account/**,/api/admin/users/**,/api/admin/roles/**,/api/admin/dashboard/**,/api/admin/audit-logs/**
+                - Path=/api/auth/**,/api/account/**,/api/company/**,/api/invitations/**,/api/admin/users/**,/api/admin/rbac/**,/api/admin/dashboard/**,/api/admin/audit-logs/**
             - id: interview
               uri: ${INTERVIEW_URL:http://localhost:8083}
               predicates:

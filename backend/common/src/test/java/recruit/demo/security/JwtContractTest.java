@@ -1,5 +1,5 @@
 package recruit.demo.security;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.UserStatus;
 import org.junit.jupiter.api.Test;
 import recruit.demo.config.AppProperties;
@@ -12,14 +12,14 @@ class JwtContractTest {
         properties.getJwt().setExpirationMs(60000);
         JwtService issuer = new JwtService(properties);
         JwtService verifier = new JwtService(properties);
-        String token = issuer.generateToken(12, "test@example.com", Role.CANDIDATE);
+        String token = issuer.generateToken(12, "test@example.com", AccountType.CANDIDATE);
         assertTrue(verifier.isValid(token));
         assertEquals(12, verifier.getUserId(token));
         assertEquals("test@example.com", verifier.getEmail(token));
         assertFalse(verifier.isValid(token.substring(0, 10) + "x" + token.substring(11)));
     }
     @Test void bannedAccountsCannotBeAuthenticated() {
-        var user = new UserPrincipal(1, "test@example.com", "", "Test", Role.CANDIDATE, UserStatus.BANNED);
+        var user = new UserPrincipal(1, "test@example.com", "", "Test", AccountType.CANDIDATE, UserStatus.BANNED);
         assertFalse(user.isEnabled());
         assertFalse(user.isAccountNonLocked());
     }

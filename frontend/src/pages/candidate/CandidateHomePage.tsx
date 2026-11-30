@@ -246,7 +246,7 @@ export function CandidateHomePage() {
                   active={job.id === activeId}
                   delayMs={i * 40}
                   onClick={() => setSelectedId(job.id)}
-                  onApply={can("application:apply") ? apply : undefined}
+                  onApply={can("CAN_APPLICATIONS:EDIT") ? apply : undefined}
                 />
               ))
             )}

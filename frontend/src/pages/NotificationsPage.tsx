@@ -181,7 +181,7 @@ export function NotificationsPage() {
     }
   }
 
-  const isRecruiterOrAdmin = user?.role === "RECRUITER" || user?.role === "ADMIN";
+  const isRecruiterOrAdmin = user?.accountType === "COMPANY" || user?.accountType === "SYSTEM";
 
   const content = (
     <>

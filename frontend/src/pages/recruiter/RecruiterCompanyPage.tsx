@@ -10,25 +10,9 @@ import {
   type CompanyVerificationStatus,
 } from "../../api/mock/recruiterMock";
 import { useToast } from "../../context/ToastContext";
+import { COMPANY_SIZES, COMPANY_TYPES, INDUSTRIES } from "../../utils/companyOptions";
 import { initials } from "../../utils/format";
 
-const INDUSTRIES = [
-  "Fintech",
-  "Thương mại điện tử",
-  "Outsourcing",
-  "Phần mềm doanh nghiệp",
-  "Ngân hàng số",
-];
-
-const COMPANY_SIZES = [
-  "Dưới 50",
-  "50 – 100",
-  "100 – 300",
-  "300 – 500 nhân viên",
-  "Trên 500 nhân viên",
-];
-
-const COMPANY_TYPES = ["Product", "Outsourcing", "Agency"];
 const OVERTIME_OPTIONS = ["Không OT", "Có OT", "Linh hoạt"];
 
 function statusBadge(status: CompanyVerificationStatus): { label: string; cls: string } {
@@ -37,6 +21,10 @@ function statusBadge(status: CompanyVerificationStatus): { label: string; cls: s
       return { label: "Đã duyệt", cls: "badge b-ok" };
     case "REJECTED":
       return { label: "Bị từ chối", cls: "badge b-danger" };
+    case "DRAFT":
+      return { label: "Chưa gửi duyệt", cls: "badge b-plain" };
+    case "LOCKED":
+      return { label: "Bị khoá", cls: "badge b-danger" };
     default:
       return { label: "Chờ duyệt", cls: "badge b-gold" };
   }
@@ -156,7 +144,7 @@ export function RecruiterCompanyPage() {
                 <span className={badge.cls}>{badge.label}</span>
               </div>
               <p className="muted">
-                Thông tin hiển thị trên trang công ty công khai. Chỉ Owner và Manager được sửa.
+                Thông tin hiển thị trên trang công ty công khai. Cần quyền sửa màn Hồ sơ công ty.
               </p>
             </div>
             <div className="row">
@@ -280,6 +268,7 @@ export function RecruiterCompanyPage() {
                   value={form.industry}
                   onChange={(e) => setForm({ ...form, industry: e.target.value })}
                 >
+                  <option value="">Chọn</option>
                   {INDUSTRIES.map((item) => (
                     <option key={item} value={item}>
                       {item}
@@ -295,6 +284,7 @@ export function RecruiterCompanyPage() {
                   value={form.size}
                   onChange={(e) => setForm({ ...form, size: e.target.value })}
                 >
+                  <option value="">Chọn</option>
                   {COMPANY_SIZES.map((item) => (
                     <option key={item} value={item}>
                       {item}
@@ -310,6 +300,7 @@ export function RecruiterCompanyPage() {
                   value={form.companyType}
                   onChange={(e) => setForm({ ...form, companyType: e.target.value })}
                 >
+                  <option value="">Chọn</option>
                   {COMPANY_TYPES.map((item) => (
                     <option key={item} value={item}>
                       {item}

@@ -1,7 +1,7 @@
 package recruit.demo.entity;
 
 import recruit.demo.enums.Gender;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.UserStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -48,9 +48,9 @@ public class User {
     private boolean passwordSet = true;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 32)
+    @Column(name = "account_type", nullable = false, length = 32)
     @Builder.Default
-    private Role role = Role.CANDIDATE;
+    private AccountType accountType = AccountType.CANDIDATE;
 
     @Column(name = "role_chosen", nullable = false)
     @Builder.Default
@@ -60,6 +60,10 @@ public class User {
     @Column(nullable = false, length = 32)
     @Builder.Default
     private UserStatus status = UserStatus.ACTIVE;
+
+    /** Công ty (id ở recruitment-service) với tài khoản COMPANY; một người thuộc một công ty. */
+    @Column(name = "company_id")
+    private Integer companyId;
 
     /** NULL = chưa xác thực email. */
     @Column(name = "email_verified_at")

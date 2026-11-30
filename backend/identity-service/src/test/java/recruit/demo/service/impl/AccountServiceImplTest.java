@@ -18,7 +18,7 @@ import recruit.demo.entity.NotificationPreference;
 import recruit.demo.entity.User;
 import recruit.demo.enums.Gender;
 import recruit.demo.enums.NotificationType;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.UserStatus;
 import recruit.demo.exception.ApiException;
 import recruit.demo.exception.BusinessException;
@@ -62,15 +62,15 @@ class AccountServiceImplTest {
         JwtService jwt = mock(JwtService.class);
         when(jwt.generateToken(any(), any(), any())).thenReturn("new-jwt");
         RbacService rbac = mock(RbacService.class);
-        when(rbac.permissionsOf(any())).thenReturn(List.of("cv:manage-own"));
+        when(rbac.permissionsOf(any())).thenReturn(List.of("CAN_CV:VIEW"));
         when(attempts.lockedForSeconds(anyString())).thenReturn(Optional.empty());
         when(users.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
         service = new AccountServiceImpl(users, prefs, ENCODER, jwt, attempts, new AuthProperties(), cache, rbac);
 
         user = User.builder().id(9).email("A@x.test").fullName("A").passwordHash(HASH)
-                .role(Role.CANDIDATE).status(UserStatus.ACTIVE).build();
+                .accountType(AccountType.CANDIDATE).status(UserStatus.ACTIVE).build();
         when(users.findById(9)).thenReturn(Optional.of(user));
-        var p = new UserPrincipal(9, "a@x.test", "", "A", Role.CANDIDATE, UserStatus.ACTIVE);
+        var p = new UserPrincipal(9, "a@x.test", "", "A", AccountType.CANDIDATE, UserStatus.ACTIVE);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(p, null, p.getAuthorities()));
     }

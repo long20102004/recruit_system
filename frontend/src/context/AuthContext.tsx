@@ -12,8 +12,10 @@ import {
   getToken,
   setToken,
   type AuthResponse,
+  type CompanyInfoInput,
+  type RegisterBody,
   type RegisterResponse,
-  type RoleDto,
+  type AccountType,
   type UserDto,
 } from "../api/client";
 import { hasPermission, type PermissionRequirement } from "../utils/permissions";
@@ -28,10 +30,10 @@ interface AuthState {
   /** Thay phiên hiện tại bằng token/user mới (vd sau khi đổi mật khẩu). */
   applySession: (res: AuthResponse) => void;
   /** Tạo tài khoản; chưa đăng nhập cho tới khi xác thực email. */
-  register: (input: { email: string; password: string }) => Promise<RegisterResponse>;
+  register: (input: RegisterBody) => Promise<RegisterResponse>;
   /** Dùng token trong link xác thực email; thành công thì đăng nhập luôn. */
   verifyEmail: (token: string) => Promise<UserDto>;
-  chooseRole: (role: "CANDIDATE" | "RECRUITER") => Promise<UserDto>;
+  chooseRole: (role: "CANDIDATE" | "COMPANY", company?: CompanyInfoInput) => Promise<UserDto>;
   refreshUser: () => Promise<void>;
   logout: () => void;
   /** true ngay sau khi người dùng chủ động đăng xuất (route bảo vệ đưa về trang chủ thay vì trang đăng nhập). */
@@ -44,15 +46,15 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null);
 
-function roleToHeader(role: RoleDto | undefined): HeaderMode {
-  if (role === "RECRUITER" || role === "ADMIN") return "recruiter";
-  if (role === "CANDIDATE") return "candidate";
+function roleToHeader(type: AccountType | undefined): HeaderMode {
+  if (type === "COMPANY" || type === "SYSTEM") return "recruiter";
+  if (type === "CANDIDATE") return "candidate";
   return "public";
 }
 
-function roleToUi(role: RoleDto | undefined): UserRole | null {
-  if (role === "RECRUITER" || role === "ADMIN") return "recruiter";
-  if (role === "CANDIDATE") return "candidate";
+function roleToUi(type: AccountType | undefined): UserRole | null {
+  if (type === "COMPANY" || type === "SYSTEM") return "recruiter";
+  if (type === "CANDIDATE") return "candidate";
   return null;
 }
 
@@ -94,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(
-    (input: { email: string; password: string }) => authApi.register(input),
+    (input: RegisterBody) => authApi.register(input),
     []
   );
 
@@ -105,8 +107,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.user;
   }, []);
 
-  const chooseRole = useCallback(async (role: "CANDIDATE" | "RECRUITER") => {
-    const res = await authApi.chooseRole(role);
+  const chooseRole = useCallback(async (accountType: "CANDIDATE" | "COMPANY", company?: CompanyInfoInput) => {
+    const res = await authApi.chooseRole(accountType, company);
     setToken(res.token);
     setUser(res.user);
     return res.user;
@@ -138,8 +140,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       loggedOut: loggedOut && !user,
       can: (need: PermissionRequirement) => hasPermission(user, need),
-      headerMode: roleToHeader(user?.role),
-      uiRole: roleToUi(user?.role),
+      headerMode: roleToHeader(user?.accountType),
+      uiRole: roleToUi(user?.accountType),
     }),
     [user, loading, login, loginWithGoogle, applySession, register, verifyEmail, chooseRole, refreshUser, logout, loggedOut]
   );

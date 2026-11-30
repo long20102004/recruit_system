@@ -1,7 +1,7 @@
 package recruit.demo.service.impl;
 
 import recruit.demo.service.*;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.SessionStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -408,9 +408,10 @@ public class InterviewServiceImpl implements InterviewService {
 
     private void ensureCanAccess(InterviewSession session) {
         UserPrincipal principal = SecurityUtils.currentUser();
-        if (principal.hasPermission("interview:read-all") ||
-            (principal.hasPermission("interview:read-result") && session.getApplicationId() != null
-                && session.getJobId() != null && recruitmentClient.canReadInterview(principal.getId(), session.getJobId()))) {
+        if (principal.hasPermission("SYS_DATA_ACCESS:VIEW") ||
+            (principal.hasPermission("COM_INTERVIEW_RESULTS:VIEW") && session.getApplicationId() != null
+                && session.getJobId() != null && principal.getCompanyId() != null
+                && recruitmentClient.canReadInterview(principal.getCompanyId(), session.getJobId()))) {
             return;
         }
         if (!session.getCandidateUserId().equals(principal.getId())) {

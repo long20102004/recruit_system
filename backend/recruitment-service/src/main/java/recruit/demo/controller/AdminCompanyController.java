@@ -14,12 +14,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/admin/companies")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN') or hasAuthority('company:approve')")
 public class AdminCompanyController {
 
     private final CompanyService companyService;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('SYS_COMPANIES:VIEW')")
     public BaseResponse<List<CompanyDto>> list(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String q,
@@ -30,31 +30,37 @@ public class AdminCompanyController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('SYS_COMPANIES:VIEW')")
     public BaseResponse<CompanyDto> get(@PathVariable Integer id) {
         return BaseResponse.success(companyService.getAdmin(id));
     }
 
     @PostMapping("/{id}/approve")
+    @PreAuthorize("hasAuthority('SYS_COMPANIES:EDIT')")
     public BaseResponse<CompanyDto> approve(@PathVariable Integer id) {
         return BaseResponse.success(companyService.approve(id));
     }
 
     @PostMapping("/{id}/reject")
+    @PreAuthorize("hasAuthority('SYS_COMPANIES:EDIT')")
     public BaseResponse<CompanyDto> reject(@PathVariable Integer id, @Valid @RequestBody RejectCompanyRequest request) {
         return BaseResponse.success(companyService.reject(id, request.reason()));
     }
 
     @PostMapping("/{id}/lock")
+    @PreAuthorize("hasAuthority('SYS_COMPANIES:EDIT')")
     public BaseResponse<CompanyDto> lock(@PathVariable Integer id, @RequestBody(required = false) LockCompanyRequest request) {
         return BaseResponse.success(companyService.lock(id, request != null ? request.reason() : null));
     }
 
     @PostMapping("/{id}/unlock")
+    @PreAuthorize("hasAuthority('SYS_COMPANIES:EDIT')")
     public BaseResponse<CompanyDto> unlock(@PathVariable Integer id) {
         return BaseResponse.success(companyService.unlock(id));
     }
 
     @GetMapping("/{id}/license")
+    @PreAuthorize("hasAuthority('SYS_COMPANIES:VIEW')")
     public BaseResponse<FileLinkDto> downloadLicense(@PathVariable Integer id) {
         return BaseResponse.success(companyService.licenseLink(id));
     }

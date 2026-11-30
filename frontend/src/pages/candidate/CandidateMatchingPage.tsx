@@ -210,7 +210,7 @@ export function CandidateMatchingPage() {
               return (
                 <MatchItem key={r.id} job={mapped} match={match}
                   actionHref={`/candidate/jobs/${job.id}`} actionLabel="Xem chi tiết"
-                  onApply={can("application:apply") ? () => setApplying({ id: job.id, title: mapped.title,
+                  onApply={can("CAN_APPLICATIONS:EDIT") ? () => setApplying({ id: job.id, title: mapped.title,
                     company: mapped.company, location: mapped.location, matchPct: Math.round(Number(r.overallScore) * 100) }) : undefined} />
               );
             })

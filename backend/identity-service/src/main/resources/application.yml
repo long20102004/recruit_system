@@ -40,17 +40,30 @@ spring:
       mail.smtp.connectiontimeout: 5000
       mail.smtp.timeout: 5000
       mail.smtp.writetimeout: 5000
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      # Message không route được bị trả về (OutboxRelay coi là lỗi, gửi lại sau)
+      mandatory: true
   servlet:
     multipart:
       max-file-size: 10MB
       max-request-size: 12MB
 app:
+  outbox:
+    enabled: true
   auth:
     frontend-url: ${APP_FRONTEND_URL:http://localhost:5173}
     google-client-id: ${GOOGLE_CLIENT_ID:}
     mail-from: ${MAIL_FROM:HireLens <no-reply@hirelens.local>}
     verify-token-ttl: 24h
     reset-token-ttl: 30m
+    invitation-ttl: 7d
     resend-cooldown: 60s
     max-failed-logins: 5
     failed-login-window: 15m

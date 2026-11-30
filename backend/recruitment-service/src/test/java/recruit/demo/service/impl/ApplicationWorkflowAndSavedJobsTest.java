@@ -15,7 +15,7 @@ import recruit.demo.dto.FileLinkDto;
 import recruit.demo.entity.*;
 import recruit.demo.enums.ApplicationStatus;
 import recruit.demo.enums.NotificationType;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.UserStatus;
 import recruit.demo.exception.ApiException;
 import recruit.demo.messaging.NotificationConstants;
@@ -71,13 +71,12 @@ class ApplicationWorkflowAndSavedJobsTest {
         storageService = mock(StorageService.class);
         ObjectProvider<OutboxWriter> outboxProvider = mock(ObjectProvider.class);
         when(outboxProvider.getIfAvailable()).thenReturn(outbox);
-        RecruiterProfileRepository recruiterRepo = mock(RecruiterProfileRepository.class);
         InterviewServiceClient interviews = mock(InterviewServiceClient.class);
         CvMatchMatching matching = mock(CvMatchMatching.class);
 
         appService = new ApplicationServiceImpl(identityClient, storageService, appRepo, jobRepo, candRepo, histRepo,
                 noteRepo, cvDataRepo, matchRepo, jobSkillRepo, new ObjectMapper(), cvDocRepo, outboxProvider,
-                recruiterRepo, interviews, matching);
+                interviews, matching);
         savedJobService = new SavedJobServiceImpl(savedJobRepo, jobRepo, candRepo, jobSkillRepo, matchRepo);
 
         when(appRepo.save(any(JobApplication.class))).thenAnswer(i -> i.getArgument(0));
@@ -90,8 +89,8 @@ class ApplicationWorkflowAndSavedJobsTest {
         SecurityContextHolder.clearContext();
     }
 
-    private void loginAs(int id, Role role) {
-        var p = new UserPrincipal(id, "u" + id + "@x.test", "", "User " + id, role, UserStatus.ACTIVE);
+    private void loginAs(int id, AccountType role) {
+        var p = new UserPrincipal(id, "u" + id + "@x.test", "", "User " + id, role, UserStatus.ACTIVE).withCompany(role == AccountType.COMPANY ? 1 : null);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(p, null, p.getAuthorities()));
     }
@@ -104,7 +103,7 @@ class ApplicationWorkflowAndSavedJobsTest {
 
     @Test
     void applyWithoutCvUsesMainCv() {
-        loginAs(70, Role.CANDIDATE);
+        loginAs(70, AccountType.CANDIDATE);
         CandidateProfile cand = CandidateProfile.builder().id(7).userId(70).build();
         when(candRepo.findByUserId(70)).thenReturn(Optional.of(cand));
         when(jobRepo.findById(5)).thenReturn(Optional.of(openJob()));
@@ -116,7 +115,7 @@ class ApplicationWorkflowAndSavedJobsTest {
 
     @Test
     void applyRejectsCvOfAnotherCandidate() {
-        loginAs(70, Role.CANDIDATE);
+        loginAs(70, AccountType.CANDIDATE);
         CandidateProfile cand = CandidateProfile.builder().id(7).userId(70).build();
         when(candRepo.findByUserId(70)).thenReturn(Optional.of(cand));
         when(jobRepo.findById(5)).thenReturn(Optional.of(openJob()));
@@ -129,7 +128,7 @@ class ApplicationWorkflowAndSavedJobsTest {
 
     @Test
     void applyWithSelectedAnalyzedCvStoresIt() {
-        loginAs(70, Role.CANDIDATE);
+        loginAs(70, AccountType.CANDIDATE);
         CandidateProfile cand = CandidateProfile.builder().id(7).userId(70).build();
         when(candRepo.findByUserId(70)).thenReturn(Optional.of(cand));
         when(jobRepo.findById(5)).thenReturn(Optional.of(openJob()));
@@ -143,7 +142,7 @@ class ApplicationWorkflowAndSavedJobsTest {
 
     @Test
     void interviewStatusCanOnlyTransitionToHiredOrRejected() {
-        loginAs(10, Role.RECRUITER);
+        loginAs(10, AccountType.COMPANY);
         Company co = Company.builder().id(1).name("Lumen").build();
         Job job = Job.builder().id(5).company(co).createdById(10).title("Java").build();
         CandidateProfile cand = CandidateProfile.builder().id(7).userId(70).build();
@@ -160,7 +159,7 @@ class ApplicationWorkflowAndSavedJobsTest {
 
     @Test
     void candidateCanWithdrawSubmittedButNotHired() {
-        loginAs(70, Role.CANDIDATE);
+        loginAs(70, AccountType.CANDIDATE);
         Company co = Company.builder().id(1).name("Lumen").build();
         Job job = Job.builder().id(5).company(co).createdById(10).title("Java").build();
         CandidateProfile cand = CandidateProfile.builder().id(7).userId(70).build();
@@ -177,7 +176,7 @@ class ApplicationWorkflowAndSavedJobsTest {
 
     @Test
     void saveNoteValidatesRatingAndPersists() {
-        loginAs(10, Role.RECRUITER);
+        loginAs(10, AccountType.COMPANY);
         Company co = Company.builder().id(1).name("Lumen").build();
         Job job = Job.builder().id(5).company(co).createdById(10).title("Java").build();
         CandidateProfile cand = CandidateProfile.builder().id(7).userId(70).build();
@@ -194,7 +193,7 @@ class ApplicationWorkflowAndSavedJobsTest {
 
     @Test
     void savedJobSaveAndUnsaveByJobId() {
-        loginAs(70, Role.CANDIDATE);
+        loginAs(70, AccountType.CANDIDATE);
         CandidateProfile cand = CandidateProfile.builder().id(7).userId(70).build();
         when(candRepo.findByUserId(70)).thenReturn(Optional.of(cand));
         Company co = Company.builder().id(1).name("Lumen").build();
@@ -214,7 +213,7 @@ class ApplicationWorkflowAndSavedJobsTest {
 
     @Test
     void transitionStatusEmitsInterviewInviteAndApplicationStatusEvents() {
-        loginAs(10, Role.RECRUITER);
+        loginAs(10, AccountType.COMPANY);
         Company co = Company.builder().id(1).name("Lumen").build();
         Job job = Job.builder().id(5).company(co).createdById(10).title("Java").build();
         CandidateProfile cand = CandidateProfile.builder().id(7).userId(70).build();
@@ -244,7 +243,7 @@ class ApplicationWorkflowAndSavedJobsTest {
 
     @Test
     void invalidTransitionDoesNotEmitOutboxEvent() {
-        loginAs(10, Role.RECRUITER);
+        loginAs(10, AccountType.COMPANY);
         Company co = Company.builder().id(1).name("Lumen").build();
         Job job = Job.builder().id(5).company(co).createdById(10).title("Java").build();
         CandidateProfile cand = CandidateProfile.builder().id(7).userId(70).build();
@@ -257,7 +256,7 @@ class ApplicationWorkflowAndSavedJobsTest {
 
     @Test
     void loadCvFileFallsBackToGeneratedPdfWhenUploadedFileIsBlank() {
-        loginAs(10, Role.RECRUITER);
+        loginAs(10, AccountType.COMPANY);
         Company co = Company.builder().id(1).name("Lumen").build();
         Job job = Job.builder().id(5).company(co).createdById(10).title("Java").build();
         CandidateProfile cand = CandidateProfile.builder().id(7).userId(70).build();

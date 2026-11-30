@@ -28,6 +28,10 @@ public class RecruiterProfile {
 
     private String position;
 
+    /** true: đã chép sang users.company_id ở identity-service, dòng này không còn quyết định thành viên. */
+    @Column(nullable = false)
+    private boolean linked;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

@@ -99,10 +99,10 @@ public class AccountServiceImpl implements AccountService {
         User saved = users.save(user);
         userCache.evictAfterCommit(saved.getId());
         // iat của token mới >= mốc vô hiệu (cùng giây) nên phiên hiện tại vẫn dùng được.
-        String token = jwtService.generateToken(saved.getId(), saved.getEmail(), saved.getRole());
+        String token = jwtService.generateToken(saved.getId(), saved.getEmail(), saved.getAccountType());
         return new AuthResponse(token, new UserResponse(
-                saved.getId(), saved.getFullName(), saved.getEmail(), saved.getRole(), saved.isRoleChosen(),
-                rbac.permissionsOf(saved.getRole())));
+                saved.getId(), saved.getFullName(), saved.getEmail(), saved.getAccountType(), saved.isRoleChosen(),
+                rbac.roleCodesOf(saved.getId()), rbac.permissionsOf(saved.getId()), saved.getCompanyId()));
     }
 
     @Override
@@ -151,7 +151,7 @@ public class AccountServiceImpl implements AccountService {
 
     private static ProfileResponse toProfile(User u) {
         return new ProfileResponse(u.getId(), u.getFullName(), u.getEmail(), u.getPhone(),
-                u.getDateOfBirth(), u.getGender(), u.getRole(), u.isPasswordSet(), u.getGoogleSub() != null);
+                u.getDateOfBirth(), u.getGender(), u.getAccountType(), u.isPasswordSet(), u.getGoogleSub() != null);
     }
 
     private static String blankToNull(String s) {

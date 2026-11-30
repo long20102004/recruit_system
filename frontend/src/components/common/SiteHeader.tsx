@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import type { HeaderMode, NavKey } from "../../types";
 import { Brand } from "./Brand";
 import { NotificationBell } from "./NotificationBell";
+import { useMenus } from "../../hooks/useMenus";
 import { useAuth } from "../../context/AuthContext";
 import { accountPath } from "../../utils/account";
 import { initials } from "../../utils/format";
@@ -37,7 +38,10 @@ export function SiteHeader({ active, mode, userLocation }: SiteHeaderProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const candidate = mode !== "public";
-  const links = candidate ? CANDIDATE_LINKS : PUBLIC_LINKS;
+  const menus = useMenus();
+  const menuLinks = menus && user?.accountType === "CANDIDATE"
+    ? menus.filter((m) => m.path != null).map((m) => ({ to: m.path ?? "/", key: m.icon ?? m.code, label: m.name })) : null;
+  const links: { to: string; key: string; label: string }[] = candidate ? menuLinks ?? CANDIDATE_LINKS : PUBLIC_LINKS;
   const streamEnabled = candidate && !!user;
 
   function onLogout() {
@@ -51,7 +55,7 @@ export function SiteHeader({ active, mode, userLocation }: SiteHeaderProps) {
         <Brand to={candidate ? "/candidate" : "/"} />
         <nav aria-label="Chính" className="topnav-links">
           {links.map((l) => (
-            <Link key={l.key} to={l.to} className={active === l.key ? "on" : undefined}
+            <Link key={l.to} to={l.to} className={active === l.key ? "on" : undefined}
               aria-current={active === l.key ? "page" : undefined}>
               {l.label}
             </Link>
@@ -66,7 +70,7 @@ export function SiteHeader({ active, mode, userLocation }: SiteHeaderProps) {
               <Link to="/login" className="btn btn-sm" style={{ fontWeight: 600 }}>Đăng nhập</Link>
               <Link to="/register" className="btn btn-g btn-sm">Đăng ký</Link>
               <span className="topnav-sep" />
-              <Link to="/register" className="btn btn-sm" style={{ color: "var(--brand)" }}>Nhà tuyển dụng</Link>
+              <Link to="/register/recruiter" className="btn btn-sm" style={{ color: "var(--brand)" }}>Nhà tuyển dụng</Link>
             </div>
           )
         ) : (

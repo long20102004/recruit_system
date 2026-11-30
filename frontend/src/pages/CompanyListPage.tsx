@@ -82,7 +82,7 @@ export function CompanyListPage() {
 
   return (
     <>
-      <SiteHeader mode={user?.role === "CANDIDATE" ? "candidate" : "public"} active="companies" />
+      <SiteHeader mode={user?.accountType === "CANDIDATE" ? "candidate" : "public"} active="companies" />
 
       <section style={{ padding: "40px 0 24px", borderBottom: "1px solid var(--line)" }}>
         <div className="wrap" style={{ display: "flex", flexDirection: "column", gap: 16 }}>

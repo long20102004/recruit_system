@@ -1,6 +1,6 @@
 package recruit.demo.service.impl;
 import recruit.demo.service.*;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.SessionStatus;
 import recruit.demo.enums.UserStatus;
 import org.junit.jupiter.api.Test;
@@ -28,7 +28,7 @@ class InterviewLifecycleTest {
     private final RecruitmentServiceClient http=mock(RecruitmentServiceClient.class);
     private InterviewService service() { return new InterviewServiceImpl(questions,rubrics,sessions,items,responses,evaluations,ai,new QuestionSelectionServiceImpl(),http); }
     private void authenticate() {
-        var user=new UserPrincipal(10,"test@example.com","","Test",Role.CANDIDATE,UserStatus.ACTIVE);
+        var user=new UserPrincipal(10,"test@example.com","","Test",AccountType.CANDIDATE,UserStatus.ACTIVE);
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user,null,user.getAuthorities()));
     }
     @Test void lastGradedAnswerCompletesSessionAndPersistsSemanticEvidence() {
@@ -70,14 +70,14 @@ class InterviewLifecycleTest {
     }
     @Test void recruiterLosesAccessWhenCompanyMembershipIsRemoved() {
         var recruiter = new UserPrincipal(20, "recruiter@example.com", "", "Recruiter",
-                Role.RECRUITER, UserStatus.ACTIVE, null, Set.of("interview:read-result"));
+                AccountType.COMPANY, UserStatus.ACTIVE, null, Set.of("COM_INTERVIEW_RESULTS:VIEW")).withCompany(3);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(recruiter, null, recruiter.getAuthorities()));
         try {
             var session = InterviewSession.builder().id(1).candidateUserId(10)
                     .recruiterUserId(20).applicationId(5).jobId(7).status(SessionStatus.COMPLETED).build();
             when(sessions.findById(1)).thenReturn(Optional.of(session));
-            when(http.canReadInterview(20, 7)).thenReturn(true, false);
+            when(http.canReadInterview(3, 7)).thenReturn(true, false);
             assertEquals(1, service().summary(1).sessionId());
             assertEquals(403, assertThrows(ApiException.class, () -> service().summary(1)).getStatus().value());
         } finally {

@@ -37,6 +37,24 @@ public class AuthMailService {
                 + "Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này; mật khẩu hiện tại vẫn giữ nguyên.\n\nHireLens");
     }
 
+    public void sendAdminInvitation(String to, String fullName, String token) {
+        String link = link("/reset-password", token);
+        send(to, "Tài khoản quản trị HireLens",
+                "Chào " + fullName + ",\n\n"
+                + "Bạn được thêm làm quản trị viên HireLens. Bấm vào link sau để đặt mật khẩu và kích hoạt tài khoản:\n" + link + "\n\n"
+                + "Link có hiệu lực " + props.getVerifyTokenTtl().toHours() + " giờ và chỉ dùng được một lần.\n"
+                + "Nếu bạn không biết về việc này, hãy bỏ qua email.\n\nHireLens");
+    }
+
+    public void sendCompanyInvitation(String to, String companyName, String inviter, String token, java.time.Duration ttl) {
+        String company = companyName.replaceAll("\\s+", " ");
+        send(to, "Lời mời tham gia " + company + " trên HireLens",
+                inviter.replaceAll("\\s+", " ") + " mời bạn tham gia công ty " + company + " trên HireLens.\n\n"
+                + "Bấm vào link sau để xem và chấp nhận hoặc từ chối lời mời:\n" + link("/invitation", token) + "\n\n"
+                + "Link có hiệu lực " + ttl.toDays() + " ngày. Bạn cần dùng đúng tài khoản của email này.\n"
+                + "Nếu bạn không biết về lời mời, hãy bỏ qua email.\n\nHireLens");
+    }
+
     private String link(String path, String token) {
         String base = props.getFrontendUrl().replaceAll("/+$", "");
         return base + path + "?token=" + URLEncoder.encode(token, StandardCharsets.UTF_8);

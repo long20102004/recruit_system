@@ -27,41 +27,45 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/cvs")
 @RequiredArgsConstructor
-@PreAuthorize("hasAuthority('cv:manage-own')")
 public class CvController {
 
     private final CvService cvService;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('CAN_CV:VIEW')")
     public CvFormResponse mine(@RequestParam(required = false) Integer cvId) {
         return cvService.mine(cvId);
     }
 
     @DeleteMapping
-    @PreAuthorize("hasAuthority('cv:manage-own')")
+    @PreAuthorize("hasAuthority('CAN_CV:DELETE')")
     public CvFormResponse remove() {
         return cvService.remove();
     }
 
     /** API cũ: trích xuất CV PDF/DOCX vào CV chính; data là profile AI đọc được (cùng DTO với /analyze-pdf). */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('CAN_CV:EDIT')")
     public BaseResponse<CandidateProfileDto> upload(@RequestPart("file") MultipartFile file) {
         return BaseResponse.success(cvService.upload(file));
     }
 
     @PutMapping
+    @PreAuthorize("hasAuthority('CAN_CV:EDIT')")
     public CvFormResponse confirm(@RequestParam(required = false) Integer cvId,
                                   @RequestBody ConfirmCvRequest request) {
         return cvService.confirm(cvId, request);
     }
 
     @GetMapping("/documents")
+    @PreAuthorize("hasAnyAuthority('CAN_CV:VIEW', 'CAN_APPLICATIONS:EDIT')")
     public BaseResponse<List<CvDocumentDto>> documents() {
         return BaseResponse.success(cvService.documents());
     }
 
     /** Thêm một CV mới (tối đa 5). */
     @PostMapping(value = "/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('CAN_CV:EDIT')")
     public BaseResponse<CvUploadResponse> uploadNew(@RequestPart("file") MultipartFile file,
                                                     @RequestParam(required = false) String title) {
         return BaseResponse.success(cvService.uploadNew(file, title));
@@ -69,6 +73,7 @@ public class CvController {
 
     /** Tải lại file PDF/DOCX cho một CV đã có. */
     @PostMapping(value = "/documents/{id}/file", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('CAN_CV:EDIT')")
     public BaseResponse<CvUploadResponse> reupload(@PathVariable Integer id,
                                                    @RequestPart("file") MultipartFile file) {
         return BaseResponse.success(cvService.reupload(id, file));
@@ -76,6 +81,7 @@ public class CvController {
 
     /** Tạo CV từ đầu (C04): CV trống, chưa có file; đủ 5 CV trả 400. */
     @PostMapping("/documents/blank")
+    @PreAuthorize("hasAuthority('CAN_CV:EDIT')")
     public BaseResponse<CvDocumentDto> createBlank(@RequestBody(required = false) CreateCvRequest request) {
         return BaseResponse.success(cvService.createBlank(
                 request == null ? null : request.getTitle(),
@@ -84,6 +90,7 @@ public class CvController {
 
     /** Gắn / đổi mẫu CV cho CV form (C04). */
     @PutMapping("/documents/{id}/template")
+    @PreAuthorize("hasAuthority('CAN_CV:EDIT')")
     public BaseResponse<CvDocumentDto> setTemplate(@PathVariable Integer id,
                                                    @RequestBody(required = false) SetTemplateRequest request) {
         return BaseResponse.success(cvService.setTemplate(id, request == null ? null : request.getTemplateId()));
@@ -91,6 +98,7 @@ public class CvController {
 
     /** Xem trước CV chưa lưu: mẫu CONFIG trả text/html (CSP); mẫu DOCX trả FileLinkDto PDF. */
     @PostMapping("/preview")
+    @PreAuthorize("hasAuthority('CAN_CV:VIEW')")
     public ResponseEntity<?> preview(@RequestBody(required = false) CvPreviewRequest request) {
         CvPreviewResult result = cvService.preview(request);
         if (result.getHtml() != null) {
@@ -104,21 +112,25 @@ public class CvController {
 
     /** Sinh PDF từ dữ liệu đã lưu theo mẫu đang chọn và lưu R2. */
     @PostMapping("/documents/{id}/pdf")
+    @PreAuthorize("hasAuthority('CAN_CV:EDIT')")
     public BaseResponse<FileLinkDto> generatePdf(@PathVariable Integer id) {
         return BaseResponse.success(cvService.generatePdf(id));
     }
 
     @PatchMapping("/documents/{id}")
+    @PreAuthorize("hasAuthority('CAN_CV:EDIT')")
     public BaseResponse<CvDocumentDto> rename(@PathVariable Integer id, @RequestBody RenameCvRequest request) {
         return BaseResponse.success(cvService.rename(id, request == null ? null : request.getTitle()));
     }
 
     @PostMapping("/documents/{id}/main")
+    @PreAuthorize("hasAuthority('CAN_CV:EDIT')")
     public BaseResponse<List<CvDocumentDto>> setMain(@PathVariable Integer id) {
         return BaseResponse.success(cvService.setMain(id));
     }
 
     @DeleteMapping("/documents/{id}")
+    @PreAuthorize("hasAuthority('CAN_CV:DELETE')")
     public ResponseEntity<Void> delete(@PathVariable Integer id) {
         cvService.delete(id);
         return ResponseEntity.noContent().build();
@@ -126,6 +138,7 @@ public class CvController {
 
     /** Link ký tạm để tải file PDF/DOCX gốc từ R2 (specs/008-r2-storage). */
     @GetMapping("/documents/{id}/file")
+    @PreAuthorize("hasAuthority('CAN_CV:VIEW')")
     public BaseResponse<FileLinkDto> file(@PathVariable Integer id) {
         return BaseResponse.success(cvService.file(id));
     }

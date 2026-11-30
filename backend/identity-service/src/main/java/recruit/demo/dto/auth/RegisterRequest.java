@@ -17,4 +17,6 @@ public class RegisterRequest {
     private String email;
     @NotBlank @Pattern(regexp = PasswordPolicy.PATTERN, message = PasswordPolicy.MESSAGE)
     private String password;
+    /** Có khi đăng ký từ liên kết mời: email phải trùng email được mời và được coi là đã xác thực. */
+    private String invitationToken;
 }

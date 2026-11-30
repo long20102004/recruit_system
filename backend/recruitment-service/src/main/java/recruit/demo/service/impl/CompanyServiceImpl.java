@@ -13,7 +13,6 @@ import recruit.demo.client.IdentityClient;
 import recruit.demo.dto.CompanyDtos.*;
 import recruit.demo.entity.Company;
 import recruit.demo.entity.CompanyFollower;
-import recruit.demo.entity.RecruiterProfile;
 import recruit.demo.enums.CompanyStatus;
 import recruit.demo.enums.JobStatus;
 import recruit.demo.enums.NotificationType;
@@ -23,7 +22,6 @@ import recruit.demo.messaging.OutboxWriter;
 import recruit.demo.repository.CompanyFollowerRepository;
 import recruit.demo.repository.CompanyRepository;
 import recruit.demo.repository.JobRepository;
-import recruit.demo.repository.RecruiterProfileRepository;
 import recruit.demo.security.SecurityUtils;
 import recruit.demo.security.UserPrincipal;
 import recruit.demo.service.CompanyService;
@@ -38,7 +36,7 @@ public class CompanyServiceImpl implements CompanyService {
 
     private final CompanyRepository companyRepository;
     private final CompanyFollowerRepository followerRepository;
-    private final RecruiterProfileRepository recruiterProfileRepository;
+    private final CompanyScope myCompany;
     private final JobRepository jobRepository;
     private final IdentityClient identityClient;
     private final StorageService storageService;
@@ -310,16 +308,11 @@ public class CompanyServiceImpl implements CompanyService {
     }
 
     private void notifyCompanyReviewed(Company c, String title, String body, String status) {
-        List<Integer> recipientIds = recruiterProfileRepository.findByCompanyId(c.getId()).stream()
-                .map(RecruiterProfile::getUserId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
         NotificationOutbox.publish(
                 outboxWriter,
                 NotificationConstants.RK_COMPANY_REVIEWED,
                 NotificationType.COMPANY_STATUS,
-                recipientIds,
+                myCompany.memberIds(c.getId()),
                 title,
                 body,
                 "/recruiter/company",
@@ -440,7 +433,8 @@ public class CompanyServiceImpl implements CompanyService {
                 following,
                 followersCount,
                 storageService.publicUrl(c.getLogoKey()),
-                storageService.publicUrl(c.getCoverKey())
+                storageService.publicUrl(c.getCoverKey()),
+                c.getBusinessModel()
         );
     }
 
@@ -452,9 +446,9 @@ public class CompanyServiceImpl implements CompanyService {
                 name,
                 display,
                 orEmpty(c.getTaxCode()),
-                firstNonBlank(c.getIndustry(), "Fintech"),
-                firstNonBlank(c.getCompanySize(), "50 – 100"),
-                firstNonBlank(c.getCompanyType(), "Product"),
+                orEmpty(c.getIndustry()),
+                orEmpty(c.getCompanySize()),
+                orEmpty(c.getCompanyType()),
                 orEmpty(c.getWebsite()),
                 c.getFoundedYear() != null ? String.valueOf(c.getFoundedYear()) : "",
                 firstNonBlank(c.getHeadquarters(), c.getAddress(), ""),
@@ -496,10 +490,7 @@ public class CompanyServiceImpl implements CompanyService {
     }
 
     private Company requireRecruiterCompany() {
-        UserPrincipal principal = SecurityUtils.currentUser();
-        RecruiterProfile profile = recruiterProfileRepository.findFirstByUserIdOrderByCreatedAtAsc(principal.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Recruiter profile not found"));
-        return profile.getCompany();
+        return myCompany.require();
     }
 
     private Integer optionalUserId() {

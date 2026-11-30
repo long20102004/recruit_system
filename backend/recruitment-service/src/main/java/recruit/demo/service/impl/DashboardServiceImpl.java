@@ -39,18 +39,18 @@ public class DashboardServiceImpl implements DashboardService {
     public RecruiterStatsResponse recruiterStats(int daysRaw) {
         int days = daysRaw <= 7 ? 7 : 30;
         UserPrincipal principal = SecurityUtils.currentUser();
-        Integer userId = principal.getId();
+        Integer companyId = principal.getCompanyId();
 
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime start = now.minusDays(days);
         LocalDateTime prevStart = now.minusDays(days * 2L);
 
-        long openJobs = jobRepository.countByStatusAndCreatedById(JobStatus.PUBLISHED, userId);
-        long draftJobs = jobRepository.countByStatusAndCreatedById(JobStatus.DRAFT, userId);
-        long totalApps = applicationRepository.countByJobCreatedById(userId);
-        long newApps = applicationRepository.countByJobCreatedByIdAndAppliedAtBetween(userId, start, now);
-        long prevApps = applicationRepository.countByJobCreatedByIdAndAppliedAtBetween(userId, prevStart, start);
-        long pendingApps = applicationRepository.countByJobCreatedByIdAndStatus(userId, ApplicationStatus.SUBMITTED);
+        long openJobs = jobRepository.countByCompanyIdAndStatus(companyId, JobStatus.PUBLISHED);
+        long draftJobs = jobRepository.countByCompanyIdAndStatus(companyId, JobStatus.DRAFT);
+        long totalApps = applicationRepository.countByJobCompanyId(companyId);
+        long newApps = applicationRepository.countByJobCompanyIdAndAppliedAtBetween(companyId, start, now);
+        long prevApps = applicationRepository.countByJobCompanyIdAndAppliedAtBetween(companyId, prevStart, start);
+        long pendingApps = applicationRepository.countByJobCompanyIdAndStatus(companyId, ApplicationStatus.SUBMITTED);
 
         long questions = 0L;
         try {
@@ -61,7 +61,8 @@ public class DashboardServiceImpl implements DashboardService {
         long completedInterviews = 0L;
         Double avgScore = null;
         try {
-            RecruiterInterviewStats ivStats = interviewClient.recruiterStats(userId, days);
+            RecruiterInterviewStats ivStats = interviewClient.recruiterStats(
+                    new recruit.demo.dto.ServiceDtos.RecruiterStatsRequest(jobRepository.findIdsByCompanyId(companyId), days));
             if (ivStats != null) {
                 completedInterviews = ivStats.completedSessions();
                 avgScore = ivStats.averageScore();
@@ -71,17 +72,17 @@ public class DashboardServiceImpl implements DashboardService {
 
         Map<String, Long> funnel = new LinkedHashMap<>();
         funnel.put("SUBMITTED", newApps);
-        funnel.put("REVIEWING", applicationRepository.countByJobCreatedByIdAndStatusAndAppliedAtBetween(
-                userId, ApplicationStatus.REVIEWING, start, now));
-        funnel.put("INTERVIEW", applicationRepository.countByJobCreatedByIdAndStatusAndAppliedAtBetween(
-                userId, ApplicationStatus.INTERVIEW, start, now));
-        funnel.put("HIRED", applicationRepository.countByJobCreatedByIdAndStatusAndAppliedAtBetween(
-                userId, ApplicationStatus.HIRED, start, now));
-        funnel.put("REJECTED", applicationRepository.countByJobCreatedByIdAndStatusAndAppliedAtBetween(
-                userId, ApplicationStatus.REJECTED, start, now));
+        funnel.put("REVIEWING", applicationRepository.countByJobCompanyIdAndStatusAndAppliedAtBetween(
+                companyId, ApplicationStatus.REVIEWING, start, now));
+        funnel.put("INTERVIEW", applicationRepository.countByJobCompanyIdAndStatusAndAppliedAtBetween(
+                companyId, ApplicationStatus.INTERVIEW, start, now));
+        funnel.put("HIRED", applicationRepository.countByJobCompanyIdAndStatusAndAppliedAtBetween(
+                companyId, ApplicationStatus.HIRED, start, now));
+        funnel.put("REJECTED", applicationRepository.countByJobCompanyIdAndStatusAndAppliedAtBetween(
+                companyId, ApplicationStatus.REJECTED, start, now));
 
-        List<Job> expiring = jobRepository.findByCreatedByIdAndStatusAndDeadlineBetweenOrderByDeadlineAsc(
-                userId, JobStatus.PUBLISHED, now, now.plusDays(7));
+        List<Job> expiring = jobRepository.findByCompanyIdAndStatusAndDeadlineBetweenOrderByDeadlineAsc(
+                companyId, JobStatus.PUBLISHED, now, now.plusDays(7));
         List<ExpiringJobItem> expiringItems = expiring.stream()
                 .map(j -> new ExpiringJobItem(
                         j.getId(),

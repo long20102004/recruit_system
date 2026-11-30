@@ -1,17 +1,28 @@
-import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
-import { Brand, Button } from "../components/common";
+import { useEffect, useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Brand, Button, CompanyInfoFields, Field, TextInput } from "../components/common";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import { ApiError, type RoleDto } from "../api/client";
+import { ApiError, invitationApi, type AccountType, type CompanyInfoInput } from "../api/client";
 import { accountPath } from "../utils/account";
+import { EMPTY_COMPANY_INFO } from "../utils/companyOptions";
 
 export function ChooseRolePage() {
   const { user, loading, chooseRole } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
-  const [role, setRole] = useState<Exclude<RoleDto, "ADMIN">>("CANDIDATE");
+  const [role, setRole] = useState<Exclude<AccountType, "SYSTEM">>("CANDIDATE");
   const [busy, setBusy] = useState(false);
+  const [company, setCompany] = useState<CompanyInfoInput>(EMPTY_COMPANY_INFO);
+  const [invited, setInvited] = useState(0);
+  const userId = user?.id;
+
+  useEffect(() => {
+    if (userId == null) return;
+    let active = true;
+    invitationApi.mine().then((list) => { if (active) setInvited(list.length); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [userId]);
 
   if (loading) return <main className="wrap page-hl muted">Đang tải…</main>;
   if (!user) return <Navigate to="/login" replace />;
@@ -20,7 +31,7 @@ export function ChooseRolePage() {
   async function onSubmit() {
     setBusy(true);
     try {
-      const updated = await chooseRole(role);
+      const updated = await chooseRole(role, role === "COMPANY" ? company : undefined);
       toast("Đã lưu vai trò");
       navigate(accountPath(updated));
     } catch (e) {
@@ -31,7 +42,7 @@ export function ChooseRolePage() {
   }
 
   const options: {
-    value: Exclude<RoleDto, "ADMIN">;
+    value: Exclude<AccountType, "SYSTEM">;
     title: string;
     points: string[];
     icon: React.ReactNode;
@@ -48,7 +59,7 @@ export function ChooseRolePage() {
       ),
     },
     {
-      value: "RECRUITER",
+      value: "COMPANY",
       title: "Tôi tuyển dụng",
       points: ["Đăng tin, quản lý đơn ứng tuyển", "Xếp hạng ứng viên theo CV", "Xem kết quả phỏng vấn"],
       icon: (
@@ -81,6 +92,9 @@ export function ChooseRolePage() {
             Vai trò quyết định giao diện bạn thấy. Sau khi chọn sẽ không đổi được; cần đổi thì liên hệ quản trị viên.
           </p>
         </div>
+        {invited > 0 ? (
+          <div className="note">Bạn có {invited} lời mời vào công ty. <Link to="/invitations" style={{ fontWeight: 650, textDecoration: "underline" }}>Xem lời mời</Link></div>
+        ) : null}
         <div role="radiogroup" aria-label="Chọn vai trò"
           style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 20,
             width: "min(780px, 100%)", textAlign: "left" }}>
@@ -104,6 +118,16 @@ export function ChooseRolePage() {
             );
           })}
         </div>
+        {role === "COMPANY" ? (
+          <section className="card stack" style={{ gap: 16, padding: 28, width: "min(780px, 100%)", textAlign: "left" }}>
+            <h3>Thông tin công ty</h3>
+            <Field label="Số điện thoại *" htmlFor="cr-phone">
+              <TextInput id="cr-phone" type="tel" required pattern="\+?[0-9 .\-]{8,20}" title="8–20 chữ số" placeholder="0901 234 567" autoComplete="tel"
+                value={company.phone} onChange={(e) => setCompany({ ...company, phone: e.target.value })} />
+            </Field>
+            <CompanyInfoFields value={company} onChange={setCompany} />
+          </section>
+        ) : null}
         <Button variant="primary" type="submit" disabled={busy} style={{ minWidth: 260 }}>
           {busy ? "Đang lưu…" : "Tiếp tục"}
         </Button>

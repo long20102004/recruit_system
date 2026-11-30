@@ -20,13 +20,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/cv-templates")
 @RequiredArgsConstructor
-@PreAuthorize("hasAuthority('cv:manage-own')")
 public class CandidateCvTemplateController {
 
     private final CvTemplateRepository cvTemplateRepository;
     private final StorageService storageService;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('CAN_CV:VIEW')")
     public BaseResponse<List<CandidateCvTemplateDto>> list() {
         List<CandidateCvTemplateDto> items = cvTemplateRepository
                 .findByStatusOrderByDefaultTemplateDescIdAsc(CvTemplateStatus.ACTIVE)

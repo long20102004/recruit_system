@@ -12,10 +12,9 @@ import recruit.demo.client.IdentityClient;
 import recruit.demo.storage.StorageService;
 import recruit.demo.dto.CompanyDtos.CompanyProfileUpdateRequest;
 import recruit.demo.entity.Company;
-import recruit.demo.entity.RecruiterProfile;
 import recruit.demo.enums.CompanyStatus;
 import recruit.demo.enums.NotificationType;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.UserStatus;
 import recruit.demo.exception.ApiException;
 import recruit.demo.messaging.NotificationConstants;
@@ -24,7 +23,6 @@ import recruit.demo.messaging.OutboxWriter;
 import recruit.demo.repository.CompanyFollowerRepository;
 import recruit.demo.repository.CompanyRepository;
 import recruit.demo.repository.JobRepository;
-import recruit.demo.repository.RecruiterProfileRepository;
 import recruit.demo.security.UserPrincipal;
 
 import java.util.List;
@@ -38,7 +36,7 @@ class CompanyServiceImplTest {
 
     private CompanyRepository companyRepo;
     private CompanyFollowerRepository followerRepo;
-    private RecruiterProfileRepository recruiterRepo;
+    private CompanyScope myCompany;
     private JobRepository jobRepo;
     private IdentityClient identityClient;
     private StorageService storage;
@@ -50,14 +48,14 @@ class CompanyServiceImplTest {
     void setUp() {
         companyRepo = mock(CompanyRepository.class);
         followerRepo = mock(CompanyFollowerRepository.class);
-        recruiterRepo = mock(RecruiterProfileRepository.class);
+        myCompany = mock(CompanyScope.class);
         jobRepo = mock(JobRepository.class);
         identityClient = mock(IdentityClient.class);
         storage = mock(StorageService.class);
         outbox = mock(OutboxWriter.class);
         ObjectProvider<OutboxWriter> outboxProvider = mock(ObjectProvider.class);
         when(outboxProvider.getIfAvailable()).thenReturn(outbox);
-        service = new CompanyServiceImpl(companyRepo, followerRepo, recruiterRepo, jobRepo, identityClient, storage, outboxProvider);
+        service = new CompanyServiceImpl(companyRepo, followerRepo, myCompany, jobRepo, identityClient, storage, outboxProvider);
         when(companyRepo.save(any(Company.class))).thenAnswer(i -> i.getArgument(0));
     }
 
@@ -66,15 +64,15 @@ class CompanyServiceImplTest {
         SecurityContextHolder.clearContext();
     }
 
-    private void loginAs(int id, Role role) {
-        var p = new UserPrincipal(id, "u" + id + "@x.test", "", "User " + id, role, UserStatus.ACTIVE);
+    private void loginAs(int id, AccountType role) {
+        var p = new UserPrincipal(id, "u" + id + "@x.test", "", "User " + id, role, UserStatus.ACTIVE).withCompany(role == AccountType.COMPANY ? 1 : null);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(p, null, p.getAuthorities()));
     }
 
     @Test
     void approveThrowsConflictWhenNotPending() {
-        loginAs(1, Role.ADMIN);
+        loginAs(1, AccountType.SYSTEM);
         Company c = Company.builder().id(10).name("Lumen").status(CompanyStatus.ACTIVE).build();
         when(companyRepo.findById(10)).thenReturn(Optional.of(c));
 
@@ -84,7 +82,7 @@ class CompanyServiceImplTest {
 
     @Test
     void approveTransitionsPendingToActiveAndRecordsAudit() {
-        loginAs(1, Role.ADMIN);
+        loginAs(1, AccountType.SYSTEM);
         Company c = Company.builder().id(10).name("Lumen").status(CompanyStatus.PENDING).build();
         when(companyRepo.findById(10)).thenReturn(Optional.of(c));
 
@@ -96,7 +94,7 @@ class CompanyServiceImplTest {
 
     @Test
     void rejectRequiresReasonAndChecksPending() {
-        loginAs(1, Role.ADMIN);
+        loginAs(1, AccountType.SYSTEM);
         assertEquals(HttpStatus.BAD_REQUEST,
                 assertThrows(ApiException.class, () -> service.reject(10, "   ")).getStatus());
 
@@ -108,7 +106,7 @@ class CompanyServiceImplTest {
 
     @Test
     void lockAndUnlockTransitions() {
-        loginAs(1, Role.ADMIN);
+        loginAs(1, AccountType.SYSTEM);
         Company c = Company.builder().id(10).name("Lumen").status(CompanyStatus.ACTIVE).build();
         when(companyRepo.findById(10)).thenReturn(Optional.of(c));
 
@@ -118,10 +116,9 @@ class CompanyServiceImplTest {
 
     @Test
     void changingTaxCodeOnActiveCompanyResetsToPending() {
-        loginAs(20, Role.RECRUITER);
+        loginAs(20, AccountType.COMPANY);
         Company c = Company.builder().id(5).name("Lumen").taxCode("0100112233").status(CompanyStatus.ACTIVE).build();
-        when(recruiterRepo.findFirstByUserIdOrderByCreatedAtAsc(20))
-                .thenReturn(Optional.of(RecruiterProfile.builder().id(1).userId(20).company(c).build()));
+        when(myCompany.require()).thenReturn(c);
 
         var res = service.updateProfile(new CompanyProfileUpdateRequest(
                 "Lumen Tech", "0999888777", "Fintech", "100", "Product",
@@ -135,11 +132,10 @@ class CompanyServiceImplTest {
     // ---- specs/008-r2-storage ----
 
     private Company recruiterCompany() {
-        loginAs(20, Role.RECRUITER);
+        loginAs(20, AccountType.COMPANY);
         Company c = Company.builder().id(5).name("Lumen").status(CompanyStatus.ACTIVE)
                 .logoKey("companies/5/logo/old.png").licenseFileUrl("companies/5/license/old.pdf").build();
-        when(recruiterRepo.findFirstByUserIdOrderByCreatedAtAsc(20))
-                .thenReturn(Optional.of(RecruiterProfile.builder().id(1).userId(20).company(c).build()));
+        when(myCompany.require()).thenReturn(c);
         return c;
     }
 
@@ -183,7 +179,7 @@ class CompanyServiceImplTest {
 
     @Test
     void licenseLinkIsInlinePresignedUrlAndRejectsLegacyPath() {
-        loginAs(1, Role.ADMIN);
+        loginAs(1, AccountType.SYSTEM);
         Company c = Company.builder().id(10).name("Lumen").licenseFileName("GPKD.pdf")
                 .licenseFileUrl("companies/10/license/a.pdf").build();
         when(companyRepo.findById(10)).thenReturn(Optional.of(c));
@@ -200,14 +196,10 @@ class CompanyServiceImplTest {
 
     @Test
     void approveAndRejectEmitOutboxEventsToDistinctCompanyRecruiters() {
-        loginAs(1, Role.ADMIN);
+        loginAs(1, AccountType.SYSTEM);
         Company pending = Company.builder().id(10).name("Lumen").status(CompanyStatus.PENDING).build();
         when(companyRepo.findById(10)).thenReturn(Optional.of(pending));
-        when(recruiterRepo.findByCompanyId(10)).thenReturn(List.of(
-                RecruiterProfile.builder().id(1).userId(20).company(pending).build(),
-                RecruiterProfile.builder().id(2).userId(21).company(pending).build(),
-                RecruiterProfile.builder().id(3).userId(20).company(pending).build()
-        ));
+        when(myCompany.memberIds(10)).thenReturn(List.of(20, 21));
 
         service.approve(10);
         ArgumentCaptor<NotificationEvent> captor = ArgumentCaptor.forClass(NotificationEvent.class);
@@ -236,10 +228,10 @@ class CompanyServiceImplTest {
 
     @Test
     void approveWithNoRecruitersOrErrorDoesNotEmitOutboxEvent() {
-        loginAs(1, Role.ADMIN);
+        loginAs(1, AccountType.SYSTEM);
         Company pending = Company.builder().id(10).name("Lumen").status(CompanyStatus.PENDING).build();
         when(companyRepo.findById(10)).thenReturn(Optional.of(pending));
-        when(recruiterRepo.findByCompanyId(10)).thenReturn(List.of());
+        when(myCompany.memberIds(10)).thenReturn(List.of());
 
         service.approve(10);
         verifyNoInteractions(outbox);

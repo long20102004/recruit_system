@@ -19,6 +19,7 @@ public class InternalUserController {
     private final UserSnapshotCache userCache;
     private final recruit.demo.service.RbacService rbac;
     private final NotificationPreferenceRepository notificationPreferences;
+    private final recruit.demo.service.CompanyRegistrationService companyRegistrations;
     @GetMapping("/{id}")
     public UserSnapshot get(@PathVariable Integer id) { return snapshot(require(id)); }
     @GetMapping("/{id}/notification-context")
@@ -42,10 +43,19 @@ public class InternalUserController {
         userCache.evict(id);
         return saved;
     }
+    /** Chỉ gắn khi tài khoản COMPANY chưa thuộc công ty nào; đã có thì giữ nguyên. */
+    @PostMapping("/{id}/company")
+    @Transactional
+    public CompanyLink linkCompany(@PathVariable Integer id, @RequestBody CompanyLink link) {
+        if (users.linkCompany(id, link.companyId()) > 0) userCache.evict(id);
+        return new CompanyLink(require(id).getCompanyId());
+    }
+    @GetMapping("/{id}/company-registration")
+    public CompanyRegistration companyRegistration(@PathVariable Integer id) { return companyRegistrations.find(id); }
     private User require(Integer id) { return users.findById(id)
         .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found")); }
     private UserSnapshot snapshot(User u) {
-        return new UserSnapshot(u.getId(), u.getFullName(), u.getEmail(), u.getPhone(), u.getRole(), u.getStatus(),
-            u.sessionsValidAfterEpochSeconds(), rbac.permissionsOf(u.getRole()));
+        return new UserSnapshot(u.getId(), u.getFullName(), u.getEmail(), u.getPhone(), u.getAccountType(), u.getStatus(),
+            u.sessionsValidAfterEpochSeconds(), rbac.permissionsOf(u.getId()), u.getCompanyId(), rbac.roleCodesOf(u.getId()));
     }
 }

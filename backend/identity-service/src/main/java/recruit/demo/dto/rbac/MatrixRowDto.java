@@ -1,18 +1,20 @@
-package recruit.demo.dto.admin;
+package recruit.demo.dto.rbac;
 
 import jakarta.validation.constraints.NotNull;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.List;
-
+/** Hành động được cấp trên một màn hình. */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class UpdateRolePermissionsRequest {
+public class MatrixRowDto {
     @NotNull
-    private List<String> permissions;
+    private Integer screenId;
+    @NotNull
+    private List<String> actions;
 }

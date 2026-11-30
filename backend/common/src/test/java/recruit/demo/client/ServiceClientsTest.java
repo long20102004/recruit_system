@@ -16,7 +16,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import recruit.demo.config.ServiceClientsConfig;
 import recruit.demo.dto.ServiceDtos.ProfileUpdate;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.UserStatus;
 import recruit.demo.exception.ApiException;
 
@@ -71,7 +71,7 @@ class ServiceClientsTest {
         assertEquals("GET /internal/users/7", LAST.get("req"));
         assertEquals("svc-token", LAST.get("token"));
         assertEquals("a@x.test", user.email());
-        assertEquals(Role.CANDIDATE, user.role());
+        assertEquals(AccountType.CANDIDATE, user.accountType());
         assertEquals(UserStatus.ACTIVE, user.status());
         assertEquals(1700000000L, user.sessionsValidAfter());
     }
@@ -121,7 +121,7 @@ class ServiceClientsTest {
                     out = "not json";
                 } else if (path.startsWith("/internal/users/")) {
                     out = "{\"id\":7,\"fullName\":\"A\",\"email\":\"a@x.test\",\"phone\":null,"
-                            + "\"role\":\"CANDIDATE\",\"status\":\"ACTIVE\",\"sessionsValidAfter\":1700000000}";
+                            + "\"accountType\":\"CANDIDATE\",\"status\":\"ACTIVE\",\"sessionsValidAfter\":1700000000}";
                 } else if (path.equals("/internal/interviews/question-count")) {
                     out = "{\"count\":3}";
                 } else {

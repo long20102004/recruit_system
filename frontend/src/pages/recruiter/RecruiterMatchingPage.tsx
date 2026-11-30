@@ -25,7 +25,7 @@ import { pct } from "../../utils/format";
 export function RecruiterMatchingPage() {
   const { toast } = useToast();
   const { can } = useAuth();
-  const canReadOwnJobs = can("job:read-own");
+  const canReadOwnJobs = can("COM_MATCHING:VIEW");
   const [jobs, setJobs] = useState<JobDto[]>([]);
   const [jobId, setJobId] = useState<number | "">("");
   const [matches, setMatches] = useState<MatchDto[]>([]);
@@ -69,7 +69,7 @@ export function RecruiterMatchingPage() {
           title="Xếp hạng matching"
           description="Xếp hạng ứng viên theo kỹ năng và mức phù hợp với tin đã chọn."
           actions={
-            <Can perm={["matching:run", "matching:run-pool"]}>
+            <Can perm={["COM_MATCHING:EDIT", "SYS_DATA_ACCESS:EDIT"]}>
               <Button variant="primary" onClick={run} disabled={busy || !jobId}>
                 {busy ? "Đang chạy…" : "Chạy matching"}
               </Button>

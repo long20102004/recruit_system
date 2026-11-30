@@ -8,7 +8,7 @@ export interface AdminKpi {
 }
 
 export interface RoleBreakdown {
-  role: "CANDIDATE" | "RECRUITER" | "ADMIN";
+  role: "CANDIDATE" | "COMPANY" | "SYSTEM";
   label: string;
   count: number;
 }

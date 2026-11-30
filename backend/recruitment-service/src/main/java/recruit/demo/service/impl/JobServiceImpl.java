@@ -36,7 +36,7 @@ public class JobServiceImpl implements JobService {
     private final JobRepository jobRepository;
     private final JobSkillRepository jobSkillRepository;
     private final SkillRepository skillRepository;
-    private final RecruiterProfileRepository recruiterProfileRepository;
+    private final CompanyScope myCompany;
     private final JobApplicationRepository applicationRepository;
     private final IdentityClient identityClient;
     private final org.springframework.context.ApplicationEventPublisher events;
@@ -128,8 +128,7 @@ public class JobServiceImpl implements JobService {
     @Transactional
     public JobDtos.JobResponse create(JobDtos.CreateJobRequest request) {
         UserPrincipal principal = SecurityUtils.currentUser();
-        RecruiterProfile recruiter = requireRecruiter();
-        Company company = recruiter.getCompany();
+        Company company = myCompany.require();
 
         JobStatus status = request.status() != null ? request.status() : JobStatus.DRAFT;
         if (status == JobStatus.PUBLISHED) {
@@ -299,7 +298,7 @@ public class JobServiceImpl implements JobService {
     @Transactional(readOnly = true)
     public PageResponse<JobDtos.JobResponse> myJobs(Pageable pageable) {
         UserPrincipal principal = SecurityUtils.currentUser();
-        Page<Job> page = jobRepository.findByCreatedByIdOrderByCreatedAtDesc(principal.getId(), pageable);
+        Page<Job> page = jobRepository.findByCompanyIdOrderByCreatedAtDesc(principal.getCompanyId(), pageable);
         return PageResponse.toPageResponse(page, this::toResponse);
     }
 
@@ -354,7 +353,7 @@ public class JobServiceImpl implements JobService {
                     outboxWriter,
                     NotificationConstants.RK_JOB_LOCKED,
                     NotificationType.JOB_MODERATION,
-                    List.of(job.getCreatedById()),
+                    myCompany.creatorOrAdmins(job),
                     "Tin tuyển dụng bị khoá",
                     job.getTitle() + " · " + trimmedReason,
                     "/recruiter/jobs",
@@ -546,16 +545,10 @@ public class JobServiceImpl implements JobService {
         return null;
     }
 
-    private RecruiterProfile requireRecruiter() {
-        UserPrincipal principal = SecurityUtils.currentUser();
-        return recruiterProfileRepository.findFirstByUserIdOrderByCreatedAtAsc(principal.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Recruiter profile not found"));
-    }
-
     private void ensureOwnsJob(Job job) {
         UserPrincipal principal = SecurityUtils.currentUser();
-        if (!job.getCreatedById().equals(principal.getId())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Not your job");
+        if (!principal.belongsTo(job.getCompany().getId())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Job not found");
         }
     }
 

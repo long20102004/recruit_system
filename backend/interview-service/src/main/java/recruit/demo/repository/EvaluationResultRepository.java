@@ -19,9 +19,9 @@ public interface EvaluationResultRepository extends JpaRepository<EvaluationResu
             JOIN e.response r
             JOIN r.sessionQuestion sq
             JOIN sq.session s
-            WHERE s.recruiterUserId = :recruiterUserId
+            WHERE s.jobId IN :jobIds
               AND s.completedAt >= :since
             """)
-    Double averageScoreForRecruiter(@Param("recruiterUserId") Integer recruiterUserId,
-                                    @Param("since") LocalDateTime since);
+    Double averageScoreForJobs(@Param("jobIds") java.util.Collection<Integer> jobIds,
+                               @Param("since") LocalDateTime since);
 }
