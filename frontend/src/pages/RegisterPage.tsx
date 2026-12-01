@@ -127,9 +127,11 @@ export function RegisterPage() {
           <Button variant="primary" block type="submit" disabled={busy}>
             {busy ? "Đang tạo…" : "Tạo tài khoản"}
           </Button>
-          <GoogleAuthBlock text="signup_with" />
+          <GoogleAuthBlock />
           <p className="small muted" style={{ textAlign: "center" }}>
             Đã có tài khoản? <Link to="/login">Đăng nhập</Link>
+            <br />
+            Bạn là nhà tuyển dụng? <Link to="/register/recruiter" style={{ fontWeight: 650, textDecoration: "underline" }}>Đăng ký công ty</Link>
             <br />
             <Link to="/">Quay lại danh sách việc làm</Link>
           </p>

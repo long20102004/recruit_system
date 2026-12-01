@@ -1,331 +1,204 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { EmptyNote, MockNote, RecruiterLayout, Table } from "../../components/common";
-import {
-  getTeamData,
-  inviteTeamMember,
-  removeTeamMember,
-  resendTeamInvite,
-  revokeTeamInvite,
-  updateMemberRole,
-  type EditableCompanyRole,
-  type TeamInvite,
-  type TeamMember,
-} from "../../api/mock/recruiterMock";
-import { companyMembershipApi } from "../../api/client";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Can, EmptyNote, RecruiterLayout, Table } from "../../components/common";
+import { companyMemberApi, companyMembershipApi, type InvitationDto, type InvitationStatus, type MemberDto } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { initials } from "../../utils/format";
+import { AssignRolesDialog } from "../admin/AssignRolesDialog";
+import { ListFilters } from "../admin/ListFilters";
+import { matchText } from "../admin/listFilter";
+import { errorText } from "../admin/rbacLabels";
+import { InviteMemberDialog } from "./InviteMemberDialog";
 
-const EDITABLE_ROLES: readonly EditableCompanyRole[] = ["Manager", "Recruiter", "Viewer"];
+const INVITE_LABEL: Record<InvitationStatus, { text: string; badge: string }> = {
+  PENDING: { text: "Đang chờ", badge: "badge b-warn" },
+  EXPIRED: { text: "Hết hạn", badge: "badge b-plain" },
+  ACCEPTED: { text: "Đã chấp nhận", badge: "badge b-ok" },
+  DECLINED: { text: "Đã từ chối", badge: "badge b-plain" },
+  REVOKED: { text: "Đã huỷ", badge: "badge b-plain" },
+};
 
+/** Thành viên công ty và lời mời (specs/012). */
 export function RecruiterTeamPage() {
   const { toast } = useToast();
-  const [companies, setCompanies] = useState<{ id: number; name: string }[]>([]);
-  const [leaving, setLeaving] = useState(false);
-  const [members, setMembers] = useState<TeamMember[] | null>(null);
-  const [invites, setInvites] = useState<TeamInvite[]>([]);
-  const [inviteEmail, setInviteEmail] = useState("minh.tran@gmail.com");
-  const [inviteRole, setInviteRole] = useState<EditableCompanyRole>("Recruiter");
-  const [inviteError, setInviteError] = useState<string | null>(null);
+  const { user, can, refreshUser } = useAuth();
+  const navigate = useNavigate();
+  const [members, setMembers] = useState<MemberDto[] | null>(null);
+  const [invites, setInvites] = useState<InvitationDto[]>([]);
+  const [company, setCompany] = useState<string>("");
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [assigning, setAssigning] = useState<MemberDto | null>(null);
+  const [inviting, setInviting] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [keyword, setKeyword] = useState("");
+  const [roleId, setRoleId] = useState("");
+  const [inviteStatus, setInviteStatus] = useState("");
 
+  const isAdmin = user?.roles?.includes("ADMIN") ?? false;
+
+  const load = useCallback(() => {
+    Promise.all([companyMemberApi.list(), companyMemberApi.invitations()])
+      .then(([m, i]) => { setMembers(m); setInvites(i); })
+      .catch((e) => setLoadError(errorText(e, "Không tải được danh sách thành viên")));
+  }, []);
+  useEffect(load, [load]);
   useEffect(() => {
-    companyMembershipApi.mine().then(setCompanies)
-      .catch((e) => toast(e instanceof Error ? e.message : "Không tải được công ty của bạn"));
-    getTeamData()
-      .then((data) => {
-        setMembers(data.members);
-        setInvites(data.invites);
-      })
-      .catch((e) => {
-        setMembers([]);
-        toast(e instanceof Error ? e.message : "Không tải được danh sách thành viên");
-      });
-  }, [toast]);
+    companyMembershipApi.mine().then((c) => setCompany(c[0]?.name ?? "")).catch(() => undefined);
+  }, []);
 
-  async function leaveCompany(company: { id: number; name: string }) {
-    if (!window.confirm(`Rời ${company.name}? Bạn sẽ mất quyền xem đơn và kết quả phỏng vấn của công ty này.`)) return;
-    setLeaving(true);
-    try {
-      await companyMembershipApi.leave(company.id);
-      setCompanies((items) => items.filter((item) => item.id !== company.id));
-      toast(`Đã rời ${company.name}.`);
-    } catch (error) {
-      toast(error instanceof Error ? error.message : "Không rời được công ty");
-    } finally {
-      setLeaving(false);
-    }
-  }
+  const usedRoles = [...new Map((members ?? []).flatMap((m) => m.roles).map((r) => [r.id, r.name])).entries()];
+  const rows = (members ?? []).filter((m) => matchText(keyword, m.fullName, m.email)
+    && (!roleId || m.roles.some((r) => String(r.id) === roleId)));
+  const inviteRows = invites.filter((i) => !inviteStatus || i.status === inviteStatus);
 
-  async function handleRoleChange(memberId: number, role: EditableCompanyRole) {
-    try {
-      const updated = await updateMemberRole(memberId, role);
-      setMembers((prev) => (prev ?? []).map((m) => (m.id === memberId ? updated : m)));
-      toast(`Đã đổi vai trò của ${updated.name} thành ${updated.role}.`);
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "Không đổi được vai trò");
-    }
-  }
-
-  async function handleRemoveMember(member: TeamMember) {
-    try {
-      await removeTeamMember(member.id);
-      setMembers((prev) => (prev ?? []).filter((m) => m.id !== member.id));
-      toast(`Đã xoá ${member.name} khỏi công ty.`);
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "Không xoá được thành viên");
-    }
-  }
-
-  async function handleResendInvite(inv: TeamInvite) {
-    try {
-      const updated = await resendTeamInvite(inv.id);
-      setInvites((prev) => prev.map((x) => (x.id === inv.id ? updated : x)));
-      toast(`Đã gửi lại lời mời tới ${inv.email}.`);
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "Gửi lại lời mời thất bại");
-    }
-  }
-
-  async function handleRevokeInvite(inv: TeamInvite) {
-    try {
-      await revokeTeamInvite(inv.id);
-      setInvites((prev) => prev.filter((x) => x.id !== inv.id));
-      toast(`Đã thu hồi lời mời của ${inv.email}.`);
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "Thu hồi lời mời thất bại");
-    }
-  }
-
-  async function handleInviteSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setInviteError(null);
+  async function run(action: () => Promise<unknown>, done: string, failed: string) {
     setBusy(true);
     try {
-      const created = await inviteTeamMember(inviteEmail, inviteRole);
-      setInvites((prev) => [created, ...prev]);
-      setInviteEmail("");
-      toast(`Đã gửi lời mời tới ${created.email}.`);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Gửi lời mời thất bại";
-      setInviteError(msg);
-      toast(msg);
+      await action();
+      toast(done);
+      load();
+    } catch (e) {
+      toast(errorText(e, failed));
     } finally {
+      setBusy(false);
+    }
+  }
+
+  async function leave() {
+    if (!window.confirm(`Rời ${company || "công ty"}? Bạn sẽ mất quyền truy cập mọi dữ liệu của công ty này.`)) return;
+    setBusy(true);
+    try {
+      await companyMembershipApi.leave();
+      await refreshUser();
+      navigate("/invitations");
+    } catch (e) {
+      toast(errorText(e, "Không rời được công ty"));
       setBusy(false);
     }
   }
 
   return (
     <RecruiterLayout active="team">
-      {companies.length > 0 && (
-        <section className="card stack" style={{ gap: 10 }}>
-          <h2 style={{ fontSize: 18 }}>Công ty của bạn</h2>
-          {companies.map((company) => (
-            <div key={company.id} className="between">
-              <strong>{company.name}</strong>
-              <button type="button" className="btn btn-d btn-sm" disabled={leaving}
-                onClick={() => void leaveCompany(company)}>Rời công ty</button>
-            </div>
-          ))}
-        </section>
-      )}
-      <MockNote>Thành viên và lời mời minh họa</MockNote>
-
-      <div className="page-head" style={{ marginBottom: 0 }}>
+      <div className="page-head">
         <div>
-          <h1 style={{ fontSize: 32 }}>Thành viên</h1>
-          <p className="muted">
-            {members === null
-              ? "Đang tải…"
-              : `${members.length} thành viên · ${invites.length} lời mời đang chờ`}
-          </p>
+          <p className="kicker">{company || "Công ty"}</p>
+          <h1 style={{ fontSize: 32, marginTop: 4 }}>Thành viên</h1>
+          <p className="muted">Mọi thành viên xem dữ liệu chung của công ty; thao tác được theo vai trò.</p>
+        </div>
+        <div className="row" style={{ gap: 8 }}>
+          <button type="button" className="btn btn-g" disabled={busy} onClick={() => void leave()}>Rời công ty</button>
+          <Can perm="COM_MEMBERS:EDIT">
+            <button type="button" className="btn btn-p" onClick={() => setInviting(true)}>+ Mời thành viên</button>
+          </Can>
         </div>
       </div>
 
-      {members === null ? (
-        <p className="muted">Đang tải danh sách thành viên…</p>
-      ) : (
-        <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
-          <div style={{ flex: "999 1 560px", minWidth: 0, display: "flex", flexDirection: "column", gap: 18 }}>
+      {loadError ? <div className="note note-warn" role="alert">{loadError}</div> : !members ? <EmptyNote>Đang tải…</EmptyNote> : (
+        <>
+          <ListFilters keyword={keyword} onKeyword={setKeyword} placeholder="Tìm theo tên hoặc email" shown={rows.length} total={members.length}
+            onClear={() => { setKeyword(""); setRoleId(""); }}
+            filters={[{ label: "Vai trò", value: roleId, onChange: setRoleId, options: usedRoles.map(([id, name]) => ({ value: String(id), label: name })) }]} />
+          {rows.length === 0 ? <EmptyNote>Không có thành viên phù hợp.</EmptyNote> : (
             <Table>
-              <thead>
-                <tr>
-                  <th>Thành viên</th>
-                  <th>Vai trò</th>
-                  <th>Tham gia</th>
-                  <th style={{ textAlign: "right" }}>Thao tác</th>
-                </tr>
-              </thead>
+              <thead><tr><th>Thành viên</th><th>Vai trò</th><th>Trạng thái</th><th style={{ textAlign: "right" }}>Thao tác</th></tr></thead>
               <tbody>
-                {members.map((m) => (
-                  <tr key={m.id}>
-                    <td>
-                      <div className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
-                        <span className="avatar">{initials(m.name)}</span>
-                        <div>
-                          <p style={{ fontWeight: 650 }}>{m.name}</p>
-                          <p className="tiny muted">{m.email}</p>
+                {rows.map((m) => {
+                  const manageable = !m.admin || isAdmin;
+                  return (
+                    <tr key={m.id}>
+                      <td>
+                        <div className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
+                          <span className="avatar">{initials(m.fullName)}</span>
+                          <div>
+                            <p style={{ fontWeight: 650 }}>{m.fullName}{m.self ? <span className="tiny muted"> (bạn)</span> : null}</p>
+                            <p className="tiny muted">{m.email}</p>
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td>
-                      {m.role === "Owner" ? (
-                        <span className="badge b-brand b-plain">Owner</span>
-                      ) : (
-                        <select
-                          className="input"
-                          aria-label={`Vai trò của ${m.name}`}
-                          style={{ height: 36, width: "auto" }}
-                          value={m.role}
-                          onChange={(e) =>
-                            void handleRoleChange(m.id, e.target.value as EditableCompanyRole)
-                          }
-                        >
-                          {EDITABLE_ROLES.map((r) => (
-                            <option key={r} value={r}>
-                              {r}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </td>
-                    <td className="small muted">{m.joinedAt}</td>
-                    <td style={{ textAlign: "right" }}>
-                      {m.role !== "Owner" ? (
-                        <button
-                          type="button"
-                          className="btn btn-d btn-sm"
-                          onClick={() => void handleRemoveMember(m)}
-                        >
-                          Xoá khỏi công ty
-                        </button>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="small">{m.roles.map((r) => r.name).join(", ") || <span className="muted">Chưa có vai trò</span>}</td>
+                      <td><span className={m.status === "ACTIVE" ? "badge b-ok" : "badge b-danger"}>{m.status === "ACTIVE" ? "Hoạt động" : "Bị khoá"}</span></td>
+                      <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                        {manageable ? (
+                          <>
+                            <Can perm="COM_MEMBERS:EDIT">
+                              <button type="button" className="btn btn-g btn-sm" onClick={() => setAssigning(m)}>Gán quyền</button>
+                            </Can>{" "}
+                            {m.self ? null : (
+                              <Can perm="COM_MEMBERS:DELETE">
+                                <button type="button" className="btn btn-d btn-sm" disabled={busy} onClick={() => {
+                                  if (window.confirm(`Gỡ ${m.fullName} khỏi công ty? Người này mất quyền ngay.`)) {
+                                    void run(() => companyMemberApi.remove(m.id), "Đã gỡ thành viên", "Không gỡ được thành viên");
+                                  }
+                                }}>Gỡ</button>
+                              </Can>
+                            )}
+                          </>
+                        ) : null}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </Table>
+          )}
 
-            <section className="stack" style={{ gap: 10 }}>
-              <h2 style={{ fontSize: 20 }}>Lời mời đang chờ</h2>
-              {invites.length === 0 ? (
-                <EmptyNote>Không có lời mời nào đang chờ.</EmptyNote>
-              ) : (
-                <Table style={{ minWidth: 640 }}>
-                  <thead>
-                    <tr>
-                      <th>Email</th>
-                      <th>Vai trò</th>
-                      <th>Mời bởi</th>
-                      <th>Hết hạn</th>
-                      <th style={{ textAlign: "right" }} aria-label="Thao tác" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {invites.map((inv) => (
-                      <tr key={inv.id}>
-                        <td>{inv.email}</td>
-                        <td>{inv.role}</td>
-                        <td className="small">{inv.invitedBy}</td>
-                        <td className="small">{inv.expiresAt}</td>
+          <section className="stack" style={{ gap: 10 }}>
+            <div className="between">
+              <h2 style={{ fontSize: 20 }}>Lời mời</h2>
+              <select className="input" aria-label="Trạng thái lời mời" style={{ width: "auto" }} value={inviteStatus} onChange={(e) => setInviteStatus(e.target.value)}>
+                <option value="">Trạng thái: Tất cả</option>
+                {(Object.keys(INVITE_LABEL) as InvitationStatus[]).map((s) => <option key={s} value={s}>Trạng thái: {INVITE_LABEL[s].text}</option>)}
+              </select>
+            </div>
+            {inviteRows.length === 0 ? <EmptyNote>Không có lời mời nào.</EmptyNote> : (
+              <Table style={{ minWidth: 640 }}>
+                <thead><tr><th>Email</th><th>Vai trò</th><th>Mời bởi</th><th>Hết hạn</th><th>Trạng thái</th><th style={{ textAlign: "right" }}>Thao tác</th></tr></thead>
+                <tbody>
+                  {inviteRows.map((i) => {
+                    const open = i.status === "PENDING" || i.status === "EXPIRED";
+                    return (
+                      <tr key={i.id}>
+                        <td>{i.email}</td>
+                        <td className="small">{i.roles.map((r) => r.name).join(", ")}</td>
+                        <td className="small">{i.invitedByName}</td>
+                        <td className="small">{new Date(i.expiresAt).toLocaleDateString("vi-VN")}</td>
+                        <td><span className={INVITE_LABEL[i.status].badge}>{INVITE_LABEL[i.status].text}</span></td>
                         <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                          <button
-                            type="button"
-                            className="btn btn-g btn-sm"
-                            onClick={() => void handleResendInvite(inv)}
-                          >
-                            Gửi lại
-                          </button>{" "}
-                          <button
-                            type="button"
-                            className="btn btn-d btn-sm"
-                            onClick={() => void handleRevokeInvite(inv)}
-                          >
-                            Thu hồi
-                          </button>
+                          {open && can("COM_MEMBERS:EDIT") ? (
+                            <button type="button" className="btn btn-g btn-sm" disabled={busy}
+                              onClick={() => void run(() => companyMemberApi.resend(i.id), `Đã gửi lại lời mời tới ${i.email}`, "Không gửi lại được")}>Gửi lại</button>
+                          ) : null}{" "}
+                          {open && can("COM_MEMBERS:DELETE") ? (
+                            <button type="button" className="btn btn-d btn-sm" disabled={busy}
+                              onClick={() => void run(() => companyMemberApi.revoke(i.id), "Đã huỷ lời mời", "Không huỷ được")}>Huỷ</button>
+                          ) : null}
                         </td>
                       </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              )}
-            </section>
-          </div>
-
-          <aside style={{ flex: "1 1 320px", maxWidth: 380, display: "flex", flexDirection: "column", gap: 16 }}>
-            <form className="card stack" style={{ gap: 14 }} noValidate onSubmit={(e) => void handleInviteSubmit(e)}>
-              <h3 style={{ fontSize: 18 }}>Mời thành viên</h3>
-              <div className="field">
-                <label htmlFor="invite-email">Email</label>
-                <input
-                  id="invite-email"
-                  className="input"
-                  type="email"
-                  placeholder="ten@congty.vn"
-                  value={inviteEmail}
-                  onChange={(e) => {
-                    setInviteEmail(e.target.value);
-                    if (inviteError) setInviteError(null);
-                  }}
-                />
-                <span className="help">Người được mời phải có tài khoản HireLens.</span>
-              </div>
-              <div className="field">
-                <label htmlFor="invite-role">Vai trò</label>
-                <select
-                  id="invite-role"
-                  className="input"
-                  value={inviteRole}
-                  onChange={(e) => setInviteRole(e.target.value as EditableCompanyRole)}
-                >
-                  {EDITABLE_ROLES.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <button type="submit" className="btn btn-p" disabled={busy}>
-                {busy ? "Đang gửi…" : "Gửi lời mời"}
-              </button>
-              {inviteError ? (
-                <div className="note note-warn small" role="alert">
-                  {inviteError}
-                </div>
-              ) : null}
-            </form>
-
-            <section className="card stack" style={{ gap: 8 }}>
-              <h4>Quyền theo vai trò</h4>
-              <dl style={{ margin: 0, display: "grid", gap: 8, fontSize: 13.5 }}>
-                <div>
-                  <dt style={{ fontWeight: 650 }}>Owner</dt>
-                  <dd style={{ margin: 0 }} className="muted">
-                    Toàn quyền, chuyển quyền sở hữu.
-                  </dd>
-                </div>
-                <div>
-                  <dt style={{ fontWeight: 650 }}>Manager</dt>
-                  <dd style={{ margin: 0 }} className="muted">
-                    Sửa công ty, mời thành viên, đăng tin, xử lý đơn.
-                  </dd>
-                </div>
-                <div>
-                  <dt style={{ fontWeight: 650 }}>Recruiter</dt>
-                  <dd style={{ margin: 0 }} className="muted">
-                    Đăng tin, xử lý đơn, mời phỏng vấn.
-                  </dd>
-                </div>
-                <div>
-                  <dt style={{ fontWeight: 650 }}>Viewer</dt>
-                  <dd style={{ margin: 0 }} className="muted">
-                    Chỉ xem tin và đơn.
-                  </dd>
-                </div>
-              </dl>
-            </section>
-          </aside>
-        </div>
+                    );
+                  })}
+                </tbody>
+              </Table>
+            )}
+          </section>
+        </>
       )}
+      {inviting ? (
+        <InviteMemberDialog onClose={() => setInviting(false)} onSaved={(i) => {
+          setInviting(false);
+          toast(`Đã gửi lời mời tới ${i.email}`);
+          load();
+        }} />
+      ) : null}
+      {assigning ? (
+        <AssignRolesDialog user={assigning} load={companyMemberApi.roles} save={companyMemberApi.assignRoles}
+          onClose={() => setAssigning(null)} onSaved={() => {
+            toast("Đã gán quyền, có hiệu lực ngay");
+            if (assigning.self) void refreshUser();
+            setAssigning(null);
+            load();
+          }} />
+      ) : null}
     </RecruiterLayout>
   );
 }

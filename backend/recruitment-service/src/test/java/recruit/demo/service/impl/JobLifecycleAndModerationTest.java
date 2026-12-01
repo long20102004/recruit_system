@@ -13,11 +13,10 @@ import recruit.demo.client.IdentityClient;
 import recruit.demo.dto.JobDtos.CreateJobRequest;
 import recruit.demo.entity.Company;
 import recruit.demo.entity.Job;
-import recruit.demo.entity.RecruiterProfile;
 import recruit.demo.enums.CompanyStatus;
 import recruit.demo.enums.JobStatus;
 import recruit.demo.enums.NotificationType;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.UserStatus;
 import recruit.demo.exception.ApiException;
 import recruit.demo.messaging.NotificationConstants;
@@ -41,7 +40,7 @@ class JobLifecycleAndModerationTest {
     private JobRepository jobRepo;
     private JobSkillRepository jobSkillRepo;
     private SkillRepository skillRepo;
-    private RecruiterProfileRepository recruiterRepo;
+    private CompanyScope myCompany;
     private JobApplicationRepository appRepo;
     private IdentityClient identityClient;
     private ApplicationEventPublisher events;
@@ -55,14 +54,14 @@ class JobLifecycleAndModerationTest {
         jobRepo = mock(JobRepository.class);
         jobSkillRepo = mock(JobSkillRepository.class);
         skillRepo = mock(SkillRepository.class);
-        recruiterRepo = mock(RecruiterProfileRepository.class);
+        myCompany = mock(CompanyScope.class);
         appRepo = mock(JobApplicationRepository.class);
         identityClient = mock(IdentityClient.class);
         events = mock(ApplicationEventPublisher.class);
         outbox = mock(OutboxWriter.class);
         ObjectProvider<OutboxWriter> outboxProvider = mock(ObjectProvider.class);
         when(outboxProvider.getIfAvailable()).thenReturn(outbox);
-        service = new JobServiceImpl(jobRepo, jobSkillRepo, skillRepo, recruiterRepo, appRepo, identityClient, events, outboxProvider);
+        service = new JobServiceImpl(jobRepo, jobSkillRepo, skillRepo, myCompany, appRepo, identityClient, events, outboxProvider);
         scheduler = new JobExpirationScheduler(jobRepo, events);
         when(jobRepo.save(any(Job.class))).thenAnswer(i -> {
             Job j = i.getArgument(0);
@@ -76,18 +75,30 @@ class JobLifecycleAndModerationTest {
         SecurityContextHolder.clearContext();
     }
 
-    private void loginAs(int id, Role role) {
-        var p = new UserPrincipal(id, "u" + id + "@x.test", "", "User " + id, role, UserStatus.ACTIVE);
+    private void loginAs(int id, AccountType role) {
+        var p = new UserPrincipal(id, "u" + id + "@x.test", "", "User " + id, role, UserStatus.ACTIVE).withCompany(role == AccountType.COMPANY ? 1 : null);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(p, null, p.getAuthorities()));
     }
 
+    /** specs/012: đồng nghiệp cùng công ty thao tác được tin không do mình tạo, công ty khác thì không thấy. */
+    @Test
+    void jobBelongsToCompanyNotCreator() {
+        Company mine = Company.builder().id(1).name("A").status(CompanyStatus.ACTIVE).build();
+        Company other = Company.builder().id(2).name("B").status(CompanyStatus.ACTIVE).build();
+        when(jobRepo.findById(5)).thenReturn(Optional.of(Job.builder().id(5).company(mine).createdById(99).title("Dev").status(JobStatus.DRAFT).build()));
+        when(jobRepo.findById(6)).thenReturn(Optional.of(Job.builder().id(6).company(other).createdById(10).title("Dev").status(JobStatus.DRAFT).build()));
+        loginAs(10, AccountType.COMPANY);
+        assertEquals(JobStatus.CLOSED, service.updateStatus(5, "CLOSED").status());
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ApiException.class, () -> service.updateStatus(6, "CLOSED")).getStatus());
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ApiException.class, () -> service.delete(6)).getStatus());
+    }
+
     @Test
     void cannotPublishWhenCompanyIsPending() {
-        loginAs(10, Role.RECRUITER);
+        loginAs(10, AccountType.COMPANY);
         Company pending = Company.builder().id(1).name("Pending Co").status(CompanyStatus.PENDING).build();
-        when(recruiterRepo.findFirstByUserIdOrderByCreatedAtAsc(10))
-                .thenReturn(Optional.of(RecruiterProfile.builder().id(1).userId(10).company(pending).build()));
+        when(myCompany.require()).thenReturn(pending);
 
         CreateJobRequest pubReq = new CreateJobRequest("Java Dev", "Desc", "HCM", "HCM", "Hybrid",
                 "Junior", null, BigDecimal.ONE, false, JobStatus.PUBLISHED, List.of(), List.of());
@@ -101,7 +112,7 @@ class JobLifecycleAndModerationTest {
 
     @Test
     void deleteOnlyAllowedForDraftWithoutApplications() {
-        loginAs(10, Role.RECRUITER);
+        loginAs(10, AccountType.COMPANY);
         Company active = Company.builder().id(1).name("Co").status(CompanyStatus.ACTIVE).build();
         Job published = Job.builder().id(5).company(active).createdById(10).title("Dev").status(JobStatus.PUBLISHED).build();
         when(jobRepo.findById(5)).thenReturn(Optional.of(published));
@@ -131,7 +142,7 @@ class JobLifecycleAndModerationTest {
 
     @Test
     void adminLockAndUnlockRestoresCorrectStatus() {
-        loginAs(1, Role.ADMIN);
+        loginAs(1, AccountType.SYSTEM);
         Company active = Company.builder().id(1).name("Co").status(CompanyStatus.ACTIVE).build();
         Job job = Job.builder().id(88).company(active).createdById(10).title("Backend")
                 .status(JobStatus.PUBLISHED).deadline(LocalDateTime.now().plusDays(10)).build();
@@ -150,7 +161,8 @@ class JobLifecycleAndModerationTest {
 
     @Test
     void lockJobEmitsOutboxEventAndSkipsWhenValidationFails() {
-        loginAs(1, Role.ADMIN);
+        loginAs(1, AccountType.SYSTEM);
+        when(myCompany.creatorOrAdmins(any())).thenReturn(List.of(10));
         assertThrows(ApiException.class, () -> service.lockJob(88, "   ", null));
         verifyNoInteractions(outbox);
 

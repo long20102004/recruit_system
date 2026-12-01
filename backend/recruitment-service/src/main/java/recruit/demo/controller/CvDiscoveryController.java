@@ -25,21 +25,20 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CvDiscoveryController {
     private final CandidateProfileRepository candidates;
-    private final RecruiterProfileRepository recruiters;
     private final CvDataRepository cvData;
 
     public record Visibility(@NotNull Boolean open) {}
     public record SearchResult(Integer id, BigDecimal yearsOfExperience, List<String> skills) {}
 
     @GetMapping("/visibility")
-    @PreAuthorize("hasAuthority('cv:manage-own')")
+    @PreAuthorize("hasAuthority('CAN_CV:VIEW')")
     @Transactional(readOnly = true)
     public Visibility visibility() {
         return new Visibility(candidate().isOpenForJob());
     }
 
     @PutMapping("/visibility")
-    @PreAuthorize("hasAuthority('cv:manage-own')")
+    @PreAuthorize("hasAuthority('CAN_CV:EDIT')")
     @Transactional
     public Visibility updateVisibility(@Valid @RequestBody Visibility input) {
         candidate().setOpenForJob(input.open());
@@ -47,10 +46,10 @@ public class CvDiscoveryController {
     }
 
     @GetMapping("/search")
-    @PreAuthorize("hasRole('RECRUITER') and hasAuthority('job:read-own')")
+    @PreAuthorize("hasAuthority('COM_CV_SEARCH:VIEW')")
     @Transactional(readOnly = true)
     public PageResponse<SearchResult> search(@RequestParam String q, @RequestParam(defaultValue = "0") int page) {
-        if (recruiters.findFirstByUserIdOrderByCreatedAtAsc(SecurityUtils.currentUser().getId()).isEmpty()) {
+        if (SecurityUtils.currentUser().getCompanyId() == null) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Company membership required");
         }
         String query = q.trim();

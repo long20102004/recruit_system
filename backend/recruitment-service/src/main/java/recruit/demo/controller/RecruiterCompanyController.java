@@ -12,32 +12,36 @@ import recruit.demo.service.CompanyService;
 @RestController
 @RequestMapping("/api/recruiter/company")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('RECRUITER') or hasAuthority('company:manage')")
 public class RecruiterCompanyController {
 
     private final CompanyService companyService;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('COM_COMPANY:VIEW')")
     public BaseResponse<RecruiterCompanyProfileDto> myCompany() {
         return BaseResponse.success(companyService.getMyCompany());
     }
 
     @PutMapping("/draft")
+    @PreAuthorize("hasAuthority('COM_COMPANY:EDIT')")
     public BaseResponse<RecruiterCompanyProfileDto> saveDraft(@RequestBody CompanyRegistrationRequest request) {
         return BaseResponse.success(companyService.saveDraft(request));
     }
 
     @PostMapping("/submit")
+    @PreAuthorize("hasAuthority('COM_COMPANY:EDIT')")
     public BaseResponse<RecruiterCompanyProfileDto> submit(@RequestBody CompanyRegistrationRequest request) {
         return BaseResponse.success(companyService.submitRegistration(request));
     }
 
     @PutMapping
+    @PreAuthorize("hasAuthority('COM_COMPANY:EDIT')")
     public BaseResponse<RecruiterCompanyProfileDto> updateProfile(@Valid @RequestBody CompanyProfileUpdateRequest request) {
         return BaseResponse.success(companyService.updateProfile(request));
     }
 
     @PostMapping("/files")
+    @PreAuthorize("hasAuthority('COM_COMPANY:EDIT')")
     public BaseResponse<RecruiterCompanyProfileDto> uploadFile(
             @RequestParam(defaultValue = "license") String kind,
             @RequestParam("file") MultipartFile file

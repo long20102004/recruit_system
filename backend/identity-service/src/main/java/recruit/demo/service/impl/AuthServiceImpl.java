@@ -1,5 +1,8 @@
 package recruit.demo.service.impl;
 
+import recruit.demo.dto.auth.RegisterRecruiterRequest;
+import recruit.demo.service.CompanyRegistrationService;
+import recruit.demo.service.InvitationService;
 import recruit.demo.dto.auth.AuthResponse;
 import recruit.demo.dto.auth.ChooseRoleRequest;
 import recruit.demo.dto.auth.EmailRequest;
@@ -13,7 +16,7 @@ import recruit.demo.dto.auth.TokenRequest;
 import recruit.demo.dto.auth.UserResponse;
 
 import recruit.demo.service.*;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.UserStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -52,6 +55,8 @@ public class AuthServiceImpl implements AuthService {
     private final UserCacheInvalidator userCache;
     private final RbacService rbac;
     private final GoogleTokenVerifier google;
+    private final InvitationService invitations;
+    private final CompanyRegistrationService companyRegistrations;
 
     /** Băm giả để email không tồn tại vẫn tốn thời gian so khớp như email có thật. */
     private volatile String dummyHash;
@@ -62,18 +67,54 @@ public class AuthServiceImpl implements AuthService {
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS, "Email đã được đăng ký", null);
         }
+        boolean invited = request.getInvitationToken() != null && !request.getInvitationToken().isBlank();
+        if (invited && invitations.emailOfToken(request.getInvitationToken()).filter(email::equals).isEmpty()) {
+            throw new BusinessException(ErrorCode.INVALID_LINK_TOKEN, "Lời mời không hợp lệ hoặc không dành cho email này", null);
+        }
         User user = userRepository.save(User.builder()
+                .emailVerifiedAt(invited ? LocalDateTime.now() : null)
                 .email(email)
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .fullName(displayNameFromEmail(email))
-                .role(Role.CANDIDATE)
+                .accountType(AccountType.CANDIDATE)
                 .roleChosen(false)
                 .status(UserStatus.ACTIVE)
                 .build());
 
+        if (invited) return new RegisterResponse(email, "Đã tạo tài khoản. Đăng nhập để trả lời lời mời.");
         tokens.tryAcquireCooldown(Purpose.VERIFY, email, props.getResendCooldown());
         String token = tokens.issue(Purpose.VERIFY, user.getId(), props.getVerifyTokenTtl());
         mail.sendVerification(email, user.getFullName(), token);
+        return new RegisterResponse(email,
+                "Đã gửi email xác thực tới " + email + ". Vui lòng kiểm tra hộp thư để kích hoạt tài khoản.");
+    }
+
+    @Override
+    @Transactional
+    public RegisterResponse registerRecruiter(RegisterRecruiterRequest request) {
+        String email = normalize(request.getEmail());
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS, "Email đã được đăng ký", null);
+        }
+        companyRegistrations.requireNameAvailable(request.getCompany().getCompanyName());
+        User user = userRepository.saveAndFlush(User.builder()
+                .email(email)
+                .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .fullName(request.getFullName().trim())
+                .phone(request.getCompany().getPhone().trim())
+                .accountType(AccountType.COMPANY)
+                .roleChosen(true)
+                .status(UserStatus.ACTIVE)
+                .build());
+        rbac.assignDefaultRole(user.getId(), AccountType.COMPANY);
+        companyRegistrations.save(user.getId(), request.getCompany());
+        Integer userId = user.getId();
+        String fullName = user.getFullName();
+        // Gửi sau commit: giao dịch lỗi thì không có email trỏ tới tài khoản không tồn tại.
+        UserCacheInvalidator.afterCommit(() -> {
+            tokens.tryAcquireCooldown(Purpose.VERIFY, email, props.getResendCooldown());
+            mail.sendVerification(email, fullName, tokens.issue(Purpose.VERIFY, userId, props.getVerifyTokenTtl()));
+        });
         return new RegisterResponse(email,
                 "Đã gửi email xác thực tới " + email + ". Vui lòng kiểm tra hộp thư để kích hoạt tài khoản.");
     }
@@ -168,7 +209,7 @@ public class AuthServiceImpl implements AuthService {
                         .fullName(name)
                         // Mật khẩu ngẫu nhiên không ai biết: muốn đăng nhập bằng mật khẩu thì dùng "Quên mật khẩu".
                         .passwordHash(passwordEncoder.encode(java.util.UUID.randomUUID().toString()))
-                        .role(Role.CANDIDATE)
+                        .accountType(AccountType.CANDIDATE)
                         .roleChosen(false)
                         .status(UserStatus.ACTIVE)
                         .emailVerifiedAt(LocalDateTime.now())
@@ -210,7 +251,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Transactional
     public AuthResponse chooseRole(ChooseRoleRequest request) {
-        if (request.getRole() != Role.CANDIDATE && request.getRole() != Role.RECRUITER) {
+        if (request.getAccountType() != AccountType.CANDIDATE && request.getAccountType() != AccountType.COMPANY) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Chỉ được chọn ứng viên hoặc nhà tuyển dụng");
         }
         UserPrincipal principal = SecurityUtils.currentUser();
@@ -220,12 +261,26 @@ public class AuthServiceImpl implements AuthService {
             throw new ApiException(HttpStatus.CONFLICT, "Vai trò đã được lưu");
         }
 
-        user.setRole(request.getRole());
+        if (request.getAccountType() == AccountType.COMPANY) {
+            if (request.getCompany() == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Nhập thông tin công ty");
+            companyRegistrations.requireNameAvailable(request.getCompany().getCompanyName());
+            companyRegistrations.save(user.getId(), request.getCompany());
+            user.setPhone(request.getCompany().getPhone().trim());
+        }
+        user.setAccountType(request.getAccountType());
         user.setRoleChosen(true);
-        userRepository.save(user);
+        userRepository.saveAndFlush(user);
+        rbac.assignDefaultRole(user.getId(), user.getAccountType());
         userCache.evictAfterCommit(user.getId());
 
         return issueSession(user);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AuthResponse refreshSession() {
+        return issueSession(userRepository.findById(SecurityUtils.currentUser().getId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found")));
     }
 
     public UserResponse me() {
@@ -236,7 +291,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private AuthResponse issueSession(User user) {
-        String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getRole());
+        String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getAccountType());
         return new AuthResponse(token, toUserResponse(user));
     }
 
@@ -265,8 +320,8 @@ public class AuthServiceImpl implements AuthService {
 
     private UserResponse toUserResponse(User user) {
         return new UserResponse(
-                user.getId(), user.getFullName(), user.getEmail(), user.getRole(), user.isRoleChosen(),
-                rbac.permissionsOf(user.getRole()));
+                user.getId(), user.getFullName(), user.getEmail(), user.getAccountType(), user.isRoleChosen(),
+                rbac.roleCodesOf(user.getId()), rbac.permissionsOf(user.getId()), user.getCompanyId());
     }
 
     static String normalize(String email) {

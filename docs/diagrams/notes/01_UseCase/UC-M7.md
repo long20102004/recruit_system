@@ -33,4 +33,4 @@ Ta được biểu đồ use case chi tiết chức năng “Quản trị viên 
 | Khoá công ty | `backend/recruitment-service/src/main/java/recruit/demo/controller/AdminCompanyController.java:48`, `CompanyServiceImpl.java:331` |
 | Mở khoá công ty | `backend/recruitment-service/src/main/java/recruit/demo/controller/AdminCompanyController.java:53`, `CompanyServiceImpl.java:345` |
 
-**Mâu thuẫn / Điểm cần xác nhận:** `AdminCompaniesPage.tsx` (dòng 4–12) hiện đang gọi `companyMock` thay vì API thật `/api/admin/companies` đã cài đặt ở `AdminCompanyController.java`.
+**Mâu thuẫn / Điểm cần xác nhận:** Không có. `AdminCompaniesPage.tsx` nhập hàm từ `companyMock.ts`, nhưng các hàm đó gọi API thật `/api/admin/companies`; chỉ tên tệp là cũ.

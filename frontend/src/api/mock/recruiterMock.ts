@@ -1,9 +1,9 @@
 import { apiData, applicationsApi, type ApplicationDetailDto } from "../client";
-import { mockReject, mockResolve, nextId } from "./core";
+import { mockReject, mockResolve } from "./core";
 
 // ── R02 & R09: Đăng ký & Hồ sơ công ty ──────────────────────────────
 
-export type CompanyVerificationStatus = "PENDING" | "REJECTED" | "ACTIVE";
+export type CompanyVerificationStatus = "DRAFT" | "PENDING" | "REJECTED" | "ACTIVE" | "LOCKED";
 
 export interface CompanyProfile {
   id: number;
@@ -120,125 +120,6 @@ export async function updateCompanyProfile(
     method: "PUT",
     body: JSON.stringify(input),
   });
-}
-
-// ── R10: Thành viên công ty ───────────────────────────────────────────
-
-export type CompanyRole = "Owner" | "Manager" | "Recruiter" | "Viewer";
-export type EditableCompanyRole = Exclude<CompanyRole, "Owner">;
-
-export interface TeamMember {
-  id: number;
-  name: string;
-  email: string;
-  role: CompanyRole;
-  joinedAt: string;
-}
-
-export interface TeamInvite {
-  id: number;
-  email: string;
-  role: EditableCompanyRole;
-  invitedBy: string;
-  expiresAt: string;
-}
-
-export interface TeamData {
-  members: TeamMember[];
-  invites: TeamInvite[];
-}
-
-let teamMembers: TeamMember[] = [
-  { id: 1, name: "Trần Minh Khoa", email: "khoa@lumenfintech.vn", role: "Owner", joinedAt: "25/11/2026" },
-  { id: 2, name: "Lê Thu Hà", email: "ha.le@lumenfintech.vn", role: "Manager", joinedAt: "26/11/2026" },
-  { id: 3, name: "Phan Bảo", email: "bao.phan@lumenfintech.vn", role: "Recruiter", joinedAt: "27/11/2026" },
-  { id: 4, name: "Ngô Tâm", email: "tam.ngo@lumenfintech.vn", role: "Recruiter", joinedAt: "01/12/2026" },
-  { id: 5, name: "Vũ Linh", email: "linh.vu@lumenfintech.vn", role: "Viewer", joinedAt: "02/12/2026" },
-];
-
-let teamInvites: TeamInvite[] = [
-  { id: 1, email: "thu.ha@gmail.com", role: "Recruiter", invitedBy: "Trần Minh Khoa", expiresAt: "01/12/2026" },
-  { id: 2, email: "quang.vo@gmail.com", role: "Viewer", invitedBy: "Lê Thu Hà", expiresAt: "29/11/2026" },
-];
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function futureDateVi(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return d.toLocaleDateString("vi-VN");
-}
-
-export async function getTeamData(): Promise<TeamData> {
-  return mockResolve({ members: teamMembers, invites: teamInvites });
-}
-
-export async function updateMemberRole(
-  memberId: number,
-  role: EditableCompanyRole
-): Promise<TeamMember> {
-  const target = teamMembers.find((m) => m.id === memberId);
-  if (!target) {
-    return mockReject("Không tìm thấy thành viên.");
-  }
-  if (target.role === "Owner") {
-    return mockReject("Không thể thay đổi vai trò của Owner.");
-  }
-  target.role = role;
-  return mockResolve(target);
-}
-
-export async function removeTeamMember(memberId: number): Promise<void> {
-  const target = teamMembers.find((m) => m.id === memberId);
-  if (!target) {
-    return mockReject("Không tìm thấy thành viên.");
-  }
-  if (target.role === "Owner") {
-    return mockReject("Không thể xoá Owner khỏi công ty.");
-  }
-  teamMembers = teamMembers.filter((m) => m.id !== memberId);
-  return mockResolve(undefined);
-}
-
-export async function inviteTeamMember(
-  emailRaw: string,
-  role: EditableCompanyRole,
-  invitedBy = "Trần Minh Khoa"
-): Promise<TeamInvite> {
-  const email = emailRaw.trim();
-  if (!email || !EMAIL_RE.test(email)) {
-    return mockReject("Email không hợp lệ.");
-  }
-  const normalized = email.toLowerCase();
-  if (teamMembers.some((m) => m.email.toLowerCase() === normalized)) {
-    return mockReject("Người này đã là thành viên.");
-  }
-  if (teamInvites.some((inv) => inv.email.toLowerCase() === normalized)) {
-    return mockReject("Đã có lời mời đang chờ.");
-  }
-  const created: TeamInvite = {
-    id: nextId(teamInvites),
-    email,
-    role,
-    invitedBy,
-    expiresAt: futureDateVi(7),
-  };
-  teamInvites = [created, ...teamInvites];
-  return mockResolve(created);
-}
-
-export async function resendTeamInvite(inviteId: number): Promise<TeamInvite> {
-  const target = teamInvites.find((i) => i.id === inviteId);
-  if (!target) {
-    return mockReject("Không tìm thấy lời mời.");
-  }
-  target.expiresAt = futureDateVi(7);
-  return mockResolve(target);
-}
-
-export async function revokeTeamInvite(inviteId: number): Promise<void> {
-  teamInvites = teamInvites.filter((i) => i.id !== inviteId);
-  return mockResolve(undefined);
 }
 
 // ── R11: Tìm & lưu CV ─────────────────────────────────────────────────

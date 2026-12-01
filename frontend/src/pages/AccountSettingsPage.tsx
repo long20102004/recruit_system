@@ -19,8 +19,8 @@ const PASSWORD_HINT = "Mật khẩu cần 8–100 ký tự, gồm cả chữ và
 
 const ROLE_LABEL: Record<string, string> = {
   CANDIDATE: "Ứng viên",
-  RECRUITER: "Nhà tuyển dụng",
-  ADMIN: "Quản trị viên",
+  COMPANY: "Công ty",
+  SYSTEM: "Quản trị nền tảng",
 };
 
 const NOTIF_LABEL: Record<NotificationType, string> = {
@@ -201,7 +201,7 @@ function InfoSection({ profile, onSaved }: { profile: ProfileDto; onSaved: (p: P
         </div>
         <div className="field">
           <label htmlFor="acc-role">Vai trò</label>
-          <input id="acc-role" className="input" value={ROLE_LABEL[profile.role] ?? profile.role} disabled
+          <input id="acc-role" className="input" value={ROLE_LABEL[profile.accountType] ?? profile.accountType} disabled
             style={{ background: "var(--bg)", color: "var(--muted)" }} />
         </div>
       </div>

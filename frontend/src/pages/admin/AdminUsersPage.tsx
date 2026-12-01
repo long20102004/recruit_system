@@ -3,19 +3,24 @@ import { Can, EmptyNote, Pager, RecruiterLayout } from "../../components/common"
 import { adminApi, ApiError, type AdminUserDto, type PageDto } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import { AssignRolesDialog } from "./AssignRolesDialog";
+import { CreateAdminDialog } from "./CreateAdminDialog";
 import { initials, shortDate } from "../../utils/format";
 
-const ROLE_LABEL: Record<string, string> = { CANDIDATE: "Ứng viên", RECRUITER: "Nhà tuyển dụng", ADMIN: "Quản trị" };
+const ROLE_LABEL: Record<string, string> = { CANDIDATE: "Ứng viên", COMPANY: "Công ty", SYSTEM: "Quản trị nền tảng" };
 const STATUS: Record<string, { label: string; cls: string }> = {
   ACTIVE: { label: "Hoạt động", cls: "badge b-ok" },
   INACTIVE: { label: "Không hoạt động", cls: "badge b-plain" },
   BANNED: { label: "Bị khoá", cls: "badge b-danger" },
 };
 
-/** Quản trị người dùng (quyền user:read; khoá / mở khoá cần user:lock). */
+/** Quản trị người dùng: gán quyền, gửi liên kết đặt lại mật khẩu, khoá / mở khoá. */
 export function AdminUsersPage() {
   const { toast } = useToast();
-  const { user: me } = useAuth();
+  const { user: me, refreshUser } = useAuth();
+  const superAdmin = me?.roles?.includes("SUPER_ADMIN") ?? false;
+  const [creating, setCreating] = useState(false);
+  const [assigning, setAssigning] = useState<AdminUserDto | null>(null);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(0);
@@ -46,6 +51,17 @@ export function AdminUsersPage() {
     } finally { setBusy(false); }
   }
 
+  async function resetPassword(u: AdminUserDto) {
+    if (!window.confirm(`Gửi liên kết đặt lại mật khẩu tới ${u.email}?`)) return;
+    setBusy(true);
+    try {
+      await adminApi.resetPassword(u.id);
+      toast("Đã gửi liên kết đặt lại mật khẩu");
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "Không gửi được liên kết");
+    } finally { setBusy(false); }
+  }
+
   async function unlock(id: number) {
     setBusy(true);
     try {
@@ -64,6 +80,11 @@ export function AdminUsersPage() {
           <h1 style={{ fontSize: 32 }}>Người dùng</h1>
           <p className="muted">{data ? `${data.totalElements} tài khoản` : "Đang tải…"}</p>
         </div>
+        {superAdmin ? (
+          <Can perm="SYS_USERS:EDIT">
+            <button type="button" className="btn btn-p" onClick={() => setCreating(true)}>+ Thêm quản trị viên</button>
+          </Can>
+        ) : null}
       </div>
       <div className="row">
         <input className="input" type="search" placeholder="Tìm theo email hoặc họ tên" aria-label="Tìm người dùng"
@@ -83,7 +104,7 @@ export function AdminUsersPage() {
       ) : (
         <div className="tbl-box">
           <table className="tbl">
-            <thead><tr><th>Người dùng</th><th>Vai trò</th><th>Email</th><th>Đăng ký</th><th>Trạng thái</th><th style={{ textAlign: "right" }}>Thao tác</th></tr></thead>
+            <thead><tr><th>Người dùng</th><th>Loại tài khoản</th><th>Vai trò</th><th>Email</th><th>Đăng ký</th><th>Trạng thái</th><th style={{ textAlign: "right" }}>Thao tác</th></tr></thead>
             <tbody>
               {data.content.map((u) => {
                 const st = STATUS[u.status] ?? { label: u.status, cls: "badge" };
@@ -99,18 +120,28 @@ export function AdminUsersPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="small">{ROLE_LABEL[u.role] ?? u.role}</td>
+                    <td className="small">{ROLE_LABEL[u.accountType] ?? u.accountType}</td>
+                    <td className="small">{u.roles.length ? u.roles.join(", ") : <span className="muted">Chưa gán</span>}</td>
                     <td className="small">{u.emailVerified ? "Đã xác thực" : <span className="muted">Chưa xác thực</span>}</td>
                     <td className="small muted">{shortDate(u.createdAt)}</td>
                     <td>
                       <span className={st.cls}>{st.label}</span>
                       {u.lockedReason ? <p className="tiny muted" style={{ marginTop: 4 }}>{u.lockedReason}</p> : null}
                     </td>
-                    <td style={{ minWidth: 220, textAlign: "right" }}>
-                      <Can perm="user:lock">
-                        {u.status === "BANNED" ? (
+                    <td style={{ minWidth: 220 }}>
+                      <div className="row" style={{ gap: 6, justifyContent: "flex-end" }}>
+                      <Can perm="SYS_USERS:EDIT">
+                        {lockingId === u.id ? null : (
+                          <>
+                            <button type="button" className="btn btn-g btn-sm" disabled={busy} onClick={() => setAssigning(u)}>Gán quyền</button>
+                            {u.status === "ACTIVE" ? (
+                              <button type="button" className="btn btn-g btn-sm" disabled={busy} onClick={() => void resetPassword(u)}>Reset mật khẩu</button>
+                            ) : null}
+                          </>
+                        )}
+                        {u.accountType === "SYSTEM" && !superAdmin ? null : u.status === "BANNED" ? (
                           <button type="button" className="btn btn-g btn-sm" disabled={busy} onClick={() => unlock(u.id)}>Mở khoá</button>
-                        ) : self || u.role === "ADMIN" ? null : lockingId === u.id ? (
+                        ) : self ? null : lockingId === u.id ? (
                           <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
                             <input className="input" style={{ height: 36 }} placeholder="Lý do khoá" aria-label="Lý do khoá"
                               value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
@@ -121,6 +152,7 @@ export function AdminUsersPage() {
                           <button type="button" className="btn btn-d btn-sm" onClick={() => { setLockingId(u.id); setReason(""); }}>Khoá</button>
                         )}
                       </Can>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -129,6 +161,21 @@ export function AdminUsersPage() {
           </table>
         </div>
       )}
+      {creating ? (
+        <CreateAdminDialog onClose={() => setCreating(false)} onSaved={(u) => {
+          toast(`Đã thêm quản trị viên, liên kết đặt mật khẩu được gửi tới ${u.email}`);
+          setCreating(false);
+          load();
+        }} />
+      ) : null}
+      {assigning ? (
+        <AssignRolesDialog load={adminApi.userRoles} save={adminApi.assignRoles} key={assigning.id} user={assigning} onClose={() => setAssigning(null)} onSaved={() => {
+          toast("Đã gán quyền, có hiệu lực ngay");
+          if (assigning.id === me?.id) void refreshUser();
+          setAssigning(null);
+          load();
+        }} />
+      ) : null}
       <Pager data={data} onPage={setPage} />
       <div className="note small">Khoá tài khoản sẽ chặn đăng nhập và đăng xuất người đó khỏi mọi thiết bị ngay lập tức.</div>
     </RecruiterLayout>

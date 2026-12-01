@@ -39,6 +39,8 @@ export interface CompanyDto {
   /** URL công khai trên R2; null khi chưa tải ảnh (specs/008-r2-storage). */
   logoUrl?: string | null;
   coverUrl?: string | null;
+  /** Mô hình hoạt động khai lúc đăng ký; null với công ty cũ. */
+  businessModel?: "IN_HOUSE" | "AGENCY" | null;
 }
 
 export interface CompanyListFilter {

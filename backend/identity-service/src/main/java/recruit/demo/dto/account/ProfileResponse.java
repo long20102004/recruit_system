@@ -1,7 +1,7 @@
 package recruit.demo.dto.account;
 
 import recruit.demo.enums.Gender;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -21,7 +21,7 @@ public class ProfileResponse {
     private String phone;
     private LocalDate dateOfBirth;
     private Gender gender;
-    private Role role;
+    private AccountType accountType;
     private boolean passwordSet;
     private boolean googleLinked;
 }

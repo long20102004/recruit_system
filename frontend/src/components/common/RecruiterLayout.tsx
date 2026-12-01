@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { notificationsApi } from "../../api/client";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { notificationsApi, type MenuDto } from "../../api/client";
+import { useMenus } from "../../hooks/useMenus";
 import { useNotificationStream } from "../../hooks/useNotificationStream";
 import { Brand } from "./Brand";
 import { NavIcon } from "./NavIcon";
@@ -10,53 +11,88 @@ import type { PermissionRequirement } from "../../utils/permissions";
 
 /** Khung trang nhà tuyển dụng (design canvas: SideNav + app-main). */
 export type RecruiterNavKey =
-  | "home" | "jobs" | "candidates" | "matching" | "interviews" | "users" | "roles" | "notifications"
+  | "home" | "jobs" | "candidates" | "matching" | "interviews" | "users" | "notifications"
   // Màn dùng dữ liệu mẫu (src/api/mock), chờ nối API.
-  | "interviewResults" | "cvSearch" | "company" | "team"
-  | "adminHome" | "companies" | "adminJobs" | "templates" | "questions";
+  | "interviewResults" | "cvSearch" | "company" | "team" | "companyRoles"
+  | "adminHome" | "companies" | "adminJobs" | "templates" | "questions" | "roles" | "menus" | "screens" | "actions";
 
 type Entry = { group: string } | { key: RecruiterNavKey; label: string; to: string; perm: PermissionRequirement };
 
-/** Mục menu kèm quyền cần có; mục không đủ quyền bị ẩn (specs/004-rbac). */
+/** Mục menu kèm quyền cần có; mục không đủ quyền bị ẩn (specs/012). */
 const ENTRIES: Entry[] = [
-  { key: "home", label: "Tổng quan", to: "/recruiter", perm: "dashboard:recruiter" },
+  { key: "home", label: "Tổng quan", to: "/recruiter", perm: "COM_HOME:VIEW" },
   { group: "Tuyển dụng" },
-  { key: "jobs", label: "Tin tuyển dụng", to: "/recruiter/jobs", perm: "job:read-own" },
-  { key: "candidates", label: "Đơn ứng tuyển", to: "/recruiter/candidates", perm: "application:read-received" },
-  { key: "matching", label: "Xếp hạng matching", to: "/recruiter/matching", perm: ["matching:run", "matching:read-all"] },
-  { key: "interviewResults", label: "Kết quả phỏng vấn", to: "/recruiter/interview-results", perm: "job:read-own" },
-  { key: "interviews", label: "Ngân hàng câu hỏi", to: "/recruiter/interviews", perm: "question:read" },
-  { key: "cvSearch", label: "Tìm & lưu CV", to: "/recruiter/cv-search", perm: "job:read-own" },
+  { key: "jobs", label: "Tin tuyển dụng", to: "/recruiter/jobs", perm: "COM_JOBS:VIEW" },
+  { key: "candidates", label: "Đơn ứng tuyển", to: "/recruiter/candidates", perm: "COM_APPLICATIONS:VIEW" },
+  { key: "matching", label: "Xếp hạng matching", to: "/recruiter/matching", perm: "COM_MATCHING:VIEW" },
+  { key: "interviewResults", label: "Kết quả phỏng vấn", to: "/recruiter/interview-results", perm: "COM_INTERVIEW_RESULTS:VIEW" },
+  { key: "interviews", label: "Ngân hàng câu hỏi", to: "/recruiter/interviews", perm: "COM_QUESTIONS:VIEW" },
+  { key: "cvSearch", label: "Tìm & lưu CV", to: "/recruiter/cv-search", perm: "COM_CV_SEARCH:VIEW" },
   { group: "Công ty" },
-  { key: "company", label: "Hồ sơ công ty", to: "/recruiter/company", perm: "job:read-own" },
-  { key: "team", label: "Thành viên", to: "/recruiter/team", perm: "job:read-own" },
+  { key: "company", label: "Hồ sơ công ty", to: "/recruiter/company", perm: "COM_COMPANY:VIEW" },
+  { key: "team", label: "Thành viên", to: "/recruiter/team", perm: "COM_MEMBERS:VIEW" },
+  { key: "companyRoles", label: "Vai trò & phân quyền", to: "/recruiter/roles", perm: "COM_ROLES:VIEW" },
 ];
 
 /** Menu khu quản trị (design canvas SideNav area="admin"). */
 const ADMIN_ENTRIES: Entry[] = [
-  { key: "adminHome", label: "Tổng quan", to: "/admin", perm: "user:read" },
-  { key: "companies", label: "Duyệt công ty", to: "/admin/companies", perm: "user:read" },
-  { key: "adminJobs", label: "Tin tuyển dụng", to: "/admin/jobs", perm: "user:read" },
-  { key: "users", label: "Người dùng", to: "/admin/users", perm: "user:read" },
-  { key: "questions", label: "Ngân hàng câu hỏi", to: "/admin/questions", perm: "user:read" },
-  { key: "templates", label: "Mẫu CV", to: "/admin/cv-templates", perm: "user:read" },
-  { key: "roles", label: "Phân quyền", to: "/admin/roles", perm: "role:manage" },
+  { key: "adminHome", label: "Tổng quan", to: "/admin", perm: "SYS_HOME:VIEW" },
+  { key: "companies", label: "Duyệt công ty", to: "/admin/companies", perm: "SYS_COMPANIES:VIEW" },
+  { key: "adminJobs", label: "Tin tuyển dụng", to: "/admin/jobs", perm: "SYS_JOBS:VIEW" },
+  { key: "questions", label: "Ngân hàng câu hỏi", to: "/admin/questions", perm: "SYS_QUESTIONS:VIEW" },
+  { key: "templates", label: "Mẫu CV", to: "/admin/cv-templates", perm: "SYS_CV_TEMPLATES:VIEW" },
+  { group: "Phân quyền" },
+  { key: "users", label: "Người dùng", to: "/admin/users", perm: "SYS_USERS:VIEW" },
+  { key: "roles", label: "Vai trò & ma trận", to: "/admin/roles", perm: "SYS_ROLES:VIEW" },
+  { key: "menus", label: "Menu", to: "/admin/rbac/menus", perm: "SYS_MENUS:VIEW" },
+  { key: "screens", label: "Màn hình", to: "/admin/rbac/screens", perm: "SYS_SCREENS:VIEW" },
+  { key: "actions", label: "Hành động", to: "/admin/rbac/actions", perm: "SYS_ACTIONS:VIEW" },
 ];
 
-/** Bỏ mục không đủ quyền và tiêu đề nhóm không còn mục nào. */
-function visibleEntries(entries: Entry[], can: (p: PermissionRequirement) => boolean): Entry[] {
-  const out: Entry[] = [];
+type NavEntry = { group: string } | { id: string; icon: string; label: string; to: string };
+
+/** Menu tĩnh dự phòng khi chưa tải được menu từ API: bỏ mục không đủ quyền và nhóm rỗng. */
+function staticEntries(entries: Entry[], can: (p: PermissionRequirement) => boolean): NavEntry[] {
+  const out: NavEntry[] = [];
   for (const e of entries) {
     if ("group" in e) out.push(e);
-    else if (can(e.perm)) out.push(e);
+    else if (can(e.perm)) out.push({ id: e.key, icon: e.key === "companyRoles" ? "roles" : e.key, label: e.label, to: e.to });
   }
   return out.filter((e, i) => !("group" in e) || (i + 1 < out.length && !("group" in out[i + 1])));
+}
+
+/** Nhóm "Khác" (thông báo, việc làm công khai) đã có sẵn ở cuối thanh bên. */
+const BUILT_IN_PATHS = ["/notifications", "/jobs"];
+
+function menuEntries(menus: MenuDto[]): NavEntry[] {
+  const items = menus.filter((m) => m.path != null && !BUILT_IN_PATHS.includes(m.path));
+  const toEntry = (m: MenuDto): NavEntry => ({ id: m.code, icon: m.icon ?? "home", label: m.name, to: m.path ?? "/" });
+  return menus.filter((m) => m.parentId == null).flatMap((m) => {
+    if (m.path != null) return items.includes(m) ? [toEntry(m)] : [];
+    const children = items.filter((x) => x.parentId === m.id);
+    return children.length ? [{ group: m.name }, ...children.map(toEntry)] : [];
+  });
+}
+
+/** Mục đang mở: đường dẫn khớp dài nhất. */
+function activePath(entries: NavEntry[], pathname: string): string | null {
+  let best: string | null = null;
+  for (const e of entries) {
+    if ("group" in e) continue;
+    const hit = pathname === e.to || pathname.startsWith(`${e.to}/`);
+    if (hit && (best == null || e.to.length > best.length)) best = e.to;
+  }
+  return best;
 }
 
 export function RecruiterLayout({ active, children }: { active: RecruiterNavKey; children: ReactNode }) {
   const { user, logout, can } = useAuth();
   const navigate = useNavigate();
-  const admin = user?.role === "ADMIN";
+  const admin = user?.accountType === "SYSTEM";
+  const { pathname } = useLocation();
+  const menus = useMenus();
+  const entries = menus ? menuEntries(menus) : staticEntries(admin ? ADMIN_ENTRIES : ENTRIES, can);
+  const current = activePath(entries, pathname);
   const [unread, setUnread] = useState(0);
   const streamEnabled = !!user;
 
@@ -90,13 +126,13 @@ export function RecruiterLayout({ active, children }: { active: RecruiterNavKey;
           <Brand to={admin ? "/admin" : "/recruiter"} />
           <p className="sidenav-area"><span className="sn-label">{admin ? "Quản trị hệ thống" : "Nhà tuyển dụng"}</span></p>
           <nav aria-label="Điều hướng" style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            {visibleEntries(admin ? ADMIN_ENTRIES : ENTRIES, can).map((e) =>
+            {entries.map((e) =>
               "group" in e ? (
                 <p key={e.group} className="sidenav-group"><span className="sn-label">{e.group}</span></p>
               ) : (
-                <Link key={e.key} to={e.to} className={e.key === active ? "item on" : "item"} title={e.label}
-                  aria-current={e.key === active ? "page" : undefined}>
-                  <NavIcon name={e.key} />
+                <Link key={e.id} to={e.to} className={e.to === current ? "item on" : "item"} title={e.label}
+                  aria-current={e.to === current ? "page" : undefined}>
+                  <NavIcon name={e.icon} />
                   <span className="sn-label">{e.label}</span>
                 </Link>
               )

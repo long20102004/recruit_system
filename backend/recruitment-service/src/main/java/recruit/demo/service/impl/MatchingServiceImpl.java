@@ -1,7 +1,7 @@
 package recruit.demo.service.impl;
 
 import recruit.demo.service.*;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -64,13 +64,13 @@ public class MatchingServiceImpl implements MatchingService {
         Job job = requireJob(jobId);
         ensureRecruiterOwns(job);
         boolean pool = "pool".equalsIgnoreCase(scope);
-        if (pool && !SecurityUtils.hasPermission("matching:run-pool")) {
+        if (pool && !SecurityUtils.hasPermission("SYS_DATA_ACCESS:EDIT")) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Chỉ admin được xếp hạng toàn bộ kho CV");
         }
         return cvmatch.refreshForJob(job, pool);
     }
 
-    /** Giai thich cua mot ket qua: ung vien xem ket qua cua minh, recruiter xem job cua minh. */
+    /** Giai thich cua mot ket qua: ung vien xem ket qua cua minh, recruiter xem job cua cong ty minh. */
     @Transactional
     public MatchingDtos.ExplanationResponse explanation(Integer matchId) {
         MatchingResult m = matchingResultRepository.findById(matchId)
@@ -79,7 +79,7 @@ public class MatchingServiceImpl implements MatchingService {
             throw new ApiException(HttpStatus.NOT_FOUND, "Kết quả cũ không có giải thích chi tiết; hãy chạy lại ghép hồ sơ");
         }
         UserPrincipal principal = SecurityUtils.currentUser();
-        if (principal.getRole() == Role.CANDIDATE) {
+        if (principal.getAccountType() == AccountType.CANDIDATE) {
             CandidateProfile me = requireCandidate();
             if (!me.getId().equals(m.getCandidate().getId()) || !CvMatchMatching.TO_JD.equals(m.getDirection())) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "Not your match");
@@ -93,7 +93,7 @@ public class MatchingServiceImpl implements MatchingService {
         return cvmatch.explanation(m);
     }
 
-    /** Cham mot cap: ung vien voi mot job, hoac recruiter voi mot ung vien cua job minh. */
+    /** Cham mot cap: ung vien voi mot job, hoac recruiter voi mot ung vien cua job cong ty minh. */
     @Transactional
     public MatchingDtos.MatchResponse runMatching(MatchingDtos.RunMatchingRequest request) {
         if (request == null || request.jobId() == null) {
@@ -101,12 +101,12 @@ public class MatchingServiceImpl implements MatchingService {
         }
         Job job = requireJob(request.jobId());
         UserPrincipal principal = SecurityUtils.currentUser();
-        if (principal.getRole() == Role.CANDIDATE) {
+        if (principal.getAccountType() == AccountType.CANDIDATE) {
             CandidateProfile candidate = requireCandidate();
             requireAnalyzedCv(candidate);
             return cvmatch.runForCandidate(candidate, job);
         }
-        if (!SecurityUtils.hasPermission("matching:run")) {
+        if (!SecurityUtils.hasPermission("COM_MATCHING:EDIT")) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Access denied");
         }
         if (request.candidateId() == null) {
@@ -126,13 +126,13 @@ public class MatchingServiceImpl implements MatchingService {
     private void requireAnalyzedCv(CandidateProfile candidate) {
         if (!hasAnalyzedCv(candidate)) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "Hãy tải CV để hệ thống phân tích và trích xuất dữ liệu trước khi xem việc phù hợp");
+                    "Hãy tải hoặc tạo CV trước khi xem việc phù hợp");
         }
     }
 
     private boolean hasAnalyzedCv(CandidateProfile candidate) {
-        return "COMPLETED".equals(fieldValue(candidate.getId(), CvService.PARSING_STATUS))
-                && !fieldValue(candidate.getId(), CvService.FILE_NAME).isBlank();
+        // CV tạo từ form hoặc mẫu không có file gốc vẫn dùng được, cùng quy tắc "analyzed" của CvServiceImpl.
+        return "COMPLETED".equals(fieldValue(candidate.getId(), CvService.PARSING_STATUS));
     }
 
     private String fieldValue(Integer candidateId, String field) {
@@ -149,14 +149,14 @@ public class MatchingServiceImpl implements MatchingService {
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Candidate profile not found"));
     }
 
-    /** Tin của mình; người có matching:read-all (ADMIN) xem được mọi tin. */
+    /** Tin của công ty mình; người có SYS_DATA_ACCESS:VIEW (ADMIN) xem được mọi tin. */
     private void ensureRecruiterOwns(Job job) {
         UserPrincipal principal = SecurityUtils.currentUser();
-        if (principal.hasPermission("matching:read-all")) {
+        if (principal.hasPermission("SYS_DATA_ACCESS:VIEW")) {
             return;
         }
-        if (!job.getCreatedById().equals(principal.getId())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Not your job");
+        if (!principal.belongsTo(job.getCompany().getId())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Job not found");
         }
     }
 }

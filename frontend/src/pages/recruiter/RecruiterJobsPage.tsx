@@ -34,7 +34,7 @@ export function RecruiterJobsPage() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [appCount, setAppCount] = useState<Map<number, number> | null>(null);
   const { can } = useAuth();
-  const canReadApps = can("application:read-received");
+  const canReadApps = can("COM_APPLICATIONS:VIEW");
 
   const load = useCallback(async () => {
     const page = await jobsApi.mine({ size: MAX_PAGE_SIZE });
@@ -138,7 +138,7 @@ export function RecruiterJobsPage() {
         title="Tin tuyển dụng"
         description="Đăng, đóng và mở lại tin tuyển dụng của công ty."
         actions={
-          <Can perm="job:create">
+          <Can perm="COM_JOBS:EDIT">
             <Button variant="primary" to="/recruiter/jobs/new">
               + Đăng tin mới
             </Button>
@@ -223,7 +223,7 @@ export function RecruiterJobsPage() {
                     <span className={badge.cls}>{badge.label}</span>
                   </td>
                   <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                    <Can perm="job:update">
+                    <Can perm="COM_JOBS:EDIT">
                       <div className="row" style={{ gap: 6, justifyContent: "flex-end" }}>
                         {status !== "LOCKED" ? (
                           <Link to={`/recruiter/jobs/${j.id}/edit`} className="btn btn-g btn-sm">

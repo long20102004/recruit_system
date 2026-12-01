@@ -39,21 +39,17 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
             JOIN FETCH a.job j
             JOIN FETCH j.company
             JOIN FETCH a.candidate c
-            WHERE j.createdById = :userId AND EXISTS (
-                SELECT rp.id FROM RecruiterProfile rp WHERE rp.userId = :userId AND rp.company = j.company
-            )
+            WHERE j.company.id = :companyId
             AND (:resultsOnly = false OR a.interviewScore IS NOT NULL)
             ORDER BY a.appliedAt DESC
             """,
             countQuery = """
             SELECT count(a) FROM JobApplication a
             JOIN a.job j
-            WHERE j.createdById = :userId AND EXISTS (
-                SELECT rp.id FROM RecruiterProfile rp WHERE rp.userId = :userId AND rp.company = j.company
-            )
+            WHERE j.company.id = :companyId
             AND (:resultsOnly = false OR a.interviewScore IS NOT NULL)
             """)
-    Page<JobApplication> findForRecruiterUser(@Param("userId") Integer userId,
+    Page<JobApplication> findForCompany(@Param("companyId") Integer companyId,
             @Param("resultsOnly") boolean resultsOnly, Pageable pageable);
 
     interface RankedApplication {
@@ -77,17 +73,13 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
                 AND m.id = (SELECT MAX(currentMatch.id) FROM MatchingResult currentMatch
                     WHERE currentMatch.job = j AND currentMatch.candidate = a.candidate
                         AND currentMatch.engine = 'cvmatch' AND currentMatch.direction = 'jd_to_cv')
-            WHERE j.createdById = :userId AND EXISTS (
-                SELECT rp.id FROM RecruiterProfile rp WHERE rp.userId = :userId AND rp.company = j.company
-            )
+            WHERE j.company.id = :companyId
             ORDER BY rankingScore DESC NULLS LAST, a.appliedAt DESC, a.id DESC
             """, countQuery = """
             SELECT count(a) FROM JobApplication a JOIN a.job j
-            WHERE j.createdById = :userId AND EXISTS (
-                SELECT rp.id FROM RecruiterProfile rp WHERE rp.userId = :userId AND rp.company = j.company
-            )
+            WHERE j.company.id = :companyId
             """)
-    Page<RankedApplication> rankForRecruiter(@Param("userId") Integer userId,
+    Page<RankedApplication> rankForCompany(@Param("companyId") Integer companyId,
             @Param("interviewWeight") java.math.BigDecimal interviewWeight, Pageable pageable);
 
     @Query(value = """
@@ -95,7 +87,7 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
             JOIN FETCH a.job j
             JOIN FETCH j.company
             JOIN FETCH a.candidate c
-            WHERE j.createdById = :userId
+            WHERE j.company.id = :companyId
               AND (:status IS NULL OR a.status = :status)
               AND (:jobId IS NULL OR j.id = :jobId)
             ORDER BY a.appliedAt DESC
@@ -103,22 +95,22 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
             countQuery = """
             SELECT count(a) FROM JobApplication a
             JOIN a.job j
-            WHERE j.createdById = :userId
+            WHERE j.company.id = :companyId
               AND (:status IS NULL OR a.status = :status)
               AND (:jobId IS NULL OR j.id = :jobId)
             """)
-    Page<JobApplication> findForRecruiterFiltered(@Param("userId") Integer userId,
+    Page<JobApplication> findForCompanyFiltered(@Param("companyId") Integer companyId,
                                                   @Param("status") ApplicationStatus status,
                                                   @Param("jobId") Integer jobId,
                                                   Pageable pageable);
 
-    long countByJobCreatedById(Integer userId);
+    long countByJobCompanyId(Integer companyId);
 
-    long countByJobCreatedByIdAndStatus(Integer userId, ApplicationStatus status);
+    long countByJobCompanyIdAndStatus(Integer companyId, ApplicationStatus status);
 
-    long countByJobCreatedByIdAndAppliedAtBetween(Integer userId, LocalDateTime start, LocalDateTime end);
+    long countByJobCompanyIdAndAppliedAtBetween(Integer companyId, LocalDateTime start, LocalDateTime end);
 
-    long countByJobCreatedByIdAndStatusAndAppliedAtBetween(Integer userId, ApplicationStatus status,
+    long countByJobCompanyIdAndStatusAndAppliedAtBetween(Integer companyId, ApplicationStatus status,
                                                            LocalDateTime start, LocalDateTime end);
 
     long countByAppliedAtBetween(LocalDateTime start, LocalDateTime end);

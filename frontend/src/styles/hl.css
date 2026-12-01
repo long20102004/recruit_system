@@ -27,6 +27,8 @@
 .btn-g{border-color:var(--line-strong);background:var(--paper)}.btn-g:hover{border-color:var(--ink-soft)}
 .btn-d{border-color:#e4bdb5;color:var(--danger);background:var(--paper)}
 .btn-ok{background:var(--ok);color:#fbf8f3}
+/* .hl a (color:inherit) thắng .btn-*, nên nút dạng liên kết phải đặt lại màu chữ. */
+.hl a.btn-p,.hl a.btn-ok{color:#fbf8f3}.hl a.btn-d{color:var(--danger)}
 .btn-sm{min-height:36px;padding:0 12px;font-size:13px}
 .btn-link{color:var(--brand);font-weight:600;min-height:auto;padding:0}
 .icon-btn{width:44px;height:44px;display:inline-grid;place-items:center;border:1px solid var(--line);background:var(--paper);border-radius:2px;color:var(--ink);cursor:pointer}

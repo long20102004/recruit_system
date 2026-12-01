@@ -17,7 +17,7 @@ public class DashboardController {
     private final DashboardService dashboardService;
 
     @GetMapping("/recruiter")
-    @PreAuthorize("hasAuthority('dashboard:recruiter')")
+    @PreAuthorize("hasAnyAuthority('COM_HOME:VIEW', 'SYS_DATA_ACCESS:VIEW')")
     public DashboardDtos.RecruiterStatsResponse recruiterStats(
             @RequestParam(defaultValue = "30") int days
     ) {

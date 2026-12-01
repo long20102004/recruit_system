@@ -40,17 +40,20 @@ export function AuthAside({ title, description, kicker, points, footer, brandTo 
 }
 
 interface AuthFormProps {
+  /** Form dài, hai cột. */
+  wide?: boolean;
   title: ReactNode;
   subtitle?: ReactNode;
   children: ReactNode;
   onSubmit?: (e: FormEvent<HTMLFormElement>) => void;
 }
 
-export function AuthForm({ title, subtitle, children, onSubmit }: AuthFormProps) {
+export function AuthForm({ title, subtitle, children, onSubmit, wide }: AuthFormProps) {
   return (
     <section className="auth-split-main">
       <form
         className="auth-split-form"
+        style={wide ? { width: "min(640px, 100%)" } : undefined}
         onSubmit={(e) => {
           e.preventDefault();
           onSubmit?.(e);

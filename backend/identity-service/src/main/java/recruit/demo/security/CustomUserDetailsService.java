@@ -25,8 +25,9 @@ public class CustomUserDetailsService implements UserDetailsService, PrincipalLo
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         return userRepository.findByEmailIgnoreCase(username)
-                .map(u -> new UserPrincipal(u.getId(), u.getEmail(), u.getPasswordHash(), u.getFullName(), u.getRole(), u.getStatus(),
-                        u.sessionsValidAfterEpochSeconds(), rbac.permissionsOf(u.getRole())))
+                .map(u -> new UserPrincipal(u.getId(), u.getEmail(), u.getPasswordHash(), u.getFullName(), u.getAccountType(), u.getStatus(),
+                        u.sessionsValidAfterEpochSeconds(), rbac.permissionsOf(u.getId()),
+                        u.getCompanyId(), rbac.roleCodesOf(u.getId())))
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
     }
 }

@@ -170,7 +170,7 @@ export function CandidateMatchingPage() {
             <EmptyNote>Đang kiểm tra hồ sơ…</EmptyNote>
           ) : !ready ? (
             <div className="note note-warn small">
-              Bạn chưa có CV đã phân tích. Tải CV lên để xem việc phù hợp.{" "}
+              Bạn chưa có CV sẵn sàng. Tải lên hoặc tạo CV để xem việc phù hợp.{" "}
               <Link to="/candidate/cv" style={{ fontWeight: 700, textDecoration: "underline" }}>Tải CV</Link>
             </div>
           ) : ranked.length === 0 && jobs.length === 0 ? (
@@ -210,7 +210,7 @@ export function CandidateMatchingPage() {
               return (
                 <MatchItem key={r.id} job={mapped} match={match}
                   actionHref={`/candidate/jobs/${job.id}`} actionLabel="Xem chi tiết"
-                  onApply={can("application:apply") ? () => setApplying({ id: job.id, title: mapped.title,
+                  onApply={can("CAN_APPLICATIONS:EDIT") ? () => setApplying({ id: job.id, title: mapped.title,
                     company: mapped.company, location: mapped.location, matchPct: Math.round(Number(r.overallScore) * 100) }) : undefined} />
               );
             })

@@ -22,6 +22,8 @@ public class AuthProperties {
     private String mailFrom = "HireLens <no-reply@hirelens.local>";
     private Duration verifyTokenTtl = Duration.ofHours(24);
     private Duration resetTokenTtl = Duration.ofMinutes(30);
+    /** Lời mời vào công ty. */
+    private Duration invitationTtl = Duration.ofDays(7);
     /** Giãn cách tối thiểu giữa hai lần gửi mail cùng loại cho một email. */
     private Duration resendCooldown = Duration.ofSeconds(60);
     private int maxFailedLogins = 5;

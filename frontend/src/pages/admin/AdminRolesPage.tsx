@@ -1,131 +1,91 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { EmptyNote, RecruiterLayout } from "../../components/common";
-import { adminApi, ApiError, type RbacMatrixDto } from "../../api/client";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Can, EmptyNote, RecruiterLayout, Table } from "../../components/common";
+import { rbacApi, type RbacRoleDto } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import { ListFilters } from "./ListFilters";
+import { matchText } from "./listFilter";
+import { errorText, PORTAL_LABEL, PORTALS, SCOPE_LABEL } from "./rbacLabels";
 
-/** Quyền không được gỡ khỏi ADMIN (backend cũng chặn). */
-const LOCKED = { role: "ADMIN", perm: "role:manage" };
-
-/** Ma trận phân quyền Role × Permission (quyền role:manage). Lưu theo từng role. */
+/** Danh sách vai trò mặc định và vai trò hệ thống; tạo / sửa ở màn riêng (specs/012). */
 export function AdminRolesPage() {
   const { toast } = useToast();
-  const { user, refreshUser } = useAuth();
-  const [matrix, setMatrix] = useState<RbacMatrixDto | null>(null);
-  const [draft, setDraft] = useState<Record<string, Set<string>>>({});
-  const [saving, setSaving] = useState<string | null>(null);
+  const { can } = useAuth();
+  const navigate = useNavigate();
+  const [roles, setRoles] = useState<RbacRoleDto[] | null>(null);
+
+  const [keyword, setKeyword] = useState("");
+  const [scope, setScope] = useState("");
+  const [portal, setPortal] = useState("");
+  const [status, setStatus] = useState("");
+
+  const rows = (roles ?? []).filter((r) => matchText(keyword, r.name, r.code, r.description)
+    && (!scope || r.scope === scope) && (!portal || r.portal === portal) && (!status || r.status === status));
 
   const load = useCallback(() => {
-    adminApi.roles()
-      .then((m) => {
-        setMatrix(m);
-        setDraft(Object.fromEntries(m.roles.map((r) => [r.code, new Set(r.permissions)])));
-      })
-      .catch((e) => toast(e instanceof ApiError ? e.message : "Không tải được ma trận phân quyền"));
+    rbacApi.roles.list().then(setRoles).catch((e) => toast(errorText(e, "Không tải được vai trò")));
   }, [toast]);
+  useEffect(load, [load]);
 
-  useEffect(() => { load(); }, [load]);
-
-  const groups = useMemo(() => {
-    const out = new Map<string, RbacMatrixDto["permissions"]>();
-    for (const p of matrix?.permissions ?? []) out.set(p.resource, [...(out.get(p.resource) ?? []), p]);
-    return [...out.entries()];
-  }, [matrix]);
-
-  const dirty = (code: string) => {
-    const saved = new Set(matrix?.roles.find((r) => r.code === code)?.permissions ?? []);
-    const cur = draft[code] ?? new Set();
-    return saved.size !== cur.size || [...cur].some((p) => !saved.has(p));
-  };
-
-  function toggle(role: string, perm: string) {
-    setDraft((d) => {
-      const next = new Set(d[role]);
-      if (next.has(perm)) next.delete(perm); else next.add(perm);
-      return { ...d, [role]: next };
-    });
-  }
-
-  async function save(code: string) {
-    setSaving(code);
+  async function remove(r: RbacRoleDto) {
+    const warn = r.scope === "DEFAULT"
+      ? "\n\nĐây là vai trò mặc định: sau khi xoá, người mới sẽ không đăng ký được loại tài khoản này." : "";
+    if (!window.confirm(`Xoá vai trò "${r.name}"?${warn}`)) return;
     try {
-      await adminApi.updateRole(code, [...(draft[code] ?? [])]);
-      if (code === user?.role) await refreshUser();
-      toast(`Đã lưu quyền của ${code}. Áp dụng ngay cho mọi phiên đăng nhập.`);
-      load();
-    } catch (e) {
-      toast(e instanceof ApiError ? e.message : "Không lưu được");
-    } finally {
-      setSaving(null);
-    }
+      await rbacApi.roles.remove(r.id);
+      toast("Đã xoá vai trò"); load();
+    } catch (e) { toast(errorText(e, "Không xoá được vai trò")); }
   }
 
   return (
     <RecruiterLayout active="roles">
       <div className="page-head">
         <div>
-          <p className="kicker">Quản trị · RBAC</p>
-          <h1 style={{ fontSize: 32, marginTop: 4 }}>Phân quyền</h1>
-          <p className="muted">Mỗi người dùng có một vai trò; vai trò quyết định các quyền bên dưới. Lưu xong có hiệu lực ngay.</p>
+          <p className="kicker">Phân quyền</p>
+          <h1 style={{ fontSize: 32, marginTop: 4 }}>Vai trò & ma trận</h1>
+          <p className="muted">Vai trò mặc định cấp tự động khi đăng ký; vai trò hệ thống (vd HR, MANAGER) dùng chung cho mọi công ty. Công ty không sửa được.</p>
         </div>
+        <Can perm="SYS_ROLES:EDIT">
+          <button type="button" className="btn btn-p" onClick={() => navigate("/admin/roles/new")}>+ Thêm vai trò</button>
+        </Can>
       </div>
-      {!matrix ? (
-        <EmptyNote>Đang tải…</EmptyNote>
-      ) : (
-        <div className="tbl-box">
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>Quyền</th>
-                {matrix.roles.map((r) => (
-                  <th key={r.code} style={{ textAlign: "center", width: 150 }}>{r.name}<br /><span className="tiny">{r.code}</span></th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {groups.map(([resource, perms]) => (
-                <Fragment key={resource}>
-                  <tr>
-                    <td colSpan={matrix.roles.length + 1} className="tiny"
-                      style={{ background: "var(--surface)", fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "var(--muted)" }}>
-                      {resource}
-                    </td>
-                  </tr>
-                  {perms.map((p) => (
-                    <tr key={p.code}>
-                      <td>
-                        <p style={{ fontWeight: 600, fontSize: 14 }}>{p.description}</p>
-                        <code className="tiny muted">{p.code}</code>
-                      </td>
-                      {matrix.roles.map((r) => {
-                        const locked = r.code === LOCKED.role && p.code === LOCKED.perm;
-                        return (
-                          <td key={r.code} style={{ textAlign: "center" }}>
-                            <input type="checkbox" aria-label={`${r.code} ${p.code}`} disabled={locked}
-                              title={locked ? "Không thể gỡ quyền này khỏi ADMIN" : undefined}
-                              checked={draft[r.code]?.has(p.code) ?? false} onChange={() => toggle(r.code, p.code)}
-                              style={{ width: 18, height: 18, accentColor: "var(--brand)" }} />
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </Fragment>
-              ))}
-              <tr>
-                <td className="small muted">Lưu thay đổi theo vai trò</td>
-                {matrix.roles.map((r) => (
-                  <td key={r.code} style={{ textAlign: "center" }}>
-                    <button type="button" className={dirty(r.code) ? "btn btn-p btn-sm" : "btn btn-g btn-sm"}
-                      disabled={!dirty(r.code) || saving !== null} onClick={() => save(r.code)}>
-                      {saving === r.code ? "Đang lưu…" : "Lưu"}
-                    </button>
+      <ListFilters keyword={keyword} onKeyword={setKeyword} placeholder="Tìm theo tên, mã hoặc mô tả" shown={rows.length} total={roles?.length ?? 0}
+        onClear={() => { setKeyword(""); setScope(""); setPortal(""); setStatus(""); }}
+        filters={[
+          { label: "Phạm vi", value: scope, onChange: setScope,
+            options: [{ value: "DEFAULT", label: SCOPE_LABEL.DEFAULT }, { value: "SYSTEM", label: SCOPE_LABEL.SYSTEM }] },
+          { label: "Khu", value: portal, onChange: setPortal, options: PORTALS.map((p) => ({ value: p, label: PORTAL_LABEL[p] })) },
+          { label: "Trạng thái", value: status, onChange: setStatus, options: [{ value: "ACTIVE", label: "Đang dùng" }, { value: "HIDDEN", label: "Ẩn" }] },
+        ]} />
+      {!roles ? <EmptyNote>Đang tải…</EmptyNote> : rows.length === 0 ? <EmptyNote>Không có vai trò phù hợp.</EmptyNote> : (
+        <Table>
+          <thead><tr><th style={{ width: 60 }}>STT</th><th>Vai trò</th><th>Phạm vi</th><th>Khu</th><th>Tài khoản</th><th>Trạng thái</th><th style={{ textAlign: "right" }}>Thao tác</th></tr></thead>
+          <tbody>
+            {rows.map((r, i) => {
+              const editable = can("SYS_ROLES:EDIT");
+              return (
+                <tr key={r.id}>
+                  <td>{i + 1}</td>
+                  <td>
+                    <p style={{ fontWeight: 600 }}>{r.name} <code className="tiny muted">{r.code}</code></p>
+                    {r.description ? <p className="tiny muted">{r.description}</p> : null}
                   </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-        </div>
+                  <td className="small">{SCOPE_LABEL[r.scope]}</td>
+                  <td className="small">{PORTAL_LABEL[r.portal]}</td>
+                  <td className="small">{r.userCount}</td>
+                  <td><span className={r.status === "ACTIVE" ? "badge b-ok" : "badge b-plain"}>{r.status === "ACTIVE" ? "Đang dùng" : "Ẩn"}</span></td>
+                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    <Link className="btn btn-g btn-sm" to={`/admin/roles/${r.id}`}>{editable ? "Sửa" : "Xem"}</Link>{" "}
+                    {!r.deletable ? null : (
+                      <Can perm="SYS_ROLES:DELETE"><button type="button" className="btn btn-d btn-sm" onClick={() => void remove(r)}>Xoá</button></Can>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </Table>
       )}
     </RecruiterLayout>
   );

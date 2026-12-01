@@ -5,7 +5,8 @@ public enum NotificationType {
     APPLICATION_STATUS(true, true, "application"),
     INTERVIEW_INVITE(true, true, "interview"),
     JOB_ALERT(true, true, "alert"),
-    COMPANY_INVITE(true, true, "company"),
+    /** Email mời do identity-service gửi (có liên kết riêng) nên thông báo này mặc định không gửi thêm email. */
+    COMPANY_INVITE(true, false, "company"),
     COMPANY_STATUS(true, true, "company"),
     JOB_MODERATION(true, true, "company"),
     CV_PROCESSED(true, false, "cv");

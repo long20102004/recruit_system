@@ -23,6 +23,17 @@ public interface IdentityServiceClient {
     @PatchMapping("/internal/users/{id}")
     UserSnapshot updateUser(@PathVariable("id") Integer id, @RequestBody ProfileUpdate update);
 
+    /** Gắn công ty cho tài khoản chưa thuộc công ty nào; trả công ty đang có hiệu lực. */
+    @PostMapping("/internal/users/{id}/company")
+    recruit.demo.dto.ServiceDtos.CompanyLink linkCompany(@PathVariable("id") Integer id,
+                                                         @RequestBody recruit.demo.dto.ServiceDtos.CompanyLink link);
+
+    @GetMapping("/internal/users/{id}/company-registration")
+    recruit.demo.dto.ServiceDtos.CompanyRegistration companyRegistration(@PathVariable("id") Integer id);
+
+    @GetMapping("/internal/companies/{companyId}/members")
+    java.util.List<recruit.demo.dto.ServiceDtos.CompanyMember> companyMembers(@PathVariable("companyId") Integer companyId);
+
     @PostMapping("/internal/audit-logs")
     void recordAuditLog(@RequestBody AuditLogCreateRequest request);
 

@@ -26,7 +26,9 @@ import java.util.Optional;
 public class OneTimeTokenService {
 
     public enum Purpose {
-        VERIFY("verify"), RESET("reset");
+        VERIFY("verify"), RESET("reset"),
+        /** Chỉ dùng cho giãn cách gửi; token lời mời lưu ở company_invitations. */
+        INVITE("invite");
         final String key;
         Purpose(String key) { this.key = key; }
     }
@@ -37,9 +39,7 @@ public class OneTimeTokenService {
 
     /** Trả token gốc để đặt vào link; máy chủ chỉ giữ bản băm. */
     public String issue(Purpose purpose, Integer userId, Duration ttl) {
-        byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
-        String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String raw = randomToken();
         String hash = sha256(raw);
         try {
             String userKey = userKey(purpose, userId);
@@ -85,7 +85,13 @@ public class OneTimeTokenService {
         return "auth:token:" + purpose.key + ":user:" + userId;
     }
 
-    static String sha256(String raw) {
+    public static String randomToken() {
+        byte[] bytes = new byte[32];
+        RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    public static String sha256(String raw) {
         try {
             byte[] d = MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(d);

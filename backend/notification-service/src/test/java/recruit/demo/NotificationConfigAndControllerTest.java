@@ -20,7 +20,7 @@ import recruit.demo.config.NotificationProperties;
 import recruit.demo.config.RabbitTopologyConfig;
 import recruit.demo.controller.NotificationController;
 import recruit.demo.dto.UnreadCountDto;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.UserStatus;
 import recruit.demo.messaging.NotificationConstants;
 import recruit.demo.security.UserPrincipal;
@@ -88,7 +88,7 @@ class NotificationConfigAndControllerTest {
         SseHub sseHub = new SseHub();
         NotificationController controller = new NotificationController(service, sseHub);
 
-        UserPrincipal principal = new UserPrincipal(42, "u@test.local", "", "User", Role.CANDIDATE, UserStatus.ACTIVE);
+        UserPrincipal principal = new UserPrincipal(42, "u@test.local", "", "User", AccountType.CANDIDATE, UserStatus.ACTIVE);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
 

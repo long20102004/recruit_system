@@ -1,5 +1,6 @@
 package recruit.demo.controller;
 
+import recruit.demo.dto.auth.RegisterRecruiterRequest;
 import recruit.demo.dto.auth.AuthResponse;
 import recruit.demo.dto.auth.ChooseRoleRequest;
 import recruit.demo.dto.auth.EmailRequest;
@@ -33,6 +34,11 @@ public class AuthController {
     @PostMapping("/register")
     public BaseResponse<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
         return BaseResponse.success(authService.register(request));
+    }
+
+    @PostMapping("/register-recruiter")
+    public BaseResponse<RegisterResponse> registerRecruiter(@Valid @RequestBody RegisterRecruiterRequest request) {
+        return BaseResponse.success(authService.registerRecruiter(request));
     }
 
     @PostMapping("/google")

@@ -148,6 +148,12 @@ export const authApi = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  /** Đăng ký nhà tuyển dụng kèm thông tin công ty (specs/013). */
+  registerRecruiter: (body: RegisterRecruiterBody) =>
+    apiData<RegisterResponse>("/auth/register-recruiter", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   /** Đăng nhập bằng ID token của Google Identity Services (specs/005-google-login). */
   google: (credential: string) =>
     apiData<AuthResponse>("/auth/google", {
@@ -175,10 +181,11 @@ export const authApi = {
       body: JSON.stringify({ token, newPassword }),
     }),
   me: () => apiData<UserDto>("/auth/me"),
-  chooseRole: (role: "CANDIDATE" | "RECRUITER") =>
+  /** company bắt buộc khi chọn COMPANY. */
+  chooseRole: (accountType: "CANDIDATE" | "COMPANY", company?: CompanyInfoInput) =>
     apiData<AuthResponse>("/auth/role", {
       method: "POST",
-      body: JSON.stringify({ role }),
+      body: JSON.stringify({ accountType, company }),
     }),
 };
 
@@ -218,7 +225,7 @@ export interface ProfileDto {
   /** yyyy-MM-dd */
   dateOfBirth: string | null;
   gender: Gender | null;
-  role: UserDto["role"];
+  accountType: AccountType;
   /** false: tài khoản tạo bằng Google, chưa đặt mật khẩu. */
   passwordSet: boolean;
   googleLinked: boolean;
@@ -274,7 +281,7 @@ export const notificationsApi = {
 
 export const companyMembershipApi = {
   mine: () => api<{ id: number; name: string }[]>("/recruiter/companies"),
-  leave: (id: number) => api<void>(`/recruiter/companies/${id}/membership`, { method: "DELETE" }),
+  leave: () => apiData<void>("/company/leave", { method: "POST" }),
 };
 
 export interface CompanySummaryDto {
@@ -529,16 +536,21 @@ export const dashboardApi = {
   recruiter: (days = 30) => api<RecruiterStatsDto>(`/dashboard/recruiter?days=${days}`),
 };
 
-export type RoleDto = "CANDIDATE" | "RECRUITER" | "ADMIN";
+/** Loại tài khoản: quyết định khu giao diện; quyền lấy từ permissions (specs/012). */
+export type AccountType = "CANDIDATE" | "COMPANY" | "SYSTEM";
 
 export interface UserDto {
   id: number;
   fullName: string;
   email: string;
-  role: RoleDto;
+  accountType: AccountType;
   roleChosen?: boolean;
-  /** Quyền theo ma trận RBAC (specs/004-rbac), vd "job:create". */
+  /** Mã các vai trò được gán, vd "ADMIN". */
+  roles?: string[];
+  /** Ô được cấp dạng "MÀN_HÌNH:HÀNH_ĐỘNG", vd "COM_JOBS:EDIT". */
   permissions?: string[];
+  /** null: chưa thuộc công ty nào. */
+  companyId?: number | null;
 }
 
 export interface AuthResponse {
@@ -549,6 +561,27 @@ export interface AuthResponse {
 export interface RegisterBody {
   email: string;
   password: string;
+  /** Có khi đăng ký từ liên kết mời. */
+  invitationToken?: string;
+}
+
+/** Thông tin công ty khai lúc đăng ký nhà tuyển dụng. */
+export interface CompanyInfoInput {
+  companyName: string;
+  phone: string;
+  businessModel: "IN_HOUSE" | "AGENCY";
+  companySize: string;
+  industry: string;
+  website: string;
+  description: string;
+  termsAccepted: boolean;
+}
+
+export interface RegisterRecruiterBody {
+  fullName: string;
+  email: string;
+  password: string;
+  company: CompanyInfoInput;
 }
 
 export interface RegisterResponse {
@@ -1065,7 +1098,7 @@ export interface RecruiterStatsDto {
   expiringJobs?: ExpiringJobDto[];
 }
 
-// ── Quản trị (specs/004-rbac) ───────────────────────────
+// ── Quản trị (specs/012) ───────────────────────────
 
 export interface PageDto<T> {
   content: T[];
@@ -1080,7 +1113,9 @@ export interface AdminUserDto {
   id: number;
   fullName: string;
   email: string;
-  role: RoleDto;
+  accountType: AccountType;
+  /** Tên các vai trò đang gán. */
+  roles: string[];
   status: "ACTIVE" | "INACTIVE" | "BANNED";
   emailVerified: boolean;
   lockedReason: string | null;
@@ -1088,23 +1123,133 @@ export interface AdminUserDto {
   createdAt: string;
 }
 
-export interface RbacPermissionDto {
+// ── Phân quyền (specs/012) ──────────────────────────────
+
+export type ActionCode = "VIEW" | "EDIT" | "DELETE";
+
+export interface ActionDto { code: ActionCode; name: string }
+
+export interface ScreenDto {
+  id: number;
   code: string;
-  resource: string;
-  description: string;
+  name: string;
+  portal: AccountType;
+  builtIn: boolean;
+  active: boolean;
+  sortOrder: number;
+  actions: ActionCode[];
+  routes: { path: string; action: ActionCode }[];
 }
+export type ScreenInput = Omit<ScreenDto, "id" | "portal" | "builtIn">;
+
+export interface MenuDto {
+  id: number;
+  code: string;
+  name: string;
+  parentId: number | null;
+  portal: AccountType;
+  position: "HEADER" | "SIDEBAR";
+  icon: string | null;
+  sortOrder: number;
+  visible: boolean;
+  screenId: number | null;
+  screenCode: string | null;
+  linkPath: string | null;
+  path: string | null;
+}
+export type MenuInput = Pick<MenuDto, "code" | "name" | "parentId" | "portal" | "icon" | "sortOrder" | "visible" | "screenId" | "linkPath">;
 
 export interface RbacRoleDto {
+  id: number;
   code: string;
   name: string;
   description: string | null;
-  permissions: string[];
+  scope: "DEFAULT" | "SYSTEM" | "COMPANY";
+  portal: AccountType;
+  status: "ACTIVE" | "HIDDEN";
+  userCount: number;
+  /** false: SUPER_ADMIN (site hệ thống) hoặc vai trò dùng chung (site công ty). */
+  deletable: boolean;
+}
+export interface UserRolesDto { roles: RbacRoleDto[]; assignedIds: number[] }
+
+export interface MatrixRow { screenId: number; actions: ActionCode[] }
+export type RoleInput = Pick<RbacRoleDto, "code" | "name" | "description" | "status"> & { rows: MatrixRow[] };
+export interface MatrixDto { role: RbacRoleDto | null; menus: MenuDto[]; screens: ScreenDto[]; rows: MatrixRow[] }
+
+const RBAC = "/admin/rbac";
+function crud<T, I>(path: string) {
+  return {
+    list: () => apiData<T[]>(path),
+    create: (input: I) => apiData<T>(path, { method: "POST", body: JSON.stringify(input) }),
+    update: (id: number, input: I) => apiData<T>(`${path}/${id}`, { method: "PUT", body: JSON.stringify(input) }),
+    remove: (id: number) => apiData<void>(`${path}/${id}`, { method: "DELETE" }),
+  };
 }
 
-export interface RbacMatrixDto {
-  roles: RbacRoleDto[];
-  permissions: RbacPermissionDto[];
+export const rbacApi = {
+  actions: () => apiData<ActionDto[]>(`${RBAC}/actions`),
+  screens: crud<ScreenDto, ScreenInput>(`${RBAC}/screens`),
+  menus: crud<MenuDto, MenuInput>(`${RBAC}/menus`),
+  roles: crud<RbacRoleDto, RoleInput>(`${RBAC}/roles`),
+  matrix: (roleId: number) => apiData<MatrixDto>(`${RBAC}/roles/${roleId}/matrix`),
+  /** Khung ma trận trống để tạo vai trò hệ thống. */
+  matrixTemplate: () => apiData<MatrixDto>(`${RBAC}/roles/matrix-template`),
+  /** Menu của người đang đăng nhập, đã lọc theo quyền. */
+  myMenus: () => apiData<MenuDto[]>("/account/menus"),
+};
+
+const COMPANY_ROLES = "/company/roles";
+/** Vai trò của công ty mình; vai trò dùng chung chỉ xem. */
+export const companyRoleApi = {
+  ...crud<RbacRoleDto, RoleInput>(COMPANY_ROLES),
+  matrix: (roleId: number) => apiData<MatrixDto>(`${COMPANY_ROLES}/${roleId}/matrix`),
+  matrixTemplate: () => apiData<MatrixDto>(`${COMPANY_ROLES}/matrix-template`),
+};
+
+export interface RoleRefDto { id: number; code: string; name: string }
+export interface MemberDto {
+  id: number;
+  fullName: string;
+  email: string;
+  status: "ACTIVE" | "INACTIVE" | "BANNED";
+  admin: boolean;
+  self: boolean;
+  roles: RoleRefDto[];
 }
+export type InvitationStatus = "PENDING" | "EXPIRED" | "ACCEPTED" | "DECLINED" | "REVOKED";
+export interface InvitationDto {
+  id: number;
+  companyName: string;
+  email: string;
+  status: InvitationStatus;
+  invitedByName: string;
+  createdAt: string;
+  expiresAt: string;
+  roles: RoleRefDto[];
+}
+export interface InvitationInfoDto { companyName: string; email: string; expiresAt: string; hasAccount: boolean }
+
+export const companyMemberApi = {
+  list: () => apiData<MemberDto[]>("/company/members"),
+  roles: (userId: number) => apiData<UserRolesDto>(`/company/members/${userId}/roles`),
+  assignRoles: (userId: number, roleIds: number[]) =>
+    apiData<UserRolesDto>(`/company/members/${userId}/roles`, { method: "PUT", body: JSON.stringify({ roleIds }) }),
+  remove: (userId: number) => apiData<void>(`/company/members/${userId}`, { method: "DELETE" }),
+  invitations: () => apiData<InvitationDto[]>("/company/invitations"),
+  invite: (email: string, roleIds: number[]) =>
+    apiData<InvitationDto>("/company/invitations", { method: "POST", body: JSON.stringify({ email, roleIds }) }),
+  resend: (id: number) => apiData<InvitationDto>(`/company/invitations/${id}/resend`, { method: "POST" }),
+  revoke: (id: number) => apiData<void>(`/company/invitations/${id}`, { method: "DELETE" }),
+};
+
+/** Phía người được mời. */
+export const invitationApi = {
+  byToken: (token: string) => apiData<InvitationInfoDto>(`/invitations/token/${encodeURIComponent(token)}`),
+  mine: () => apiData<InvitationDto[]>("/invitations/mine"),
+  accept: (id: number) => apiData<AuthResponse>(`/invitations/${id}/accept`, { method: "POST" }),
+  decline: (id: number) => apiData<void>(`/invitations/${id}/decline`, { method: "POST" }),
+};
 
 export const adminApi = {
   users: (params: { q?: string; status?: string; page?: number; size?: number }) => {
@@ -1118,8 +1263,13 @@ export const adminApi = {
   lock: (id: number, reason: string) =>
     apiData<AdminUserDto>(`/admin/users/${id}/lock`, { method: "PATCH", body: JSON.stringify({ reason }) }),
   unlock: (id: number) => apiData<AdminUserDto>(`/admin/users/${id}/unlock`, { method: "PATCH" }),
-  roles: () => apiData<RbacMatrixDto>("/admin/roles"),
-  updateRole: (code: string, permissions: string[]) =>
-    apiData<RbacRoleDto>(`/admin/roles/${code}/permissions`, { method: "PUT", body: JSON.stringify({ permissions }) }),
+  /** Thêm quản trị viên nền tảng; chỉ SUPER_ADMIN. */
+  createAdmin: (fullName: string, email: string) =>
+    apiData<AdminUserDto>("/admin/users/admins", { method: "POST", body: JSON.stringify({ fullName, email }) }),
+  /** Gửi liên kết đặt lại mật khẩu tới email người dùng. */
+  resetPassword: (id: number) => apiData<void>(`/admin/users/${id}/reset-password`, { method: "POST" }),
+  userRoles: (id: number) => apiData<UserRolesDto>(`/admin/users/${id}/roles`),
+  assignRoles: (id: number, roleIds: number[]) =>
+    apiData<UserRolesDto>(`/admin/users/${id}/roles`, { method: "PUT", body: JSON.stringify({ roleIds }) }),
 };
 

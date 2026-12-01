@@ -41,10 +41,11 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register",
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/register-recruiter",
                                 "/api/auth/verify-email", "/api/auth/resend-verification",
                                 "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/google").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/jobs", "/api/companies", "/api/companies/*", "/api/companies/*/jobs").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/jobs", "/api/companies", "/api/companies/*", "/api/companies/*/jobs",
+                                "/api/invitations/token/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/jobs/{id:\\d+}").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/companies").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/companies/{id:\\d+}").permitAll()

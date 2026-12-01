@@ -14,15 +14,24 @@ public class UserCacheInvalidator {
     private final UserSnapshotCache cache;
 
     public void evictAfterCommit(Integer userId) {
+        afterCommit(() -> cache.evict(userId));
+    }
+
+    /** Sau khi đổi vai trò, ma trận, màn hình: quyền của nhiều người cùng đổi. */
+    public void evictAllAfterCommit() {
+        afterCommit(cache::evictAll);
+    }
+
+    public static void afterCommit(Runnable action) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    cache.evict(userId);
+                    action.run();
                 }
             });
         } else {
-            cache.evict(userId);
+            action.run();
         }
     }
 }

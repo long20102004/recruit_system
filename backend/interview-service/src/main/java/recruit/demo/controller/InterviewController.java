@@ -18,7 +18,7 @@ public class InterviewController {
     private final InterviewService interviewService;
 
     @GetMapping("/questions")
-    @PreAuthorize("hasAuthority('question:read')")
+    @PreAuthorize("hasAnyAuthority('COM_QUESTIONS:VIEW', 'SYS_QUESTIONS:VIEW')")
     public BaseResponse<PageResponse<InterviewDtos.QuestionResponse>> listQuestions(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
@@ -27,13 +27,13 @@ public class InterviewController {
     }
 
     @PostMapping("/sessions")
-    @PreAuthorize("hasAuthority('interview:practice')")
+    @PreAuthorize("hasAuthority('CAN_INTERVIEW:EDIT')")
     public InterviewDtos.SessionResponse createSession(@RequestBody(required = false) InterviewDtos.CreateSessionRequest request) {
         return interviewService.createSession(request != null ? request : new InterviewDtos.CreateSessionRequest(null, null, null, null));
     }
 
     @GetMapping("/sessions/mine")
-    @PreAuthorize("hasAuthority('interview:practice')")
+    @PreAuthorize("hasAuthority('CAN_INTERVIEW:VIEW')")
     public BaseResponse<PageResponse<InterviewDtos.SessionResponse>> mine(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
@@ -42,31 +42,31 @@ public class InterviewController {
     }
 
     @GetMapping("/sessions/{id}/summary")
-    @PreAuthorize("hasAnyAuthority('interview:practice', 'interview:read-result', 'interview:read-all')")
+    @PreAuthorize("hasAnyAuthority('CAN_INTERVIEW:VIEW', 'COM_INTERVIEW_RESULTS:VIEW', 'SYS_DATA_ACCESS:VIEW')")
     public InterviewDtos.SessionSummary summary(@PathVariable Integer id) { return interviewService.summary(id); }
 
     @GetMapping("/sessions/{id}")
-    @PreAuthorize("hasAnyAuthority('interview:practice', 'interview:read-result', 'interview:read-all')")
+    @PreAuthorize("hasAnyAuthority('CAN_INTERVIEW:VIEW', 'COM_INTERVIEW_RESULTS:VIEW', 'SYS_DATA_ACCESS:VIEW')")
     public InterviewDtos.SessionResponse getSession(@PathVariable Integer id) {
         return interviewService.getSession(id);
     }
 
     @PostMapping("/sessions/{id}/responses/queued")
+    @PreAuthorize("hasAuthority('CAN_INTERVIEW:EDIT')")
     @ResponseStatus(org.springframework.http.HttpStatus.ACCEPTED)
-    @PreAuthorize("hasAuthority('interview:practice')")
     public InterviewDtos.QueuedEvaluation queueEvaluation(@PathVariable Integer id,
             @Valid @RequestBody InterviewDtos.SubmitResponseRequest request) {
         return interviewService.queueEvaluation(id, request);
     }
 
     @GetMapping("/sessions/{id}/responses/{questionId}/status")
-    @PreAuthorize("hasAuthority('interview:practice')")
+    @PreAuthorize("hasAuthority('CAN_INTERVIEW:VIEW')")
     public InterviewDtos.QueuedEvaluation evaluationStatus(@PathVariable Integer id, @PathVariable Integer questionId) {
         return interviewService.evaluationStatus(id, questionId);
     }
 
     @PostMapping("/sessions/{id}/responses")
-    @PreAuthorize("hasAuthority('interview:practice')")
+    @PreAuthorize("hasAuthority('CAN_INTERVIEW:EDIT')")
     public InterviewDtos.EvaluationResponse submitResponse(@PathVariable Integer id,
                                                            @Valid @RequestBody InterviewDtos.SubmitResponseRequest request) {
         return interviewService.submitAndEvaluate(id, request);

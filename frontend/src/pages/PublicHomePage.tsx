@@ -39,7 +39,7 @@ export function PublicHomePage() {
   }, [toast]);
 
   useEffect(() => {
-    if (!user || user.role !== "CANDIDATE") return;
+    if (!user || user.accountType !== "CANDIDATE") return;
     matchingApi
       .mine({ size: MAX_PAGE_SIZE })
       .then((page) => setMatches(page.content.map((m: MatchDto) => mapMatch(m))))
@@ -59,8 +59,8 @@ export function PublicHomePage() {
     return map;
   }, [remoteJobs]);
 
-  const isCandidate = user?.role === "CANDIDATE";
-  const isRecruiter = user?.role === "RECRUITER" || user?.role === "ADMIN";
+  const isCandidate = user?.accountType === "CANDIDATE";
+  const isRecruiter = user?.accountType === "COMPANY" || user?.accountType === "SYSTEM";
   const hasMatches = isCandidate && matches.length > 0;
   const effectiveSort: SortMode = sort === "match" && hasMatches ? "match" : "newest";
 

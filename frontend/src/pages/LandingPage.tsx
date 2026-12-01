@@ -368,7 +368,7 @@ export function LandingPage() {
             </div>
             <div className="row">
               <Link
-                to="/register"
+                to="/register/recruiter"
                 className="btn"
                 style={{ background: "var(--surface)", color: "var(--ink)" }}
               >
@@ -412,7 +412,7 @@ export function LandingPage() {
           </div>
           <div>
             <h4>Nhà tuyển dụng</h4>
-            <Link to="/register">Đăng ký tài khoản</Link>
+            <Link to="/register/recruiter">Đăng ký tài khoản</Link>
             <Link to="/recruiter/jobs">Đăng tin</Link>
             <Link to="/recruiter/candidates">Quản lý ứng viên</Link>
           </div>

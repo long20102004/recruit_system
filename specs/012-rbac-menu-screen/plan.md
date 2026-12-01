@@ -1,101 +1,87 @@
-# Plan · 012 RBAC menu / màn hình / hành động
+# Plan · 012 RBAC
 
 ## Mô hình
 
 ```
-users ──< user_roles >── roles (user_type, system, status)
-                            │
-                            └──< role_screen_actions >── screens ──> menus (cây 2 cấp)
-                                       (action)              │
-                                                             └──< screen_action_permissions >── permissions (quyền API)
-
-Quyền API hiệu lực(user) = ∪ { p | r ∈ roles(user), r ACTIVE, (r, s, a) ∈ role_screen_actions, (s, a, p) ∈ screen_action_permissions }
+users (account_type, company_id) ──< user_roles >── roles (scope, portal, company_id)
+                                                      └──< role_screen_actions >── screens ──< screen_routes
+                                                                (action)             └── menus (2 cấp)
 ```
 
-Dịch vụ khác **không đổi**: vẫn nhận `UserSnapshot.permissions` (qua Redis `auth:user:v2:{id}`) và kiểm tra
-`@PreAuthorize("hasAuthority('job:create')")`. Chỉ identity-service tính quyền theo mô hình mới.
+Authority gửi xuống các service: `"<SCREEN>:<ACTION>"`, vd `COM_JOBS:EDIT`.
 
 ## Dữ liệu (identity, `V10__rbac_menu_screen.sql`)
 
-| Bảng | Cột chính | Ghi chú |
-|---|---|---|
-| `roles` (sửa) | + `user_type` (CANDIDATE/RECRUITER/ADMIN), `is_system`, `status` (ACTIVE/HIDDEN), `created_at`, `updated_at` | 3 vai trò cũ thành vai trò hệ thống, `user_type` = chính nó |
-| `user_roles` (mới) | `user_id`, `role_code` PK kép | Migrate từ `users.role` |
-| `users.role` | giữ cột, **nghĩa = loại tài khoản** | Không đổi JWT, luồng chọn vai trò khi đăng ký, hồ sơ |
-| `action_types` (mới) | `code` VIEW/EDIT/DELETE, `name`, `sort_order` | Seed cố định |
-| `menus` (mới) | `id`, `code` UNIQUE, `name`, `parent_id`, `portal`, `position` (SIDEBAR/HEADER), `icon`, `sort_order`, `visible`, `main_screen_id` | Tối đa 2 cấp (kiểm tra ở service) |
-| `screens` (mới) | `id`, `code` UNIQUE, `name`, `path`, `portal`, `menu_id`, `description`, `active` | UNIQUE (`portal`, `path`) |
-| `screen_action_permissions` (mới) | `screen_id`, `action_code`, `permission_code` | Gói quyền API |
-| `role_screen_actions` (mới) | `role_code`, `screen_id`, `action_code` | Ma trận |
-| `role_permissions` | giữ lại, **không dùng nữa** (xoá ở migration sau khi ổn định) | |
+| Bảng | Cột chính |
+|---|---|
+| `users` | `role` → `account_type` SYSTEM/COMPANY/CANDIDATE; thêm `company_id` NULL |
+| `roles` | `id`, `code`, `name`, `description`, `scope` DEFAULT/SYSTEM/COMPANY, `portal`, `company_id` NULL, `status`; UNIQUE (`company_id`, `code`), mã DEFAULT/SYSTEM duy nhất toàn cục (kiểm tra ở service vì MySQL coi NULL là khác nhau) |
+| `user_roles` | `user_id`, `role_id` |
+| `action_types` | VIEW, EDIT, DELETE |
+| `menus` | `id`, `code`, `name`, `parent_id`, `portal`, `position`, `icon`, `sort_order`, `visible`, `screen_id` hoặc `link_path` |
+| `screens` | `id`, `code`, `name`, `portal`, `actions` hỗ trợ, `active`, `built_in` |
+| `screen_routes` | `screen_id`, `path`, `action_code` |
+| `role_screen_actions` | `role_id`, `screen_id`, `action_code` |
+| `company_invitations` | `company_id`, `email`, `invited_by`, `token_hash`, `expires_at`, `status` PENDING/ACCEPTED/DECLINED/REVOKED |
+| `company_invitation_roles` | `invitation_id`, `role_id` |
 
-**Seed và tương đương (FR-009):** migration tạo menu/màn hình từ menu FE hiện có (header ứng viên 5 mục, sidebar NTD 9,
-admin 7 + màn hình phụ: sửa tin, chi tiết đơn, C03/C04…), gói quyền ánh xạ về quyền API đang dùng, và ma trận của 3 vai trò
-hệ thống sao cho quyền API hiệu lực **bằng đúng** `role_permissions` hiện tại. Test so sánh tập quyền trước/sau cho từng vai trò.
+`company_id` trỏ tới recruitment, không có FK. **Nguồn gốc thành viên là `users.company_id`**; `recruiter_profiles` chỉ còn để
+chép sang một lần qua `POST /internal/users/{id}/company` (`CompanyLinkBackfill`, cột `linked`). Dòng đã chép không chép lại,
+nếu không người bị gỡ sẽ tự vào lại công ty.
 
-Màn hình quản trị phân quyền mới (seed, khu ADMIN, nhóm "Phân quyền"): Vai trò, Ma trận phân quyền, Menu, Màn hình truy cập,
-Loại hành động (chỉ VIEW). Gói quyền API mới tương ứng: `rbac:read`, `rbac:manage` (thay `role:manage`), `user:assign-role`.
+**Đổi tên vai trò theo đúng thứ tự:** `ADMIN` → `SUPER_ADMIN` **trước**, `RECRUITER` → `ADMIN` **sau**.
 
-## identity-service
+## Backend
 
-- `RbacService` (viết lại):
-  - `effectiveAccess(userId) → {screens: {code → [actions]}, permissions: Set}`; cache theo user (Caffeine, xoá khi đổi).
-  - `permissionsOf(role)` giữ cho chỗ cũ, tính từ ma trận mới.
-  - Quy tắc FR-002 (EDIT/DELETE ⇒ VIEW), FR-004 (vai trò ADMIN hệ thống luôn đủ quyền ở nhóm Phân quyền).
-- Thay đổi bất kỳ (ma trận, vai trò, trạng thái, gán vai trò, gói quyền, xoá màn hình) → `UserCacheInvalidator` xoá cache
-  Redis của **những người dùng bị ảnh hưởng** (theo `user_roles`) + cache nội bộ; ghi `audit_logs` (FR-008).
-- `/internal/users/{id}`: `UserSnapshot.permissions` = quyền API hiệu lực; thêm `roles[]`.
+- Dùng thẳng `@PreAuthorize("hasAnyAuthority('COM_JOBS:EDIT')")` trên từng API theo `seed-data.md`; `UserPrincipal` không phát
+  `ROLE_*`, nên `hasRole(...)` còn sót (nếu có) luôn bị từ chối.
+- Thay các kiểm tra trong service: `InterviewServiceImpl`, `MatchingServiceImpl`, `ApplicationServiceImpl`
+  (`matching:run`, `matching:run-pool`, `matching:read-all`, `interview:read-*`).
+- `UserSnapshot`/`UserPrincipal`: `accountType`, `companyId`, `grants`; cache Redis đổi tiền tố `auth:user:v4:`.
+- Dữ liệu theo công ty: thay `createdById = người gọi` bằng `job.company = công ty của người gọi` ở `JobServiceImpl`,
+  `ApplicationServiceImpl`, `MatchingServiceImpl`, `DashboardServiceImpl`, `InternalRecruitmentController`,
+  các query trong `JobRepository`, `JobApplicationRepository`. Thông báo vẫn gửi người tạo tin.
+- `ProfileProvisioningServiceImpl`: chỉ tạo công ty cho người tự đăng ký, không cho người vào bằng lời mời.
+- Lời mời: email theo cơ chế sẵn có của identity; thông báo trên hệ thống qua outbox + RabbitMQ
+  (`NotificationType.COMPANY_INVITE`, mặc định chỉ hiện trên hệ thống vì email do identity gửi). identity-service chưa có bảng `outbox_events` (mới chỉ recruitment có) nên `V14` tạo và bật relay. Nếu người nhận chưa có tài khoản thì chỉ gửi email.
 
-### API (gateway: thêm `/api/admin/rbac/**`, `/api/me/**` vào route identity)
+### API mới
 
-| Method | Path | Quyền API |
-|---|---|---|
-| GET | `/api/me/access` | đăng nhập: `{userType, roles, screens{code: actions}, menus: cây đã lọc theo VIEW của khu mình}` |
-| GET/POST/PUT/DELETE | `/api/admin/rbac/roles[/{code}]` | `rbac:read` / `rbac:manage` |
-| GET | `/api/admin/rbac/roles/{code}/matrix` | `rbac:read`: cây menu → màn hình, ô đã tick |
-| PUT | `/api/admin/rbac/roles/{code}/matrix` | `rbac:manage`: `[{screenCode, actions[]}]` thay toàn bộ (1 transaction) |
-| GET/POST/PUT/DELETE | `/api/admin/rbac/menus[/{id}]`, `PATCH .../order` | `rbac:read` / `rbac:manage` |
-| GET/POST/PUT/DELETE | `/api/admin/rbac/screens[/{id}]` (kèm gói quyền theo hành động) | `rbac:read` / `rbac:manage` |
-| GET | `/api/admin/rbac/actions`, `/api/admin/rbac/permissions` | `rbac:read` (danh mục quyền API để chọn khi cấu hình gói) |
-| GET/PUT | `/api/admin/users/{id}/roles` | `user:read` / `user:assign-role` |
+| API | Cần |
+|---|---|
+| `GET /api/account/menus` (menu của mình; quyền nằm trong `/api/auth/me`) | đăng nhập |
+| `/api/admin/rbac/menus`, `/screens` (GET/POST/PUT/DELETE), `GET /actions` | `SYS_MENUS`, `SYS_SCREENS`, `SYS_ACTIONS` |
+| `/api/admin/rbac/roles` (tạo/sửa kèm ma trận), `GET /{id}/matrix`, `GET /matrix-template` | `SYS_ROLES` |
+| `GET`/`PUT /api/admin/users/{id}/roles` (≥ 1 vai trò, đúng khu), `POST /{id}/reset-password` (gửi liên kết qua email) | `SYS_USERS` |
+| `POST /api/admin/users/admins` (email chưa có tài khoản, gửi liên kết đặt mật khẩu 24 giờ); khoá/mở khoá tài khoản `SYSTEM` khác (không tự khoá, luôn còn ≥ 1) | `SYS_USERS:EDIT` + người gọi là `SUPER_ADMIN` |
+| `/api/company/roles`, `/{id}/matrix` (vai trò mặc định chỉ đọc) | `COM_ROLES` |
+| `/api/company/members`, `/{userId}/roles` | `COM_MEMBERS` |
+| `POST /api/company/leave` (thay `DELETE /api/recruiter/companies/{id}/membership`) | đăng nhập |
+| `/api/company/invitations` (GET, POST, `POST /{id}/resend`, DELETE) | `COM_MEMBERS` |
+| `GET /api/invitations/token/{token}` (tên công ty, email được mời) | công khai |
+| `GET /api/invitations/mine`, `POST /{id}/accept`, `POST /{id}/decline` | đăng nhập, đúng email |
 
-DTO viết dạng class Lombok.
+GET → VIEW; POST, PUT, PATCH → EDIT; DELETE → DELETE.
 
 ## Frontend
 
-- `useAccess()` (context): tải `/api/me/access` sau đăng nhập, cung cấp `can(screenCode, action)`, `menus`; tải lại khi
-  nhận 403 hoặc khi admin sửa quyền của chính mình.
-- **Menu động:** `SiteHeader` (header ứng viên) và `RecruiterLayout` (sidebar NTD/admin) render từ `menus`; giữ danh sách
-  tĩnh làm dự phòng khi API lỗi.
-- **Route guard:** `RequireAuth` đổi từ `perm` sang `screen` (mã màn hình); thiếu VIEW → trang 403. Bảng `ROUTE_SCREENS`
-  (route → mã màn hình) ở FE; route mới do admin tạo mà FE chưa có trang → 404 (màn Màn hình truy cập cảnh báo đường dẫn
-  không có trong danh sách route FE).
-- **Nút theo hành động:** `can(screen, "EDIT")`/`"DELETE"` ẩn nút thêm/sửa/xoá ở các trang có thao tác.
-- **Màn quản trị mới** (khu admin, nhóm "Phân quyền"):
-  - Vai trò: bảng + form (mã, tên, loại tài khoản, mô tả, trạng thái).
-  - Ma trận phân quyền: chọn vai trò; bảng STT (La Mã cho nhóm) · Tên chức năng · THÊM/SỬA · XEM · XOÁ; ô tiêu đề cột
-    chọn cả cột; dòng nhóm chọn cả nhóm (3 trạng thái); tự tick XEM khi tick THÊM/SỬA/XOÁ; nút Lưu / Huỷ thay đổi.
-  - Menu: cây kéo thả hoặc nút lên/xuống, form (tên, cha, khu, vị trí, icon, hiện, màn hình chính).
-  - Màn hình truy cập: bảng + form (mã, tên, đường dẫn có gợi ý từ `ROUTE_SCREENS`, khu, menu) + 3 ô chọn quyền API
-    cho VIEW/EDIT/DELETE.
-  - Loại hành động: bảng chỉ xem.
-  - Người dùng: nút "Phân vai trò" → popup (STT · chọn · Mã vai trò · Tên vai trò, chọn tất cả) như ảnh tham khảo.
-- Bỏ `AdminRolesPage` cũ (ma trận theo quyền API).
+`useMenus()` từ `/api/account/menus`; menu động (có menu tĩnh dự phòng); guard route khai báo trong `App.tsx`; ẩn nút theo EDIT/DELETE; đổi mọi
+`role === "ADMIN" | "RECRUITER"` (16 file) sang loại tài khoản; màn Menu, Màn hình, Vai trò & ma trận (dùng chung cho
+hệ thống và công ty), Thành viên (bỏ dữ liệu mẫu).
 
 ## Kiểm chứng
 
-- Unit identity: hợp quyền nhiều vai trò; vai trò ẩn không cấp quyền; EDIT/DELETE ⇒ VIEW; chặn tự khoá (FR-004);
-  không gán vai trò khác loại tài khoản; xoá vai trò đang dùng 409; menu > 2 cấp 400; cache bị xoá đúng người dùng.
-- **Test tương đương migration (FR-009):** quyền API hiệu lực của 3 vai trò hệ thống sau seed = `role_permissions` cũ.
-- Tích hợp: người dùng 2 vai trò gọi API của cả hai vai trò được 200; bỏ một vai trò → 403 ngay (không đăng nhập lại).
-- `mvn test` (identity, common, các service), FE lint + build; chạy thật theo `docs/KICH_BAN_CHAY_FULL_LUONG.md` mục 9 (mở rộng).
+- Test quét mọi controller: API nào thiếu ô màn hình:hành động và không thuộc danh sách cho phép thì thất bại (FR-003).
+- Test leo thang: token của `ADMIN` công ty gọi **từng** API `SYS_*` → 403. Công ty A đọc/sửa vai trò, thành viên, tin của B → 404.
+- Vai trò chỉ VIEW gọi API EDIT/DELETE → 403; bỏ quyền → 403 ở request kế tiếp.
+- Công ty không sửa được vai trò DEFAULT/SYSTEM, không gán `ADMIN` khi không phải ADMIN, không gỡ ADMIN cuối.
+- `mvn test`, FE lint + build, chạy thật hai công ty.
 
 ## Rủi ro
 
 | Rủi ro | Xử lý |
 |---|---|
-| Admin cấu hình gói quyền sai → mở API ngoài ý muốn | Chỉ `rbac:manage`; nhật ký; màn hình hiện rõ quyền API mỗi ô cấp |
-| Tự khoá quyền quản trị | FR-004: vai trò ADMIN hệ thống luôn đủ quyền nhóm Phân quyền |
-| Migration làm đổi quyền người dùng hiện tại | Test tương đương; giữ `role_permissions` tới khi ổn định |
-| Menu động lỗi → mất điều hướng | FE giữ menu tĩnh dự phòng |
-| Route FE và màn hình DB lệch nhau | `ROUTE_SCREENS` + cảnh báo khi tạo màn hình; test FE kiểm tra mọi route có màn hình |
+| **Còn sót `hasRole('ADMIN')` sau khi đổi nghĩa → chủ công ty có quyền hệ thống** | Xoá hết trước khi đổi dữ liệu; test quét + test leo thang; không dùng lại hằng `Role.ADMIN` (đổi enum để lỗi biên dịch) |
+| Dịch vụ cũ và mới chạy lẫn khi triển khai | Dừng toàn bộ, migrate, chạy lại cùng lúc; tiền tố cache v4 (JWT cũ vẫn dùng được, quyền luôn đọc lại từ DB) |
+| Mở dữ liệu theo công ty làm lộ dữ liệu chéo công ty | Test hai công ty cho từng service |
+| SUPER_ADMIN xoá màn đang dùng | `built_in` không xoá được, mã bất biến |

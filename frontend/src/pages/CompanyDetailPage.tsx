@@ -94,7 +94,7 @@ export function CompanyDetailPage() {
   }
 
   function openJob(jobId: string, title: string) {
-    if (user?.role === "CANDIDATE") {
+    if (user?.accountType === "CANDIDATE") {
       navigate(`/candidate/jobs/${jobId}`);
       return;
     }
@@ -103,7 +103,7 @@ export function CompanyDetailPage() {
 
   return (
     <>
-      <SiteHeader mode={user?.role === "CANDIDATE" ? "candidate" : "public"} active="companies" />
+      <SiteHeader mode={user?.accountType === "CANDIDATE" ? "candidate" : "public"} active="companies" />
 
       {companyError ? (
         <div className="wrap page-hl">

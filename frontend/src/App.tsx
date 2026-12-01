@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { RegisterRecruiterPage } from "./pages/RegisterRecruiterPage";
 import { ChooseRolePage } from "./pages/ChooseRolePage";
 import { VerifyEmailPage } from "./pages/VerifyEmailPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
@@ -27,7 +28,6 @@ import { RecruiterMatchingPage } from "./pages/recruiter/RecruiterMatchingPage";
 import { RecruiterInterviewsPage } from "./pages/recruiter/RecruiterInterviewsPage";
 import type { PermissionRequirement } from "./utils/permissions";
 import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
-import { AdminRolesPage } from "./pages/admin/AdminRolesPage";
 // Màn dùng dữ liệu mẫu (src/api/mock), chờ nối API.
 import { CandidateCvListPage } from "./pages/candidate/CandidateCvListPage";
 import { CandidateSavedJobsPage } from "./pages/candidate/CandidateSavedJobsPage";
@@ -37,6 +37,10 @@ import { CompanyListPage } from "./pages/CompanyListPage";
 import { CompanyDetailPage } from "./pages/CompanyDetailPage";
 import { CompanyRegisterPage } from "./pages/recruiter/CompanyRegisterPage";
 import { RecruiterCompanyPage } from "./pages/recruiter/RecruiterCompanyPage";
+import { InvitationPage } from "./pages/InvitationPage";
+import { InvitationsPage } from "./pages/InvitationsPage";
+import { RecruiterRoleEditorPage } from "./pages/recruiter/RecruiterRoleEditorPage";
+import { RecruiterRolesPage } from "./pages/recruiter/RecruiterRolesPage";
 import { RecruiterTeamPage } from "./pages/recruiter/RecruiterTeamPage";
 import { RecruiterCvSearchPage } from "./pages/recruiter/RecruiterCvSearchPage";
 import { RecruiterInterviewResultsPage } from "./pages/recruiter/RecruiterInterviewResultsPage";
@@ -45,9 +49,14 @@ import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
 import { AdminCompaniesPage } from "./pages/admin/AdminCompaniesPage";
 import { AdminJobsPage } from "./pages/admin/AdminJobsPage";
 import { AdminCvTemplatesPage } from "./pages/admin/AdminCvTemplatesPage";
+import { AdminActionsPage } from "./pages/admin/AdminActionsPage";
+import { AdminMenusPage } from "./pages/admin/AdminMenusPage";
+import { AdminRoleEditorPage } from "./pages/admin/AdminRoleEditorPage";
+import { AdminRolesPage } from "./pages/admin/AdminRolesPage";
+import { AdminScreensPage } from "./pages/admin/AdminScreensPage";
 import { AdminQuestionBankPage } from "./pages/admin/AdminQuestionBankPage";
 
-/** Chặn route theo quyền (specs/004-rbac); perm dạng mảng = có một trong số đó là đủ. */
+/** Chặn route theo quyền (specs/012); perm dạng mảng = có một trong số đó là đủ. */
 function RequireAuth({
   perm,
   children,
@@ -74,7 +83,7 @@ function JobsGate() {
   const { user, loading } = useAuth();
   const location = useLocation();
   if (loading) return <main className="page">Đang tải…</main>;
-  if (user?.role === "CANDIDATE") return <Navigate to={`/candidate${location.search}`} replace />;
+  if (user?.accountType === "CANDIDATE") return <Navigate to={`/candidate${location.search}`} replace />;
   return <PublicHomePage />;
 }
 
@@ -92,15 +101,18 @@ function AppRoutes() {
       <Route path="/jobs" element={<JobsGate />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/register/recruiter" element={<RegisterRecruiterPage />} />
       <Route path="/choose-role" element={<ChooseRolePage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/invitation" element={<InvitationPage />} />
+      <Route path="/invitations" element={<InvitationsPage />} />
 
       <Route
         path="/candidate"
         element={
-          <RequireAuth perm={"application:read-own"}>
+          <RequireAuth perm="CAN_HOME:VIEW">
             <CandidateHomePage />
           </RequireAuth>
         }
@@ -108,7 +120,7 @@ function AppRoutes() {
       <Route
         path="/candidate/cv"
         element={
-          <RequireAuth perm={"cv:manage-own"}>
+          <RequireAuth perm="CAN_CV:EDIT">
             <CandidateCvPage />
           </RequireAuth>
         }
@@ -117,7 +129,7 @@ function AppRoutes() {
       <Route
         path="/candidate/cv/edit"
         element={
-          <RequireAuth perm={"cv:manage-own"}>
+          <RequireAuth perm="CAN_CV:EDIT">
             <CandidateCvEditorPage />
           </RequireAuth>
         }
@@ -125,7 +137,7 @@ function AppRoutes() {
       <Route
         path="/candidate/matching"
         element={
-          <RequireAuth perm={"matching:read-own"}>
+          <RequireAuth perm="CAN_MATCHING:VIEW">
             <CandidateMatchingPage />
           </RequireAuth>
         }
@@ -133,7 +145,7 @@ function AppRoutes() {
       <Route
         path="/candidate/jobs/:jobId"
         element={
-          <RequireAuth perm={["application:apply", "matching:read-own"]}>
+          <RequireAuth perm="CAN_MATCHING:VIEW">
             <CandidateJobDetailPage />
           </RequireAuth>
         }
@@ -141,7 +153,7 @@ function AppRoutes() {
       <Route
         path="/candidate/applications"
         element={
-          <RequireAuth perm={"application:read-own"}>
+          <RequireAuth perm="CAN_APPLICATIONS:VIEW">
             <CandidateApplicationsPage />
           </RequireAuth>
         }
@@ -157,7 +169,7 @@ function AppRoutes() {
       <Route
         path="/candidate/interview"
         element={
-          <RequireAuth perm={"interview:practice"}>
+          <RequireAuth perm="CAN_INTERVIEW:VIEW">
             <CandidateInterviewPage />
           </RequireAuth>
         }
@@ -166,7 +178,7 @@ function AppRoutes() {
       <Route
         path="/recruiter"
         element={
-          <RequireAuth perm={"dashboard:recruiter"}>
+          <RequireAuth perm="COM_HOME:VIEW">
             <RecruiterHomePage />
           </RequireAuth>
         }
@@ -174,7 +186,7 @@ function AppRoutes() {
       <Route
         path="/recruiter/jobs/new"
         element={
-          <RequireAuth perm={"job:create"}>
+          <RequireAuth perm="COM_JOBS:EDIT">
             <RecruiterJobEditorPage />
           </RequireAuth>
         }
@@ -182,15 +194,7 @@ function AppRoutes() {
       <Route
         path="/recruiter/jobs/:id/edit"
         element={
-          <RequireAuth perm={"job:update"}>
-            <RecruiterJobEditorPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/recruiter/jobs/:jobId/edit"
-        element={
-          <RequireAuth perm={"job:update"}>
+          <RequireAuth perm="COM_JOBS:EDIT">
             <RecruiterJobEditorPage />
           </RequireAuth>
         }
@@ -198,7 +202,7 @@ function AppRoutes() {
       <Route
         path="/recruiter/jobs"
         element={
-          <RequireAuth perm={"job:read-own"}>
+          <RequireAuth perm="COM_JOBS:VIEW">
             <RecruiterJobsPage />
           </RequireAuth>
         }
@@ -206,7 +210,7 @@ function AppRoutes() {
       <Route
         path="/recruiter/candidates"
         element={
-          <RequireAuth perm={"application:read-received"}>
+          <RequireAuth perm="COM_APPLICATIONS:VIEW">
             <RecruiterCandidatesPage />
           </RequireAuth>
         }
@@ -214,7 +218,7 @@ function AppRoutes() {
       <Route
         path="/recruiter/matching"
         element={
-          <RequireAuth perm={["matching:run", "matching:read-all"]}>
+          <RequireAuth perm="COM_MATCHING:VIEW">
             <RecruiterMatchingPage />
           </RequireAuth>
         }
@@ -222,7 +226,7 @@ function AppRoutes() {
       <Route
         path="/recruiter/interviews"
         element={
-          <RequireAuth perm={"question:read"}>
+          <RequireAuth perm="COM_QUESTIONS:VIEW">
             <RecruiterInterviewsPage />
           </RequireAuth>
         }
@@ -231,16 +235,8 @@ function AppRoutes() {
       <Route
         path="/admin/users"
         element={
-          <RequireAuth perm="user:read">
+          <RequireAuth perm="SYS_USERS:VIEW">
             <AdminUsersPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/admin/roles"
-        element={
-          <RequireAuth perm="role:manage">
-            <AdminRolesPage />
           </RequireAuth>
         }
       />
@@ -250,7 +246,7 @@ function AppRoutes() {
       <Route
         path="/notifications"
         element={
-          <RequireAuth perm="application:read-own">
+          <RequireAuth>
             <NotificationsPage />
           </RequireAuth>
         }
@@ -258,7 +254,7 @@ function AppRoutes() {
       <Route
         path="/candidate/cvs"
         element={
-          <RequireAuth perm={"cv:manage-own"}>
+          <RequireAuth perm="CAN_CV:VIEW">
             <CandidateCvListPage />
           </RequireAuth>
         }
@@ -266,7 +262,7 @@ function AppRoutes() {
       <Route
         path="/candidate/saved"
         element={
-          <RequireAuth perm={"application:read-own"}>
+          <RequireAuth perm="CAN_SAVED_JOBS:VIEW">
             <CandidateSavedJobsPage />
           </RequireAuth>
         }
@@ -274,7 +270,7 @@ function AppRoutes() {
       <Route
         path="/candidate/alerts"
         element={
-          <RequireAuth perm={"application:read-own"}>
+          <RequireAuth perm="CAN_HOME:VIEW">
             <CandidateJobAlertsPage />
           </RequireAuth>
         }
@@ -282,7 +278,7 @@ function AppRoutes() {
       <Route
         path="/recruiter/company/register"
         element={
-          <RequireAuth perm={"job:read-own"}>
+          <RequireAuth perm="COM_COMPANY:EDIT">
             <CompanyRegisterPage />
           </RequireAuth>
         }
@@ -290,7 +286,7 @@ function AppRoutes() {
       <Route
         path="/recruiter/company"
         element={
-          <RequireAuth perm={"job:read-own"}>
+          <RequireAuth perm="COM_COMPANY:VIEW">
             <RecruiterCompanyPage />
           </RequireAuth>
         }
@@ -298,15 +294,39 @@ function AppRoutes() {
       <Route
         path="/recruiter/team"
         element={
-          <RequireAuth perm={"job:read-own"}>
+          <RequireAuth perm="COM_MEMBERS:VIEW">
             <RecruiterTeamPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/recruiter/roles"
+        element={
+          <RequireAuth perm="COM_ROLES:VIEW">
+            <RecruiterRolesPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/recruiter/roles/new"
+        element={
+          <RequireAuth perm="COM_ROLES:EDIT">
+            <RecruiterRoleEditorPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/recruiter/roles/:id"
+        element={
+          <RequireAuth perm="COM_ROLES:VIEW">
+            <RecruiterRoleEditorPage />
           </RequireAuth>
         }
       />
       <Route
         path="/recruiter/cv-search"
         element={
-          <RequireAuth perm={"job:read-own"}>
+          <RequireAuth perm="COM_CV_SEARCH:VIEW">
             <RecruiterCvSearchPage />
           </RequireAuth>
         }
@@ -314,7 +334,7 @@ function AppRoutes() {
       <Route
         path="/recruiter/interview-results"
         element={
-          <RequireAuth perm={"job:read-own"}>
+          <RequireAuth perm="COM_INTERVIEW_RESULTS:VIEW">
             <RecruiterInterviewResultsPage />
           </RequireAuth>
         }
@@ -322,7 +342,7 @@ function AppRoutes() {
       <Route
         path="/recruiter/candidates/:id"
         element={
-          <RequireAuth perm={"application:read-received"}>
+          <RequireAuth perm="COM_APPLICATIONS:VIEW">
             <RecruiterApplicationDetailPage />
           </RequireAuth>
         }
@@ -330,7 +350,7 @@ function AppRoutes() {
       <Route
         path="/admin"
         element={
-          <RequireAuth perm={"user:read"}>
+          <RequireAuth perm="SYS_HOME:VIEW">
             <AdminDashboardPage />
           </RequireAuth>
         }
@@ -338,7 +358,7 @@ function AppRoutes() {
       <Route
         path="/admin/companies"
         element={
-          <RequireAuth perm={"user:read"}>
+          <RequireAuth perm="SYS_COMPANIES:VIEW">
             <AdminCompaniesPage />
           </RequireAuth>
         }
@@ -346,7 +366,7 @@ function AppRoutes() {
       <Route
         path="/admin/jobs"
         element={
-          <RequireAuth perm={"user:read"}>
+          <RequireAuth perm="SYS_JOBS:VIEW">
             <AdminJobsPage />
           </RequireAuth>
         }
@@ -354,7 +374,7 @@ function AppRoutes() {
       <Route
         path="/admin/cv-templates"
         element={
-          <RequireAuth perm={"user:read"}>
+          <RequireAuth perm="SYS_CV_TEMPLATES:VIEW">
             <AdminCvTemplatesPage />
           </RequireAuth>
         }
@@ -362,8 +382,56 @@ function AppRoutes() {
       <Route
         path="/admin/questions"
         element={
-          <RequireAuth perm={"user:read"}>
+          <RequireAuth perm="SYS_QUESTIONS:VIEW">
             <AdminQuestionBankPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/roles"
+        element={
+          <RequireAuth perm="SYS_ROLES:VIEW">
+            <AdminRolesPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/roles/new"
+        element={
+          <RequireAuth perm="SYS_ROLES:EDIT">
+            <AdminRoleEditorPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/roles/:id"
+        element={
+          <RequireAuth perm="SYS_ROLES:VIEW">
+            <AdminRoleEditorPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/rbac/menus"
+        element={
+          <RequireAuth perm="SYS_MENUS:VIEW">
+            <AdminMenusPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/rbac/screens"
+        element={
+          <RequireAuth perm="SYS_SCREENS:VIEW">
+            <AdminScreensPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/rbac/actions"
+        element={
+          <RequireAuth perm="SYS_ACTIONS:VIEW">
+            <AdminActionsPage />
           </RequireAuth>
         }
       />

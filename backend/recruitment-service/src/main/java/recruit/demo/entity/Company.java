@@ -42,6 +42,10 @@ public class Company {
     @Column(name = "company_type", length = 80)
     private String companyType;
 
+    /** IN_HOUSE hoặc AGENCY; null với công ty tạo trước specs/013. */
+    @Column(name = "business_model", length = 16)
+    private String businessModel;
+
     @Column(name = "founded_year")
     private Integer foundedYear;
 

@@ -19,7 +19,7 @@ public class MatchingController {
     private final MatchingService matchingService;
 
     @GetMapping("/mine")
-    @PreAuthorize("hasAuthority('matching:read-own')")
+    @PreAuthorize("hasAnyAuthority('CAN_MATCHING:VIEW', 'CAN_HOME:VIEW')")
     public BaseResponse<PageResponse<MatchingDtos.MatchResponse>> myMatches(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
@@ -28,13 +28,13 @@ public class MatchingController {
     }
 
     @PostMapping("/mine/refresh")
-    @PreAuthorize("hasAuthority('matching:read-own')")
+    @PreAuthorize("hasAuthority('CAN_MATCHING:VIEW')")
     public List<MatchingDtos.MatchResponse> refreshMine() {
         return matchingService.refreshMine();
     }
 
     @GetMapping("/jobs/{jobId}")
-    @PreAuthorize("hasAnyAuthority('matching:run', 'matching:read-all')")
+    @PreAuthorize("hasAnyAuthority('COM_MATCHING:VIEW', 'COM_APPLICATIONS:VIEW', 'SYS_DATA_ACCESS:VIEW')")
     public BaseResponse<PageResponse<MatchingDtos.MatchResponse>> matchesForJob(
             @PathVariable Integer jobId,
             @RequestParam(defaultValue = "0") int page,
@@ -44,20 +44,20 @@ public class MatchingController {
     }
 
     @PostMapping("/jobs/{jobId}/refresh")
-    @PreAuthorize("hasAnyAuthority('matching:run', 'matching:run-pool')")
+    @PreAuthorize("hasAnyAuthority('COM_MATCHING:EDIT', 'SYS_DATA_ACCESS:EDIT')")
     public List<MatchingDtos.MatchResponse> refreshForJob(@PathVariable Integer jobId,
                                                           @RequestBody(required = false) MatchingDtos.RefreshJobRequest request) {
         return matchingService.refreshForJob(jobId, request == null ? null : request.scope());
     }
 
     @GetMapping("/{matchId}/explanation")
-    @PreAuthorize("hasAnyAuthority('matching:read-own', 'matching:run', 'matching:read-all')")
+    @PreAuthorize("hasAnyAuthority('CAN_MATCHING:VIEW', 'COM_MATCHING:VIEW', 'COM_APPLICATIONS:VIEW', 'SYS_DATA_ACCESS:VIEW')")
     public MatchingDtos.ExplanationResponse explanation(@PathVariable Integer matchId) {
         return matchingService.explanation(matchId);
     }
 
     @PostMapping("/run")
-    @PreAuthorize("hasAnyAuthority('matching:read-own', 'matching:run')")
+    @PreAuthorize("hasAnyAuthority('CAN_MATCHING:EDIT', 'COM_MATCHING:EDIT')")
     public MatchingDtos.MatchResponse run(@RequestBody MatchingDtos.RunMatchingRequest request) {
         return matchingService.runMatching(request);
     }

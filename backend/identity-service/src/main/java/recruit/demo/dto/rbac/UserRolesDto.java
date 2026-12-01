@@ -1,4 +1,4 @@
-package recruit.demo.dto.admin;
+package recruit.demo.dto.rbac;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -7,12 +7,12 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 
-/** Ma trận Role → Permission và danh mục permission (specs/004-rbac). */
+/** Vai trò gán được cho một tài khoản và các vai trò đang gán. */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class MatrixResponse {
+public class UserRolesDto {
     private List<RoleDto> roles;
-    private List<PermissionDto> permissions;
+    private List<Integer> assignedIds;
 }

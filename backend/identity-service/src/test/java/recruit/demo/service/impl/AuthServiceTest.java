@@ -1,5 +1,7 @@
 package recruit.demo.service.impl;
 
+import recruit.demo.dto.auth.RegisterRecruiterRequest;
+import recruit.demo.dto.auth.CompanyInfoRequest;
 import recruit.demo.dto.auth.AuthResponse;
 import recruit.demo.dto.auth.EmailRequest;
 import recruit.demo.dto.auth.GoogleLoginRequest;
@@ -14,7 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import recruit.demo.config.AuthProperties;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.entity.User;
 import recruit.demo.enums.UserStatus;
 import recruit.demo.exception.BusinessException;
@@ -44,6 +46,9 @@ class AuthServiceTest {
     private UserCacheInvalidator cache;
     private GoogleTokenVerifier google;
     private AuthService service;
+    private final recruit.demo.service.RbacService rbac = mock(recruit.demo.service.RbacService.class);
+    private final recruit.demo.service.CompanyRegistrationService companyRegistrations = mock(recruit.demo.service.CompanyRegistrationService.class);
+    private final recruit.demo.service.InvitationService invitations = mock(recruit.demo.service.InvitationService.class);
 
     @BeforeEach
     void setUp() {
@@ -56,16 +61,57 @@ class AuthServiceTest {
         when(jwt.generateToken(any(), any(), any())).thenReturn("jwt");
         when(attempts.lockedForSeconds(anyString())).thenReturn(Optional.empty());
         when(repo.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
-        RbacService rbac = mock(RbacService.class);
-        when(rbac.permissionsOf(Role.CANDIDATE)).thenReturn(List.of("cv:manage-own", "interview:practice"));
+        when(rbac.permissionsOf(9)).thenReturn(List.of("CAN_CV:VIEW", "CAN_INTERVIEW:VIEW"));
         google = mock(GoogleTokenVerifier.class);
         when(repo.findByGoogleSub(anyString())).thenReturn(Optional.empty());
         when(repo.findByEmailIgnoreCase(anyString())).thenReturn(Optional.empty());
-        service = new AuthServiceImpl(repo, ENCODER, jwt, new AuthProperties(), attempts, tokens, mail, cache, rbac, google);
+        service = new AuthServiceImpl(repo, ENCODER, jwt, new AuthProperties(), attempts, tokens, mail, cache, rbac, google,
+                invitations, companyRegistrations);
+    }
+
+    @Test
+    void registerFromInvitationVerifiesEmailAndRejectsOtherEmail() {
+        when(invitations.emailOfToken("tok")).thenReturn(java.util.Optional.of("moi@x.test"));
+        assertThrows(BusinessException.class, () -> service.register(new RegisterRequest("khac@x.test", "Abc12345", "tok")));
+        verify(repo, never()).save(any());
+
+        when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
+        service.register(new RegisterRequest("Moi@x.test", "Abc12345", "tok"));
+        verify(repo).save(org.mockito.ArgumentMatchers.argThat(u -> u.emailVerified() && !u.isRoleChosen()));
+        verify(mail, never()).sendVerification(any(), any(), any());
+    }
+
+    private static CompanyInfoRequest company(String name) {
+        return CompanyInfoRequest.builder().companyName(name).phone("0901234567").businessModel("IN_HOUSE").termsAccepted(true).build();
+    }
+
+    @Test
+    void registerRecruiterCreatesUnverifiedCompanyAccountWithAdminRole() {
+        when(repo.saveAndFlush(any())).thenAnswer(i -> {
+            User u = i.getArgument(0);
+            u.setId(31);
+            return u;
+        });
+        var request = new RegisterRecruiterRequest("Trần A", "HR@x.test", "Abc12345", company("Công ty X"));
+        service.registerRecruiter(request);
+        verify(repo).saveAndFlush(org.mockito.ArgumentMatchers.argThat(u -> u.getAccountType() == AccountType.COMPANY
+                && u.isRoleChosen() && !u.emailVerified() && u.getEmail().equals("hr@x.test")));
+        verify(rbac).assignDefaultRole(31, AccountType.COMPANY);
+        verify(companyRegistrations).save(31, request.getCompany());
+        verify(mail).sendVerification(org.mockito.ArgumentMatchers.eq("hr@x.test"), any(), any());
+    }
+
+    @Test
+    void registerRecruiterRejectsTakenCompanyName() {
+        org.mockito.Mockito.doThrow(new recruit.demo.exception.ApiException(org.springframework.http.HttpStatus.CONFLICT, "x"))
+                .when(companyRegistrations).requireNameAvailable("Công ty X");
+        assertThrows(recruit.demo.exception.ApiException.class,
+                () -> service.registerRecruiter(new RegisterRecruiterRequest("A", "a2@x.test", "Abc12345", company("Công ty X"))));
+        verify(repo, never()).saveAndFlush(any());
     }
 
     private static User user(boolean verified, UserStatus status) {
-        return User.builder().id(9).email("a@x.test").fullName("A").passwordHash(HASH).role(Role.CANDIDATE)
+        return User.builder().id(9).email("a@x.test").fullName("A").passwordHash(HASH).accountType(AccountType.CANDIDATE)
                 .status(status).emailVerifiedAt(verified ? LocalDateTime.now() : null).build();
     }
 
@@ -76,7 +122,7 @@ class AuthServiceTest {
         when(repo.save(any(User.class))).thenAnswer(i -> { User u = i.getArgument(0); u.setId(9); return u; });
         when(tokens.issue(eq(Purpose.VERIFY), eq(9), any())).thenReturn("tok");
 
-        RegisterResponse res = service.register(new RegisterRequest("  A@X.test ", "abc12345"));
+        RegisterResponse res = service.register(new RegisterRequest("  A@X.test ", "abc12345", null));
 
         assertEquals("a@x.test", res.getEmail());
         verify(repo).save(argThat(u -> u.getEmailVerifiedAt() == null && u.getEmail().equals("a@x.test")));
@@ -88,7 +134,7 @@ class AuthServiceTest {
     void registerRejectsDuplicateEmail() {
         when(repo.existsByEmailIgnoreCase("a@x.test")).thenReturn(true);
         BusinessException ex = assertThrows(BusinessException.class,
-                () -> service.register(new RegisterRequest("a@x.test", "abc12345")));
+                () -> service.register(new RegisterRequest("a@x.test", "abc12345", null)));
         assertEquals(2002L, ex.getCode());
     }
 
@@ -130,7 +176,7 @@ class AuthServiceTest {
         when(repo.findByEmailIgnoreCase("a@x.test")).thenReturn(Optional.of(user(true, UserStatus.ACTIVE)));
         AuthResponse res = service.login(new LoginRequest("A@x.test", "abc12345"));
         assertEquals("jwt", res.getToken());
-        assertEquals(List.of("cv:manage-own", "interview:practice"), res.getUser().getPermissions());
+        assertEquals(List.of("CAN_CV:VIEW", "CAN_INTERVIEW:VIEW"), res.getUser().getPermissions());
         verify(attempts).reset("a@x.test");
     }
 
@@ -253,7 +299,7 @@ class AuthServiceTest {
         assertEquals("jwt", res.getToken());
         assertFalse(res.getUser().isRoleChosen());
         verify(repo).save(argThat(u -> u.getEmail().equals("new@gmail.com") && "g-1".equals(u.getGoogleSub())
-                && u.getEmailVerifiedAt() != null && u.getRole() == Role.CANDIDATE && "An Nguyen".equals(u.getFullName())
+                && u.getEmailVerifiedAt() != null && u.getAccountType() == AccountType.CANDIDATE && "An Nguyen".equals(u.getFullName())
                 && u.getPasswordHash() != null && !u.isRoleChosen() && !u.isPasswordSet()));
     }
 

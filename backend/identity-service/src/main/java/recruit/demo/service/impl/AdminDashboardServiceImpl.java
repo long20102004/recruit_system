@@ -10,7 +10,7 @@ import recruit.demo.dto.ServiceDtos.InterviewAdminStats;
 import recruit.demo.dto.ServiceDtos.RecruitmentAdminStats;
 import recruit.demo.dto.admin.AdminDashboardDtos.*;
 import recruit.demo.entity.AuditLog;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.UserStatus;
 import recruit.demo.repository.AuditLogRepository;
 import recruit.demo.repository.UserRepository;
@@ -39,9 +39,9 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
     public AdminDashboardResponse getDashboard() {
         long totalUsers = users.count();
         long newUsers30d = users.countByCreatedAtAfter(LocalDateTime.now().minusDays(30));
-        long candidates = users.countByRole(Role.CANDIDATE);
-        long recruiters = users.countByRole(Role.RECRUITER);
-        long admins = users.countByRole(Role.ADMIN);
+        long candidates = users.countByAccountType(AccountType.CANDIDATE);
+        long recruiters = users.countByAccountType(AccountType.COMPANY);
+        long admins = users.countByAccountType(AccountType.SYSTEM);
         long lockedUsers = users.countByStatus(UserStatus.BANNED);
 
         RecruitmentAdminStats recStats = safeRecruitmentStats();
@@ -63,8 +63,8 @@ public class AdminDashboardServiceImpl implements AdminDashboardService {
 
         List<RoleBreakdownDto> roles = List.of(
                 new RoleBreakdownDto("CANDIDATE", "Ứng viên", candidates),
-                new RoleBreakdownDto("RECRUITER", "Nhà tuyển dụng", recruiters),
-                new RoleBreakdownDto("ADMIN", "Admin", admins)
+                new RoleBreakdownDto("COMPANY", "Công ty", recruiters),
+                new RoleBreakdownDto("SYSTEM", "Quản trị nền tảng", admins)
         );
 
         List<AdminActivityLogDto> logs = auditLogs.findTop20ByOrderByCreatedAtDescIdDesc()

@@ -1,5 +1,5 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { RecruiterLayout } from "../../components/common";
 import {
   getCompanyProfile,
@@ -10,25 +10,8 @@ import {
   type CompanyRegistrationInput,
 } from "../../api/mock/recruiterMock";
 import { useToast } from "../../context/ToastContext";
+import { COMPANY_SIZES, COMPANY_TYPES, INDUSTRIES } from "../../utils/companyOptions";
 import { initials } from "../../utils/format";
-
-const INDUSTRIES = [
-  "Fintech",
-  "Thương mại điện tử",
-  "Outsourcing",
-  "Phần mềm doanh nghiệp",
-  "Ngân hàng số",
-];
-
-const COMPANY_SIZES = [
-  "Dưới 50",
-  "50 – 100",
-  "100 – 300",
-  "300 – 500 nhân viên",
-  "Trên 500 nhân viên",
-];
-
-const COMPANY_TYPES = ["Product", "Outsourcing", "Agency"];
 
 function formatFileSize(bytes: number): string {
   if (bytes >= 1024 * 1024) {
@@ -62,6 +45,19 @@ export function CompanyRegisterPage() {
   const [company, setCompany] = useState<CompanyProfile | null>(null);
   const [form, setForm] = useState<CompanyRegistrationInput | null>(null);
   const [busy, setBusy] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const navigate = useNavigate();
+
+  const closeSubmitted = useCallback(() => navigate("/recruiter/company"), [navigate]);
+
+  useEffect(() => {
+    if (!submitted) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeSubmitted();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [submitted, closeSubmitted]);
 
   useEffect(() => {
     getCompanyProfile()
@@ -120,7 +116,7 @@ export function CompanyRegisterPage() {
     try {
       const updated = await submitCompanyRegistration(form);
       setCompany(updated);
-      toast("Đã gửi hồ sơ đăng ký công ty (trạng thái: PENDING).");
+      setSubmitted(true);
     } catch (err) {
       toast(err instanceof Error ? err.message : "Gửi đăng ký thất bại");
     } finally {
@@ -139,10 +135,10 @@ export function CompanyRegisterPage() {
             style={{ flex: "999 1 560px", minWidth: 0, display: "flex", flexDirection: "column", gap: 18 }}
           >
             <div>
-              <p className="kicker">Bước 1 · Đăng ký công ty</p>
+              <p className="kicker">Xác minh công ty</p>
               <h1 style={{ fontSize: 34, marginTop: 6 }}>Đăng ký công ty để bắt đầu tuyển dụng</h1>
               <p className="muted" style={{ marginTop: 6 }}>
-                Quản trị viên sẽ duyệt hồ sơ trong 1–2 ngày làm việc. Bạn sẽ là Owner của công ty.
+                Quản trị viên sẽ duyệt hồ sơ trong 1–2 ngày làm việc. Công ty được duyệt mới đăng được tin.
               </p>
             </div>
 
@@ -174,9 +170,11 @@ export function CompanyRegisterPage() {
                   <select
                     id="cr-industry"
                     className="input"
+                    required
                     value={form.industry}
                     onChange={(e) => setForm({ ...form, industry: e.target.value })}
                   >
+                    <option value="">Chọn</option>
                     {INDUSTRIES.map((item) => (
                       <option key={item} value={item}>
                         {item}
@@ -189,9 +187,11 @@ export function CompanyRegisterPage() {
                   <select
                     id="cr-size"
                     className="input"
+                    required
                     value={form.size}
                     onChange={(e) => setForm({ ...form, size: e.target.value })}
                   >
+                    <option value="">Chọn</option>
                     {COMPANY_SIZES.map((item) => (
                       <option key={item} value={item}>
                         {item}
@@ -207,6 +207,7 @@ export function CompanyRegisterPage() {
                     value={form.companyType}
                     onChange={(e) => setForm({ ...form, companyType: e.target.value })}
                   >
+                    <option value="">Chọn</option>
                     {COMPANY_TYPES.map((item) => (
                       <option key={item} value={item}>
                         {item}
@@ -424,6 +425,18 @@ export function CompanyRegisterPage() {
                   Sửa và gửi lại
                 </button>
               </section>
+            ) : company.status === "DRAFT" ? (
+              <section className="card stack" style={{ gap: 8 }}>
+                <span className="badge b-plain" style={{ alignSelf: "flex-start" }}>Chưa gửi duyệt · DRAFT</span>
+                <p className="small muted">
+                  Điền đủ thông tin, tải giấy phép rồi bấm Gửi đăng ký. Trước khi được duyệt bạn chỉ soạn được tin nháp.
+                </p>
+              </section>
+            ) : company.status === "LOCKED" ? (
+              <section className="card stack" style={{ gap: 8, background: "var(--danger-soft)", borderColor: "var(--danger)" }}>
+                <span className="badge b-danger" style={{ alignSelf: "flex-start" }}>Bị khoá · LOCKED</span>
+                {company.rejectionReason ? <p className="small" style={{ color: "var(--danger)" }}>{company.rejectionReason}</p> : null}
+              </section>
             ) : (
               <section
                 className="card stack"
@@ -444,6 +457,20 @@ export function CompanyRegisterPage() {
           </aside>
         </div>
       )}
+      {submitted ? (
+        <div className="cvt-dialog" role="dialog" aria-modal="true" aria-labelledby="cr-submitted-title" aria-describedby="cr-submitted-text">
+          <div className="scrim" style={{ position: "fixed" }} />
+          <div className="modal stack cvt-modal-md" style={{ gap: 16 }}>
+            <h2 id="cr-submitted-title" style={{ fontSize: 24 }}>Đã gửi đăng ký</h2>
+            <p id="cr-submitted-text">
+              Hồ sơ công ty đang chờ quản trị viên duyệt, thường trong 1–2 ngày làm việc. Trong lúc chờ, bạn soạn được tin ở dạng nháp.
+            </p>
+            <div className="row" style={{ justifyContent: "flex-end" }}>
+              <button type="button" className="btn btn-p" autoFocus onClick={closeSubmitted}>Đóng</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </RecruiterLayout>
   );
 }

@@ -5,7 +5,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.stereotype.Service;
 import recruit.demo.config.AppProperties;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
@@ -22,13 +22,13 @@ public class JwtService {
         this.expirationMs = appProperties.getJwt().getExpirationMs();
     }
 
-    public String generateToken(Integer userId, String email, Role role) {
+    public String generateToken(Integer userId, String email, AccountType accountType) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expirationMs);
         return Jwts.builder()
                 .subject(String.valueOf(userId))
                 .claim("email", email)
-                .claim("role", role.name())
+                .claim("accountType", accountType.name())
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(key)

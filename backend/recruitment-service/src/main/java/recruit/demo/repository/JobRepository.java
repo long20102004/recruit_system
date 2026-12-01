@@ -17,18 +17,6 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
     @Query(value = """
             SELECT j FROM Job j
             JOIN FETCH j.company
-            WHERE j.createdById = :userId
-            ORDER BY j.createdAt DESC
-            """,
-            countQuery = """
-            SELECT count(j) FROM Job j
-            WHERE j.createdById = :userId
-            """)
-    Page<Job> findByCreatedByIdOrderByCreatedAtDesc(@Param("userId") Integer userId, Pageable pageable);
-
-    @Query(value = """
-            SELECT j FROM Job j
-            JOIN FETCH j.company
             WHERE j.company.id = :companyId
             ORDER BY j.createdAt DESC
             """,
@@ -38,16 +26,17 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
             """)
     Page<Job> findByCompanyIdOrderByCreatedAtDesc(@Param("companyId") Integer companyId, Pageable pageable);
 
-    long countByStatusAndCreatedById(JobStatus status, Integer userId);
-
     long countByCompanyIdAndStatus(Integer companyId, JobStatus status);
+
+    @Query("SELECT j.id FROM Job j WHERE j.company.id = :companyId")
+    List<Integer> findIdsByCompanyId(@Param("companyId") Integer companyId);
 
     long countByStatus(JobStatus status);
 
     List<Job> findByStatusAndDeadlineBefore(JobStatus status, LocalDateTime now);
 
-    List<Job> findByCreatedByIdAndStatusAndDeadlineBetweenOrderByDeadlineAsc(
-            Integer userId, JobStatus status, LocalDateTime start, LocalDateTime end);
+    List<Job> findByCompanyIdAndStatusAndDeadlineBetweenOrderByDeadlineAsc(
+            Integer companyId, JobStatus status, LocalDateTime start, LocalDateTime end);
 
     List<Job> findByStatus(JobStatus status);
 

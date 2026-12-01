@@ -26,7 +26,7 @@ import recruit.demo.entity.CandidateProfile;
 import recruit.demo.entity.CvData;
 import recruit.demo.entity.CvDocument;
 import recruit.demo.enums.NotificationType;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.UserStatus;
 import recruit.demo.exception.ApiException;
 import recruit.demo.messaging.NotificationConstants;
@@ -94,7 +94,7 @@ class CvServiceImplTest {
         when(docs.save(any(CvDocument.class))).thenAnswer(i -> i.getArgument(0));
         when(apps.findCvIdsByCandidateIdAndStatusIn(eq(7), any())).thenReturn(List.of());
 
-        var p = new UserPrincipal(70, "c@x.test", "", "Cand", Role.CANDIDATE, UserStatus.ACTIVE);
+        var p = new UserPrincipal(70, "c@x.test", "", "Cand", AccountType.CANDIDATE, UserStatus.ACTIVE);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(p, null, p.getAuthorities()));
     }

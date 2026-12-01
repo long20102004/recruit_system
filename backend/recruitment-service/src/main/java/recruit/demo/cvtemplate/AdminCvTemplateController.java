@@ -23,7 +23,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/admin/cv-templates")
 @RequiredArgsConstructor
-@PreAuthorize("hasAuthority('cv-template:manage')")
 public class AdminCvTemplateController {
 
     private static final String PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; font-src data:";
@@ -34,16 +33,19 @@ public class AdminCvTemplateController {
     private final AdminCvTemplateService adminCvTemplateService;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('SYS_CV_TEMPLATES:VIEW')")
     public BaseResponse<List<AdminCvTemplateDto>> list() {
         return BaseResponse.success(adminCvTemplateService.listAll());
     }
 
     @GetMapping("/options")
+    @PreAuthorize("hasAuthority('SYS_CV_TEMPLATES:VIEW')")
     public BaseResponse<CvTemplateOptions.OptionsResponse> options() {
         return BaseResponse.success(adminCvTemplateService.options());
     }
 
     @GetMapping("/docx-sample")
+    @PreAuthorize("hasAuthority('SYS_CV_TEMPLATES:VIEW')")
     public ResponseEntity<byte[]> downloadDocxSample() {
         byte[] bytes = adminCvTemplateService.loadDocxSample();
         return ResponseEntity.ok()
@@ -54,11 +56,13 @@ public class AdminCvTemplateController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAuthority('SYS_CV_TEMPLATES:EDIT')")
     public BaseResponse<AdminCvTemplateDto> createConfig(@Valid @RequestBody CreateConfigTemplateRequest request) {
         return BaseResponse.success(adminCvTemplateService.createConfig(request));
     }
 
     @PostMapping(value = "/docx", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('SYS_CV_TEMPLATES:EDIT')")
     public BaseResponse<AdminCvTemplateDto> createDocx(
             @RequestPart("file") MultipartFile file,
             @RequestParam("name") String name
@@ -67,6 +71,7 @@ public class AdminCvTemplateController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('SYS_CV_TEMPLATES:EDIT')")
     public BaseResponse<AdminCvTemplateDto> updateConfig(
             @PathVariable Integer id,
             @Valid @RequestBody UpdateConfigTemplateRequest request
@@ -75,6 +80,7 @@ public class AdminCvTemplateController {
     }
 
     @PutMapping(value = "/{id}/docx", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('SYS_CV_TEMPLATES:EDIT')")
     public BaseResponse<AdminCvTemplateDto> replaceDocx(
             @PathVariable Integer id,
             @RequestPart("file") MultipartFile file
@@ -83,6 +89,7 @@ public class AdminCvTemplateController {
     }
 
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAuthority('SYS_CV_TEMPLATES:EDIT')")
     public BaseResponse<AdminCvTemplateDto> updateStatus(
             @PathVariable Integer id,
             @Valid @RequestBody UpdateTemplateStatusRequest request
@@ -91,17 +98,20 @@ public class AdminCvTemplateController {
     }
 
     @PostMapping("/{id}/default")
+    @PreAuthorize("hasAuthority('SYS_CV_TEMPLATES:EDIT')")
     public BaseResponse<AdminCvTemplateDto> setDefault(@PathVariable Integer id) {
         return BaseResponse.success(adminCvTemplateService.setDefault(id));
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('SYS_CV_TEMPLATES:DELETE')")
     public BaseResponse<Void> delete(@PathVariable Integer id) {
         adminCvTemplateService.delete(id);
         return BaseResponse.success(null);
     }
 
     @PostMapping("/preview")
+    @PreAuthorize("hasAuthority('SYS_CV_TEMPLATES:VIEW')")
     public ResponseEntity<String> previewHtml(@RequestBody CvTemplateConfig config) {
         String html = adminCvTemplateService.previewConfigHtml(config);
         return ResponseEntity.ok()
@@ -111,6 +121,7 @@ public class AdminCvTemplateController {
     }
 
     @GetMapping("/{id}/preview-pdf")
+    @PreAuthorize("hasAuthority('SYS_CV_TEMPLATES:VIEW')")
     public BaseResponse<FileLinkDto> previewPdf(@PathVariable Integer id) {
         return BaseResponse.success(adminCvTemplateService.previewPdf(id));
     }

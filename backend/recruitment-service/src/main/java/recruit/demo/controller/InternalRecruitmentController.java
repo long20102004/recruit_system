@@ -21,7 +21,6 @@ public class InternalRecruitmentController {
     private final JobSkillRepository jobSkills;
     private final CvDataRepository cvData;
     private final JobApplicationRepository applications;
-    private final RecruiterProfileRepository recruiters;
 
     @PostMapping("/internal/interview-results")
     @Transactional
@@ -42,11 +41,24 @@ public class InternalRecruitmentController {
 
     @GetMapping("/internal/interview-access")
     @Transactional(readOnly = true)
-    public boolean canReadInterview(@RequestParam Integer userId, @RequestParam Integer jobId) {
+    public boolean canReadInterview(@RequestParam Integer companyId, @RequestParam Integer jobId) {
         return jobs.findById(jobId)
-            .filter(job -> userId.equals(job.getCreatedById()))
-            .map(job -> recruiters.existsByUserIdAndCompanyId(userId, job.getCompany().getId()))
+            .map(job -> companyId.equals(job.getCompany().getId()))
             .orElse(false);
+    }
+
+    @GetMapping("/internal/companies/name-taken")
+    @Transactional(readOnly = true)
+    public recruit.demo.dto.ServiceDtos.NameTaken companyNameTaken(@RequestParam String name) {
+        return new recruit.demo.dto.ServiceDtos.NameTaken(companies.findByNameIgnoreCase(name).isPresent());
+    }
+
+    @GetMapping("/internal/companies/{companyId:\\d+}/name")
+    @Transactional(readOnly = true)
+    public recruit.demo.dto.ServiceDtos.CompanyName companyName(@PathVariable Integer companyId) {
+        return companies.findById(companyId)
+            .map(c -> new recruit.demo.dto.ServiceDtos.CompanyName(c.getId(), c.getName()))
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Company not found"));
     }
 
     @GetMapping("/internal/interview-eligibility")
@@ -83,9 +95,9 @@ public class InternalRecruitmentController {
     public InterviewContext context(@RequestParam Integer userId,
             @RequestParam(required=false) Integer jobId, @RequestParam(required=false) Integer applicationId) {
         var user = identity.get(userId);
-        if (user.role() != recruit.demo.enums.Role.CANDIDATE || user.status() != recruit.demo.enums.UserStatus.ACTIVE)
+        if (user.accountType() != recruit.demo.enums.AccountType.CANDIDATE || user.status() != recruit.demo.enums.UserStatus.ACTIVE)
             throw new ApiException(HttpStatus.FORBIDDEN, "Active candidate required");
-        profiles.ensureProfile(new recruit.demo.security.UserPrincipal(user.id(), user.email(), "", user.fullName(), user.role(), user.status()));
+        profiles.ensureProfile(new recruit.demo.security.UserPrincipal(user.id(), user.email(), "", user.fullName(), user.accountType(), user.status()));
         var candidate = candidates.findByUserId(userId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Candidate profile not found; open your CV first"));
         if (applicationId != null) {

@@ -1,6 +1,7 @@
 package recruit.demo.dto.admin;
 
-import recruit.demo.enums.Role;
+import java.util.List;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.UserStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -18,7 +19,9 @@ public class AdminUserDto {
     private Integer id;
     private String fullName;
     private String email;
-    private Role role;
+    private AccountType accountType;
+    /** Tên các vai trò đang gán. */
+    private List<String> roles;
     private UserStatus status;
     private boolean emailVerified;
     private String lockedReason;

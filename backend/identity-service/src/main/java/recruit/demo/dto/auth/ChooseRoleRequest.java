@@ -1,7 +1,7 @@
 package recruit.demo.dto.auth;
 
 import jakarta.validation.constraints.NotNull;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,5 +13,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ChooseRoleRequest {
     @NotNull
-    private Role role;
+    private AccountType accountType;
+    /** Bắt buộc khi chọn COMPANY. */
+    @jakarta.validation.Valid
+    private CompanyInfoRequest company;
 }

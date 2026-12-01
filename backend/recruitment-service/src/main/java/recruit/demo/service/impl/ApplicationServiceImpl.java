@@ -52,7 +52,6 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final ObjectMapper objectMapper;
     private final CvDocumentRepository cvDocumentRepository;
     private final ObjectProvider<OutboxWriter> outboxWriter;
-    private final RecruiterProfileRepository recruiterProfileRepository;
     private final InterviewServiceClient interviews;
     private final CvMatchMatching matching;
 
@@ -119,22 +118,22 @@ public class ApplicationServiceImpl implements ApplicationService {
     public PageResponse<ApplicationResponse> recruiterApplications(String statusRaw, Integer jobId, Integer minMatchScore,
                                                                    Pageable pageable, boolean rank, boolean resultsOnly) {
         UserPrincipal principal = SecurityUtils.currentUser();
-        if ((rank || resultsOnly) && !principal.hasPermission("interview:read-result")) {
+        if ((rank || resultsOnly) && !principal.hasPermission("COM_INTERVIEW_RESULTS:VIEW")) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Interview result permission required");
         }
         if (rank && !resultsOnly) {
             BigDecimal weight = interviewWeight.max(BigDecimal.ZERO).min(BigDecimal.ONE);
             return PageResponse.toPageResponse(
-                    applicationRepository.rankForRecruiter(principal.getId(), weight, pageable),
+                    applicationRepository.rankForCompany(principal.getCompanyId(), weight, pageable),
                     row -> toResponse(row.getApplication(), row.getRankingScore()));
         }
         if (resultsOnly) {
             return PageResponse.toPageResponse(
-                    applicationRepository.findForRecruiterUser(principal.getId(), true, pageable),
+                    applicationRepository.findForCompany(principal.getCompanyId(), true, pageable),
                     this::toResponse);
         }
         ApplicationStatus status = parseStatusOrNull(statusRaw);
-        Page<JobApplication> page = applicationRepository.findForRecruiterFiltered(principal.getId(), status, jobId, pageable);
+        Page<JobApplication> page = applicationRepository.findForCompanyFiltered(principal.getCompanyId(), status, jobId, pageable);
         PageResponse<ApplicationResponse> res = PageResponse.toPageResponse(page, this::toResponse);
         if (minMatchScore != null && minMatchScore > 0) {
             List<ApplicationResponse> filtered = res.getContent().stream()
@@ -362,11 +361,9 @@ public class ApplicationServiceImpl implements ApplicationService {
     }
 
     private JobApplication requireRecruiterApplication(Integer id) {
-        Integer userId = SecurityUtils.currentUser().getId();
+        UserPrincipal principal = SecurityUtils.currentUser();
         return applicationRepository.findById(id)
-                .filter(application -> userId.equals(application.getJob().getCreatedById())
-                        && recruiterProfileRepository.existsByUserIdAndCompanyId(
-                        userId, application.getJob().getCompany().getId()))
+                .filter(application -> principal.belongsTo(application.getJob().getCompany().getId()))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Application not found"));
     }
 
@@ -379,7 +376,7 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .findFirstByJobIdAndCandidateIdOrderByCreatedAtDesc(app.getJob().getId(), app.getCandidate().getId())
                 .map(m -> toPercent(m.getOverallScore()))
                 .orElse(null);
-        boolean canSeeInterview = SecurityUtils.currentUser().hasPermission("interview:read-result");
+        boolean canSeeInterview = SecurityUtils.currentUser().hasPermission("COM_INTERVIEW_RESULTS:VIEW");
         return new ApplicationResponse(
                 app.getId(),
                 app.getJob().getId(),
@@ -593,19 +590,19 @@ public class ApplicationServiceImpl implements ApplicationService {
 
     private boolean ensureCanAccess(JobApplication app) {
         UserPrincipal principal = SecurityUtils.currentUser();
-        if (app.getJob().getCreatedById().equals(principal.getId())) {
+        if (principal.belongsTo(app.getJob().getCompany().getId())) {
             return true;
         }
         if (app.getCandidate().getUserId().equals(principal.getId())) {
             return false;
         }
-        throw new ApiException(HttpStatus.FORBIDDEN, "Bạn không có quyền truy cập đơn ứng tuyển này.");
+        throw new ApiException(HttpStatus.NOT_FOUND, "Application not found");
     }
 
     private void ensureRecruiterOwns(JobApplication app) {
         UserPrincipal principal = SecurityUtils.currentUser();
-        if (!app.getJob().getCreatedById().equals(principal.getId())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Not your job application");
+        if (!principal.belongsTo(app.getJob().getCompany().getId())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Application not found");
         }
     }
 

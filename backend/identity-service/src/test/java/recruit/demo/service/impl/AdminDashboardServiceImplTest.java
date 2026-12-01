@@ -8,7 +8,7 @@ import recruit.demo.dto.ServiceDtos.AuditLogCreateRequest;
 import recruit.demo.dto.ServiceDtos.InterviewAdminStats;
 import recruit.demo.dto.ServiceDtos.RecruitmentAdminStats;
 import recruit.demo.entity.AuditLog;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.UserStatus;
 import recruit.demo.repository.AuditLogRepository;
 import recruit.demo.repository.UserRepository;
@@ -41,9 +41,9 @@ class AdminDashboardServiceImplTest {
     void getDashboardAggregatesStatsAndHandlesDownstreamFallback() {
         when(users.count()).thenReturn(120L);
         when(users.countByCreatedAtAfter(any())).thenReturn(15L);
-        when(users.countByRole(Role.CANDIDATE)).thenReturn(100L);
-        when(users.countByRole(Role.RECRUITER)).thenReturn(18L);
-        when(users.countByRole(Role.ADMIN)).thenReturn(2L);
+        when(users.countByAccountType(AccountType.CANDIDATE)).thenReturn(100L);
+        when(users.countByAccountType(AccountType.COMPANY)).thenReturn(18L);
+        when(users.countByAccountType(AccountType.SYSTEM)).thenReturn(2L);
         when(users.countByStatus(UserStatus.BANNED)).thenReturn(3L);
         when(recruitmentClient.adminStats()).thenReturn(new RecruitmentAdminStats(10, 2, 25, 1, 80, 40));
         when(interviewClient.adminStats()).thenThrow(new RuntimeException("interview-service down"));

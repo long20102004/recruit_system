@@ -1,5 +1,9 @@
 package recruit.demo.controller;
 
+import java.util.List;
+import recruit.demo.service.RbacAdminService;
+import recruit.demo.security.SecurityUtils;
+import recruit.demo.dto.rbac.MenuDto;
 import recruit.demo.dto.auth.AuthResponse;
 import recruit.demo.dto.account.ChangePasswordRequest;
 import recruit.demo.dto.account.NotificationSettingsDto;
@@ -19,6 +23,13 @@ import recruit.demo.service.AccountService;
 public class AccountController {
 
     private final AccountService accountService;
+    private final RbacAdminService rbac;
+
+    /** Menu của người đang đăng nhập, đã lọc theo quyền VIEW. */
+    @GetMapping("/menus")
+    public BaseResponse<List<MenuDto>> menus() {
+        return BaseResponse.success(rbac.menusOf(SecurityUtils.currentUser().getId()));
+    }
 
     @GetMapping("/profile")
     public BaseResponse<ProfileResponse> profile() {

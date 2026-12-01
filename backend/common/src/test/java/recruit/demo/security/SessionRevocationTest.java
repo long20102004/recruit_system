@@ -7,7 +7,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
 import recruit.demo.config.AppProperties;
-import recruit.demo.enums.Role;
+import recruit.demo.enums.AccountType;
 import recruit.demo.enums.UserStatus;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -24,7 +24,7 @@ class SessionRevocationTest {
 
     @Test
     void tokenIssuedBeforeRevocationIsRejected() throws Exception {
-        String token = jwt.generateToken(7, "a@x.test", Role.CANDIDATE);
+        String token = jwt.generateToken(7, "a@x.test", AccountType.CANDIDATE);
         long issuedAt = jwt.parseClaims(token).getIssuedAt().getTime() / 1000;
 
         MockHttpServletResponse res = run(token, principal(issuedAt + 5));
@@ -35,7 +35,7 @@ class SessionRevocationTest {
 
     @Test
     void tokenIssuedAfterRevocationIsAccepted() throws Exception {
-        String token = jwt.generateToken(7, "a@x.test", Role.CANDIDATE);
+        String token = jwt.generateToken(7, "a@x.test", AccountType.CANDIDATE);
         long issuedAt = jwt.parseClaims(token).getIssuedAt().getTime() / 1000;
 
         MockHttpServletResponse res = run(token, principal(issuedAt));
@@ -46,7 +46,7 @@ class SessionRevocationTest {
 
     @Test
     void userWithoutRevocationMarkAcceptsAnyValidToken() {
-        var user = new UserPrincipal(7, "a@x.test", "", "A", Role.CANDIDATE, UserStatus.ACTIVE);
+        var user = new UserPrincipal(7, "a@x.test", "", "A", AccountType.CANDIDATE, UserStatus.ACTIVE);
         assertTrue(user.acceptsTokenIssuedAt(new java.util.Date(0)));
     }
 
@@ -60,7 +60,7 @@ class SessionRevocationTest {
     }
 
     private static UserPrincipal principal(long sessionsValidAfter) {
-        return new UserPrincipal(7, "a@x.test", "", "A", Role.CANDIDATE, UserStatus.ACTIVE, sessionsValidAfter);
+        return new UserPrincipal(7, "a@x.test", "", "A", AccountType.CANDIDATE, UserStatus.ACTIVE, sessionsValidAfter);
     }
 
     private static JwtService jwtService() {
