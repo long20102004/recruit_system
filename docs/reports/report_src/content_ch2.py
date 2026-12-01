@@ -42,8 +42,9 @@ REQUIREMENTS = [
       "việc, ứng tuyển và luyện phỏng vấn; **Nhà tuyển dụng** quản lý hồ sơ công ty, tin tuyển dụng và đơn ứng tuyển; "
       "**Quản trị viên** kiểm duyệt công ty, tin đăng, quản lý người dùng, mẫu CV, ngân hàng câu hỏi và phân quyền. "
       "Ngoài ra ba dịch vụ AI (trích xuất CV, đối sánh, chấm phỏng vấn) là tác nhân hệ thống được backend gọi qua HTTP."),
-    P("Một tài khoản đăng ký bằng email (hoặc Google) rồi chọn vai trò ở lần đăng nhập đầu. Quyền thao tác không gắn "
-      "cứng theo vai trò mà theo tập **quyền (permission)** của vai trò, do quản trị viên cấu hình (mục 2.5.4)."),
+    P("Mỗi tài khoản thuộc một trong ba loại: ứng viên, công ty hoặc hệ thống. Người dùng đăng ký bằng email (hoặc đăng nhập Google) rồi chọn "
+      "loại tài khoản ở lần đầu; nhà tuyển dụng còn có trang đăng ký riêng. Quyền thao tác được cấp theo **màn hình và hành động** cho từng vai trò, "
+      "một người có thể có nhiều vai trò (mục 2.5.4). Trong một công ty, chủ công ty mời thành viên và gán vai trò cho họ."),
     Section("Yêu cầu chức năng", level=2),
     Table("Yêu cầu chức năng cho Ứng viên",
           ["Nhóm chức năng", "Yêu cầu"],
@@ -59,7 +60,9 @@ REQUIREMENTS = [
     Table("Yêu cầu chức năng cho Nhà tuyển dụng",
           ["Nhóm chức năng", "Yêu cầu"],
           [
-              ["Công ty", "Đăng ký công ty (kèm giấy phép kinh doanh), cập nhật hồ sơ, logo, ảnh bìa"],
+              ["Tài khoản", "Đăng ký nhà tuyển dụng kèm thông tin công ty; đăng nhập (mật khẩu hoặc Google)"],
+              ["Công ty", "Nộp giấy phép kinh doanh để được duyệt; cập nhật hồ sơ, logo, ảnh bìa"],
+              ["Thành viên", "Mời thành viên qua email, gán và thu hồi vai trò, gỡ thành viên; tạo vai trò riêng của công ty"],
               ["Tin tuyển dụng", "Tạo, sửa, đăng, đóng, gia hạn tin; xem thống kê"],
               ["Đơn ứng tuyển", "Xem danh sách, chi tiết, CV gửi kèm; chuyển trạng thái (xem xét, phỏng vấn, tuyển, từ chối); đánh giá, ghi chú"],
               ["Xếp hạng", "Chạy đối sánh các đơn của một JD, xem điểm và lý do"],
@@ -68,19 +71,19 @@ REQUIREMENTS = [
     Table("Yêu cầu chức năng cho Quản trị viên",
           ["Nhóm chức năng", "Yêu cầu"],
           [
-              ["Người dùng", "Xem danh sách, khoá / mở khoá tài khoản"],
+              ["Người dùng", "Xem danh sách, khoá / mở khoá tài khoản, gán vai trò, gửi liên kết đặt lại mật khẩu, thêm quản trị viên"],
               ["Công ty", "Duyệt, từ chối (kèm lý do), khoá / mở khoá; xem giấy phép"],
               ["Tin tuyển dụng", "Xem, khoá / mở khoá tin vi phạm"],
               ["Mẫu CV", "Tạo mẫu cấu hình hoặc nhập mẫu Word; ẩn/hiện, đặt mặc định, xoá mẫu chưa dùng"],
               ["Ngân hàng câu hỏi", "Quản lý câu hỏi phỏng vấn và barem chấm"],
-              ["Phân quyền", "Sửa ma trận vai trò × quyền; xem nhật ký hoạt động"],
+              ["Phân quyền", "Quản lý menu, màn hình, vai trò và ma trận vai trò × màn hình × hành động"],
           ], [0.25, 0.75]),
     Section("Yêu cầu phi chức năng", level=2),
     Table("Yêu cầu phi chức năng",
           ["Nhóm", "Yêu cầu"],
           [
               ["Hiệu năng", "Trang thường phản hồi dưới 2 giây; trích xuất một CV vài giây trên GPU; đối sánh 300 CV dưới 2 giây trên GPU"],
-              ["Bảo mật", "JWT, phân quyền theo permission ở mọi API; tệp CV lưu bucket private, chỉ tải qua link ký tạm; không ghi nội dung CV vào log"],
+              ["Bảo mật", "JWT, phân quyền theo màn hình và hành động ở API; tệp CV lưu bucket private, chỉ tải qua link ký tạm; không ghi nội dung CV vào log"],
               ["Tin cậy", "Sự kiện thông báo ghi vào outbox cùng giao dịch nghiệp vụ, không mất khi RabbitMQ tạm ngừng"],
               ["Mở rộng", "Mỗi dịch vụ triển khai, mở rộng độc lập; dịch vụ AI chạy trên máy GPU riêng"],
               ["Khả dụng", "Giao diện tiếng Việt, hiển thị tốt trên máy tính và điện thoại"],
@@ -100,29 +103,33 @@ USE_CASES = [
     # a) M1
     Section("a) Đăng ký, đăng nhập và chọn vai trò", level=3),
     P("Use case này mô tả cách một khách tạo tài khoản bằng email và mật khẩu, đăng nhập, rồi chọn dùng hệ thống với "
-      "vai trò ứng viên hoặc nhà tuyển dụng ở lần đầu. Sau khi chọn, hệ thống tạo hồ sơ tương ứng và chuyển đến trang chủ "
-      "của vai trò."),
+      "vai trò ứng viên hoặc nhà tuyển dụng ở lần đầu. Người chọn nhà tuyển dụng phải khai thông tin công ty; công ty mới ở trạng thái nháp và "
+      "chỉ đăng được tin sau khi nộp giấy phép và được duyệt. Nhà tuyển dụng cũng có thể khai cả tài khoản và công ty trên một trang đăng ký riêng, "
+      "hoặc vào công ty có sẵn bằng lời mời."),
     Figure("UC-M1", "Biểu đồ use case chi tiết: Đăng ký, đăng nhập và chọn vai trò", diag("01_UseCase/UC-M1.png")),
     uc_spec("Đăng ký, đăng nhập và chọn vai trò",
             "Khách; sau khi đăng nhập là Thành viên",
             "Người dùng chưa đăng nhập. Với đăng ký: email chưa tồn tại trong hệ thống. Với đăng nhập: tài khoản đã tồn tại, đã xác thực email và đang hoạt động.",
-            "Tài khoản được lưu với mật khẩu băm BCrypt; vai trò được chọn (`roleChosen = true`); hồ sơ ứng viên hoặc nhà tuyển dụng được tạo; JWT hợp lệ được lưu ở trình duyệt; người dùng ở trang chủ theo vai trò.",
+            "Tài khoản được lưu với mật khẩu băm BCrypt; loại tài khoản được chọn (`roleChosen = true`) và vai trò mặc định được gán; hồ sơ ứng viên, hoặc công ty ở trạng thái DRAFT, được tạo; JWT hợp lệ được lưu ở trình duyệt; người dùng ở trang chủ theo vai trò.",
             ["Khách chọn **Đăng ký** trên trang chủ.",
-             "Hệ thống hiển thị form đăng ký gồm email và mật khẩu (tối thiểu 6 ký tự).",
+             "Hệ thống hiển thị form đăng ký gồm email và mật khẩu (8–100 ký tự, gồm cả chữ và số).",
              "Khách nhập email, mật khẩu và bấm **Tạo tài khoản**.",
              "Hệ thống kiểm tra dữ liệu, kiểm tra email chưa được dùng, băm mật khẩu, lưu tài khoản và gửi email chứa liên kết xác thực.",
              "Người dùng mở liên kết trong email; hệ thống xác thực email, cấp JWT và chuyển đến trang **Chọn vai trò**.",
-             "Người dùng chọn **Ứng viên** hoặc **Nhà tuyển dụng**.",
-             "Hệ thống lưu vai trò, gọi recruitment-service tạo hồ sơ tương ứng (hồ sơ ứng viên, hoặc hồ sơ nhà tuyển dụng gắn công ty) và cấp JWT mới.",
+             "Người dùng chọn **Ứng viên**, hoặc chọn **Nhà tuyển dụng** và nhập thông tin công ty (tên, số điện thoại, mô hình hoạt động, quy mô, ngành nghề, website, giới thiệu), đồng ý điều khoản.",
+             "Hệ thống lưu loại tài khoản, gán vai trò mặc định (nhà tuyển dụng là chủ công ty) và cấp JWT mới. Ở yêu cầu đầu tiên tới recruitment-service, hệ thống tạo hồ sơ ứng viên, hoặc tạo công ty ở trạng thái DRAFT từ thông tin đã khai.",
              "Hệ thống chuyển đến trang chủ ứng viên `/candidate` hoặc trang chủ nhà tuyển dụng `/recruiter`."],
             ["1a. Nguồn ngoại lệ: người dùng đã có tài khoản → chọn **Đăng nhập**, nhập email và mật khẩu (hoặc đăng nhập Google); nếu đã chọn vai trò thì hệ thống chuyển thẳng tới bước 8.",
+             "1b. Nguồn thay thế: khách chọn **Đăng ký nhà tuyển dụng** → nhập thông tin tài khoản và công ty trên một trang; sau khi xác thực email thì chuyển thẳng tới trang chủ nhà tuyển dụng, bỏ qua bước 6.",
+             "1c. Nguồn thay thế: khách mở liên kết mời vào công ty → đăng ký hoặc đăng nhập đúng email được mời rồi chấp nhận; người dùng thành thành viên của công ty với các vai trò trong lời mời.",
              "1a.1. Nguồn ngoại lệ: sai email hoặc mật khẩu → Hệ thống báo thông tin đăng nhập không đúng.",
              "1a.2. Nguồn ngoại lệ: tài khoản bị khoá → Hệ thống từ chối đăng nhập và hiển thị lý do khoá.",
              "1a.3. Nguồn ngoại lệ: email chưa được xác thực → Hệ thống từ chối đăng nhập và cho phép gửi lại email xác thực.",
              "4a. Nguồn ngoại lệ: email đã được đăng ký → Hệ thống báo “Email đã được đăng ký” và giữ nguyên form.",
-             "4b. Nguồn ngoại lệ: email sai định dạng hoặc mật khẩu ngắn hơn 6 ký tự → Form chặn gửi và đánh dấu trường lỗi.",
+             "4b. Nguồn ngoại lệ: email sai định dạng hoặc mật khẩu không đạt quy tắc → Form chặn gửi và đánh dấu trường lỗi.",
              "5a. Nguồn ngoại lệ: liên kết xác thực hết hạn hoặc đã dùng → Hệ thống báo liên kết không hợp lệ và cho phép gửi lại.",
-             "7a. Nguồn ngoại lệ: không tạo được hồ sơ ở recruitment-service → Hệ thống báo lỗi, giữ trang Chọn vai trò để thử lại."]),
+             "6a. Nguồn ngoại lệ: chọn nhà tuyển dụng nhưng thiếu thông tin công ty hoặc chưa đồng ý điều khoản → Hệ thống báo lỗi ở trường tương ứng (HTTP 400).",
+             "6b. Nguồn ngoại lệ: tên công ty đã có → Hệ thống báo trùng (HTTP 409) và hướng dẫn nhờ công ty mời."]),
 
     # b) M2
     Section("b) Tải lên và xác nhận CV", level=3),
@@ -203,7 +210,7 @@ USE_CASES = [
       "sang dịch vụ đối sánh để ứng viên phù hợp nhìn thấy trong mục Việc phù hợp."),
     Figure("UC-M5", "Biểu đồ use case chi tiết: Nhà tuyển dụng đăng tin tuyển dụng", diag("01_UseCase/UC-M5.png")),
     uc_spec("Đăng tin tuyển dụng",
-            "Nhà tuyển dụng (có quyền `job:create`)",
+            "Nhà tuyển dụng (có quyền `COM_JOBS:EDIT`)",
             "Nhà tuyển dụng đã đăng nhập và có hồ sơ nhà tuyển dụng gắn với một công ty. Để đăng ngay, công ty phải ở trạng thái hoạt động (`ACTIVE`).",
             "Tin mới được lưu ở trạng thái `DRAFT` hoặc `PUBLISHED`, kèm kỹ năng bắt buộc và ưu tiên; dịch vụ đối sánh nhận dữ liệu JD (Luồng B).",
             ["Nhà tuyển dụng mở **Tin tuyển dụng** và chọn **Tạo tin mới**.",
@@ -223,7 +230,7 @@ USE_CASES = [
       "chuyển trạng thái đơn. Mỗi lần chuyển trạng thái được ghi lịch sử và ứng viên nhận thông báo."),
     Figure("UC-M6", "Biểu đồ use case chi tiết: Nhà tuyển dụng xử lý đơn ứng tuyển", diag("01_UseCase/UC-M6.png")),
     uc_spec("Xử lý đơn ứng tuyển",
-            "Nhà tuyển dụng (có quyền đọc đơn đã nhận); hệ thống phụ: dịch vụ đối sánh",
+            "Nhà tuyển dụng (có quyền `COM_APPLICATIONS:EDIT`); hệ thống phụ: dịch vụ đối sánh",
             "Nhà tuyển dụng đã đăng nhập; tin thuộc công ty của nhà tuyển dụng có ít nhất một đơn.",
             "Trạng thái đơn được cập nhật theo đúng biểu đồ trạng thái; lịch sử trạng thái được ghi; sự kiện thông báo cho ứng viên được ghi vào outbox cùng giao dịch.",
             ["Nhà tuyển dụng mở **Đơn ứng tuyển** và chọn một tin.",
@@ -237,7 +244,7 @@ USE_CASES = [
              "Hệ thống báo thành công và cập nhật giao diện; ứng viên nhận thông báo trong ứng dụng và email."],
             ["4a. Nguồn ngoại lệ: dịch vụ đối sánh lỗi → Hệ thống báo lỗi, danh sách giữ thứ tự cũ.",
              "6a. Nguồn ngoại lệ: ứng viên chưa có tệp CV → Hệ thống báo ứng viên chưa tải tệp CV.",
-             "8a. Nguồn ngoại lệ: tin không thuộc công ty của nhà tuyển dụng → Hệ thống từ chối (HTTP 403).",
+             "8a. Nguồn ngoại lệ: tin không thuộc công ty của nhà tuyển dụng → Hệ thống báo không tìm thấy đơn (HTTP 404).",
              "8b. Nguồn ngoại lệ: bước chuyển không hợp lệ (ví dụ từ Đã tuyển sang Đang xem xét, hoặc đơn ứng viên đã rút) → Hệ thống báo không thể chuyển trạng thái.",
              "8c. Nguồn ngoại lệ: chọn trùng trạng thái hiện tại → Hệ thống báo đơn đã ở trạng thái này."]),
 
@@ -247,7 +254,7 @@ USE_CASES = [
       "kèm lý do. Chỉ công ty đã duyệt mới đăng được tin."),
     Figure("UC-M7", "Biểu đồ use case chi tiết: Quản trị viên kiểm duyệt công ty", diag("01_UseCase/UC-M7.png")),
     uc_spec("Kiểm duyệt công ty",
-            "Quản trị viên (có quyền kiểm duyệt công ty)",
+            "Quản trị viên (có quyền `SYS_COMPANIES:EDIT`)",
             "Quản trị viên đã đăng nhập; có công ty ở trạng thái chờ duyệt (`PENDING`).",
             "Công ty chuyển sang `ACTIVE` (kèm thời điểm duyệt) hoặc `REJECTED` (kèm lý do); thao tác được ghi nhật ký; nhà tuyển dụng của công ty nhận thông báo.",
             ["Quản trị viên mở **Kiểm duyệt công ty**.",
@@ -307,20 +314,23 @@ STRUCTURE = [
     attr_table("User", [
         ["id", "Integer", "PK", "Mã người dùng"],
         ["email", "String", "Unique, Required", "Email đăng nhập"],
-        ["passwordHash", "String", "Optional", "Mật khẩu băm BCrypt (rỗng nếu chỉ đăng nhập Google)"],
+        ["passwordHash", "String", "Required", "Mật khẩu băm BCrypt (chuỗi ngẫu nhiên nếu chỉ đăng nhập Google)"],
+        ["passwordSet", "boolean", "Required (mặc định true)", "Người dùng đã tự đặt mật khẩu hay chưa"],
         ["fullName", "String", "Optional", "Họ tên"],
         ["phone", "String", "Optional", "Số điện thoại"],
         ["dateOfBirth", "LocalDate", "Optional", "Ngày sinh"],
         ["gender", "Gender", "Optional", "Giới tính (MALE, FEMALE, OTHER)"],
-        ["role", "Role", "Required (mặc định CANDIDATE)", "Vai trò chính (CANDIDATE, RECRUITER, ADMIN)"],
-        ["roleChosen", "boolean", "Required (mặc định false)", "Đã chọn vai trò ở lần đầu hay chưa"],
+        ["accountType", "AccountType", "Required (mặc định CANDIDATE)", "Loại tài khoản (CANDIDATE, COMPANY, SYSTEM)"],
+        ["companyId", "Integer", "Optional", "Công ty của tài khoản COMPANY; khác cơ sở dữ liệu nên không dùng FK"],
+        ["emailVerifiedAt", "LocalDateTime", "Optional", "Thời điểm xác thực email"],
+        ["roleChosen", "boolean", "Required (mặc định false)", "Đã chọn loại tài khoản ở lần đầu hay chưa"],
         ["status", "UserStatus", "Required (mặc định ACTIVE)", "Trạng thái tài khoản (ACTIVE, INACTIVE, BANNED – bị khoá)"],
         ["lockedReason, lockedAt", "String, LocalDateTime", "Optional", "Lý do và thời điểm khoá"],
         ["googleSub", "String", "Optional, Unique", "Mã định danh tài khoản Google"],
         ["sessionsValidAfter", "LocalDateTime", "Optional", "JWT phát hành trước thời điểm này bị thu hồi"],
         ["createdAt, updatedAt", "LocalDateTime", "", "Thời điểm tạo, cập nhật"],
     ]),
-    P("Hoạt động: `register()`, `login()`, `chooseRole(role)`, `updateProfile()`, `changePassword()`, `lock(reason)`, "
+    P("Hoạt động: `register()`, `login()`, `chooseRole(accountType, company)`, `updateProfile()`, `changePassword()`, `lock(reason)`, "
       "`unlock()`, `revokeSessions()`.", indent=False),
 
     Section("CandidateProfile", level=3),
@@ -493,10 +503,10 @@ STRUCTURE = [
     Table("Các lớp phụ trợ trong hệ thống",
           ["Nhóm", "Các lớp"],
           [
-              ["Phân quyền (identity)", "AppRole, AppPermission, NotificationPreference, AuditLog"],
+              ["Phân quyền (identity)", "Role, Menu, Screen, ActionType, NotificationPreference, AuditLog"],
               ["Thành phần CV", "CvData (trường – giá trị của nội dung CV)"],
               ["Thành phần tin", "Skill, JobSkill"],
-              ["Quan hệ nhà tuyển dụng – công ty", "RecruiterProfile, CompanyFollower"],
+              ["Nhà tuyển dụng – công ty", "CompanyRegistration, CompanyInvitation (identity); RecruiterProfile, CompanyFollower (recruitment)"],
               ["Quy trình ứng tuyển", "ApplicationStatusHistory, ApplicationNote, SavedJob"],
               ["Đối sánh", "MatchCvLink, MatchJdLink (ánh xạ mã CV, JD sang mã trong cvmatch)"],
               ["Phỏng vấn", "InterviewSessionQuestion, InterviewResponse, EvaluationRubric, ModelVersion"],
@@ -521,10 +531,10 @@ STRUCTURE = [
         "**JobApplication** (CandidateProfile – Job): đơn ứng tuyển, lưu CV gửi kèm, thư giới thiệu, trạng thái.",
         "**MatchingResult** (CvDocument – Job): điểm và giải thích đối sánh.",
         "**SavedJob** (CandidateProfile – Job) và **CompanyFollower** (CandidateProfile – Company): tin đã lưu, công ty đang theo dõi.",
-        "**RecruiterProfile** (User – Company): người dùng làm nhà tuyển dụng của một công ty.",
-        "**RolePermission** (AppRole – AppPermission): ma trận phân quyền.",
+        "**UserRole** (User – Role): vai trò được gán cho người dùng; một người có nhiều vai trò.",
+        "**RoleScreenAction** (Role – Screen – ActionType): ma trận vai trò × màn hình × hành động.",
     ]),
-    P("**Quan hệ với kiểu liệt kê:** các enum Role, UserStatus, CompanyStatus, JobStatus, ApplicationStatus, SessionStatus, "
+    P("**Quan hệ với kiểu liệt kê:** các enum AccountType, UserStatus, CompanyStatus, JobStatus, ApplicationStatus, SessionStatus, "
       "CvTemplateType, NotificationType ràng buộc các giá trị trạng thái và vai trò hợp lệ; các bước chuyển giữa giá trị "
       "trạng thái được mô tả ở mục 2.4.2."),
     Figure("AN-ALL", "Sơ đồ lớp hệ thống – pha phân tích", diag("05_LopPhanTich/AN-ALL.png")),
@@ -538,7 +548,7 @@ BEHAVIOUR = [
       "trình tự thời gian cho các use case đã đặc tả ở mục 2.2.1."),
     Section("a) Đăng ký, đăng nhập và chọn vai trò", level=3),
     P("Biểu đồ mô tả luồng từ khi khách gửi form đăng ký, identity-service lưu tài khoản và cấp JWT, tới khi người dùng chọn "
-      "vai trò và identity-service gọi recruitment-service tạo hồ sơ tương ứng."),
+      "vai trò và hồ sơ tương ứng được tạo ở recruitment-service."),
     Figure("SEQ-M1", "Biểu đồ tuần tự: Đăng ký, đăng nhập và chọn vai trò", diag("11_TuanTu/SEQ-M1.png")),
     Section("b) Tải lên và xác nhận CV", level=3),
     P("Biểu đồ mô tả luồng tải tệp, đọc văn bản, gọi cv-extraction-ai, lưu tệp lên R2, hiển thị form kiểm tra và lưu hồ sơ "
@@ -680,13 +690,22 @@ ARCHITECTURE = [
     Figure("PKG-SVC", "Sơ đồ gói tổng quan theo dịch vụ", diag("12_Goi/PKG-SVC.png")),
 
     Section("Phân quyền", level=2),
-    P("Hệ thống áp dụng RBAC dựa trên permission: mỗi API khai báo quyền cần có (ví dụ `job:create`, `cv:manage-own`, "
-      "`application:read-received`); mỗi vai trò có một tập quyền lưu trong identity-service, quản trị viên sửa được trên giao "
-      "diện. JWT chỉ chứa định danh và thời điểm phát hành; quyền được đọc lại ở mỗi yêu cầu qua bộ nhớ đệm Redis 60 giây, nên "
-      "thay đổi phân quyền có hiệu lực mà không cần đăng nhập lại. Trạng thái tài khoản cũng được đọc lại nên tài khoản bị "
-      "khoá bị từ chối ngay; JWT phát hành trước mốc `sessionsValidAfter` của người dùng bị coi là đã thu hồi. Quyền sở hữu dữ liệu vẫn kiểm tra trong tầng service. Phần mở rộng phân quyền tới mức menu, màn hình, hành động "
-      "và nhiều vai trò cho một người dùng được trình bày trong `docs/RBAC.md` mục 10."),
-
+    P("Hệ thống phân quyền theo vai trò (RBAC) với đơn vị quyền là **màn hình × hành động**, ví dụ `COM_JOBS:EDIT` là thêm và sửa ở màn tin tuyển dụng "
+      "của công ty. Mỗi API khai báo quyền cần có: đọc cần `VIEW`, thêm và sửa cần `EDIT`, xoá cần `DELETE`. Một người có nhiều vai trò và quyền là hợp của "
+      "các vai trò đó. Vai trò, menu, màn hình và ma trận lưu trong identity-service và sửa được trên giao diện."),
+    Table("Phạm vi của vai trò",
+          ["Phạm vi", "Ví dụ", "Ai quản lý"],
+          [
+              ["Mặc định", "SUPER_ADMIN, ADMIN (chủ công ty), CANDIDATE; cấp tự động theo loại tài khoản", "Quản trị viên hệ thống"],
+              ["Hệ thống", "Vai trò dùng chung cho các công ty, ví dụ HR", "Quản trị viên hệ thống"],
+              ["Công ty", "Vai trò do một công ty tự tạo", "Công ty đó"],
+          ], [0.18, 0.52, 0.3]),
+    P("JWT chỉ chứa định danh và thời điểm phát hành; loại tài khoản, công ty, vai trò và quyền được đọc lại ở mỗi yêu cầu qua bộ nhớ đệm Redis 60 giây. "
+      "Khi vai trò hoặc ma trận thay đổi qua giao diện, bộ nhớ đệm bị xoá nên thay đổi có hiệu lực ở yêu cầu kế tiếp mà không cần đăng nhập lại. Tài khoản "
+      "bị khoá bị từ chối; JWT phát hành trước mốc `sessionsValidAfter` của người dùng bị coi là đã thu hồi."),
+    P("Ngoài quyền theo màn hình, tầng service kiểm tra phạm vi dữ liệu: thành viên thấy dữ liệu của cả công ty mình, dữ liệu của công ty khác được trả như không "
+      "tồn tại (HTTP 404). Trong công ty, người không phải chủ chỉ cấp được quyền mình đang có, và công ty phải còn ít nhất một chủ đang hoạt động. Lời mời "
+      "thành viên gửi qua email, có hiệu lực 7 ngày và dùng một lần."),
     Section("Tích hợp các mô-đun AI và thông báo", level=2),
     UL([
         "**Gọi đồng bộ qua HTTP**: recruitment-service gọi cv-extraction-ai khi tải CV, gọi cvmatch-ai khi đối sánh; interview-service gọi interview-ai khi chấm. Lỗi AI được chuyển thành HTTP 502/503 rõ ràng, không tạo dữ liệu giả.",
@@ -712,7 +731,7 @@ CLASS_DESIGN = [
         "Tệp private (CV, giấy phép) không bao giờ có URL công khai; chỉ cấp link ký tạm 5 phút cho người có quyền.",
     ]),
     *contract("uploadNew (CvService)",
-              ["Người gọi đã đăng nhập, có quyền `cv:manage-own` và có hồ sơ ứng viên.",
+              ["Người gọi đã đăng nhập, có quyền `CAN_CV:EDIT` và có hồ sơ ứng viên.",
                "Số CV hiện có của ứng viên < 5.",
                "Tệp là PDF hoặc DOCX, không rỗng, PDF tối đa 10 trang, có ít nhất 50 ký tự văn bản.",
                "Dịch vụ trích xuất trả về đối tượng JSON hợp lệ."],
@@ -726,27 +745,27 @@ CLASS_DESIGN = [
                "Nếu CV gắn mẫu và không có tệp gốc: PDF mới được sinh và thay khoá cũ, tệp cũ bị xoá; nếu sinh PDF lỗi, nội dung vẫn được lưu và kết quả trả kèm thông báo lỗi.",
                "Nếu là CV chính: sự kiện `CvChanged` được phát để đồng bộ sang cvmatch-ai sau khi giao dịch hoàn tất."]),
     *contract("apply (ApplicationService)",
-              ["Người gọi có quyền `application:apply` và có hồ sơ ứng viên.",
+              ["Người gọi có quyền `CAN_APPLICATIONS:EDIT` và có hồ sơ ứng viên.",
                "Tin tồn tại và có `status = PUBLISHED`.",
                "Ứng viên chưa có đơn nào cho tin này.",
                "CV được chọn (nếu có) thuộc ứng viên; không chọn thì dùng CV chính."],
               ["JobApplication mới được tạo với `status = SUBMITTED`, `appliedAt = now()`, gắn CV đã chọn.",
                "Một bản ghi ApplicationStatusHistory (null → SUBMITTED) được tạo với người thao tác là ứng viên."]),
     *contract("updateStatus (ApplicationService)",
-              ["Người gọi có quyền `application:read-received` và tin của đơn thuộc công ty của người gọi.",
+              ["Người gọi có quyền `COM_APPLICATIONS:EDIT` và tin của đơn thuộc công ty của người gọi.",
                "Trạng thái mới khác trạng thái hiện tại và là bước chuyển hợp lệ: SUBMITTED → {REVIEWING, INTERVIEW, REJECTED}; REVIEWING → {INTERVIEW, HIRED, REJECTED}; INTERVIEW → {HIRED, REJECTED}."],
               ["`status` của đơn được cập nhật.",
                "Một bản ghi ApplicationStatusHistory (cũ → mới, ghi chú, người thao tác) được tạo.",
                "Một sự kiện `APPLICATION_STATUS` (hoặc `INTERVIEW_INVITE` nếu sang INTERVIEW) cho ứng viên được ghi vào outbox trong cùng giao dịch."]),
     *contract("create (JobService)",
-              ["Người gọi có quyền `job:create` và có hồ sơ nhà tuyển dụng gắn công ty.",
+              ["Người gọi có quyền `COM_JOBS:EDIT` và thuộc một công ty.",
                "Tiêu đề, mô tả không rỗng.",
                "Nếu `status = PUBLISHED`: công ty có `status = ACTIVE`."],
               ["Job mới được tạo với `status` = DRAFT (mặc định) hoặc PUBLISHED; nếu PUBLISHED thì `postedAt = now()`.",
                "Các JobSkill bắt buộc và ưu tiên được gắn vào tin.",
                "Sự kiện `JobChanged` được phát để đồng bộ JD sang cvmatch-ai."]),
     *contract("approve / reject (CompanyService)",
-              ["Người gọi có quyền kiểm duyệt công ty.",
+              ["Người gọi có quyền `SYS_COMPANIES:EDIT`.",
                "Công ty đang ở `status = PENDING`.",
                "Với `reject`: lý do không rỗng."],
               ["`approve`: `status = ACTIVE`, `approvedAt = now()`, xoá lý do từ chối cũ.",
@@ -785,7 +804,7 @@ CLASS_DESIGN = [
     ]),
     *method("updateStatus(id, status, note)", [
         "Truy vấn JobApplication theo `id`; không có thì trả 404.",
-        "Kiểm tra tin của đơn thuộc công ty của người gọi; không thì trả 403.",
+        "Kiểm tra tin của đơn thuộc công ty của người gọi; không thì trả 404.",
         "Chuyển chuỗi trạng thái thành enum ApplicationStatus; sai thì trả 400.",
         "Nếu trùng trạng thái hiện tại, hoặc bước chuyển không nằm trong bảng bước chuyển hợp lệ, trả 400 kèm tên hai trạng thái.",
         "Cập nhật `status`, lưu đơn.",
@@ -832,15 +851,15 @@ CLASS_DESIGN = [
           ["Phương thức", "Đường dẫn", "Quyền", "Mô tả"],
           [
               ["POST", "/api/auth/login", "công khai", "Đăng nhập, trả JWT"],
-              ["POST", "/api/cvs/documents", "cv:manage-own", "Tải CV mới, AI trích xuất (tối đa 5 CV)"],
-              ["PUT", "/api/cvs?cvId=", "cv:manage-own", "Lưu nội dung CV; sinh lại PDF nếu CV tạo từ mẫu"],
-              ["GET", "/api/cvs/documents/{id}/file", "cv:manage-own", "Trả link ký tạm tới tệp CV"],
-              ["POST", "/api/applications/jobs/{jobId}", "application:apply", "Ứng tuyển, kèm CV đã chọn"],
-              ["PATCH", "/api/applications/{id}/status", "application:read-received", "Chuyển trạng thái đơn"],
-              ["POST", "/api/matching/jobs/{jobId}/refresh", "matching:run", "Đối sánh các đơn của một JD"],
+              ["POST", "/api/cvs/documents", "`CAN_CV:EDIT`", "Tải CV mới, AI trích xuất (tối đa 5 CV)"],
+              ["PUT", "/api/cvs?cvId=", "`CAN_CV:EDIT`", "Lưu nội dung CV; sinh lại PDF nếu CV tạo từ mẫu"],
+              ["GET", "/api/cvs/documents/{id}/file", "`CAN_CV:VIEW`", "Trả link ký tạm tới tệp CV"],
+              ["POST", "/api/applications/jobs/{jobId}", "`CAN_APPLICATIONS:EDIT`", "Ứng tuyển, kèm CV đã chọn"],
+              ["PATCH", "/api/applications/{id}/status", "`COM_APPLICATIONS:EDIT`", "Chuyển trạng thái đơn"],
+              ["POST", "/api/matching/jobs/{jobId}/refresh", "`COM_MATCHING:EDIT` hoặc `SYS_DATA_ACCESS:EDIT`", "Đối sánh các đơn của một JD"],
               ["GET", "/api/notifications/stream", "đăng nhập", "Luồng SSE thông báo mới và số chưa đọc"],
-              ["POST", "/api/admin/cv-templates", "cv-template:manage", "Tạo mẫu CV cấu hình"],
-          ], [0.12, 0.33, 0.22, 0.33]),
+              ["POST", "/api/admin/cv-templates", "`SYS_CV_TEMPLATES:EDIT`", "Tạo mẫu CV cấu hình"],
+          ], [0.13, 0.31, 0.28, 0.28]),
 ]
 
 # =====================================================================================================================
@@ -854,7 +873,7 @@ DATABASE = [
     Table("Các cơ sở dữ liệu và bảng chính",
           ["CSDL", "Bảng chính"],
           [
-              ["hirelens_identity (MySQL)", "users, roles, permissions, role_permissions, notification_preferences, audit_logs"],
+              ["hirelens_identity (MySQL)", "users, roles, user_roles, menus, screens, screen_routes, screen_actions, action_types, role_screen_actions, company_registrations, company_invitations, company_invitation_roles, notification_preferences, audit_logs, outbox_events"],
               ["hirelens_recruitment (MySQL)", "companies, recruiter_profiles, company_followers, jobs, job_skills, skills, candidate_profiles, "
                                                "cv_documents, cv_data, cv_templates, job_applications, application_status_history, application_notes, "
                                                "saved_jobs, matching_results, match_cv_link, match_jd_link, outbox_events"],
