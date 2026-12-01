@@ -1,0 +1,16 @@
+{
+  "school": "Học viện Công nghệ Bưu chính Viễn thông (PTIT)",
+  "faculty": "Khoa Công nghệ thông tin 1",
+  "type": "build",
+  "language": "vi",
+  "scope": "full",
+  "pages": {"min": null, "max": null},
+  "sources": ["docs/reports/HireLens_BaoCao.docx"],
+  "pdf": "docs/reports/latex/main.pdf",
+  "claims": "evidence/claims.csv",
+  "ai_log": "docs/ai-log.md",
+  "record": "docs/gate-record.md",
+  "signoff": "docs/sign-off.md",
+  "terms": "docs/terms.md",
+  "profile": ".thesis/profile.json"
+}

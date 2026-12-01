@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "skills": {
+    "bachelor-thesis-planning": {
+      "source": "hungdn1701/bachelor-thesis-skill",
+      "commit": "c2f64a1a7524c2d79111362ef2f0960028f49ea5",
+      "sourceType": "github",
+      "skillPath": "skills/bachelor-thesis-planning/SKILL.md",
+      "computedHash": "33c6fc5c1c940ed988456ea05b0cb28123f179aecf07ea4779dcb78c46449c3c",
+      "installMode": "copy"
+    },
+    "bachelor-thesis-review": {
+      "source": "hungdn1701/bachelor-thesis-skill",
+      "commit": "c2f64a1a7524c2d79111362ef2f0960028f49ea5",
+      "sourceType": "github",
+      "skillPath": "skills/bachelor-thesis-review/SKILL.md",
+      "computedHash": "3ac1ca83e17959b3255ce9a4b859d4d63e5353e9433e8ae522b5e4b8f7ff9f24",
+      "installMode": "copy"
+    },
+    "bachelor-thesis-writing": {
+      "source": "hungdn1701/bachelor-thesis-skill",
+      "commit": "c2f64a1a7524c2d79111362ef2f0960028f49ea5",
+      "sourceType": "github",
+      "skillPath": "skills/bachelor-thesis-writing/SKILL.md",
+      "computedHash": "d534e82f53a6b6e82c6701a4ed4397b2c8d29c4857c8728dac41a6731cde85c8",
+      "installMode": "copy"
+    }
+  }
+}
