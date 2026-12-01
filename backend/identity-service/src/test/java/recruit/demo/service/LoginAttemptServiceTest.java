@@ -6,6 +6,7 @@ import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import recruit.demo.config.AuthProperties;
+import recruit.demo.service.impl.LoginAttemptServiceImpl;
 
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
@@ -26,7 +27,7 @@ class LoginAttemptServiceTest {
         redis = mock(StringRedisTemplate.class);
         ops = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(ops);
-        service = new LoginAttemptService(redis, new AuthProperties());
+        service = new LoginAttemptServiceImpl(redis, new AuthProperties());
     }
 
     @Test

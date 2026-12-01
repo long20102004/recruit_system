@@ -33,6 +33,8 @@ import recruit.demo.service.CompanyRoleService;
 import recruit.demo.service.InvitationService;
 import recruit.demo.service.OneTimeTokenService;
 import recruit.demo.service.UserCacheInvalidator;
+import recruit.demo.util.TokenUtils;
+import recruit.demo.util.TransactionUtils;
 
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
@@ -97,10 +99,10 @@ public class InvitationServiceImpl implements InvitationService {
             throw new ApiException(HttpStatus.CONFLICT, "Công ty đã có " + MAX_PENDING + " lời mời đang chờ, hãy huỷ bớt");
         }
         String companyName = recruitment.companyName(companyId).name();
-        String token = OneTimeTokenService.randomToken();
+        String token = TokenUtils.randomToken();
         try {
             jdbc.update("INSERT INTO company_invitations (company_id, company_name, email, token_hash, invited_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    companyId, companyName, email, OneTimeTokenService.sha256(token), SecurityUtils.currentUser().getId(),
+                    companyId, companyName, email, TokenUtils.sha256(token), SecurityUtils.currentUser().getId(),
                     Timestamp.valueOf(now), Timestamp.valueOf(now.plus(props.getInvitationTtl())));
         } catch (DuplicateKeyException ex) {
             throw new ApiException(HttpStatus.CONFLICT, "Email này đang có lời mời chờ phản hồi, hãy dùng Gửi lại");
@@ -127,9 +129,9 @@ public class InvitationServiceImpl implements InvitationService {
         if (!tokens.tryAcquireCooldown(OneTimeTokenService.Purpose.INVITE, companyId + ":" + current.getEmail(), props.getResendCooldown())) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Vừa gửi, vui lòng chờ một phút rồi thử lại");
         }
-        String token = OneTimeTokenService.randomToken();
+        String token = TokenUtils.randomToken();
         int changed = jdbc.update("UPDATE company_invitations SET token_hash = ?, expires_at = ? WHERE id = ? AND status = 'PENDING'",
-                OneTimeTokenService.sha256(token), Timestamp.valueOf(LocalDateTime.now().withNano(0).plus(props.getInvitationTtl())), id);
+                TokenUtils.sha256(token), Timestamp.valueOf(LocalDateTime.now().withNano(0).plus(props.getInvitationTtl())), id);
         if (changed == 0) throw new ApiException(HttpStatus.CONFLICT, "Lời mời đã được phản hồi hoặc đã huỷ");
         InvitationDto dto = require(id);
         audit("RESEND_INVITATION", "Gửi lại lời mời", dto.getEmail());
@@ -217,7 +219,7 @@ public class InvitationServiceImpl implements InvitationService {
     private Optional<InvitationDto> findByToken(String token) {
         if (token == null || token.isBlank() || token.length() > 200) return Optional.empty();
         return query(SELECT + "WHERE i.token_hash = ? AND i.status = 'PENDING' AND i.expires_at > ?",
-                OneTimeTokenService.sha256(token), Timestamp.valueOf(LocalDateTime.now())).stream().findFirst();
+                TokenUtils.sha256(token), Timestamp.valueOf(LocalDateTime.now())).stream().findFirst();
     }
 
     private InvitationDto require(Integer id) {
@@ -260,7 +262,7 @@ public class InvitationServiceImpl implements InvitationService {
 
     /** Email gửi sau commit; email đã có tài khoản thì thêm thông báo trên hệ thống. */
     private void deliver(InvitationDto dto, String token, User existing) {
-        UserCacheInvalidator.afterCommit(() ->
+        TransactionUtils.afterCommit(() ->
                 mail.sendCompanyInvitation(dto.getEmail(), dto.getCompanyName(), dto.getInvitedByName(), token, props.getInvitationTtl()));
         if (existing != null) {
             String roleNames = dto.getRoles().stream().map(RoleRefDto::getName).collect(Collectors.joining(", "));
