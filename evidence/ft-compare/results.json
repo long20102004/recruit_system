@@ -1,0 +1,737 @@
+{
+ "summary": {
+  "pdfs": 210,
+  "cases": 207,
+  "counts": {
+   "reviewed_unseen": 34,
+   "bot_unseen": 140,
+   "overlap": 3,
+   "seen": 30,
+   "no_label": 3
+  },
+  "cases_sha256": "9d38202e76e39409294da92b84b5d2e4df78257f8199a1fbeceabdab49320bc7"
+ },
+ "env": {
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "driver": "610.43.02",
+  "llama_cpp_python": "0.3.38",
+  "mode": "docker",
+  "date": "2026-11-30",
+  "base_sha256": "9819664322b0979f9fbea3a70873cf4ae09769c2b483280c772b5a7b275b5234",
+  "v4_sha256": "03c6b0c3294ec1d32b00ef9ed975df2741763550cbba915c0f8f7db15aa6ed7c",
+  "cases_sha256": "9d38202e76e39409294da92b84b5d2e4df78257f8199a1fbeceabdab49320bc7"
+ },
+ "rounds": 2000,
+ "seed": 20261130,
+ "missing": {
+  "base": 0,
+  "v4": 0
+ },
+ "sets": {
+  "reviewed_unseen": {
+   "n": 34,
+   "variants": {
+    "A": {
+     "values": {
+      "base": {
+       "valid_rate": 1.0,
+       "hallucination_rate": 0.056105610561056105,
+       "experience.company F1": 0.627906976744186,
+       "experience.job_title F1": 0.8846153846153846,
+       "education.school F1": 0.9705882352941176,
+       "personal_projects.name F1": 0.8447204968944099,
+       "skills F1": 0.780281690140845,
+       "skills_canonical F1": 0.85500340367597,
+       "certificates F1": 0.4571428571428571,
+       "honours F1": 0.0,
+       "languages F1": 0.574712643678161,
+       "F1 trung bình (macro)": 0.6424960355637451,
+       "full_name Acc": 0.7857142857142857,
+       "email Acc": 0.896551724137931,
+       "phone Acc": 1.0,
+       "github_url Acc": 0.8888888888888888
+      },
+      "v4": {
+       "valid_rate": 1.0,
+       "hallucination_rate": 0.032490974729241874,
+       "experience.company F1": 0.7719298245614035,
+       "experience.job_title F1": 0.9523809523809523,
+       "education.school F1": 0.9850746268656716,
+       "personal_projects.name F1": 0.9202453987730062,
+       "skills F1": 0.826722338204593,
+       "skills_canonical F1": 0.8758434547908233,
+       "certificates F1": 0.42553191489361697,
+       "honours F1": 0.4761904761904762,
+       "languages F1": 0.7796610169491526,
+       "F1 trung bình (macro)": 0.767217068602359,
+       "full_name Acc": 0.8214285714285714,
+       "email Acc": 0.896551724137931,
+       "phone Acc": 1.0,
+       "github_url Acc": 0.9444444444444444
+      }
+     },
+     "diff_ci95": {
+      "valid_rate": [
+       0.0,
+       0.0
+      ],
+      "hallucination_rate": [
+       -0.048307239395155896,
+       -0.0007843735361084195
+      ],
+      "experience.company F1": [
+       -0.10767123287671243,
+       0.36796536796536794
+      ],
+      "experience.job_title F1": [
+       0.0,
+       0.15384615384615385
+      ],
+      "education.school F1": [
+       0.0,
+       0.04225352112676051
+      ],
+      "personal_projects.name F1": [
+       -0.00654338549075395,
+       0.1794983642311886
+      ],
+      "skills F1": [
+       0.004564605482546558,
+       0.08555223488202146
+      ],
+      "skills_canonical F1": [
+       -0.023664545552593674,
+       0.059278690270907264
+      ],
+      "certificates F1": [
+       -0.2998236331569665,
+       0.39440993788819867
+      ],
+      "honours F1": [
+       0.08695652173913043,
+       0.787878787878788
+      ],
+      "languages F1": [
+       0.09649484536082487,
+       0.3141127747690347
+      ],
+      "F1 trung bình (macro)": [
+       0.04668680950136339,
+       0.2157087216799899
+      ],
+      "full_name Acc": [
+       -0.07692307692307687,
+       0.16129032258064513
+      ],
+      "email Acc": [
+       -0.09999999999999998,
+       0.09999999999999998
+      ],
+      "phone Acc": [
+       0.0,
+       0.0
+      ],
+      "github_url Acc": [
+       -0.125,
+       0.25
+      ]
+     }
+    },
+    "B": {
+     "values": {
+      "base": {
+       "valid_rate": 1.0,
+       "hallucination_rate": 0.0,
+       "experience.company F1": 0.8524590163934426,
+       "experience.job_title F1": 0.9583333333333334,
+       "education.school F1": 0.9705882352941176,
+       "personal_projects.name F1": 0.8447204968944099,
+       "skills F1": 0.8,
+       "skills_canonical F1": 0.8536082474226805,
+       "certificates F1": 0.4571428571428571,
+       "honours F1": 0.0,
+       "languages F1": 0.8421052631578947,
+       "F1 trung bình (macro)": 0.7156686502770069,
+       "full_name Acc": 0.8214285714285714,
+       "email Acc": 0.896551724137931,
+       "phone Acc": 1.0,
+       "github_url Acc": 0.8888888888888888
+      },
+      "v4": {
+       "valid_rate": 1.0,
+       "hallucination_rate": 0.0,
+       "experience.company F1": 0.823529411764706,
+       "experience.job_title F1": 0.9743589743589743,
+       "education.school F1": 0.9850746268656716,
+       "personal_projects.name F1": 0.9202453987730062,
+       "skills F1": 0.8315863032844165,
+       "skills_canonical F1": 0.8766937669376693,
+       "certificates F1": 0.42553191489361697,
+       "honours F1": 0.5,
+       "languages F1": 0.7931034482758621,
+       "F1 trung bình (macro)": 0.7816787597770317,
+       "full_name Acc": 0.8214285714285714,
+       "email Acc": 0.896551724137931,
+       "phone Acc": 1.0,
+       "github_url Acc": 0.8888888888888888
+      }
+     },
+     "diff_ci95": {
+      "valid_rate": [
+       0.0,
+       0.0
+      ],
+      "hallucination_rate": [
+       0.0,
+       0.0
+      ],
+      "experience.company F1": [
+       -0.2819407008086253,
+       0.19090909090909092
+      ],
+      "experience.job_title F1": [
+       0.0,
+       0.04761904761904767
+      ],
+      "education.school F1": [
+       0.0,
+       0.04225352112676051
+      ],
+      "personal_projects.name F1": [
+       -0.00654338549075395,
+       0.1794983642311886
+      ],
+      "skills F1": [
+       -0.006015037593985029,
+       0.06822892266176928
+      ],
+      "skills_canonical F1": [
+       -0.020315033046514497,
+       0.05885461215335186
+      ],
+      "certificates F1": [
+       -0.2998236331569665,
+       0.39440993788819867
+      ],
+      "honours F1": [
+       0.09523809523809523,
+       0.7999999999999999
+      ],
+      "languages F1": [
+       -0.17302573203194327,
+       0.07490347490347493
+      ],
+      "F1 trung bình (macro)": [
+       -0.017130657561238882,
+       0.1603961758177842
+      ],
+      "full_name Acc": [
+       -0.1071428571428571,
+       0.10344827586206895
+      ],
+      "email Acc": [
+       -0.09999999999999998,
+       0.09999999999999998
+      ],
+      "phone Acc": [
+       0.0,
+       0.0
+      ],
+      "github_url Acc": [
+       -0.1578947368421052,
+       0.1578947368421053
+      ]
+     }
+    }
+   },
+   "runtime": {
+    "base": {
+     "latency_mean_s": 4.805,
+     "latency_p50_s": 4.22,
+     "latency_p95_s": 12.76,
+     "output_tokens_mean": 1038.2058823529412,
+     "truncated_or_looped": 2,
+     "failed": 0
+    },
+    "v4": {
+     "latency_mean_s": 3.388529411764706,
+     "latency_p50_s": 2.68,
+     "latency_p95_s": 12.97,
+     "output_tokens_mean": 771.4117647058823,
+     "truncated_or_looped": 2,
+     "failed": 0
+    }
+   }
+  },
+  "all_unseen": {
+   "n": 174,
+   "variants": {
+    "A": {
+     "values": {
+      "base": {
+       "valid_rate": 1.0,
+       "hallucination_rate": 0.15897097625329815,
+       "experience.company F1": 0.5107296137339056,
+       "experience.job_title F1": 0.9051724137931035,
+       "education.school F1": 0.7974683544303797,
+       "personal_projects.name F1": 0.7062937062937064,
+       "skills F1": 0.6520070838252657,
+       "skills_canonical F1": 0.7301908617698092,
+       "certificates F1": 0.23684210526315788,
+       "honours F1": 0.16279069767441862,
+       "languages F1": 0.38344226579520696,
+       "F1 trung bình (macro)": 0.5443432801011431,
+       "full_name Acc": 0.8529411764705882,
+       "email Acc": 0.8793103448275862,
+       "phone Acc": 0.9552238805970149,
+       "github_url Acc": 0.8222222222222222
+      },
+      "v4": {
+       "valid_rate": 1.0,
+       "hallucination_rate": 0.08010801080108011,
+       "experience.company F1": 0.6557377049180327,
+       "experience.job_title F1": 0.9128205128205129,
+       "education.school F1": 0.8382838283828382,
+       "personal_projects.name F1": 0.7576301615798923,
+       "skills F1": 0.7064755002363321,
+       "skills_canonical F1": 0.7735761691619076,
+       "certificates F1": 0.2962962962962963,
+       "honours F1": 0.35114503816793896,
+       "languages F1": 0.7174887892376681,
+       "F1 trung bình (macro)": 0.6544847289549389,
+       "full_name Acc": 0.8823529411764706,
+       "email Acc": 0.8620689655172413,
+       "phone Acc": 0.9552238805970149,
+       "github_url Acc": 0.8666666666666667
+      }
+     },
+     "diff_ci95": {
+      "valid_rate": [
+       0.0,
+       0.0
+      ],
+      "hallucination_rate": [
+       -0.10946210456773242,
+       -0.04976507317477934
+      ],
+      "experience.company F1": [
+       0.05714285714285716,
+       0.22366982222638798
+      ],
+      "experience.job_title F1": [
+       -0.03842940685045948,
+       0.051633920390919186
+      ],
+      "education.school F1": [
+       0.01608611514271896,
+       0.06835124407009407
+      ],
+      "personal_projects.name F1": [
+       -0.007026173339602426,
+       0.10978228352999841
+      ],
+      "skills F1": [
+       0.026826013225219714,
+       0.08290906202765469
+      ],
+      "skills_canonical F1": [
+       0.019139762639871938,
+       0.06856787932564334
+      ],
+      "certificates F1": [
+       -0.05546415981198585,
+       0.18370285056147423
+      ],
+      "honours F1": [
+       0.0847404871216248,
+       0.30215529151699366
+      ],
+      "languages F1": [
+       0.26745201584238854,
+       0.3932292792598037
+      ],
+      "F1 trung bình (macro)": [
+       0.08537392741229854,
+       0.13491392909516386
+      ],
+      "full_name Acc": [
+       -0.026666666666666616,
+       0.09230769230769231
+      ],
+      "email Acc": [
+       -0.09677419354838712,
+       0.0535714285714286
+      ],
+      "phone Acc": [
+       -0.044117647058823484,
+       0.04347826086956519
+      ],
+      "github_url Acc": [
+       -0.06000000000000005,
+       0.14814814814814814
+      ]
+     }
+    },
+    "B": {
+     "values": {
+      "base": {
+       "valid_rate": 1.0,
+       "hallucination_rate": 0.004244482173174873,
+       "experience.company F1": 0.6235955056179776,
+       "experience.job_title F1": 0.9261083743842364,
+       "education.school F1": 0.8266666666666667,
+       "personal_projects.name F1": 0.7153024911032029,
+       "skills F1": 0.7108203000319184,
+       "skills_canonical F1": 0.7682430316316944,
+       "certificates F1": 0.27411167512690354,
+       "honours F1": 0.18064516129032257,
+       "languages F1": 0.7381974248927038,
+       "F1 trung bình (macro)": 0.6244309498892415,
+       "full_name Acc": 0.8676470588235294,
+       "email Acc": 0.8793103448275862,
+       "phone Acc": 0.9552238805970149,
+       "github_url Acc": 0.8222222222222222
+      },
+      "v4": {
+       "valid_rate": 1.0,
+       "hallucination_rate": 0.0,
+       "experience.company F1": 0.7025089605734767,
+       "experience.job_title F1": 0.9361702127659575,
+       "education.school F1": 0.8361204013377926,
+       "personal_projects.name F1": 0.7545126353790613,
+       "skills F1": 0.7138057910734282,
+       "skills_canonical F1": 0.7791882150133207,
+       "certificates F1": 0.2962962962962963,
+       "honours F1": 0.35658914728682173,
+       "languages F1": 0.7441860465116279,
+       "F1 trung bình (macro)": 0.6675236864030578,
+       "full_name Acc": 0.8823529411764706,
+       "email Acc": 0.8620689655172413,
+       "phone Acc": 0.9552238805970149,
+       "github_url Acc": 0.8444444444444444
+      }
+     },
+     "diff_ci95": {
+      "valid_rate": [
+       0.0,
+       0.0
+      ],
+      "hallucination_rate": [
+       -0.008090614886731391,
+       -0.000859106529209622
+      ],
+      "experience.company F1": [
+       -0.010739132464864354,
+       0.16428432411392002
+      ],
+      "experience.job_title F1": [
+       -0.03116577341305493,
+       0.04848484848484835
+      ],
+      "education.school F1": [
+       -0.022032374100719454,
+       0.04067796610169483
+      ],
+      "personal_projects.name F1": [
+       -0.022556390977443774,
+       0.09803181403188432
+      ],
+      "skills F1": [
+       -0.02051286707760469,
+       0.025488954735270353
+      ],
+      "skills_canonical F1": [
+       -0.011844376824857505,
+       0.032797687498506756
+      ],
+      "certificates F1": [
+       -0.09618740770573231,
+       0.1505755226685459
+      ],
+      "honours F1": [
+       0.06859320419180692,
+       0.2938498229384982
+      ],
+      "languages F1": [
+       -0.06350465313028764,
+       0.07557888237110222
+      ],
+      "F1 trung bình (macro)": [
+       0.01579441129116166,
+       0.07199039385847861
+      ],
+      "full_name Acc": [
+       -0.032258064516129004,
+       0.06779661016949146
+      ],
+      "email Acc": [
+       -0.09677419354838712,
+       0.0535714285714286
+      ],
+      "phone Acc": [
+       -0.044117647058823484,
+       0.04347826086956519
+      ],
+      "github_url Acc": [
+       -0.06976744186046513,
+       0.125
+      ]
+     }
+    }
+   },
+   "runtime": {
+    "base": {
+     "latency_mean_s": 4.612298850574712,
+     "latency_p50_s": 4.19,
+     "latency_p95_s": 7.65,
+     "output_tokens_mean": 1009.080459770115,
+     "truncated_or_looped": 5,
+     "failed": 0
+    },
+    "v4": {
+     "latency_mean_s": 3.5282183908045974,
+     "latency_p50_s": 2.68,
+     "latency_p95_s": 11.3,
+     "output_tokens_mean": 810.6264367816092,
+     "truncated_or_looped": 16,
+     "failed": 0
+    }
+   }
+  },
+  "seen": {
+   "n": 30,
+   "variants": {
+    "A": {
+     "values": {
+      "base": {
+       "valid_rate": 1.0,
+       "hallucination_rate": 0.03333333333333333,
+       "experience.company F1": 0.5869565217391305,
+       "experience.job_title F1": 0.9615384615384615,
+       "education.school F1": 0.9374999999999999,
+       "personal_projects.name F1": 0.759124087591241,
+       "skills F1": 0.7347703842549203,
+       "skills_canonical F1": 0.8051708217913205,
+       "certificates F1": 0.25,
+       "honours F1": 0.12121212121212122,
+       "languages F1": 0.3835616438356165,
+       "F1 trung bình (macro)": 0.5918329025214364,
+       "full_name Acc": 0.9666666666666667,
+       "email Acc": 0.9655172413793104,
+       "phone Acc": 1.0,
+       "github_url Acc": 0.9444444444444444
+      },
+      "v4": {
+       "valid_rate": 1.0,
+       "hallucination_rate": 0.0,
+       "experience.company F1": 0.7692307692307692,
+       "experience.job_title F1": 0.9583333333333334,
+       "education.school F1": 0.967741935483871,
+       "personal_projects.name F1": 0.9659863945578231,
+       "skills F1": 0.8362573099415206,
+       "skills_canonical F1": 0.903533906399236,
+       "certificates F1": 0.42105263157894735,
+       "honours F1": 0.48484848484848486,
+       "languages F1": 0.5652173913043478,
+       "F1 trung bình (macro)": 0.7460835312848871,
+       "full_name Acc": 1.0,
+       "email Acc": 0.9655172413793104,
+       "phone Acc": 1.0,
+       "github_url Acc": 0.8888888888888888
+      }
+     },
+     "diff_ci95": {
+      "valid_rate": [
+       0.0,
+       0.0
+      ],
+      "hallucination_rate": [
+       -0.05704697986577181,
+       -0.013245033112582781
+      ],
+      "experience.company F1": [
+       0.03418803418803418,
+       0.36118488253319714
+      ],
+      "experience.job_title F1": [
+       -0.01403508771929829,
+       0.0
+      ],
+      "education.school F1": [
+       -0.032258064516129004,
+       0.11263881544156518
+      ],
+      "personal_projects.name F1": [
+       0.05749565888481578,
+       0.369186046511628
+      ],
+      "skills F1": [
+       0.034204069851349383,
+       0.17580127960808822
+      ],
+      "skills_canonical F1": [
+       0.039634995820562846,
+       0.16002290440059852
+      ],
+      "certificates F1": [
+       0.03809523809523804,
+       0.4329501915708812
+      ],
+      "honours F1": [
+       -0.03571428571428564,
+       0.7638888888888891
+      ],
+      "languages F1": [
+       0.04301948051948068,
+       0.31120053655264945
+      ],
+      "F1 trung bình (macro)": [
+       0.07510571957501311,
+       0.22884842124378657
+      ],
+      "full_name Acc": [
+       0.0,
+       0.09999999999999998
+      ],
+      "email Acc": [
+       0.0,
+       0.0
+      ],
+      "phone Acc": [
+       0.0,
+       0.0
+      ],
+      "github_url Acc": [
+       -0.1875,
+       0.0
+      ]
+     }
+    },
+    "B": {
+     "values": {
+      "base": {
+       "valid_rate": 1.0,
+       "hallucination_rate": 0.0037174721189591076,
+       "experience.company F1": 0.7246376811594204,
+       "experience.job_title F1": 0.9302325581395349,
+       "education.school F1": 0.9374999999999999,
+       "personal_projects.name F1": 0.759124087591241,
+       "skills F1": 0.761996161228407,
+       "skills_canonical F1": 0.821969696969697,
+       "certificates F1": 0.26666666666666666,
+       "honours F1": 0.12903225806451615,
+       "languages F1": 0.6222222222222223,
+       "F1 trung bình (macro)": 0.641426454384001,
+       "full_name Acc": 0.9666666666666667,
+       "email Acc": 0.9655172413793104,
+       "phone Acc": 1.0,
+       "github_url Acc": 0.9444444444444444
+      },
+      "v4": {
+       "valid_rate": 1.0,
+       "hallucination_rate": 0.0,
+       "experience.company F1": 0.8679245283018868,
+       "experience.job_title F1": 0.9523809523809523,
+       "education.school F1": 0.967741935483871,
+       "personal_projects.name F1": 0.9659863945578231,
+       "skills F1": 0.8438735177865613,
+       "skills_canonical F1": 0.9119070667957404,
+       "certificates F1": 0.42105263157894735,
+       "honours F1": 0.48484848484848486,
+       "languages F1": 0.5909090909090909,
+       "F1 trung bình (macro)": 0.7618396919809522,
+       "full_name Acc": 1.0,
+       "email Acc": 0.9655172413793104,
+       "phone Acc": 1.0,
+       "github_url Acc": 0.8888888888888888
+      }
+     },
+     "diff_ci95": {
+      "valid_rate": [
+       0.0,
+       0.0
+      ],
+      "hallucination_rate": [
+       -0.01195219123505976,
+       0.0
+      ],
+      "experience.company F1": [
+       -0.03456297773346606,
+       0.3142667110076488
+      ],
+      "experience.job_title F1": [
+       -0.060374149659863874,
+       0.12499999999999989
+      ],
+      "education.school F1": [
+       -0.032258064516129004,
+       0.11263881544156518
+      ],
+      "personal_projects.name F1": [
+       0.05749565888481578,
+       0.369186046511628
+      ],
+      "skills F1": [
+       0.02282515073212754,
+       0.14734548601387454
+      ],
+      "skills_canonical F1": [
+       0.04091928466006034,
+       0.146507326789017
+      ],
+      "certificates F1": [
+       0.02857142857142858,
+       0.4064171122994653
+      ],
+      "honours F1": [
+       -0.07792207792207784,
+       0.7638888888888891
+      ],
+      "languages F1": [
+       -0.16707616707616701,
+       0.08536585365853644
+      ],
+      "F1 trung bình (macro)": [
+       0.024423839470149034,
+       0.21183735503160672
+      ],
+      "full_name Acc": [
+       0.0,
+       0.09999999999999998
+      ],
+      "email Acc": [
+       0.0,
+       0.0
+      ],
+      "phone Acc": [
+       0.0,
+       0.0
+      ],
+      "github_url Acc": [
+       -0.1875,
+       0.0
+      ]
+     }
+    }
+   },
+   "runtime": {
+    "base": {
+     "latency_mean_s": 5.811333333333334,
+     "latency_p50_s": 4.6,
+     "latency_p95_s": 14.18,
+     "output_tokens_mean": 1206.2333333333333,
+     "truncated_or_looped": 2,
+     "failed": 0
+    },
+    "v4": {
+     "latency_mean_s": 4.067666666666667,
+     "latency_p50_s": 3.14,
+     "latency_p95_s": 8.48,
+     "output_tokens_mean": 918.5666666666667,
+     "truncated_or_looped": 3,
+     "failed": 0
+    }
+   }
+  }
+ }
+}
