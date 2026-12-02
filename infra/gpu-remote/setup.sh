@@ -48,6 +48,7 @@ P_CVMATCH=$((PORT_BASE + 3))
 
 step() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 die() { printf '\033[1;31mLOI: %s\033[0m\n' "$*" >&2; exit 1; }
+source "$HERE/hf-model.sh"
 
 # ---------- 1. Ket noi SSH ----------
 step "Ket noi $TARGET:$SSH_PORT"
@@ -89,9 +90,10 @@ GGUF=""
 for c in "$REPO/ai-service/models/cv-extraction/$GGUF_NAME" "$REPO/ai-service/extraction/merged_model/$GGUF_NAME"; do
   [[ -f $c ]] && { GGUF=$c; break; }
 done
-[[ -n $GGUF ]] || die "Khong tim thay $GGUF_NAME trong ai-service/models/cv-extraction/ hoac ai-service/extraction/merged_model/."
+GGUF_SHA=$(hf_model_sha "$GGUF_NAME")
+[[ -n $GGUF_SHA || -z $GGUF ]] || GGUF_SHA=$(sha256sum "$GGUF" | cut -d" " -f1)
 [[ -d $REPO/ai-service/matching/kb-builder/out/snapshot ]] || die "Thieu KB snapshot ai-service/matching/kb-builder/out/snapshot/."
-echo "Model: ${GGUF#$REPO/}"
+echo "Model: $GGUF_NAME${GGUF:+ (ban local: ${GGUF#$REPO/})}"
 
 # ---------- 3b. cvmatch-db o may local ----------
 step "Bat cvmatch-db (Postgres + pgvector) o may local"
@@ -139,7 +141,11 @@ rsync -az --delete -e "$RSYNC_SSH" \
   --exclude extraction/data --exclude extraction/training --exclude extraction/merged_model \
   --exclude '*.docx' --exclude notebooks --exclude models/cv-extraction \
   "$REPO/ai-service/" "$TARGET:$REMOTE_DIR/ai-service/"
-rsync -az --partial --chmod=F644 --info=progress2 -e "$RSYNC_SSH" "$GGUF" "$TARGET:$REMOTE_DIR/ai-service/models/cv-extraction/"
+if ! hf_pull_model "$REMOTE_DIR/ai-service/models/cv-extraction" "$GGUF_NAME" "$GGUF_SHA"; then
+  [[ -n $GGUF ]] || die "Khong tai duoc $GGUF_NAME va khong co ban local trong ai-service/models/cv-extraction/ hoac ai-service/extraction/merged_model/."
+  echo "Day model tu may local..."
+  rsync -az --partial --chmod=F644 --info=progress2 -e "$RSYNC_SSH" "$GGUF" "$TARGET:$REMOTE_DIR/ai-service/models/cv-extraction/"
+fi
 
 # ---------- 6. .env tren may GPU ----------
 step "Ghi $REMOTE_DIR/.env"
