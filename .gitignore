@@ -54,3 +54,6 @@ CLAUDE.md
 .vscode
 .idea
 plan/
+
+# Claude Code personal settings
+.claude/settings.local.json
