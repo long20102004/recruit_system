@@ -215,11 +215,22 @@ EXTRACTION = [
       "tiếng Việt và tiếng Anh, văn bản trích từ PDF hai cột có thể bị xen dòng, và mô hình sinh có thể bịa thông tin."),
     Section("Dữ liệu và huấn luyện", level=2),
     UL([
-        "Dữ liệu: 895 mẫu huấn luyện gồm 552 CV sinh theo bố cục, 250 CV tổng hợp, 31 CV thật và 62 bản hoán đổi thông tin cá nhân từ CV thật; 60 mẫu dùng để theo dõi mất mát khi huấn luyện.",
+        "Dữ liệu: 895 mẫu huấn luyện gồm 552 CV sinh theo bố cục, 250 CV tổng hợp, 31 CV thật lấy từ bộ 210 CV PDF (`all_pdf`) và 62 bản hoán đổi thông tin cá nhân từ chính 31 CV này; 60 mẫu dùng để theo dõi mất mát khi huấn luyện.",
         "Mô hình nền Qwen3-1.7B, tinh chỉnh **QLoRA** (trọng số gốc 4 bit) bằng Unsloth + TRL: r = 16, α = 32, dropout 0, áp dụng cho mọi phép chiếu tuyến tính (`q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`).",
         "Siêu tham số: 2 epoch (224 bước, kích thước lô hiệu dụng 8), tốc độ học 2·10⁻⁴ lịch cosine, khởi động 5%, AdamW 8 bit, độ dài tối đa 4.096 token (mẫu dài nhất 3.882 token nên không mẫu nào bị cắt). Mất mát trên 60 mẫu theo dõi giảm từ 0,0195 (bước 25) xuống 0,0051 (bước 224).",
         "Sau huấn luyện, LoRA được gộp vào trọng số, chuyển sang GGUF và lượng tử hoá **Q4_K_M** (khoảng 1,1 GB).",
     ]),
+    P("{fig:EX-1} cho thấy nguồn và độ dài của 895 mẫu huấn luyện; {fig:EX-9} cho thấy phân bố của 552 CV sinh theo bố cục và cấp bậc."),
+    Figure("EX-1", "Biểu đồ nguồn (phân biệt mẫu từ all_pdf) và độ dài của 895 mẫu huấn luyện", width=0.97),
+    P("CV sinh theo bố cục chiếm 61,7% số mẫu; phần lấy từ `all_pdf` là 93 mẫu (10,4%), gồm 31 CV thật và 62 bản hoán đổi của chúng. Đối chiếu văn bản cho thấy thêm một mẫu thuộc nhóm CV tổng hợp gần trùng một CV trong `all_pdf`. Độ dài mẫu từ 1.048 đến 3.882 token, trung "
+      "bình 1.749, đều dưới giới hạn 4.096."),
+    Figure("EX-9", "Biểu đồ phân bố 552 CV sinh theo 14 bố cục và 4 cấp bậc (số trong ô là số CV)", width=0.97),
+    P("Mỗi bố cục có từ 35 đến 49 CV và đủ cả bốn cấp bậc. Cấp lead có 81 CV, ít hơn junior (135), middle (168) và senior (168)."),
+    P("Quá trình huấn luyện được theo dõi qua mất mát trên lô huấn luyện và trên 60 mẫu theo dõi ({fig:EX-2})."),
+    Figure("EX-2", "Biểu đồ mất mát trong quá trình tinh chỉnh Qwen3-1.7B (thang log)", width=0.97),
+    P("Mất mát trên mẫu theo dõi giảm ở mọi lần đo; phần lớn mức giảm diễn ra trong epoch đầu, sau bước 125 đường gần như đi ngang. Không có lần đo nào tăng "
+      "trở lại, nên trong 224 bước chưa thấy dấu hiệu quá khớp trên tập theo dõi. Tập theo dõi chỉ gồm CV sinh và CV tổng hợp (45 và 15 mẫu), nên đường này "
+      "không thay cho kết quả trên CV thật ở mục 3.6.3."),
     Section("Quy trình xử lý", level=2),
     OL([
         "Đọc văn bản: PDFBox cho PDF, Apache POI cho DOCX (đoạn văn và bảng). CV rỗng trả lỗi 422, tệp hỏng trả 400.",
@@ -378,6 +389,8 @@ EVALUATION = [
     P("Với trích xuất CV, bộ 210 CV PDF được chia theo quan hệ với dữ liệu huấn luyện: 30 CV đã dùng để huấn luyện, 3 CV trùng người hoặc gần trùng văn "
       "bản với dữ liệu huấn luyện và 3 CV không có nhãn bị loại khỏi đánh giá, còn 174 CV. Phép đo dùng văn bản đã trích từ PDF nên không đánh giá "
       "bước OCR. [MISSING: ai rà soát 34 nhãn và bằng cách nào] [MISSING: công cụ gán 140 nhãn còn lại]"),
+    P("{fig:EX-3} tóm tắt cách chia."),
+    Figure("EX-3", "Biểu đồ phân nhóm 210 CV PDF dùng cho đánh giá trích xuất", width=0.97),
     Section("Độ đo đánh giá", level=2),
     P("Trích xuất dùng F1 cho trường danh sách, độ chính xác cho thông tin liên hệ và tỉ lệ bịa thông tin; đối sánh dùng kiểm "
       "thử cặp và kiểm thử bất biến, cùng thời gian xử lý; chấm phỏng vấn dùng MAE (định nghĩa ở mục 3.2.13)."),
@@ -408,6 +421,7 @@ EVALUATION = [
     P("Tinh chỉnh tăng F1 trung bình từ 0,544 lên 0,654 và giảm tỉ lệ bịa thông tin từ 15,9% xuống 8,0%. Mức tăng lớn nhất ở ngoại ngữ và giải "
       "thưởng, là các trường có quy ước riêng của lược đồ. Khoảng tin cậy của chức danh, dự án, chứng chỉ và thông tin liên hệ chứa 0, nên chưa kết "
       "luận được có khác biệt ở các trường này. Tất cả đầu ra của hai mô hình đều đọc được thành JSON sau bước sửa cú pháp."),
+    P("Sau tầng hậu kiểm, kết quả trên cùng 174 CV như bảng sau."),
     Table("So sánh mô hình gốc và mô hình tinh chỉnh sau hậu kiểm (174 CV chưa dùng để huấn luyện)",
           ["Chỉ số", "Gốc", "Tinh chỉnh", "Chênh", "KTC 95%"],
           [
@@ -428,6 +442,22 @@ EVALUATION = [
     P("Sau hậu kiểm, mô hình tinh chỉnh vẫn có F1 trung bình cao hơn (0,668 so với 0,624) nhưng khoảng cách thu hẹp, và trong các trường "
       "riêng lẻ chỉ giải thưởng còn khoảng tin cậy không chứa 0. Tỉ lệ bịa thông tin của cả hai mô hình về gần 0 vì tầng hậu kiểm loại các giá trị không có "
       "căn cứ trong CV; kết quả này phản ánh tác dụng của hậu kiểm hơn là của tinh chỉnh."),
+    P("{fig:EX-4} và {fig:EX-5} đặt kết quả trước và sau hậu kiểm cạnh nhau: F1 từng trường của hai mô hình, và chênh lệch kèm khoảng tin cậy."),
+    Figure("EX-4", "Biểu đồ F1 theo trường của mô hình gốc và mô hình tinh chỉnh (174 CV)", width=0.97),
+    Figure("EX-5", "Biểu đồ chênh lệch giữa mô hình tinh chỉnh và mô hình gốc kèm KTC 95% (174 CV; * là độ chính xác, còn lại là F1)", width=0.97),
+    P("Hậu kiểm nâng F1 trung bình của mô hình gốc nhiều hơn mô hình tinh chỉnh, rõ nhất ở ngoại ngữ (từ 0,383 lên 0,738) và công ty (từ 0,511 lên 0,624), nên khoảng "
+      "cách giữa hai mô hình hẹp lại. Chứng chỉ và giải thưởng là hai trường có F1 thấp nhất ở cả hai mô hình. Khoảng tin cậy của chứng chỉ, giải thưởng và công "
+      "ty rộng hơn các trường khác, tức ước lượng ở các trường này kém chắc chắn hơn."),
+    P("Các bảng trên gộp mọi CV, chưa cho biết kết quả phân tán ra sao giữa các CV. Với mỗi CV, F1 = 2TP / (2TP + FP + FN), trong đó TP, FP, FN cộng trên tám "
+      "trường dạng danh sách; {fig:EX-7} là phân bố của giá trị này."),
+    Figure("EX-7", "Biểu đồ phân bố F1 theo từng CV (174 CV)", width=0.97),
+    P("Trước hậu kiểm, mô hình tinh chỉnh có F1 cao hơn ở 122 CV, thấp hơn ở 48 CV và bằng nhau ở 4 CV; trung vị tăng từ 0,65 lên 0,72. Sau hậu kiểm, các số này "
+      "là 97, 69 và 8 CV; trung vị 0,70 so với 0,73. Mô hình tinh chỉnh có nhiều CV đạt F1 từ 0,8 trở lên hơn (69 so với 46), nhưng cũng có nhiều CV dưới 0,5 hơn "
+      "(49 so với 44) và trung bình F1 theo CV thấp hơn một chút (0,633 so với 0,643). Cách tính này cho mọi CV trọng số như nhau và trường có nhiều giá trị "
+      "như kỹ năng chiếm phần lớn, khác với F1 trung bình theo trường ở bảng trên; sau hậu kiểm, trung bình theo hai cách ngược chiều nhau, nên lợi thế của tinh chỉnh ở bước này không đồng đều giữa các CV."),
+    P("{fig:EX-6} so sánh tỉ lệ bịa thông tin trên 174 CV và trên 34 CV có nhãn rà soát."),
+    Figure("EX-6", "Biểu đồ tỉ lệ bịa thông tin trước và sau hậu kiểm", width=0.97),
+    P("Ở cả hai tập, thứ tự giống nhau: tinh chỉnh giảm tỉ lệ bịa của đầu ra trực tiếp, còn hậu kiểm đưa tỉ lệ này về gần 0 ở cả hai mô hình."),
     Table("Đối chứng trên 34 CV có nhãn rà soát",
           ["Chỉ số", "Gốc", "Tinh chỉnh", "Chênh", "KTC 95%"],
           [
@@ -449,6 +479,11 @@ EVALUATION = [
           ], [0.5, 0.25, 0.25]),
     P("Phép đo này không bật FlashAttention và prompt-lookup. Mô hình tinh chỉnh nhanh hơn về trung bình, cùng với đầu ra ngắn hơn. Ngược lại, số CV bị cắt hoặc lặp "
       "tăng từ 5 lên 16 trên 174 CV và phân vị 95 của thời gian cao hơn, đây là điểm yếu của mô hình tinh chỉnh."),
+    P("{fig:EX-8} cho thấy từng CV và lý do dừng. “Chạm giới hạn token” là lượt sinh dùng hết 2.048 token; “chuỗi quá dài” và “giá trị lặp lại” là bộ chặn "
+      "vòng lặp dừng khi một chuỗi vượt 2.000 ký tự hoặc một giá trị từ 15 ký tự xuất hiện lần thứ ba trong cùng danh sách. Khi có lượt sinh nối tiếp, số token là tổng của hai lượt."),
+    Figure("EX-8", "Biểu đồ thời gian trích xuất theo số token đầu ra và lý do bị cắt hoặc lặp (174 CV)", width=0.97),
+    P("Thời gian gần như tỉ lệ thuận với số token đầu ra (hệ số tương quan Pearson 0,995 ở mô hình gốc và 0,991 ở mô hình tinh chỉnh). Có 9 CV mất trên 10 giây ở mô "
+      "hình tinh chỉnh, trong đó 5 CV bị cắt hoặc lặp; ở mô hình gốc là 4 và 2 CV. Dừng do chuỗi quá dài (6 CV) chỉ gặp ở mô hình tinh chỉnh."),
 
     Section("b) Đối sánh CV – việc làm", level=3),
     P("Bộ golden kiểm tra hành vi của riêng BERTScore với BGE-M3 ở dạng mô hình trần: chưa đổi alias về tên chuẩn, chưa che số và chưa áp hệ số phủ định, "
