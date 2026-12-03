@@ -387,109 +387,100 @@ EVALUATION = [
     Section("Bộ dữ liệu đánh giá", level=2),
     Table("Bộ dữ liệu dùng để đánh giá",
           ["Mô-đun", "Dữ liệu", "Ghi chú"],
-          [["Trích xuất CV", "174 CV thật không có trong dữ liệu huấn luyện, lấy từ bộ 210 CV PDF", "34 CV có nhãn rà soát, 140 CV có nhãn do công cụ gán"],
+          [["Trích xuất CV", "34 CV thật có nhãn rà soát, không có trong dữ liệu huấn luyện, lấy từ bộ 210 CV PDF", "Văn bản đầu vào đã ẩn danh (thay họ tên, email, số điện thoại, GitHub)"],
            ["Đối sánh", "Bộ kiểm thử golden 26 cặp tình huống, chia S1/S2/S3", "Chưa có bộ nhãn thật đủ lớn cho nDCG"],
            ["Đối sánh (thời gian)", "Một JD với 10–300 CV tổng hợp, GPU RTX 3090", "Đo cả lần đầu và khi đã có bộ nhớ đệm; đo ở cấu hình trước khi thêm C2–C4"],
            ["Chấm phỏng vấn", "52 câu trả lời có điểm người chấm", "Một phần là nhãn tổng hợp"]],
           [0.22, 0.48, 0.3]),
-    P("Với trích xuất CV, bộ 210 CV PDF được chia theo quan hệ với dữ liệu huấn luyện: 30 CV đã dùng để huấn luyện, 3 CV trùng người hoặc gần trùng văn "
-      "bản với dữ liệu huấn luyện và 3 CV không có nhãn bị loại khỏi đánh giá, còn 174 CV. Phép đo dùng văn bản đã trích từ PDF nên không đánh giá "
-      "bước OCR. [MISSING: ai rà soát 34 nhãn và bằng cách nào] [MISSING: công cụ gán 140 nhãn còn lại]"),
+    P("Với trích xuất CV, bộ 210 CV PDF được chia như sau: 34 CV có nhãn rà soát dành riêng cho đánh giá; 132 CV huấn luyện và 15 CV dev (mục 3.3.2); 24 CV bị "
+      "loại khi rà soát nhãn, 2 CV cùng chủ với CV trong tập đánh giá và 3 CV trùng với dữ liệu huấn luyện của phiên bản trước không được dùng. Ngoài 34 CV "
+      "này, mọi CV trong bộ hoặc đã dùng cho huấn luyện, hoặc bị loại, nên tập đánh giá chỉ có 34 CV. Phép đo dùng văn bản đã trích từ PDF nên không đánh giá bước OCR. "
+      "[MISSING: ai rà soát 34 nhãn và bằng cách nào]"),
     P("{fig:EX-3} tóm tắt cách chia."),
-    Figure("EX-3", "Biểu đồ phân nhóm 210 CV PDF dùng cho đánh giá trích xuất", width=0.97),
+    Figure("EX-3", "Biểu đồ phân nhóm 210 CV PDF cho huấn luyện và đánh giá trích xuất", width=0.97),
     Section("Độ đo đánh giá", level=2),
     P("Trích xuất dùng F1 cho trường danh sách, độ chính xác cho thông tin liên hệ và tỉ lệ bịa thông tin; đối sánh dùng kiểm "
       "thử cặp và kiểm thử bất biến, cùng thời gian xử lý; chấm phỏng vấn dùng MAE (định nghĩa ở mục 3.2.13)."),
     Section("Kết quả đánh giá", level=2),
     Section("a) Trích xuất CV", level=3),
-    P("Mô hình tinh chỉnh được so với chính mô hình nền Qwen3-1.7B chưa tinh chỉnh. Hai mô hình dùng cùng văn bản CV, cùng lời "
-      "nhắc, cùng kiểu lượng tử hoá Q4_K_M, cùng bộ phân tích JSON và giải mã tham lam; mô hình gốc chạy không có ví dụ mẫu. Các "
-      "trọng số không thuộc LoRA của hai tệp mô hình giống hệt nhau, nên chênh lệch chỉ đến từ bước tinh chỉnh. Khoảng tin cậy "
-      "(KTC) 95% của chênh lệch tính bằng bootstrap ghép cặp 2.000 lần theo CV; F1 trung bình là trung bình cộng F1 của tám trường dạng danh sách."),
-    P("Bảng dưới cho kết quả trực tiếp của mô hình, chưa qua hậu kiểm, trên 174 CV không có trong dữ liệu huấn luyện."),
-    Table("So sánh mô hình gốc và mô hình tinh chỉnh trước hậu kiểm (174 CV chưa dùng để huấn luyện)",
+    P("Việc huấn luyện mô hình (mục 3.3.2) và các phép đo dưới đây do công cụ AI (Claude Code) chạy trên máy GPU thuê, theo mã nguồn trong kho; sinh viên "
+      "chưa chạy lại. [MISSING: sinh viên chạy lại phép đo bằng `eval.run_models` và `eval.compare_v7`, ghi ngày vào cột verified của claims.csv]"),
+    P("Mô hình tinh chỉnh (v7) được so với chính mô hình nền Qwen3-1.7B chưa tinh chỉnh. Hai mô hình chạy trên cùng 34 văn bản CV, cùng kiểu lượng tử hoá "
+      "Q4_K_M, cùng llama.cpp trên một GPU RTX 3090, cùng bộ phân tích JSON và giải mã tham lam; mô hình gốc chạy không có ví dụ mẫu. Lời nhắc khác nhau: mô hình "
+      "gốc dùng lời nhắc của phiên bản trước, mô hình tinh chỉnh dùng lời nhắc v7 mà nó được huấn luyện cùng, nên chênh lệch gồm tác dụng của cả tinh chỉnh lẫn "
+      "lời nhắc. Khoảng tin cậy (KTC) 95% của chênh lệch tính bằng bootstrap ghép cặp 2.000 lần theo CV; F1 trung bình là trung bình cộng F1 của tám trường dạng danh sách."),
+    P("Bảng dưới cho kết quả trực tiếp của mô hình, chưa qua hậu kiểm."),
+    Table("So sánh mô hình gốc và mô hình tinh chỉnh trước hậu kiểm (34 CV có nhãn rà soát)",
           ["Chỉ số", "Gốc", "Tinh chỉnh", "Chênh", "KTC 95%"],
           [
-              ["Tỉ lệ bịa thông tin", "0,159", "0,080", "−0,079", "[−0,109; −0,050]"],
-              ["F1 trung bình", "0,544", "0,654", "+0,110", "[0,085; 0,135]"],
-              ["Công ty", "0,511", "0,656", "+0,145", "[0,057; 0,224]"],
-              ["Chức danh", "0,905", "0,913", "+0,008", "[−0,038; 0,052]"],
-              ["Trường học", "0,797", "0,838", "+0,041", "[0,016; 0,068]"],
-              ["Dự án", "0,706", "0,758", "+0,051", "[−0,007; 0,110]"],
-              ["Kỹ năng", "0,652", "0,706", "+0,054", "[0,027; 0,083]"],
-              ["Chứng chỉ", "0,237", "0,296", "+0,059", "[−0,055; 0,184]"],
-              ["Giải thưởng", "0,163", "0,351", "+0,188", "[0,085; 0,302]"],
-              ["Ngoại ngữ", "0,383", "0,717", "+0,334", "[0,267; 0,393]"],
-              ["Họ tên (độ chính xác)", "0,853", "0,882", "+0,029", "[−0,027; 0,092]"],
-              ["Email (độ chính xác)", "0,879", "0,862", "−0,017", "[−0,097; 0,054]"],
-              ["Điện thoại (độ chính xác)", "0,955", "0,955", "0,000", "[−0,044; 0,043]"],
+              ["Tỉ lệ bịa thông tin", "0,056", "0,004", "−0,052", "[−0,090; −0,018]"],
+              ["F1 trung bình", "0,642", "0,729", "+0,086", "[−0,047; 0,231]"],
+              ["Công ty", "0,628", "0,667", "+0,039", "[−0,208; 0,287]"],
+              ["Chức danh", "0,885", "0,941", "+0,057", "[−0,023; 0,150]"],
+              ["Trường học", "0,971", "0,928", "−0,043", "[−0,128; 0,029]"],
+              ["Dự án", "0,845", "0,755", "−0,089", "[−0,228; 0,063]"],
+              ["Kỹ năng", "0,780", "0,826", "+0,046", "[0,014; 0,078]"],
+              ["Chứng chỉ", "0,457", "0,258", "−0,199", "[−0,632; 0,545]"],
+              ["Giải thưởng", "0,000", "0,667", "+0,667", "[0,167; 1,000]"],
+              ["Ngoại ngữ", "0,575", "0,787", "+0,212", "[0,087; 0,336]"],
+              ["Họ tên (độ chính xác)", "0,786", "0,821", "+0,036", "[−0,077; 0,161]"],
+              ["Email (độ chính xác)", "0,897", "0,897", "0,000", "[−0,100; 0,100]"],
+              ["Điện thoại (độ chính xác)", "1,000", "1,000", "0,000", "[0,000; 0,000]"],
           ], [0.32, 0.14, 0.16, 0.14, 0.24]),
-    P("Tinh chỉnh tăng F1 trung bình từ 0,544 lên 0,654 và giảm tỉ lệ bịa thông tin từ 15,9% xuống 8,0%. Mức tăng lớn nhất ở ngoại ngữ và giải "
-      "thưởng, là các trường có quy ước riêng của lược đồ. Khoảng tin cậy của chức danh, dự án, chứng chỉ và thông tin liên hệ chứa 0, nên chưa kết "
-      "luận được có khác biệt ở các trường này. Tất cả đầu ra của hai mô hình đều đọc được thành JSON sau bước sửa cú pháp."),
-    P("Sau tầng hậu kiểm, kết quả trên cùng 174 CV như bảng sau."),
-    Table("So sánh mô hình gốc và mô hình tinh chỉnh sau hậu kiểm (174 CV chưa dùng để huấn luyện)",
+    P("Tinh chỉnh giảm tỉ lệ bịa thông tin từ 5,6% xuống 0,4% và tăng F1 ở kỹ năng, giải thưởng và ngoại ngữ, ba trường có khoảng tin cậy không chứa 0. "
+      "F1 trung bình tăng từ 0,642 lên 0,729 nhưng khoảng tin cậy chứa 0, nên với 34 CV chưa kết luận được về F1 trung bình. Trường học, dự án và chứng chỉ "
+      "có F1 thấp hơn mô hình gốc, khoảng tin cậy cũng chứa 0. Tất cả đầu ra của hai mô hình đều đọc được thành JSON sau bước sửa cú pháp."),
+    P("Sau tầng hậu kiểm, kết quả trên cùng 34 CV như bảng sau."),
+    Table("So sánh mô hình gốc và mô hình tinh chỉnh sau hậu kiểm (34 CV có nhãn rà soát)",
           ["Chỉ số", "Gốc", "Tinh chỉnh", "Chênh", "KTC 95%"],
           [
-              ["Tỉ lệ bịa thông tin", "0,004", "0,000", "−0,004", "[−0,008; −0,001]"],
-              ["F1 trung bình", "0,624", "0,668", "+0,043", "[0,016; 0,072]"],
-              ["Công ty", "0,624", "0,703", "+0,079", "[−0,011; 0,164]"],
-              ["Chức danh", "0,926", "0,936", "+0,010", "[−0,031; 0,048]"],
-              ["Trường học", "0,827", "0,836", "+0,009", "[−0,022; 0,041]"],
-              ["Dự án", "0,715", "0,755", "+0,039", "[−0,023; 0,098]"],
-              ["Kỹ năng", "0,711", "0,714", "+0,003", "[−0,021; 0,025]"],
-              ["Chứng chỉ", "0,274", "0,296", "+0,022", "[−0,096; 0,151]"],
-              ["Giải thưởng", "0,181", "0,357", "+0,176", "[0,069; 0,294]"],
-              ["Ngoại ngữ", "0,738", "0,744", "+0,006", "[−0,064; 0,076]"],
-              ["Họ tên (độ chính xác)", "0,868", "0,882", "+0,015", "[−0,032; 0,068]"],
-              ["Email (độ chính xác)", "0,879", "0,862", "−0,017", "[−0,097; 0,054]"],
-              ["Điện thoại (độ chính xác)", "0,955", "0,955", "0,000", "[−0,044; 0,043]"],
+              ["Tỉ lệ bịa thông tin", "0,000", "0,000", "0,000", "[0,000; 0,000]"],
+              ["F1 trung bình", "0,716", "0,735", "+0,020", "[−0,110; 0,169]"],
+              ["Công ty", "0,852", "0,667", "−0,186", "[−0,413; 0,040]"],
+              ["Chức danh", "0,958", "0,970", "+0,011", "[−0,081; 0,079]"],
+              ["Trường học", "0,971", "0,928", "−0,043", "[−0,128; 0,029]"],
+              ["Dự án", "0,845", "0,755", "−0,089", "[−0,228; 0,063]"],
+              ["Kỹ năng", "0,800", "0,838", "+0,038", "[0,005; 0,072]"],
+              ["Chứng chỉ", "0,457", "0,258", "−0,199", "[−0,632; 0,545]"],
+              ["Giải thưởng", "0,000", "0,667", "+0,667", "[0,167; 1,000]"],
+              ["Ngoại ngữ", "0,842", "0,800", "−0,042", "[−0,203; 0,104]"],
+              ["Họ tên (độ chính xác)", "0,821", "0,821", "0,000", "[−0,107; 0,103]"],
+              ["Email (độ chính xác)", "0,897", "0,897", "0,000", "[−0,100; 0,100]"],
+              ["Điện thoại (độ chính xác)", "1,000", "1,000", "0,000", "[0,000; 0,000]"],
           ], [0.32, 0.14, 0.16, 0.14, 0.24]),
-    P("Sau hậu kiểm, mô hình tinh chỉnh vẫn có F1 trung bình cao hơn (0,668 so với 0,624) nhưng khoảng cách thu hẹp, và trong các trường "
-      "riêng lẻ chỉ giải thưởng còn khoảng tin cậy không chứa 0. Tỉ lệ bịa thông tin của cả hai mô hình về gần 0 vì tầng hậu kiểm loại các giá trị không có "
-      "căn cứ trong CV; kết quả này phản ánh tác dụng của hậu kiểm hơn là của tinh chỉnh."),
+    P("Sau hậu kiểm, F1 trung bình của hai mô hình gần nhau (0,716 và 0,735) và chỉ kỹ năng, giải thưởng còn khoảng tin cậy không chứa 0. Tỉ lệ bịa thông tin của "
+      "cả hai về 0 vì tầng hậu kiểm loại các giá trị không có căn cứ trong CV. Hậu kiểm nâng mô hình gốc nhiều hơn, rõ nhất ở công ty (từ 0,628 lên 0,852) và "
+      "ngoại ngữ (từ 0,575 lên 0,842); với mô hình tinh chỉnh, công ty giữ nguyên 0,667."),
     P("{fig:EX-4} và {fig:EX-5} đặt kết quả trước và sau hậu kiểm cạnh nhau: F1 từng trường của hai mô hình, và chênh lệch kèm khoảng tin cậy."),
-    Figure("EX-4", "Biểu đồ F1 theo trường của mô hình gốc và mô hình tinh chỉnh (174 CV)", width=0.97),
-    Figure("EX-5", "Biểu đồ chênh lệch giữa mô hình tinh chỉnh và mô hình gốc kèm KTC 95% (174 CV; * là độ chính xác, còn lại là F1)", width=0.97),
-    P("Hậu kiểm nâng F1 trung bình của mô hình gốc nhiều hơn mô hình tinh chỉnh, rõ nhất ở ngoại ngữ (từ 0,383 lên 0,738) và công ty (từ 0,511 lên 0,624), nên khoảng "
-      "cách giữa hai mô hình hẹp lại. Chứng chỉ và giải thưởng là hai trường có F1 thấp nhất ở cả hai mô hình. Khoảng tin cậy của chứng chỉ, giải thưởng và công "
-      "ty rộng hơn các trường khác, tức ước lượng ở các trường này kém chắc chắn hơn."),
+    Figure("EX-4", "Biểu đồ F1 theo trường của mô hình gốc và mô hình tinh chỉnh (34 CV)", width=0.97),
+    Figure("EX-5", "Biểu đồ chênh lệch giữa mô hình tinh chỉnh và mô hình gốc kèm KTC 95% (34 CV; * là độ chính xác, còn lại là F1)", width=0.97),
+    P("Khoảng tin cậy của chứng chỉ, giải thưởng và công ty rộng vì 34 CV chỉ có ít giá trị ở các trường này, nên ước lượng ở đây kém chắc chắn nhất."),
     P("Các bảng trên gộp mọi CV, chưa cho biết kết quả phân tán ra sao giữa các CV. Với mỗi CV, F1 = 2TP / (2TP + FP + FN), trong đó TP, FP, FN cộng trên tám "
       "trường dạng danh sách; {fig:EX-7} là phân bố của giá trị này."),
-    Figure("EX-7", "Biểu đồ phân bố F1 theo từng CV (174 CV)", width=0.97),
-    P("Trước hậu kiểm, mô hình tinh chỉnh có F1 cao hơn ở 122 CV, thấp hơn ở 48 CV và bằng nhau ở 4 CV; trung vị tăng từ 0,65 lên 0,72. Sau hậu kiểm, các số này "
-      "là 97, 69 và 8 CV; trung vị 0,70 so với 0,73. Mô hình tinh chỉnh có nhiều CV đạt F1 từ 0,8 trở lên hơn (69 so với 46), nhưng cũng có nhiều CV dưới 0,5 hơn "
-      "(49 so với 44) và trung bình F1 theo CV thấp hơn một chút (0,633 so với 0,643). Cách tính này cho mọi CV trọng số như nhau và trường có nhiều giá trị "
-      "như kỹ năng chiếm phần lớn, khác với F1 trung bình theo trường ở bảng trên; sau hậu kiểm, trung bình theo hai cách ngược chiều nhau, nên lợi thế của tinh chỉnh ở bước này không đồng đều giữa các CV."),
-    P("{fig:EX-6} so sánh tỉ lệ bịa thông tin trên 174 CV và trên 34 CV có nhãn rà soát."),
-    Figure("EX-6", "Biểu đồ tỉ lệ bịa thông tin trước và sau hậu kiểm", width=0.97),
-    P("Ở cả hai tập, thứ tự giống nhau: tinh chỉnh giảm tỉ lệ bịa của đầu ra trực tiếp, còn hậu kiểm đưa tỉ lệ này về gần 0 ở cả hai mô hình."),
-    Table("Đối chứng trên 34 CV có nhãn rà soát",
-          ["Chỉ số", "Gốc", "Tinh chỉnh", "Chênh", "KTC 95%"],
-          [
-              ["Tỉ lệ bịa thông tin, trước hậu kiểm", "0,056", "0,032", "−0,024", "[−0,048; −0,001]"],
-              ["F1 trung bình, trước hậu kiểm", "0,642", "0,767", "+0,125", "[0,047; 0,216]"],
-              ["Tỉ lệ bịa thông tin, sau hậu kiểm", "0,000", "0,000", "0,000", "[0,000; 0,000]"],
-              ["F1 trung bình, sau hậu kiểm", "0,716", "0,782", "+0,066", "[−0,017; 0,160]"],
-          ], [0.32, 0.14, 0.16, 0.14, 0.24]),
-    P("Trên 34 CV đối chứng, chiều chênh lệch giống bảng chính. Trước hậu kiểm, khác biệt về F1 trung bình rõ; sau hậu kiểm, khoảng tin cậy "
-      "chứa 0 nên cỡ mẫu này chưa đủ để kết luận."),
-    Table("Thời gian và độ dài đầu ra trên RTX 3090, llama.cpp, toàn bộ lớp trên GPU (174 CV)",
+    Figure("EX-7", "Biểu đồ phân bố F1 theo từng CV (34 CV)", width=0.97),
+    P("Trước hậu kiểm, mô hình tinh chỉnh có F1 cao hơn ở 27 CV, thấp hơn ở 6 CV và bằng nhau ở 1 CV; trung vị tăng từ 0,771 lên 0,857. Sau hậu kiểm, các số này "
+      "là 20, 12 và 2 CV; trung vị 0,787 so với 0,857. Sau hậu kiểm, mô hình tinh chỉnh có 21 CV đạt F1 từ 0,8 trở lên (mô hình gốc 16) và 2 CV dưới 0,5 (mô hình gốc 1). "
+      "Cách tính này cho mọi CV trọng số như nhau và trường có nhiều giá trị như kỹ năng chiếm phần lớn, khác với F1 trung bình theo trường ở bảng trên."),
+    P("{fig:EX-6} so sánh tỉ lệ bịa thông tin trước và sau hậu kiểm."),
+    Figure("EX-6", "Biểu đồ tỉ lệ bịa thông tin trước và sau hậu kiểm (34 CV)", width=0.97),
+    P("Tinh chỉnh giảm tỉ lệ bịa của đầu ra trực tiếp, còn hậu kiểm đưa tỉ lệ này về 0 ở cả hai mô hình."),
+    Table("Thời gian và độ dài đầu ra trên RTX 3090, llama.cpp, toàn bộ lớp trên GPU (34 CV)",
           ["Chỉ số", "Gốc", "Tinh chỉnh"],
           [
-              ["Thời gian trung bình (s/CV)", "4,61", "3,53"],
-              ["Trung vị (s)", "4,19", "2,68"],
-              ["Phân vị 95 (s)", "7,65", "11,30"],
-              ["Số token đầu ra trung bình", "1009,08", "810,63"],
-              ["Số CV bị cắt hoặc lặp", "5", "16"],
+              ["Thời gian trung bình (s/CV)", "4,85", "3,61"],
+              ["Trung vị (s)", "4,29", "2,84"],
+              ["Phân vị 95 (s)", "12,72", "9,21"],
+              ["Số token đầu ra trung bình", "1038,21", "794,47"],
+              ["Số CV bị cắt hoặc lặp", "2", "2"],
           ], [0.5, 0.25, 0.25]),
-    P("Phép đo này không bật FlashAttention và prompt-lookup. Mô hình tinh chỉnh nhanh hơn về trung bình, cùng với đầu ra ngắn hơn. Ngược lại, số CV bị cắt hoặc lặp "
-      "tăng từ 5 lên 16 trên 174 CV và phân vị 95 của thời gian cao hơn, đây là điểm yếu của mô hình tinh chỉnh."),
+    P("Phép đo này không bật FlashAttention và prompt-lookup. Mô hình tinh chỉnh nhanh hơn ở cả trung bình, trung vị và phân vị 95, cùng với đầu ra ngắn hơn; "
+      "số CV bị cắt hoặc lặp bằng nhau (2 trên 34)."),
     P("{fig:EX-8} cho thấy từng CV và lý do dừng. “Chạm giới hạn token” là lượt sinh dùng hết 2.048 token; “chuỗi quá dài” và “giá trị lặp lại” là bộ chặn "
       "vòng lặp dừng khi một chuỗi vượt 2.000 ký tự hoặc một giá trị từ 15 ký tự xuất hiện lần thứ ba trong cùng danh sách. Khi có lượt sinh nối tiếp, số token là tổng của hai lượt."),
-    Figure("EX-8", "Biểu đồ thời gian trích xuất theo số token đầu ra và lý do bị cắt hoặc lặp (174 CV)", width=0.97),
-    P("Thời gian gần như tỉ lệ thuận với số token đầu ra (hệ số tương quan Pearson 0,995 ở mô hình gốc và 0,991 ở mô hình tinh chỉnh). Có 9 CV mất trên 10 giây ở mô "
-      "hình tinh chỉnh, trong đó 5 CV bị cắt hoặc lặp; ở mô hình gốc là 4 và 2 CV. Dừng do chuỗi quá dài (6 CV) chỉ gặp ở mô hình tinh chỉnh."),
+    Figure("EX-8", "Biểu đồ thời gian trích xuất theo số token đầu ra và lý do bị cắt hoặc lặp (34 CV)", width=0.97),
+    P("Thời gian gần như tỉ lệ thuận với số token đầu ra (hệ số tương quan Pearson 0,995 ở mô hình gốc và 0,992 ở mô hình tinh chỉnh). Ở mô hình gốc, 2 CV mất trên "
+      "10 giây, cả hai đều chạm giới hạn token; ở mô hình tinh chỉnh là 1 CV, cũng bị cắt. Mô hình tinh chỉnh có 1 CV dừng do giá trị lặp lại và 1 CV chạm giới hạn token."),
+    P("[MISSING: nhận định của sinh viên về việc chọn mô hình v7 (huấn luyện chỉ trên CV thật) làm mô hình của hệ thống, kể cả các trường v7 thấp hơn mô hình gốc]"),
 
     Section("b) Đối sánh CV – việc làm", level=3),
     P("Bộ golden kiểm tra hành vi của riêng BERTScore với BGE-M3 ở dạng mô hình trần: chưa đổi alias về tên chuẩn, chưa che số và chưa áp hệ số phủ định, "
