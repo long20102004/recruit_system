@@ -1,8 +1,8 @@
 """Chương 3: Cơ sở lý thuyết và thiết kế các mô-đun AI (bám bố cục chương 3 của template.pdf).
 
 Số liệu lấy từ báo cáo đánh giá và cấu hình trong repo:
-- evidence/ft-compare/results.json (mô hình gốc và v4 trên all_pdf); data/retrain_v4/summary.json,
-  data/finetune_output_v4/train_log.json, checkpoint-v4/adapter_config.json (r = 16, alpha = 32)
+- evidence/ft-compare-v7/results.json, chart_data.json (mô hình gốc và v7 trên 34 CV có nhãn rà soát);
+  evidence/ft-compare-v7/training/{dataset_summary,review_log,train_log,train_env}.json; ai-service/extraction/training/train_v7.py
 - ai-service/matching/service/config/{retrieve,rr,bertscore,prep,explain}.yaml (retrieve-1.1, rr-1.3);
   research/reports/golden_full.md, bench_gpu.md
 - ai-service/matching/kb-builder/README.md, docs/trang-thai-kb.md, out/snapshot/kb-2026-11-24/manifest.json
@@ -522,10 +522,11 @@ EVALUATION = [
 CONCLUSION = [
     Section("Kết luận"),
     P("Chương 3 đã trình bày cơ sở lý thuyết (Transformer, mô hình ngôn ngữ sinh, LoRA/QLoRA, lượng tử hoá, vector nhúng, BM25, "
-      "truy hồi nhiều tầng, BERTScore, hồi quy Ridge) và thiết kế ba mô-đun AI. Trên 174 CV không dùng để huấn luyện, tinh chỉnh "
-      "nâng F1 trung bình của trích xuất CV từ 0,544 lên 0,654 trước hậu kiểm và từ 0,624 lên 0,668 sau hậu kiểm, trung bình 3,53 giây mỗi CV trên GPU; BERTScore với BGE-M3 (mô hình trần) đạt 24/25 đến 25/26 tình huống "
+      "truy hồi nhiều tầng, BERTScore, hồi quy Ridge) và thiết kế ba mô-đun AI. Mô hình trích xuất CV được tinh chỉnh chỉ trên CV thật (132 CV và 132 bản tăng cường); trên 34 CV có nhãn rà soát, "
+      "tinh chỉnh giảm tỉ lệ bịa thông tin từ 5,6% xuống 0,4% trước hậu kiểm và tăng F1 ở kỹ năng, giải thưởng, ngoại ngữ, còn F1 trung bình (0,642 lên 0,729 trước "
+      "hậu kiểm, 0,716 lên 0,735 sau hậu kiểm) chưa khác biệt có ý nghĩa ở cỡ mẫu này; trung bình 3,61 giây mỗi CV trên GPU; BERTScore với BGE-M3 (mô hình trần) đạt 24/25 đến 25/26 tình huống "
       "golden tuỳ cách chia; đối sánh hai tầng xử lý 300 CV trong khoảng 1,3 giây (1,5 giây ở lần chạy đầu); chấm phỏng vấn sau hiệu chỉnh có sai số khoảng 1 điểm. Hạn chế chính là thiếu bộ "
-      "nhãn thật quy mô lớn để đo nDCG cho đối sánh và để đánh giá chấm phỏng vấn đầy đủ."),
+      "nhãn thật quy mô lớn để đo nDCG cho đối sánh, để đánh giá trích xuất CV (mới có 34 CV) và chấm phỏng vấn đầy đủ."),
 ]
 
 CH3 = [*INTRO, *THEORY, *EXTRACTION, *MATCHING, *INTERVIEW, *EVALUATION, *CONCLUSION]

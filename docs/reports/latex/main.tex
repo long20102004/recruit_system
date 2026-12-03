@@ -1129,23 +1129,26 @@ Các đặc trưng độ tương đồng (BERTScore, độ phủ barem) không t
 Đầu vào là văn bản CV (đọc từ PDF hoặc DOCX), đầu ra là JSON theo lược đồ \texttt{CandidateProfile}: thông tin cá nhân, mục tiêu, học vấn, kinh nghiệm, dự án, kỹ năng, chứng chỉ, giải thưởng và ngoại ngữ. Khó khăn: CV không có bố cục chuẩn, trộn tiếng Việt và tiếng Anh, văn bản trích từ PDF hai cột có thể bị xen dòng, và mô hình sinh có thể bịa thông tin.
 
 \subsection{Dữ liệu và huấn luyện}
-\begin{itemize}\item Dữ liệu: 895 mẫu huấn luyện gồm 552 CV sinh theo bố cục, 250 CV tổng hợp, 31 CV thật lấy từ bộ 210 CV PDF (\texttt{all\_\allowbreak{}pdf}) và 62 bản hoán đổi thông tin cá nhân từ chính 31 CV này; 60 mẫu dùng để theo dõi mất mát khi huấn luyện.
-\item Mô hình nền Qwen3-1.7B, tinh chỉnh \textbf{QLoRA} (trọng số gốc 4 bit) bằng Unsloth + TRL: r = 16, α = 32, dropout 0, áp dụng cho mọi phép chiếu tuyến tính (\texttt{q\_\allowbreak{}proj}, \texttt{k\_\allowbreak{}proj}, \texttt{v\_\allowbreak{}proj}, \texttt{o\_\allowbreak{}proj}, \texttt{gate\_\allowbreak{}proj}, \texttt{up\_\allowbreak{}proj}, \texttt{down\_\allowbreak{}proj}).
-\item Siêu tham số: 2 epoch (224 bước, kích thước lô hiệu dụng 8), tốc độ học 2·10$^{-}$⁴ lịch cosine, khởi động 5\%, AdamW 8 bit, độ dài tối đa 4.096 token (mẫu dài nhất 3.882 token nên không mẫu nào bị cắt). Mất mát trên 60 mẫu theo dõi giảm từ 0,0195 (bước 25) xuống 0,0051 (bước 224).
+Mô hình dùng trong hệ thống (phiên bản v7) chỉ được huấn luyện trên CV thật, không dùng CV do mô hình ngôn ngữ sinh ra. Nguồn là bộ 210 CV PDF (\texttt{all\_\allowbreak{}pdf}); văn bản đầu vào được trích bằng chính bộ đọc PDF của dịch vụ (PDFBox, có xử lý bố cục hai cột), nên mô hình học trên đúng loại văn bản nó nhận khi chạy thật.
+
+\begin{itemize}\item Chọn CV: bỏ 34 CV dành cho đánh giá (mục 3.6.1) và 3 CV trùng người hoặc gần trùng văn bản với dữ liệu huấn luyện của phiên bản trước, còn 173 CV. Khi rà soát loại thêm 24 CV: 12 CV gần như không đọc được hoặc không phải CV, 12 CV là ảnh OCR bị trộn cột nặng đến mức không kiểm chứng được nhãn. Kiểm tra rò rỉ theo người (tên, email, số điện thoại, độ trùng văn bản) loại 2 CV cùng chủ với CV trong tập đánh giá. Còn 147 CV của 144 người.
+\item Gán nhãn: mô hình gpt-6.1-terra của OpenAI gán nhãn JSON theo một bản hướng dẫn quy ước gồm 10 quy tắc (chép nguyên văn kể cả lỗi OCR, năm dự kiến tốt nghiệp vào \texttt{end\_\allowbreak{}year}, dự án học tập không có công ty vào \texttt{personal\_\allowbreak{}projects}, ngoại ngữ nằm trong mục Kỹ năng vào \texttt{languages}...). Claude (Anthropic) rà soát nhãn: kiểm tra tự động cho 0 lỗi lược đồ; 53 giá trị không tìm thấy nguyên văn trong CV được xem từng giá trị; một lượt rà quy ước trên 47 CV; đọc toàn văn 15 CV lấy ngẫu nhiên, trong đó 2 CV còn lỗi và đã sửa. Nhãn không được người rà soát.
+\item Chia tập: 132 CV để huấn luyện và 15 CV để theo dõi mất mát (tập dev), chia theo người để một người không nằm ở cả hai tập.
+\item Tăng cường dữ liệu: mỗi CV huấn luyện sinh thêm một bản biến đổi, nhãn được biến đổi theo: thay thông tin cá nhân, tên trường, công ty bằng giá trị khác (51 bản); bỏ một mục hoặc dòng liên hệ (34 bản); đổi tiêu đề mục Anh–Việt, ký hiệu đầu dòng hoặc thứ tự hai mục liền nhau (47 bản). Bản nào làm tăng số giá trị không có căn cứ trong văn bản thì bị loại. Tập huấn luyện có 264 mẫu (132 CV thật và 132 bản biến đổi); bản biến đổi chỉ thêm vào tập huấn luyện, không vào tập dev.
+\item Lời nhắc huấn luyện (phiên bản v7) nêu đủ các quy ước trên, để lời nhắc và nhãn không mâu thuẫn nhau.
+\item Mô hình nền Qwen3-1.7B, tinh chỉnh \textbf{QLoRA} (trọng số gốc 4 bit) bằng Unsloth + TRL: r = 16, α = 32, dropout 0, áp dụng cho mọi phép chiếu tuyến tính (\texttt{q\_\allowbreak{}proj}, \texttt{k\_\allowbreak{}proj}, \texttt{v\_\allowbreak{}proj}, \texttt{o\_\allowbreak{}proj}, \texttt{gate\_\allowbreak{}proj}, \texttt{up\_\allowbreak{}proj}, \texttt{down\_\allowbreak{}proj}); chỉ tính mất mát trên phần trả lời.
+\item Siêu tham số: 3 epoch (99 bước, kích thước lô hiệu dụng 8), tốc độ học 2·10$^{-}$⁴ lịch cosine, khởi động 5\%, suy giảm trọng số 0,01, AdamW 8 bit, độ dài tối đa 6.144 token (mẫu dài nhất 5.147 token nên không mẫu nào bị cắt). Cứ 10 bước đo mất mát trên tập dev một lần và giữ checkpoint có mất mát dev nhỏ nhất.
 \item Sau huấn luyện, LoRA được gộp vào trọng số, chuyển sang GGUF và lượng tử hoá \textbf{Q4\_K\_M} (khoảng 1,1 GB).
 \end{itemize}
-Hình 3.2 cho thấy nguồn và độ dài của 895 mẫu huấn luyện; Hình 3.3 cho thấy phân bố của 552 CV sinh theo bố cục và cấp bậc.
+Hình 3.2 cho thấy nguồn và độ dài của các mẫu huấn luyện.
 
-\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-1.png}\caption{Biểu đồ nguồn (phân biệt mẫu từ all\_pdf) và độ dài của 895 mẫu huấn luyện}\end{figure}
-CV sinh theo bố cục chiếm 61,7\% số mẫu; phần lấy từ \texttt{all\_\allowbreak{}pdf} là 93 mẫu (10,4\%), gồm 31 CV thật và 62 bản hoán đổi của chúng. Đối chiếu văn bản cho thấy thêm một mẫu thuộc nhóm CV tổng hợp gần trùng một CV trong \texttt{all\_\allowbreak{}pdf}. Độ dài mẫu từ 1.048 đến 3.882 token, trung bình 1.749, đều dưới giới hạn 4.096.
+\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-1.png}\caption{Biểu đồ nguồn và độ dài token của 264 mẫu huấn luyện và 15 mẫu dev}\end{figure}
+Độ dài mẫu huấn luyện từ 919 đến 5.147 token, trung vị 2.056. Trong 132 CV huấn luyện, 73 CV có văn bản bị cắt cụt hoặc mất phần đầu (thường mất tên và thông tin liên hệ khi trích từ PDF) và 21 CV có lỗi OCR; mô hình vì vậy học cả trên văn bản xấu như khi chạy thật.
 
-\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-9.png}\caption{Biểu đồ phân bố 552 CV sinh theo 14 bố cục và 4 cấp bậc (số trong ô là số CV)}\end{figure}
-Mỗi bố cục có từ 35 đến 49 CV và đủ cả bốn cấp bậc. Cấp lead có 81 CV, ít hơn junior (135), middle (168) và senior (168).
+Quá trình huấn luyện được theo dõi qua mất mát trên lô huấn luyện và trên 15 mẫu dev (Hình 3.3).
 
-Quá trình huấn luyện được theo dõi qua mất mát trên lô huấn luyện và trên 60 mẫu theo dõi (Hình 3.4).
-
-\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-2.png}\caption{Biểu đồ mất mát trong quá trình tinh chỉnh Qwen3-1.7B (thang log)}\end{figure}
-Mất mát trên mẫu theo dõi giảm ở mọi lần đo; phần lớn mức giảm diễn ra trong epoch đầu, sau bước 125 đường gần như đi ngang. Không có lần đo nào tăng trở lại, nên trong 224 bước chưa thấy dấu hiệu quá khớp trên tập theo dõi. Tập theo dõi chỉ gồm CV sinh và CV tổng hợp (45 và 15 mẫu), nên đường này không thay cho kết quả trên CV thật ở mục 3.6.3.
+\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-2.png}\caption{Biểu đồ mất mát trong quá trình tinh chỉnh Qwen3-1.7B trên CV thật (thang log)}\end{figure}
+Mất mát trên tập dev giảm từ 0,345 trước khi huấn luyện xuống 0,059 ở bước 60 (gần cuối epoch thứ hai), sau đó đi ngang và nhích lên 0,061 ở bước 99; checkpoint bước 60 được giữ làm mô hình cuối. Huấn luyện mất khoảng 5 phút trên một GPU RTX 3090, bộ nhớ GPU cao nhất khoảng 13,3 GB. Tập dev chỉ có 15 CV nên đường này không thay cho kết quả ở mục 3.6.3.
 
 \subsection{Quy trình xử lý}
 \begin{enumerate}\item Đọc văn bản: PDFBox cho PDF, Apache POI cho DOCX (đoạn văn và bảng). CV rỗng trả lỗi 422, tệp hỏng trả 400.
@@ -1237,7 +1240,7 @@ Tổng chỉ lấy trên các đặc trưng đang dùng được cho cặp (JD, 
 Phần giải thích được sinh bằng \textbf{mẫu} (Jinja2), không dùng mô hình sinh, và chỉ tạo khi nhà tuyển dụng mở chi tiết: kỹ năng khớp, khớp một phần (cha – con, anh em theo đồ thị tri thức), còn thiếu; với mỗi trách nhiệm, chỉ ra gạch đầu dòng khớp nhất và các từ đã được đáp ứng (từ xuất hiện nguyên văn hoặc có độ tương đồng token ≥ 0,90); kèm tối đa ba câu hỏi phỏng vấn gợi ý. Chiều CV → JD dùng một mẫu riêng viết cho ứng viên.
 
 \begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-4.png}\caption{Luồng xử lý đối sánh một JD với tập CV}\end{figure}
-Chiều ngược lại (ứng viên xem Việc phù hợp) đi qua cùng các tầng nhưng truy hồi trên kho JD đang mở; CV chính phải được đồng bộ sang cvmatch trước, nếu chưa thì backend đồng bộ ngay rồi mới gọi đối sánh. Hình 3.8 là luồng xử lý của chiều này; khác với chiều JD → CV, backend yêu cầu N = 20 JD và phần giải thích dùng mẫu viết cho ứng viên.
+Chiều ngược lại (ứng viên xem Việc phù hợp) đi qua cùng các tầng nhưng truy hồi trên kho JD đang mở; CV chính phải được đồng bộ sang cvmatch trước, nếu chưa thì backend đồng bộ ngay rồi mới gọi đối sánh. Hình 3.7 là luồng xử lý của chiều này; khác với chiều JD → CV, backend yêu cầu N = 20 JD và phần giải thích dùng mẫu viết cho ứng viên.
 
 \begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-6.png}\caption{Luồng xử lý đối sánh một CV với các JD đang mở}\end{figure}
 Embedding token của BERTScore được đệm hai tầng (RAM và bảng \texttt{bertscore\_\allowbreak{}token\_\allowbreak{}cache}, float16) theo khoá gồm mã băm văn bản và cấu hình; embedding của gạch đầu dòng CV không phụ thuộc JD nên dùng lại cho mọi JD.
@@ -1264,110 +1267,103 @@ Hồi quy Ridge (mục 3.2.12) ánh xạ vector đặc trưng sang điểm 0–1
 \caption{Bộ dữ liệu dùng để đánh giá}\\
 \toprule \textbf{Mô-đun} & \textbf{Dữ liệu} & \textbf{Ghi chú} \\ \midrule \endfirsthead
 \toprule \textbf{Mô-đun} & \textbf{Dữ liệu} & \textbf{Ghi chú} \\ \midrule \endhead
-Trích xuất CV & 174 CV thật không có trong dữ liệu huấn luyện, lấy từ bộ 210 CV PDF & 34 CV có nhãn rà soát, 140 CV có nhãn do công cụ gán \\ \midrule
+Trích xuất CV & 34 CV thật có nhãn rà soát, không có trong dữ liệu huấn luyện, lấy từ bộ 210 CV PDF & Văn bản đầu vào đã ẩn danh (thay họ tên, email, số điện thoại, GitHub) \\ \midrule
 Đối sánh & Bộ kiểm thử golden 26 cặp tình huống, chia S1/S2/S3 & Chưa có bộ nhãn thật đủ lớn cho nDCG \\ \midrule
 Đối sánh (thời gian) & Một JD với 10–300 CV tổng hợp, GPU RTX 3090 & Đo cả lần đầu và khi đã có bộ nhớ đệm; đo ở cấu hình trước khi thêm C2–C4 \\ \midrule
 Chấm phỏng vấn & 52 câu trả lời có điểm người chấm & Một phần là nhãn tổng hợp \\ \bottomrule
 \end{longtable}}
-Với trích xuất CV, bộ 210 CV PDF được chia theo quan hệ với dữ liệu huấn luyện: 30 CV đã dùng để huấn luyện, 3 CV trùng người hoặc gần trùng văn bản với dữ liệu huấn luyện và 3 CV không có nhãn bị loại khỏi đánh giá, còn 174 CV. Phép đo dùng văn bản đã trích từ PDF nên không đánh giá bước OCR. {[}MISSING: ai rà soát 34 nhãn và bằng cách nào{]} {[}MISSING: công cụ gán 140 nhãn còn lại{]}
+Với trích xuất CV, bộ 210 CV PDF được chia như sau: 34 CV có nhãn rà soát dành riêng cho đánh giá; 132 CV huấn luyện và 15 CV dev (mục 3.3.2); 24 CV bị loại khi rà soát nhãn, 2 CV cùng chủ với CV trong tập đánh giá và 3 CV trùng với dữ liệu huấn luyện của phiên bản trước không được dùng. Ngoài 34 CV này, mọi CV trong bộ hoặc đã dùng cho huấn luyện, hoặc bị loại, nên tập đánh giá chỉ có 34 CV. Phép đo dùng văn bản đã trích từ PDF nên không đánh giá bước OCR. {[}MISSING: ai rà soát 34 nhãn và bằng cách nào{]}
 
-Hình 3.10 tóm tắt cách chia.
+Hình 3.9 tóm tắt cách chia.
 
-\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-3.png}\caption{Biểu đồ phân nhóm 210 CV PDF dùng cho đánh giá trích xuất}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-3.png}\caption{Biểu đồ phân nhóm 210 CV PDF cho huấn luyện và đánh giá trích xuất}\end{figure}
 \subsection{Độ đo đánh giá}
 Trích xuất dùng F1 cho trường danh sách, độ chính xác cho thông tin liên hệ và tỉ lệ bịa thông tin; đối sánh dùng kiểm thử cặp và kiểm thử bất biến, cùng thời gian xử lý; chấm phỏng vấn dùng MAE (định nghĩa ở mục 3.2.13).
 
 \subsection{Kết quả đánh giá}
 \subsubsection{a) Trích xuất CV}
-Mô hình tinh chỉnh được so với chính mô hình nền Qwen3-1.7B chưa tinh chỉnh. Hai mô hình dùng cùng văn bản CV, cùng lời nhắc, cùng kiểu lượng tử hoá Q4\_K\_M, cùng bộ phân tích JSON và giải mã tham lam; mô hình gốc chạy không có ví dụ mẫu. Các trọng số không thuộc LoRA của hai tệp mô hình giống hệt nhau, nên chênh lệch chỉ đến từ bước tinh chỉnh. Khoảng tin cậy (KTC) 95\% của chênh lệch tính bằng bootstrap ghép cặp 2.000 lần theo CV; F1 trung bình là trung bình cộng F1 của tám trường dạng danh sách.
+Việc huấn luyện mô hình (mục 3.3.2) và các phép đo dưới đây do công cụ AI (Claude Code) chạy trên máy GPU thuê, theo mã nguồn trong kho; sinh viên chưa chạy lại. {[}MISSING: sinh viên chạy lại phép đo bằng \texttt{eval.\allowbreak{}run\_\allowbreak{}models} và \texttt{eval.\allowbreak{}compare\_\allowbreak{}v7}, ghi ngày vào cột verified của claims.csv{]}
 
-Bảng dưới cho kết quả trực tiếp của mô hình, chưa qua hậu kiểm, trên 174 CV không có trong dữ liệu huấn luyện.
+Mô hình tinh chỉnh (v7) được so với chính mô hình nền Qwen3-1.7B chưa tinh chỉnh. Hai mô hình chạy trên cùng 34 văn bản CV, cùng kiểu lượng tử hoá Q4\_K\_M, cùng llama.cpp trên một GPU RTX 3090, cùng bộ phân tích JSON và giải mã tham lam; mô hình gốc chạy không có ví dụ mẫu. Lời nhắc khác nhau: mô hình gốc dùng lời nhắc của phiên bản trước, mô hình tinh chỉnh dùng lời nhắc v7 mà nó được huấn luyện cùng, nên chênh lệch gồm tác dụng của cả tinh chỉnh lẫn lời nhắc. Khoảng tin cậy (KTC) 95\% của chênh lệch tính bằng bootstrap ghép cặp 2.000 lần theo CV; F1 trung bình là trung bình cộng F1 của tám trường dạng danh sách.
 
-{\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.320\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.160\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.240\linewidth-2\tabcolsep\relax}@{}}
-\caption{So sánh mô hình gốc và mô hình tinh chỉnh trước hậu kiểm (174 CV chưa dùng để huấn luyện)}\\
-\toprule \textbf{Chỉ số} & \textbf{Gốc} & \textbf{Tinh chỉnh} & \textbf{Chênh} & \textbf{KTC 95\%} \\ \midrule \endfirsthead
-\toprule \textbf{Chỉ số} & \textbf{Gốc} & \textbf{Tinh chỉnh} & \textbf{Chênh} & \textbf{KTC 95\%} \\ \midrule \endhead
-Tỉ lệ bịa thông tin & 0,159 & 0,080 & −0,079 & {[}−0,109; −0,050{]} \\ \midrule
-F1 trung bình & 0,544 & 0,654 & +0,110 & {[}0,085; 0,135{]} \\ \midrule
-Công ty & 0,511 & 0,656 & +0,145 & {[}0,057; 0,224{]} \\ \midrule
-Chức danh & 0,905 & 0,913 & +0,008 & {[}−0,038; 0,052{]} \\ \midrule
-Trường học & 0,797 & 0,838 & +0,041 & {[}0,016; 0,068{]} \\ \midrule
-Dự án & 0,706 & 0,758 & +0,051 & {[}−0,007; 0,110{]} \\ \midrule
-Kỹ năng & 0,652 & 0,706 & +0,054 & {[}0,027; 0,083{]} \\ \midrule
-Chứng chỉ & 0,237 & 0,296 & +0,059 & {[}−0,055; 0,184{]} \\ \midrule
-Giải thưởng & 0,163 & 0,351 & +0,188 & {[}0,085; 0,302{]} \\ \midrule
-Ngoại ngữ & 0,383 & 0,717 & +0,334 & {[}0,267; 0,393{]} \\ \midrule
-Họ tên (độ chính xác) & 0,853 & 0,882 & +0,029 & {[}−0,027; 0,092{]} \\ \midrule
-Email (độ chính xác) & 0,879 & 0,862 & −0,017 & {[}−0,097; 0,054{]} \\ \midrule
-Điện thoại (độ chính xác) & 0,955 & 0,955 & 0,000 & {[}−0,044; 0,043{]} \\ \bottomrule
-\end{longtable}}
-Tinh chỉnh tăng F1 trung bình từ 0,544 lên 0,654 và giảm tỉ lệ bịa thông tin từ 15,9\% xuống 8,0\%. Mức tăng lớn nhất ở ngoại ngữ và giải thưởng, là các trường có quy ước riêng của lược đồ. Khoảng tin cậy của chức danh, dự án, chứng chỉ và thông tin liên hệ chứa 0, nên chưa kết luận được có khác biệt ở các trường này. Tất cả đầu ra của hai mô hình đều đọc được thành JSON sau bước sửa cú pháp.
-
-Sau tầng hậu kiểm, kết quả trên cùng 174 CV như bảng sau.
+Bảng dưới cho kết quả trực tiếp của mô hình, chưa qua hậu kiểm.
 
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.320\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.160\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.240\linewidth-2\tabcolsep\relax}@{}}
-\caption{So sánh mô hình gốc và mô hình tinh chỉnh sau hậu kiểm (174 CV chưa dùng để huấn luyện)}\\
+\caption{So sánh mô hình gốc và mô hình tinh chỉnh trước hậu kiểm (34 CV có nhãn rà soát)}\\
 \toprule \textbf{Chỉ số} & \textbf{Gốc} & \textbf{Tinh chỉnh} & \textbf{Chênh} & \textbf{KTC 95\%} \\ \midrule \endfirsthead
 \toprule \textbf{Chỉ số} & \textbf{Gốc} & \textbf{Tinh chỉnh} & \textbf{Chênh} & \textbf{KTC 95\%} \\ \midrule \endhead
-Tỉ lệ bịa thông tin & 0,004 & 0,000 & −0,004 & {[}−0,008; −0,001{]} \\ \midrule
-F1 trung bình & 0,624 & 0,668 & +0,043 & {[}0,016; 0,072{]} \\ \midrule
-Công ty & 0,624 & 0,703 & +0,079 & {[}−0,011; 0,164{]} \\ \midrule
-Chức danh & 0,926 & 0,936 & +0,010 & {[}−0,031; 0,048{]} \\ \midrule
-Trường học & 0,827 & 0,836 & +0,009 & {[}−0,022; 0,041{]} \\ \midrule
-Dự án & 0,715 & 0,755 & +0,039 & {[}−0,023; 0,098{]} \\ \midrule
-Kỹ năng & 0,711 & 0,714 & +0,003 & {[}−0,021; 0,025{]} \\ \midrule
-Chứng chỉ & 0,274 & 0,296 & +0,022 & {[}−0,096; 0,151{]} \\ \midrule
-Giải thưởng & 0,181 & 0,357 & +0,176 & {[}0,069; 0,294{]} \\ \midrule
-Ngoại ngữ & 0,738 & 0,744 & +0,006 & {[}−0,064; 0,076{]} \\ \midrule
-Họ tên (độ chính xác) & 0,868 & 0,882 & +0,015 & {[}−0,032; 0,068{]} \\ \midrule
-Email (độ chính xác) & 0,879 & 0,862 & −0,017 & {[}−0,097; 0,054{]} \\ \midrule
-Điện thoại (độ chính xác) & 0,955 & 0,955 & 0,000 & {[}−0,044; 0,043{]} \\ \bottomrule
+Tỉ lệ bịa thông tin & 0,056 & 0,004 & −0,052 & {[}−0,090; −0,018{]} \\ \midrule
+F1 trung bình & 0,642 & 0,729 & +0,086 & {[}−0,047; 0,231{]} \\ \midrule
+Công ty & 0,628 & 0,667 & +0,039 & {[}−0,208; 0,287{]} \\ \midrule
+Chức danh & 0,885 & 0,941 & +0,057 & {[}−0,023; 0,150{]} \\ \midrule
+Trường học & 0,971 & 0,928 & −0,043 & {[}−0,128; 0,029{]} \\ \midrule
+Dự án & 0,845 & 0,755 & −0,089 & {[}−0,228; 0,063{]} \\ \midrule
+Kỹ năng & 0,780 & 0,826 & +0,046 & {[}0,014; 0,078{]} \\ \midrule
+Chứng chỉ & 0,457 & 0,258 & −0,199 & {[}−0,632; 0,545{]} \\ \midrule
+Giải thưởng & 0,000 & 0,667 & +0,667 & {[}0,167; 1,000{]} \\ \midrule
+Ngoại ngữ & 0,575 & 0,787 & +0,212 & {[}0,087; 0,336{]} \\ \midrule
+Họ tên (độ chính xác) & 0,786 & 0,821 & +0,036 & {[}−0,077; 0,161{]} \\ \midrule
+Email (độ chính xác) & 0,897 & 0,897 & 0,000 & {[}−0,100; 0,100{]} \\ \midrule
+Điện thoại (độ chính xác) & 1,000 & 1,000 & 0,000 & {[}0,000; 0,000{]} \\ \bottomrule
 \end{longtable}}
-Sau hậu kiểm, mô hình tinh chỉnh vẫn có F1 trung bình cao hơn (0,668 so với 0,624) nhưng khoảng cách thu hẹp, và trong các trường riêng lẻ chỉ giải thưởng còn khoảng tin cậy không chứa 0. Tỉ lệ bịa thông tin của cả hai mô hình về gần 0 vì tầng hậu kiểm loại các giá trị không có căn cứ trong CV; kết quả này phản ánh tác dụng của hậu kiểm hơn là của tinh chỉnh.
+Tinh chỉnh giảm tỉ lệ bịa thông tin từ 5,6\% xuống 0,4\% và tăng F1 ở kỹ năng, giải thưởng và ngoại ngữ, ba trường có khoảng tin cậy không chứa 0. F1 trung bình tăng từ 0,642 lên 0,729 nhưng khoảng tin cậy chứa 0, nên với 34 CV chưa kết luận được về F1 trung bình. Trường học, dự án và chứng chỉ có F1 thấp hơn mô hình gốc, khoảng tin cậy cũng chứa 0. Tất cả đầu ra của hai mô hình đều đọc được thành JSON sau bước sửa cú pháp.
 
-Hình 3.11 và Hình 3.12 đặt kết quả trước và sau hậu kiểm cạnh nhau: F1 từng trường của hai mô hình, và chênh lệch kèm khoảng tin cậy.
-
-\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-4.png}\caption{Biểu đồ F1 theo trường của mô hình gốc và mô hình tinh chỉnh (174 CV)}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-5.png}\caption{Biểu đồ chênh lệch giữa mô hình tinh chỉnh và mô hình gốc kèm KTC 95\% (174 CV; * là độ chính xác, còn lại là F1)}\end{figure}
-Hậu kiểm nâng F1 trung bình của mô hình gốc nhiều hơn mô hình tinh chỉnh, rõ nhất ở ngoại ngữ (từ 0,383 lên 0,738) và công ty (từ 0,511 lên 0,624), nên khoảng cách giữa hai mô hình hẹp lại. Chứng chỉ và giải thưởng là hai trường có F1 thấp nhất ở cả hai mô hình. Khoảng tin cậy của chứng chỉ, giải thưởng và công ty rộng hơn các trường khác, tức ước lượng ở các trường này kém chắc chắn hơn.
-
-Các bảng trên gộp mọi CV, chưa cho biết kết quả phân tán ra sao giữa các CV. Với mỗi CV, F1 = 2TP / (2TP + FP + FN), trong đó TP, FP, FN cộng trên tám trường dạng danh sách; Hình 3.13 là phân bố của giá trị này.
-
-\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-7.png}\caption{Biểu đồ phân bố F1 theo từng CV (174 CV)}\end{figure}
-Trước hậu kiểm, mô hình tinh chỉnh có F1 cao hơn ở 122 CV, thấp hơn ở 48 CV và bằng nhau ở 4 CV; trung vị tăng từ 0,65 lên 0,72. Sau hậu kiểm, các số này là 97, 69 và 8 CV; trung vị 0,70 so với 0,73. Mô hình tinh chỉnh có nhiều CV đạt F1 từ 0,8 trở lên hơn (69 so với 46), nhưng cũng có nhiều CV dưới 0,5 hơn (49 so với 44) và trung bình F1 theo CV thấp hơn một chút (0,633 so với 0,643). Cách tính này cho mọi CV trọng số như nhau và trường có nhiều giá trị như kỹ năng chiếm phần lớn, khác với F1 trung bình theo trường ở bảng trên; sau hậu kiểm, trung bình theo hai cách ngược chiều nhau, nên lợi thế của tinh chỉnh ở bước này không đồng đều giữa các CV.
-
-Hình 3.14 so sánh tỉ lệ bịa thông tin trên 174 CV và trên 34 CV có nhãn rà soát.
-
-\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-6.png}\caption{Biểu đồ tỉ lệ bịa thông tin trước và sau hậu kiểm}\end{figure}
-Ở cả hai tập, thứ tự giống nhau: tinh chỉnh giảm tỉ lệ bịa của đầu ra trực tiếp, còn hậu kiểm đưa tỉ lệ này về gần 0 ở cả hai mô hình.
+Sau tầng hậu kiểm, kết quả trên cùng 34 CV như bảng sau.
 
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.320\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.160\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.240\linewidth-2\tabcolsep\relax}@{}}
-\caption{Đối chứng trên 34 CV có nhãn rà soát}\\
+\caption{So sánh mô hình gốc và mô hình tinh chỉnh sau hậu kiểm (34 CV có nhãn rà soát)}\\
 \toprule \textbf{Chỉ số} & \textbf{Gốc} & \textbf{Tinh chỉnh} & \textbf{Chênh} & \textbf{KTC 95\%} \\ \midrule \endfirsthead
 \toprule \textbf{Chỉ số} & \textbf{Gốc} & \textbf{Tinh chỉnh} & \textbf{Chênh} & \textbf{KTC 95\%} \\ \midrule \endhead
-Tỉ lệ bịa thông tin, trước hậu kiểm & 0,056 & 0,032 & −0,024 & {[}−0,048; −0,001{]} \\ \midrule
-F1 trung bình, trước hậu kiểm & 0,642 & 0,767 & +0,125 & {[}0,047; 0,216{]} \\ \midrule
-Tỉ lệ bịa thông tin, sau hậu kiểm & 0,000 & 0,000 & 0,000 & {[}0,000; 0,000{]} \\ \midrule
-F1 trung bình, sau hậu kiểm & 0,716 & 0,782 & +0,066 & {[}−0,017; 0,160{]} \\ \bottomrule
+Tỉ lệ bịa thông tin & 0,000 & 0,000 & 0,000 & {[}0,000; 0,000{]} \\ \midrule
+F1 trung bình & 0,716 & 0,735 & +0,020 & {[}−0,110; 0,169{]} \\ \midrule
+Công ty & 0,852 & 0,667 & −0,186 & {[}−0,413; 0,040{]} \\ \midrule
+Chức danh & 0,958 & 0,970 & +0,011 & {[}−0,081; 0,079{]} \\ \midrule
+Trường học & 0,971 & 0,928 & −0,043 & {[}−0,128; 0,029{]} \\ \midrule
+Dự án & 0,845 & 0,755 & −0,089 & {[}−0,228; 0,063{]} \\ \midrule
+Kỹ năng & 0,800 & 0,838 & +0,038 & {[}0,005; 0,072{]} \\ \midrule
+Chứng chỉ & 0,457 & 0,258 & −0,199 & {[}−0,632; 0,545{]} \\ \midrule
+Giải thưởng & 0,000 & 0,667 & +0,667 & {[}0,167; 1,000{]} \\ \midrule
+Ngoại ngữ & 0,842 & 0,800 & −0,042 & {[}−0,203; 0,104{]} \\ \midrule
+Họ tên (độ chính xác) & 0,821 & 0,821 & 0,000 & {[}−0,107; 0,103{]} \\ \midrule
+Email (độ chính xác) & 0,897 & 0,897 & 0,000 & {[}−0,100; 0,100{]} \\ \midrule
+Điện thoại (độ chính xác) & 1,000 & 1,000 & 0,000 & {[}0,000; 0,000{]} \\ \bottomrule
 \end{longtable}}
-Trên 34 CV đối chứng, chiều chênh lệch giống bảng chính. Trước hậu kiểm, khác biệt về F1 trung bình rõ; sau hậu kiểm, khoảng tin cậy chứa 0 nên cỡ mẫu này chưa đủ để kết luận.
+Sau hậu kiểm, F1 trung bình của hai mô hình gần nhau (0,716 và 0,735) và chỉ kỹ năng, giải thưởng còn khoảng tin cậy không chứa 0. Tỉ lệ bịa thông tin của cả hai về 0 vì tầng hậu kiểm loại các giá trị không có căn cứ trong CV. Hậu kiểm nâng mô hình gốc nhiều hơn, rõ nhất ở công ty (từ 0,628 lên 0,852) và ngoại ngữ (từ 0,575 lên 0,842); với mô hình tinh chỉnh, công ty giữ nguyên 0,667.
+
+Hình 3.10 và Hình 3.11 đặt kết quả trước và sau hậu kiểm cạnh nhau: F1 từng trường của hai mô hình, và chênh lệch kèm khoảng tin cậy.
+
+\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-4.png}\caption{Biểu đồ F1 theo trường của mô hình gốc và mô hình tinh chỉnh (34 CV)}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-5.png}\caption{Biểu đồ chênh lệch giữa mô hình tinh chỉnh và mô hình gốc kèm KTC 95\% (34 CV; * là độ chính xác, còn lại là F1)}\end{figure}
+Khoảng tin cậy của chứng chỉ, giải thưởng và công ty rộng vì 34 CV chỉ có ít giá trị ở các trường này, nên ước lượng ở đây kém chắc chắn nhất.
+
+Các bảng trên gộp mọi CV, chưa cho biết kết quả phân tán ra sao giữa các CV. Với mỗi CV, F1 = 2TP / (2TP + FP + FN), trong đó TP, FP, FN cộng trên tám trường dạng danh sách; Hình 3.12 là phân bố của giá trị này.
+
+\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-7.png}\caption{Biểu đồ phân bố F1 theo từng CV (34 CV)}\end{figure}
+Trước hậu kiểm, mô hình tinh chỉnh có F1 cao hơn ở 27 CV, thấp hơn ở 6 CV và bằng nhau ở 1 CV; trung vị tăng từ 0,771 lên 0,857. Sau hậu kiểm, các số này là 20, 12 và 2 CV; trung vị 0,787 so với 0,857. Sau hậu kiểm, mô hình tinh chỉnh có 21 CV đạt F1 từ 0,8 trở lên (mô hình gốc 16) và 2 CV dưới 0,5 (mô hình gốc 1). Cách tính này cho mọi CV trọng số như nhau và trường có nhiều giá trị như kỹ năng chiếm phần lớn, khác với F1 trung bình theo trường ở bảng trên.
+
+Hình 3.13 so sánh tỉ lệ bịa thông tin trước và sau hậu kiểm.
+
+\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-6.png}\caption{Biểu đồ tỉ lệ bịa thông tin trước và sau hậu kiểm (34 CV)}\end{figure}
+Tinh chỉnh giảm tỉ lệ bịa của đầu ra trực tiếp, còn hậu kiểm đưa tỉ lệ này về 0 ở cả hai mô hình.
 
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.500\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.250\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.250\linewidth-2\tabcolsep\relax}@{}}
-\caption{Thời gian và độ dài đầu ra trên RTX 3090, llama.cpp, toàn bộ lớp trên GPU (174 CV)}\\
+\caption{Thời gian và độ dài đầu ra trên RTX 3090, llama.cpp, toàn bộ lớp trên GPU (34 CV)}\\
 \toprule \textbf{Chỉ số} & \textbf{Gốc} & \textbf{Tinh chỉnh} \\ \midrule \endfirsthead
 \toprule \textbf{Chỉ số} & \textbf{Gốc} & \textbf{Tinh chỉnh} \\ \midrule \endhead
-Thời gian trung bình (s/CV) & 4,61 & 3,53 \\ \midrule
-Trung vị (s) & 4,19 & 2,68 \\ \midrule
-Phân vị 95 (s) & 7,65 & 11,30 \\ \midrule
-Số token đầu ra trung bình & 1009,08 & 810,63 \\ \midrule
-Số CV bị cắt hoặc lặp & 5 & 16 \\ \bottomrule
+Thời gian trung bình (s/CV) & 4,85 & 3,61 \\ \midrule
+Trung vị (s) & 4,29 & 2,84 \\ \midrule
+Phân vị 95 (s) & 12,72 & 9,21 \\ \midrule
+Số token đầu ra trung bình & 1038,21 & 794,47 \\ \midrule
+Số CV bị cắt hoặc lặp & 2 & 2 \\ \bottomrule
 \end{longtable}}
-Phép đo này không bật FlashAttention và prompt-lookup. Mô hình tinh chỉnh nhanh hơn về trung bình, cùng với đầu ra ngắn hơn. Ngược lại, số CV bị cắt hoặc lặp tăng từ 5 lên 16 trên 174 CV và phân vị 95 của thời gian cao hơn, đây là điểm yếu của mô hình tinh chỉnh.
+Phép đo này không bật FlashAttention và prompt-lookup. Mô hình tinh chỉnh nhanh hơn ở cả trung bình, trung vị và phân vị 95, cùng với đầu ra ngắn hơn; số CV bị cắt hoặc lặp bằng nhau (2 trên 34).
 
-Hình 3.15 cho thấy từng CV và lý do dừng. “Chạm giới hạn token” là lượt sinh dùng hết 2.048 token; “chuỗi quá dài” và “giá trị lặp lại” là bộ chặn vòng lặp dừng khi một chuỗi vượt 2.000 ký tự hoặc một giá trị từ 15 ký tự xuất hiện lần thứ ba trong cùng danh sách. Khi có lượt sinh nối tiếp, số token là tổng của hai lượt.
+Hình 3.14 cho thấy từng CV và lý do dừng. “Chạm giới hạn token” là lượt sinh dùng hết 2.048 token; “chuỗi quá dài” và “giá trị lặp lại” là bộ chặn vòng lặp dừng khi một chuỗi vượt 2.000 ký tự hoặc một giá trị từ 15 ký tự xuất hiện lần thứ ba trong cùng danh sách. Khi có lượt sinh nối tiếp, số token là tổng của hai lượt.
 
-\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-8.png}\caption{Biểu đồ thời gian trích xuất theo số token đầu ra và lý do bị cắt hoặc lặp (174 CV)}\end{figure}
-Thời gian gần như tỉ lệ thuận với số token đầu ra (hệ số tương quan Pearson 0,995 ở mô hình gốc và 0,991 ở mô hình tinh chỉnh). Có 9 CV mất trên 10 giây ở mô hình tinh chỉnh, trong đó 5 CV bị cắt hoặc lặp; ở mô hình gốc là 4 và 2 CV. Dừng do chuỗi quá dài (6 CV) chỉ gặp ở mô hình tinh chỉnh.
+\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-8.png}\caption{Biểu đồ thời gian trích xuất theo số token đầu ra và lý do bị cắt hoặc lặp (34 CV)}\end{figure}
+Thời gian gần như tỉ lệ thuận với số token đầu ra (hệ số tương quan Pearson 0,995 ở mô hình gốc và 0,992 ở mô hình tinh chỉnh). Ở mô hình gốc, 2 CV mất trên 10 giây, cả hai đều chạm giới hạn token; ở mô hình tinh chỉnh là 1 CV, cũng bị cắt. Mô hình tinh chỉnh có 1 CV dừng do giá trị lặp lại và 1 CV chạm giới hạn token.
+
+{[}MISSING: nhận định của sinh viên về việc chọn mô hình v7 (huấn luyện chỉ trên CV thật) làm mô hình của hệ thống, kể cả các trường v7 thấp hơn mô hình gốc{]}
 
 \subsubsection{b) Đối sánh CV – việc làm}
 Bộ golden kiểm tra hành vi của riêng BERTScore với BGE-M3 ở dạng mô hình trần: chưa đổi alias về tên chuẩn, chưa che số và chưa áp hệ số phủ định, học tập của mục 3.4.5, nên kết quả dưới đây không phải của toàn bộ tầng xếp hạng lại. Văn bản được so theo ba cách chia: S1 so nguyên JD với nguyên CV, S2 so từng trách nhiệm với từng gạch đầu dòng, S3 so từng gạch đầu dòng với cả JD; hệ thống dùng S2. Bộ golden đo hành vi trên các cặp tình huống, không đo chất lượng xếp hạng.
@@ -1407,7 +1403,7 @@ Hồi quy Ridge sau hiệu chỉnh & ≈ 0,99 \\ \bottomrule
 Hiệu chỉnh giảm sai số trung bình từ khoảng 3,7 xuống khoảng 1 điểm trên thang 10, cho thấy đặc trưng độ tương đồng không dùng trực tiếp làm điểm được. Số mẫu còn nhỏ và nhãn một phần là nhãn tổng hợp; cần đánh giá lại ở chế độ BERTScore trên toàn bộ tập câu trả lời có điểm người chấm.
 
 \section{Kết luận}
-Chương 3 đã trình bày cơ sở lý thuyết (Transformer, mô hình ngôn ngữ sinh, LoRA/QLoRA, lượng tử hoá, vector nhúng, BM25, truy hồi nhiều tầng, BERTScore, hồi quy Ridge) và thiết kế ba mô-đun AI. Trên 174 CV không dùng để huấn luyện, tinh chỉnh nâng F1 trung bình của trích xuất CV từ 0,544 lên 0,654 trước hậu kiểm và từ 0,624 lên 0,668 sau hậu kiểm, trung bình 3,53 giây mỗi CV trên GPU; BERTScore với BGE-M3 (mô hình trần) đạt 24/25 đến 25/26 tình huống golden tuỳ cách chia; đối sánh hai tầng xử lý 300 CV trong khoảng 1,3 giây (1,5 giây ở lần chạy đầu); chấm phỏng vấn sau hiệu chỉnh có sai số khoảng 1 điểm. Hạn chế chính là thiếu bộ nhãn thật quy mô lớn để đo nDCG cho đối sánh và để đánh giá chấm phỏng vấn đầy đủ.
+Chương 3 đã trình bày cơ sở lý thuyết (Transformer, mô hình ngôn ngữ sinh, LoRA/QLoRA, lượng tử hoá, vector nhúng, BM25, truy hồi nhiều tầng, BERTScore, hồi quy Ridge) và thiết kế ba mô-đun AI. Mô hình trích xuất CV được tinh chỉnh chỉ trên CV thật (132 CV và 132 bản tăng cường); trên 34 CV có nhãn rà soát, tinh chỉnh giảm tỉ lệ bịa thông tin từ 5,6\% xuống 0,4\% trước hậu kiểm và tăng F1 ở kỹ năng, giải thưởng, ngoại ngữ, còn F1 trung bình (0,642 lên 0,729 trước hậu kiểm, 0,716 lên 0,735 sau hậu kiểm) chưa khác biệt có ý nghĩa ở cỡ mẫu này; trung bình 3,61 giây mỗi CV trên GPU; BERTScore với BGE-M3 (mô hình trần) đạt 24/25 đến 25/26 tình huống golden tuỳ cách chia; đối sánh hai tầng xử lý 300 CV trong khoảng 1,3 giây (1,5 giây ở lần chạy đầu); chấm phỏng vấn sau hiệu chỉnh có sai số khoảng 1 điểm. Hạn chế chính là thiếu bộ nhãn thật quy mô lớn để đo nDCG cho đối sánh, để đánh giá trích xuất CV (mới có 34 CV) và chấm phỏng vấn đầy đủ.
 
 \chapter{Cài đặt và triển khai hệ thống HireLens}
 \section{Cài đặt hệ thống}
@@ -1483,13 +1479,13 @@ Chương 4 đã trình bày môi trường triển khai, cấu trúc mã nguồn
 \chapter*{Kết luận và hướng phát triển}\addcontentsline{toc}{chapter}{Kết luận và hướng phát triển}\markboth{Kết luận và hướng phát triển}{}
 \section*{Kết quả đạt được}\addcontentsline{toc}{section}{Kết quả đạt được}
 \begin{itemize}\item Xây dựng hệ thống tuyển dụng trực tuyến HireLens theo kiến trúc microservice cho ba nhóm người dùng, với phân quyền, thông báo thời gian thực, lưu trữ tệp trên đám mây và mẫu CV.
-\item Mô-đun trích xuất CV dùng Qwen3-1.7B tinh chỉnh LoRA; trên 174 CV không dùng để huấn luyện, F1 trung bình sau hậu kiểm là 0,668, so với 0,624 của mô hình gốc.
+\item Mô-đun trích xuất CV dùng Qwen3-1.7B tinh chỉnh LoRA chỉ trên CV thật (132 CV, nhãn do mô hình ngôn ngữ gán và rà soát); trên 34 CV có nhãn rà soát, tỉ lệ bịa thông tin của đầu ra trực tiếp giảm từ 5,6\% xuống 0,4\% so với mô hình gốc, F1 trung bình sau hậu kiểm 0,735 so với 0,716.
 \item Mô-đun đối sánh hai tầng với BGE-M3 và BERTScore, có giải thích, xử lý 300 CV trong khoảng 1,3–1,5 giây trên GPU; đồ thị tri thức kỹ năng 1.710 kỹ năng gộp từ ba nguồn, có phiên bản và bản chụp bất biến.
 \item Mô-đun chấm phỏng vấn theo barem, sai số khoảng 1 điểm trên thang 10 sau hiệu chỉnh.
 \end{itemize}
 \section*{Hạn chế}\addcontentsline{toc}{section}{Hạn chế}
 \begin{itemize}\item Chưa có bộ dữ liệu nhãn thật quy mô lớn để đo nDCG cho đối sánh và đánh giá đầy đủ chấm phỏng vấn.
-\item Đánh giá trích xuất CV phần lớn dựa trên nhãn do công cụ gán (140 trong 174 CV); mô hình tinh chỉnh có 16 CV bị cắt hoặc lặp, so với 5 của mô hình gốc, và F1 chứng chỉ còn thấp.
+\item Đánh giá trích xuất CV chỉ có 34 CV nên phần lớn chênh lệch so với mô hình gốc chưa có ý nghĩa thống kê; nhãn huấn luyện do mô hình ngôn ngữ gán và một mô hình khác rà soát, chưa có người rà soát; mô hình tinh chỉnh còn thấp hơn mô hình gốc ở trường học, dự án và chứng chỉ, và 2 trên 34 CV bị cắt hoặc lặp.
 \item Đối sánh giảm chất lượng với CV viết không dấu; trọng số đặc trưng và ngưỡng hiệu chỉnh BERTScore mới đặt theo giả thuyết và bộ golden, chưa hiệu chuẩn trên nhãn thật.
 \item Phần lớn quan hệ cấu trúc trong đồ thị tri thức kỹ năng mới có bằng chứng từ một nguồn.
 \item Dịch vụ AI cần GPU để đạt độ trễ tốt; trên CPU thời gian trích xuất CV dài.
