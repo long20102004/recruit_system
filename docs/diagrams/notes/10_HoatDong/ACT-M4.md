@@ -1,3 +1,5 @@
+> **Lỗi thời (2026-12-03):** biểu đồ đã vẽ lại theo làn tác nhân (Candidate/HR/System) theo mẫu `template.pdf`; bảng đối chiếu dưới đây mô tả bản cũ theo lớp code. Spec hiện hành: `specs/10_HoatDong/ACT-M4.json` (trường `src` của từng node).
+
 # Biểu đồ hoạt động chức năng Ôn tập và chấm phỏng vấn
 
 **Bước 1.** Từ các lớp giao diện trong CLS-M4, xác định hai làn `CandidateJobDetailPage.tsx` và `CandidateInterviewPage.tsx`. Bổ sung các làn `client`, `InterviewController`, `InterviewService`, `ServiceHttpClient`, `QuestionSelectionService`, `InterviewSessionRepository`, `EvaluationRubricRepository`, `AiScoringClient` và `interview-ai`. Module `client` và hàm `api<T>()`/`fetch()` đảm nhiệm vai trò HTTPClient; các handler của `InterviewController` đảm nhiệm vai trò requestMapping; service và repository đảm nhiệm vai trò thao tác dữ liệu.

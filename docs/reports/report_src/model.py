@@ -59,6 +59,7 @@ class Figure:
     caption: str
     path: Path | None = None # None = hình còn thiếu (để trống, ghi vào miss_diagrams.md)
     width: float = 0.9       # tỉ lệ \linewidth
+    layout: str | None = None # ép cách đặt hình: "landscape" (trang ngang); None = tự chọn theo kích thước
 
 
 @dataclass

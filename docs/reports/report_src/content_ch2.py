@@ -95,10 +95,13 @@ USE_CASES = [
     Section("Mô hình chức năng"),
     Section("Biểu đồ use case", level=2),
     Section("Biểu đồ use case tổng quan", level=3),
-    P("Hệ thống có bốn nhóm tác nhân: Khách, Ứng viên, Nhà tuyển dụng và Quản trị viên; Ứng viên, Nhà tuyển dụng và "
-      "Quản trị viên kế thừa tác nhân Thành viên (người dùng đã đăng nhập). Hình 2.1 thể hiện các nhóm use case chính; "
-      "các mục a) đến h) trình bày biểu đồ use case chi tiết và bảng đặc tả của từng chức năng trọng tâm."),
-    Figure("UC0", "Biểu đồ use case tổng quan hệ thống HireLens", diag("01_UseCase/UC0.png")),
+    P("Hình 2.1 vẽ ba tác nhân dùng hệ thống sau khi đăng nhập: Ứng viên, Nhà tuyển dụng và Quản trị viên. Mỗi tác nhân "
+      "có một use case đăng nhập riêng, kế thừa use case Đăng nhập; các chức năng của tác nhân là use case mở rộng "
+      "(extend) use case đăng nhập đó tại điểm mở rộng cùng tên, nghĩa là chỉ dùng được sau khi đã đăng nhập đúng vai trò. "
+      "Đăng xuất và Xem thông báo dùng chung cho cả ba tác nhân. Ứng viên và Nhà tuyển dụng tự đăng ký tài khoản; tài khoản "
+      "quản trị viên do quản trị viên cấp cao (SUPER_ADMIN) tạo. Các mục a) đến h) trình bày biểu đồ use case chi tiết và "
+      "bảng đặc tả của từng chức năng trọng tâm."),
+    Figure("UC0", "Biểu đồ use case tổng quan hệ thống HireLens", diag("01_UseCase/UC0.png"), layout="landscape"),
 
     # a) M1
     Section("a) Đăng ký, đăng nhập và chọn vai trò", level=3),
@@ -289,8 +292,10 @@ USE_CASES = [
              "7a. Nguồn ngoại lệ: sinh PDF lỗi → Nội dung CV vẫn được lưu; hệ thống báo chưa sinh được tệp PDF để ứng viên thử lưu lại."]),
 
     Section("Biểu đồ hoạt động", level=2),
-    P("Biểu đồ hoạt động mô tả luồng xử lý của từng use case trọng tâm theo các làn của người dùng, giao diện, backend và "
-      "dịch vụ AI, gồm cả các nhánh rẽ ứng với ngoại lệ đã đặc tả ở mục 2.2.1."),
+    P("Biểu đồ hoạt động mô tả luồng xử lý của từng use case trọng tâm theo làn của tác nhân: người dùng (Candidate, HR) "
+      "và System, trong đó System gộp giao diện, backend và các dịch vụ AI. Mỗi lời gọi từ người dùng sang System là một "
+      "mũi tên ngang; các nhánh rẽ ứng với ngoại lệ đã đặc tả ở mục 2.2.1, phần lớn quay lại bước nhập liệu sau khi người dùng "
+      "đóng thông báo lỗi."),
     Figure("ACT-M1", "Biểu đồ hoạt động: Đăng ký, đăng nhập và chọn vai trò", diag("10_HoatDong/ACT-M1.png")),
     Figure("ACT-M2", "Biểu đồ hoạt động: Tải lên và xác nhận CV", diag("10_HoatDong/ACT-M2.png")),
     Figure("ACT-M3", "Biểu đồ hoạt động: Đối sánh CV với việc làm, xem chi tiết việc và ứng tuyển", diag("10_HoatDong/ACT-M3.png")),

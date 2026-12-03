@@ -1,3 +1,5 @@
+> **Lỗi thời (2026-12-03):** biểu đồ đã vẽ lại theo làn tác nhân (Candidate/HR/System) theo mẫu `template.pdf`; bảng đối chiếu dưới đây mô tả bản cũ theo lớp code. Spec hiện hành: `specs/10_HoatDong/ACT-M2.json` (trường `src` của từng node).
+
 # ACT-M2 — Biểu đồ hoạt động chức năng Tải và xác nhận CV
 
 **Bước 1.** Từ biểu đồ lớp chi tiết CLS-M2, xác định một làn giao diện `CandidateCvPage.tsx`; bổ sung các làn `client`, `CvController`, `CvService`, `CandidateProfileRepository`, `CvDataRepository`, `CvExtractionModule`, `PdfTextExtractor`, `AiJsonClient`, `CvProfileMapper`, `IdentityClient` và `cv-extraction-ai`. Module `client` với `api<T>()` và `fetch()` thay cho HTTPClient; controller thật thay cho `requestMapping()`; service và repository thay cho DAO.

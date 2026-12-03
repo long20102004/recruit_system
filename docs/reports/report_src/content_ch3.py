@@ -348,7 +348,8 @@ MATCHING = [
       "câu hỏi phỏng vấn gợi ý. Chiều CV → JD dùng một mẫu riêng viết cho ứng viên."),
     Figure("AI-4", "Luồng xử lý đối sánh một JD với tập CV", diag("14_AI/AI-4.png")),
     P("Chiều ngược lại (ứng viên xem Việc phù hợp) đi qua cùng các tầng nhưng truy hồi trên kho JD đang mở; CV chính phải "
-      "được đồng bộ sang cvmatch trước, nếu chưa thì backend đồng bộ ngay rồi mới gọi đối sánh."),
+      "được đồng bộ sang cvmatch trước, nếu chưa thì backend đồng bộ ngay rồi mới gọi đối sánh. {fig:AI-6} là luồng xử lý của chiều này; khác với "
+      "chiều JD → CV, backend yêu cầu N = 20 JD và phần giải thích dùng mẫu viết cho ứng viên."),
     Figure("AI-6", "Luồng xử lý đối sánh một CV với các JD đang mở", diag_opt("14_AI/AI-6.png")),
     P("Embedding token của BERTScore được đệm hai tầng (RAM và bảng `bertscore_token_cache`, float16) theo khoá gồm mã băm văn "
       "bản và cấu hình; embedding của gạch đầu dòng CV không phụ thuộc JD nên dùng lại cho mọi JD."),
