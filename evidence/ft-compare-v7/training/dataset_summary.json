@@ -1,0 +1,603 @@
+{
+  "seed": 42,
+  "folds": 5,
+  "max_tokens": 6144,
+  "token_count_method": "transformers:unsloth/Qwen3-1.7B (local_files_only=True, add_special_tokens=False)",
+  "fixed_test_missing_labels": 0,
+  "pool_cvs": 173,
+  "retained_cvs": 147,
+  "retained_groups": 144,
+  "ungrounded_original": 46,
+  "excluded": [
+    {
+      "doc": "pdf-059",
+      "reason": "review_excluded",
+      "detail": "OCR trộn cột nặng, không kiểm chứng được cấu trúc (readability thấp + Claude xem tay)"
+    },
+    {
+      "doc": "pdf-060",
+      "reason": "review_excluded",
+      "detail": "OCR trộn cột nặng, không kiểm chứng được cấu trúc (readability thấp + Claude xem tay)"
+    },
+    {
+      "doc": "pdf-067",
+      "reason": "review_excluded",
+      "detail": "quality=unusable"
+    },
+    {
+      "doc": "pdf-073",
+      "reason": "review_excluded",
+      "detail": "OCR trộn cột nặng, không kiểm chứng được cấu trúc (readability thấp + Claude xem tay)"
+    },
+    {
+      "doc": "pdf-092",
+      "reason": "review_excluded",
+      "detail": "quality=unusable"
+    },
+    {
+      "doc": "pdf-098",
+      "reason": "review_excluded",
+      "detail": "quality=unusable"
+    },
+    {
+      "doc": "pdf-100",
+      "reason": "review_excluded",
+      "detail": "OCR trộn cột nặng, không kiểm chứng được cấu trúc (readability thấp + Claude xem tay)"
+    },
+    {
+      "doc": "pdf-111",
+      "reason": "review_excluded",
+      "detail": "OCR trộn cột nặng, không kiểm chứng được cấu trúc (Claude đọc mẫu)"
+    },
+    {
+      "doc": "pdf-116",
+      "reason": "review_excluded",
+      "detail": "OCR trộn cột nặng, không kiểm chứng được cấu trúc (readability thấp + Claude xem tay)"
+    },
+    {
+      "doc": "pdf-140",
+      "reason": "review_excluded",
+      "detail": "quality=unusable"
+    },
+    {
+      "doc": "pdf-148",
+      "reason": "review_excluded",
+      "detail": "quality=unusable"
+    },
+    {
+      "doc": "pdf-180",
+      "reason": "review_excluded",
+      "detail": "OCR trộn cột nặng, không kiểm chứng được cấu trúc (readability thấp + Claude xem tay)"
+    },
+    {
+      "doc": "pdf-183",
+      "reason": "review_excluded",
+      "detail": "quality=unusable"
+    },
+    {
+      "doc": "pdf-185",
+      "reason": "review_excluded",
+      "detail": "OCR trộn cột nặng, không kiểm chứng được cấu trúc (readability thấp + Claude xem tay)"
+    },
+    {
+      "doc": "pdf-186",
+      "reason": "review_excluded",
+      "detail": "quality=unusable"
+    },
+    {
+      "doc": "pdf-187",
+      "reason": "review_excluded",
+      "detail": "OCR trộn cột nặng, không kiểm chứng được cấu trúc (readability thấp + Claude xem tay)"
+    },
+    {
+      "doc": "pdf-189",
+      "reason": "review_excluded",
+      "detail": "OCR trộn cột nặng, không kiểm chứng được cấu trúc (readability thấp + Claude xem tay)"
+    },
+    {
+      "doc": "pdf-190",
+      "reason": "review_excluded",
+      "detail": "quality=unusable"
+    },
+    {
+      "doc": "pdf-194",
+      "reason": "review_excluded",
+      "detail": "quality=unusable"
+    },
+    {
+      "doc": "pdf-195",
+      "reason": "review_excluded",
+      "detail": "quality=unusable"
+    },
+    {
+      "doc": "pdf-196",
+      "reason": "review_excluded",
+      "detail": "quality=unusable"
+    },
+    {
+      "doc": "pdf-197",
+      "reason": "review_excluded",
+      "detail": "quality=unusable"
+    },
+    {
+      "doc": "pdf-198",
+      "reason": "review_excluded",
+      "detail": "OCR trộn cột nặng, không kiểm chứng được cấu trúc (Claude đọc mẫu)"
+    },
+    {
+      "doc": "pdf-208",
+      "reason": "review_excluded",
+      "detail": "OCR trộn cột nặng, không kiểm chứng được cấu trúc (readability thấp + Claude xem tay)"
+    },
+    {
+      "doc": "pdf-043",
+      "reason": "fixed_test_leak",
+      "links": [
+        "fixed_test_person"
+      ]
+    },
+    {
+      "doc": "pdf-054",
+      "reason": "fixed_test_leak",
+      "links": [
+        "fixed_test_person",
+        "fixed_test_contact"
+      ]
+    }
+  ],
+  "splits": {
+    "fold0": {
+      "augmentation_rejected": [],
+      "augmentation_rejected_by_reason": {},
+      "splits": {
+        "train": {
+          "records": 104,
+          "cvs": 104,
+          "groups": 102,
+          "quality": {
+            "ocr_noisy": 17,
+            "ok": 26,
+            "truncated": 61
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1112,
+            "median": 2150.0,
+            "max": 5147
+          }
+        },
+        "dev": {
+          "records": 14,
+          "cvs": 14,
+          "groups": 13,
+          "quality": {
+            "ocr_noisy": 3,
+            "ok": 2,
+            "truncated": 9
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1428,
+            "median": 2030.5,
+            "max": 3264
+          }
+        },
+        "test": {
+          "records": 29,
+          "cvs": 29,
+          "groups": 29,
+          "quality": {
+            "ocr_noisy": 4,
+            "ok": 11,
+            "truncated": 14
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1027,
+            "median": 2114,
+            "max": 4430
+          }
+        },
+        "train_aug": {
+          "records": 208,
+          "cvs": 104,
+          "groups": 102,
+          "quality": {
+            "ocr_noisy": 34,
+            "ok": 52,
+            "truncated": 122
+          },
+          "augmentation_by_kind": {
+            "drop": 25,
+            "layout": 35,
+            "swap": 44
+          },
+          "tokens": {
+            "min": 1112,
+            "median": 2093.5,
+            "max": 5147
+          }
+        }
+      }
+    },
+    "fold1": {
+      "augmentation_rejected": [],
+      "augmentation_rejected_by_reason": {},
+      "splits": {
+        "train": {
+          "records": 103,
+          "cvs": 103,
+          "groups": 100,
+          "quality": {
+            "ocr_noisy": 16,
+            "ok": 26,
+            "truncated": 61
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1027,
+            "median": 2087,
+            "max": 4430
+          }
+        },
+        "dev": {
+          "records": 14,
+          "cvs": 14,
+          "groups": 14,
+          "quality": {
+            "ocr_noisy": 3,
+            "ok": 4,
+            "truncated": 7
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1468,
+            "median": 1988.5,
+            "max": 5147
+          }
+        },
+        "test": {
+          "records": 30,
+          "cvs": 30,
+          "groups": 30,
+          "quality": {
+            "ocr_noisy": 5,
+            "ok": 9,
+            "truncated": 16
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1338,
+            "median": 2283.0,
+            "max": 4164
+          }
+        },
+        "train_aug": {
+          "records": 206,
+          "cvs": 103,
+          "groups": 100,
+          "quality": {
+            "ocr_noisy": 32,
+            "ok": 52,
+            "truncated": 122
+          },
+          "augmentation_by_kind": {
+            "drop": 25,
+            "layout": 42,
+            "swap": 36
+          },
+          "tokens": {
+            "min": 919,
+            "median": 2050.0,
+            "max": 4439
+          }
+        }
+      }
+    },
+    "fold2": {
+      "augmentation_rejected": [],
+      "augmentation_rejected_by_reason": {},
+      "splits": {
+        "train": {
+          "records": 104,
+          "cvs": 104,
+          "groups": 102,
+          "quality": {
+            "ocr_noisy": 16,
+            "ok": 31,
+            "truncated": 57
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1027,
+            "median": 2193.5,
+            "max": 4430
+          }
+        },
+        "dev": {
+          "records": 14,
+          "cvs": 14,
+          "groups": 14,
+          "quality": {
+            "ocr_noisy": 4,
+            "ok": 3,
+            "truncated": 7
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1562,
+            "median": 1951.5,
+            "max": 5147
+          }
+        },
+        "test": {
+          "records": 29,
+          "cvs": 29,
+          "groups": 28,
+          "quality": {
+            "ocr_noisy": 4,
+            "ok": 5,
+            "truncated": 20
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1112,
+            "median": 1933,
+            "max": 2958
+          }
+        },
+        "train_aug": {
+          "records": 208,
+          "cvs": 104,
+          "groups": 102,
+          "quality": {
+            "ocr_noisy": 32,
+            "ok": 62,
+            "truncated": 114
+          },
+          "augmentation_by_kind": {
+            "drop": 23,
+            "layout": 42,
+            "swap": 39
+          },
+          "tokens": {
+            "min": 1021,
+            "median": 2127.5,
+            "max": 4439
+          }
+        }
+      }
+    },
+    "fold3": {
+      "augmentation_rejected": [],
+      "augmentation_rejected_by_reason": {},
+      "splits": {
+        "train": {
+          "records": 103,
+          "cvs": 103,
+          "groups": 102,
+          "quality": {
+            "ocr_noisy": 14,
+            "ok": 28,
+            "truncated": 61
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1027,
+            "median": 2121,
+            "max": 4164
+          }
+        },
+        "dev": {
+          "records": 14,
+          "cvs": 14,
+          "groups": 13,
+          "quality": {
+            "ocr_noisy": 3,
+            "ok": 3,
+            "truncated": 8
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1304,
+            "median": 1805.5,
+            "max": 4430
+          }
+        },
+        "test": {
+          "records": 30,
+          "cvs": 30,
+          "groups": 29,
+          "quality": {
+            "ocr_noisy": 7,
+            "ok": 8,
+            "truncated": 15
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1728,
+            "median": 2193.5,
+            "max": 5147
+          }
+        },
+        "train_aug": {
+          "records": 206,
+          "cvs": 103,
+          "groups": 102,
+          "quality": {
+            "ocr_noisy": 28,
+            "ok": 56,
+            "truncated": 122
+          },
+          "augmentation_by_kind": {
+            "drop": 29,
+            "layout": 36,
+            "swap": 38
+          },
+          "tokens": {
+            "min": 1021,
+            "median": 2099.0,
+            "max": 4164
+          }
+        }
+      }
+    },
+    "fold4": {
+      "augmentation_rejected": [],
+      "augmentation_rejected_by_reason": {},
+      "splits": {
+        "train": {
+          "records": 104,
+          "cvs": 104,
+          "groups": 102,
+          "quality": {
+            "ocr_noisy": 19,
+            "ok": 30,
+            "truncated": 55
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1027,
+            "median": 2242.0,
+            "max": 5147
+          }
+        },
+        "dev": {
+          "records": 14,
+          "cvs": 14,
+          "groups": 14,
+          "quality": {
+            "ocr_noisy": 1,
+            "ok": 3,
+            "truncated": 10
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1385,
+            "median": 2036.0,
+            "max": 3264
+          }
+        },
+        "test": {
+          "records": 29,
+          "cvs": 29,
+          "groups": 28,
+          "quality": {
+            "ocr_noisy": 4,
+            "ok": 6,
+            "truncated": 19
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1428,
+            "median": 1996,
+            "max": 3794
+          }
+        },
+        "train_aug": {
+          "records": 208,
+          "cvs": 104,
+          "groups": 102,
+          "quality": {
+            "ocr_noisy": 38,
+            "ok": 60,
+            "truncated": 110
+          },
+          "augmentation_by_kind": {
+            "drop": 27,
+            "layout": 34,
+            "swap": 43
+          },
+          "tokens": {
+            "min": 919,
+            "median": 2134.0,
+            "max": 5147
+          }
+        }
+      }
+    },
+    "full": {
+      "augmentation_rejected": [],
+      "augmentation_rejected_by_reason": {},
+      "splits": {
+        "train": {
+          "records": 132,
+          "cvs": 132,
+          "groups": 129,
+          "quality": {
+            "ocr_noisy": 21,
+            "ok": 38,
+            "truncated": 73
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1027,
+            "median": 2122.5,
+            "max": 5147
+          }
+        },
+        "dev": {
+          "records": 15,
+          "cvs": 15,
+          "groups": 15,
+          "quality": {
+            "ocr_noisy": 3,
+            "ok": 1,
+            "truncated": 11
+          },
+          "augmentation_by_kind": {},
+          "tokens": {
+            "min": 1425,
+            "median": 2100,
+            "max": 3149
+          }
+        },
+        "train_aug": {
+          "records": 264,
+          "cvs": 132,
+          "groups": 129,
+          "quality": {
+            "ocr_noisy": 42,
+            "ok": 76,
+            "truncated": 146
+          },
+          "augmentation_by_kind": {
+            "drop": 34,
+            "layout": 47,
+            "swap": 51
+          },
+          "tokens": {
+            "min": 919,
+            "median": 2056.0,
+            "max": 5147
+          }
+        }
+      }
+    }
+  },
+  "sha256": {
+    "fold0/train.jsonl": "a06d141aa5fb29eeb724518c55c0c4c62ab1ecc2bd3089812b7dc8a104b252e4",
+    "fold0/dev.jsonl": "1ce84b14df5ae8a23145222c66f484cb73a4451a815b82c202f2e503f00acb3f",
+    "fold0/test.jsonl": "21b60b4cb4f59fe5e622b507906058aeaf20b47e12cb371b1d285e76271debc5",
+    "fold0/train_aug.jsonl": "b9653bbf868b6cef7e7a8e256e369e20a03c3953ae4e0a403a189412b5f7ece6",
+    "fold1/train.jsonl": "987c9763c8d1970dc78ff1a57688394144c3ea1bf87cb4e39c31cabec4f2f6e0",
+    "fold1/dev.jsonl": "e1dd435fb9bd64def5bf93fa17085cdfd660af72ca859ad088e93c8e99d233ba",
+    "fold1/test.jsonl": "166c49c29527e4df033fdaa9d3758e0fa0d2419a7deb51a2c44067af970d45c3",
+    "fold1/train_aug.jsonl": "01f12a333b70c99f0e36668ce1f6aaaf2b8dcb9c19439945c3a2c0278a27ce55",
+    "fold2/train.jsonl": "7a7b0b50aed4f5403aae5fa9ccbacd4ad4b0a8e7605586d59ef0aa3785e9cd34",
+    "fold2/dev.jsonl": "d1136554dbe8dfff7962226c199168495ead5671320f8d6581e8752a4a6c8a2d",
+    "fold2/test.jsonl": "96ad22b007df93478cd1393da1eefcce8ca2cf8913334e59d674622f7d4a53f1",
+    "fold2/train_aug.jsonl": "fbe27bf666a6c445b7673eef31dc02cb1db18850622c2eb1ee276326209b52d7",
+    "fold3/train.jsonl": "ef324fb90be1722b3c144acb0cca307e0e03de5aebccdf01e71e4b6b7cb2ba79",
+    "fold3/dev.jsonl": "6787a386954774f0c27973622c4b9e86bac8aef9e744a4602f9d1c950c9dd920",
+    "fold3/test.jsonl": "f5cb105e4ca16b17674f1bda9dfbee4b8e9a315acbcf45a00ecabea09e2ede7d",
+    "fold3/train_aug.jsonl": "6effbf03980220aa480d85cb8f0c32333b9f021cfb9d370e258b594b2181b546",
+    "fold4/train.jsonl": "a03af49e7f98530c3776748b69ee3ef4a39d4dc854db7fe0b46d4dd8dbf8e61a",
+    "fold4/dev.jsonl": "466f0155c355b8ff8fe621de804dd3d6011cf8c07074aa53eb07ac4804ce89dd",
+    "fold4/test.jsonl": "1f544bcc60c69bae030dbf18738c85a2ba3910d713cda2050e808063b53751d2",
+    "fold4/train_aug.jsonl": "78f26e1a654dfa9835581d0b5566d54e15463be94015d4e700320c483c0ed893",
+    "full/train.jsonl": "29ee54a718881692e549e6adc4f27de18ad64201f23a829f2972436f3adfd8cd",
+    "full/dev.jsonl": "c54638176565d06b8cf7444096f902207828ec9e0ee23b0b756c43e2696cdd15",
+    "full/train_aug.jsonl": "7432f701419af300fc45448237d1f016145afc749b4390c42449a099495835d3"
+  }
+}

@@ -214,23 +214,28 @@ EXTRACTION = [
       "tiêu, học vấn, kinh nghiệm, dự án, kỹ năng, chứng chỉ, giải thưởng và ngoại ngữ. Khó khăn: CV không có bố cục chuẩn, trộn "
       "tiếng Việt và tiếng Anh, văn bản trích từ PDF hai cột có thể bị xen dòng, và mô hình sinh có thể bịa thông tin."),
     Section("Dữ liệu và huấn luyện", level=2),
+    P("Mô hình dùng trong hệ thống (phiên bản v7) chỉ được huấn luyện trên CV thật, không dùng CV do mô hình ngôn ngữ sinh ra. Nguồn là bộ 210 CV PDF "
+      "(`all_pdf`); văn bản đầu vào được trích bằng chính bộ đọc PDF của dịch vụ (PDFBox, có xử lý bố cục hai cột), nên mô hình học trên đúng loại văn bản "
+      "nó nhận khi chạy thật."),
     UL([
-        "Dữ liệu: 895 mẫu huấn luyện gồm 552 CV sinh theo bố cục, 250 CV tổng hợp, 31 CV thật lấy từ bộ 210 CV PDF (`all_pdf`) và 62 bản hoán đổi thông tin cá nhân từ chính 31 CV này; 60 mẫu dùng để theo dõi mất mát khi huấn luyện.",
-        "Mô hình nền Qwen3-1.7B, tinh chỉnh **QLoRA** (trọng số gốc 4 bit) bằng Unsloth + TRL: r = 16, α = 32, dropout 0, áp dụng cho mọi phép chiếu tuyến tính (`q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`).",
-        "Siêu tham số: 2 epoch (224 bước, kích thước lô hiệu dụng 8), tốc độ học 2·10⁻⁴ lịch cosine, khởi động 5%, AdamW 8 bit, độ dài tối đa 4.096 token (mẫu dài nhất 3.882 token nên không mẫu nào bị cắt). Mất mát trên 60 mẫu theo dõi giảm từ 0,0195 (bước 25) xuống 0,0051 (bước 224).",
+        "Chọn CV: bỏ 34 CV dành cho đánh giá (mục 3.6.1) và 3 CV trùng người hoặc gần trùng văn bản với dữ liệu huấn luyện của phiên bản trước, còn 173 CV. Khi rà soát loại thêm 24 CV: 12 CV gần như không đọc được hoặc không phải CV, 12 CV là ảnh OCR bị trộn cột nặng đến mức không kiểm chứng được nhãn. Kiểm tra rò rỉ theo người (tên, email, số điện thoại, độ trùng văn bản) loại 2 CV cùng chủ với CV trong tập đánh giá. Còn 147 CV của 144 người.",
+        "Gán nhãn: mô hình gpt-6.1-terra của OpenAI gán nhãn JSON theo một bản hướng dẫn quy ước gồm 10 quy tắc (chép nguyên văn kể cả lỗi OCR, năm dự kiến tốt nghiệp vào `end_year`, dự án học tập không có công ty vào `personal_projects`, ngoại ngữ nằm trong mục Kỹ năng vào `languages`...). Claude (Anthropic) rà soát nhãn: kiểm tra tự động cho 0 lỗi lược đồ; 53 giá trị không tìm thấy nguyên văn trong CV được xem từng giá trị; một lượt rà quy ước trên 47 CV; đọc toàn văn 15 CV lấy ngẫu nhiên, trong đó 2 CV còn lỗi và đã sửa. Nhãn không được người rà soát.",
+        "Chia tập: 132 CV để huấn luyện và 15 CV để theo dõi mất mát (tập dev), chia theo người để một người không nằm ở cả hai tập.",
+        "Tăng cường dữ liệu: mỗi CV huấn luyện sinh thêm một bản biến đổi, nhãn được biến đổi theo: thay thông tin cá nhân, tên trường, công ty bằng giá trị khác (51 bản); bỏ một mục hoặc dòng liên hệ (34 bản); đổi tiêu đề mục Anh–Việt, ký hiệu đầu dòng hoặc thứ tự hai mục liền nhau (47 bản). Bản nào làm tăng số giá trị không có căn cứ trong văn bản thì bị loại. Tập huấn luyện có 264 mẫu (132 CV thật và 132 bản biến đổi); bản biến đổi chỉ thêm vào tập huấn luyện, không vào tập dev.",
+        "Lời nhắc huấn luyện (phiên bản v7) nêu đủ các quy ước trên, để lời nhắc và nhãn không mâu thuẫn nhau.",
+        "Mô hình nền Qwen3-1.7B, tinh chỉnh **QLoRA** (trọng số gốc 4 bit) bằng Unsloth + TRL: r = 16, α = 32, dropout 0, áp dụng cho mọi phép chiếu tuyến tính (`q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`); chỉ tính mất mát trên phần trả lời.",
+        "Siêu tham số: 3 epoch (99 bước, kích thước lô hiệu dụng 8), tốc độ học 2·10⁻⁴ lịch cosine, khởi động 5%, suy giảm trọng số 0,01, AdamW 8 bit, độ dài tối đa 6.144 token (mẫu dài nhất 5.147 token nên không mẫu nào bị cắt). Cứ 10 bước đo mất mát trên tập dev một lần và giữ checkpoint có mất mát dev nhỏ nhất.",
         "Sau huấn luyện, LoRA được gộp vào trọng số, chuyển sang GGUF và lượng tử hoá **Q4_K_M** (khoảng 1,1 GB).",
     ]),
-    P("{fig:EX-1} cho thấy nguồn và độ dài của 895 mẫu huấn luyện; {fig:EX-9} cho thấy phân bố của 552 CV sinh theo bố cục và cấp bậc."),
-    Figure("EX-1", "Biểu đồ nguồn (phân biệt mẫu từ all_pdf) và độ dài của 895 mẫu huấn luyện", width=0.97),
-    P("CV sinh theo bố cục chiếm 61,7% số mẫu; phần lấy từ `all_pdf` là 93 mẫu (10,4%), gồm 31 CV thật và 62 bản hoán đổi của chúng. Đối chiếu văn bản cho thấy thêm một mẫu thuộc nhóm CV tổng hợp gần trùng một CV trong `all_pdf`. Độ dài mẫu từ 1.048 đến 3.882 token, trung "
-      "bình 1.749, đều dưới giới hạn 4.096."),
-    Figure("EX-9", "Biểu đồ phân bố 552 CV sinh theo 14 bố cục và 4 cấp bậc (số trong ô là số CV)", width=0.97),
-    P("Mỗi bố cục có từ 35 đến 49 CV và đủ cả bốn cấp bậc. Cấp lead có 81 CV, ít hơn junior (135), middle (168) và senior (168)."),
-    P("Quá trình huấn luyện được theo dõi qua mất mát trên lô huấn luyện và trên 60 mẫu theo dõi ({fig:EX-2})."),
-    Figure("EX-2", "Biểu đồ mất mát trong quá trình tinh chỉnh Qwen3-1.7B (thang log)", width=0.97),
-    P("Mất mát trên mẫu theo dõi giảm ở mọi lần đo; phần lớn mức giảm diễn ra trong epoch đầu, sau bước 125 đường gần như đi ngang. Không có lần đo nào tăng "
-      "trở lại, nên trong 224 bước chưa thấy dấu hiệu quá khớp trên tập theo dõi. Tập theo dõi chỉ gồm CV sinh và CV tổng hợp (45 và 15 mẫu), nên đường này "
-      "không thay cho kết quả trên CV thật ở mục 3.6.3."),
+    P("{fig:EX-1} cho thấy nguồn và độ dài của các mẫu huấn luyện."),
+    Figure("EX-1", "Biểu đồ nguồn và độ dài token của 264 mẫu huấn luyện và 15 mẫu dev", width=0.97),
+    P("Độ dài mẫu huấn luyện từ 919 đến 5.147 token, trung vị 2.056. Trong 132 CV huấn luyện, 73 CV có văn bản bị cắt cụt hoặc mất phần đầu (thường mất tên và "
+      "thông tin liên hệ khi trích từ PDF) và 21 CV có lỗi OCR; mô hình vì vậy học cả trên văn bản xấu như khi chạy thật."),
+    P("Quá trình huấn luyện được theo dõi qua mất mát trên lô huấn luyện và trên 15 mẫu dev ({fig:EX-2})."),
+    Figure("EX-2", "Biểu đồ mất mát trong quá trình tinh chỉnh Qwen3-1.7B trên CV thật (thang log)", width=0.97),
+    P("Mất mát trên tập dev giảm từ 0,345 trước khi huấn luyện xuống 0,059 ở bước 60 (gần cuối epoch thứ hai), sau đó đi ngang và nhích lên 0,061 ở bước 99; "
+      "checkpoint bước 60 được giữ làm mô hình cuối. Huấn luyện mất khoảng 5 phút trên một GPU RTX 3090, bộ nhớ GPU cao nhất khoảng 13,3 GB. Tập dev chỉ có 15 CV "
+      "nên đường này không thay cho kết quả ở mục 3.6.3."),
     Section("Quy trình xử lý", level=2),
     OL([
         "Đọc văn bản: PDFBox cho PDF, Apache POI cho DOCX (đoạn văn và bảng). CV rỗng trả lỗi 422, tệp hỏng trả 400.",
