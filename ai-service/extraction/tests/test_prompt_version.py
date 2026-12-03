@@ -7,7 +7,7 @@ import sys
 import pytest
 
 from app.core import config
-from app.services import generator, prompt_v3
+from app.services import generator, prompt_v3, prompt_v7
 
 
 def config_process(**env_vars):
@@ -24,6 +24,7 @@ def config_process(**env_vars):
 @pytest.mark.parametrize("env_vars, expected", [
     ({}, "v4 2048"),
     ({"PROMPT_VERSION": " V4 "}, "v4 2048"),
+    ({"PROMPT_VERSION": " V7 "}, "v7 2048"),
     ({"PROMPT_VERSION": "v4", "MAX_NEW_TOKENS": "123"}, "v4 123"),
 ])
 def test_config_defaults_and_overrides(env_vars, expected):
@@ -46,6 +47,15 @@ def test_prompt_selection(monkeypatch):
     assert result == prompt_v3.render_prompt(cv)
     assert result.endswith(prompt_v3.ASSISTANT_PREFIX)
     assert not result.endswith("{")
+
+
+def test_v7_prompt_selection(monkeypatch):
+    cv = "Synthetic CV: Python"
+    monkeypatch.setattr(config, "PROMPT_VERSION", "v7")
+    result = generator.build_prompt(cv)
+    assert result == prompt_v7.render_prompt(cv)
+    assert prompt_v7.SYSTEM_PROMPT in result
+    assert prompt_v3.SYSTEM_PROMPT not in result
 
 
 def test_serving_uses_v4_and_runtime_budget(monkeypatch, fake_engine, client):
@@ -78,16 +88,21 @@ def test_render_target_matches_prompt_v3_format():
     )
 
 
-def test_default_model_file_and_adapter_are_v4():
+@pytest.mark.parametrize(("version", "gguf", "lora"), [
+    ("v4", "./merged_model/model-v4-q4_k_m.gguf", "./checkpoint-v4"),
+    ("v7", "./merged_model/model-v7-q4_k_m.gguf", "./checkpoint-v7"),
+])
+def test_default_model_file_and_adapter(version, gguf, lora):
     env = {k: v for k, v in os.environ.items() if k not in ("GGUF_MODEL_PATH", "LORA_PATH")}
-    env["PROMPT_VERSION"] = "v4"
+    env["PROMPT_VERSION"] = version
+    env["PYTHON_DOTENV_DISABLED"] = "1"
     result = subprocess.run(
         [sys.executable, "-c",
          "from app.core import config; print(config.GGUF_MODEL_PATH); print(config.LORA_PATH)"],
         env=env, capture_output=True, text=True,
     )
     assert result.returncode == 0, result.stderr
-    assert result.stdout.split() == ["./merged_model/model-v4-q4_k_m.gguf", "./checkpoint-v4"]
+    assert result.stdout.split() == [gguf, lora]
 
 
 def test_v4_uses_prompt_v3_and_its_own_model(monkeypatch):

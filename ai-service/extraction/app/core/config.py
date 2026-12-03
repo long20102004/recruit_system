@@ -14,17 +14,19 @@ BASE_MODEL_NAME = os.getenv("BASE_MODEL_NAME", "unsloth/Qwen3-1.7B")
 
 # v4 (feature 013) = prompt v3 + the model retrained on column-aware (layout) text.
 PROMPT_VERSION = os.getenv("PROMPT_VERSION", "v4").strip().lower()
-if PROMPT_VERSION not in {"v4"}:
-    raise ValueError("PROMPT_VERSION must be 'v4'")
+if PROMPT_VERSION not in {"v4", "v7"}:
+    raise ValueError("PROMPT_VERSION must be 'v4' or 'v7'")
 
 # Each prompt version has its own model file: the prompt and the weights must match.
 DEFAULT_GGUF = {
     "v4": "./merged_model/model-v4-q4_k_m.gguf",
+    "v7": "./merged_model/model-v7-q4_k_m.gguf",
 }
 GGUF_MODEL_PATH = os.getenv("GGUF_MODEL_PATH", DEFAULT_GGUF[PROMPT_VERSION])
 
 DEFAULT_LORA = {
     "v4": "./checkpoint-v4",
+    "v7": "./checkpoint-v7",
 }
 LORA_PATH = os.getenv("LORA_PATH", DEFAULT_LORA[PROMPT_VERSION])
 

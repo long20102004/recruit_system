@@ -8,7 +8,7 @@ from app.core.errors import InputTooLongError, ModelBusyError
 from app.core.logging import logger
 from app.services.model_loader import state
 from app.services.loop_guard import LoopGuard, salvage
-from app.services import prompt_v3
+from app.services import prompt_v3, prompt_v7
 from app.services.continuation import merge_outputs, plan_continuation
 from app.utils.json_parse import extract_json
 
@@ -26,7 +26,7 @@ class GenerationResult:
 
 
 def build_prompt(cv_text: str) -> str:
-    return prompt_v3.render_prompt(cv_text)
+    return {"v4": prompt_v3, "v7": prompt_v7}[config.PROMPT_VERSION].render_prompt(cv_text)
 
 
 def count_prompt_tokens(prompt: str) -> int:
