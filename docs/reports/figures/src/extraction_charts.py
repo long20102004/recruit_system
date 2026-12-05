@@ -1,4 +1,4 @@
-"""Vẽ EX-1 đến EX-8 cho base và v7aug từ evidence/ft-compare-v7.
+"""Vẽ EX-1 đến EX-8 cho base và mô hình tinh chỉnh (mặc định v7aug2, evidence/ft-compare-v7b; đổi bằng EX_EVID, EX_MODEL).
 
     docs/_build/.plotenv/bin/python docs/reports/figures/src/extraction_charts.py
 
@@ -12,6 +12,8 @@ import statistics
 
 import matplotlib
 matplotlib.use("Agg")
+import os
+
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FixedLocator, FuncFormatter
@@ -19,7 +21,8 @@ import matplotlib.patheffects as path_effects
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent
-EVID = HERE.parents[3] / "evidence" / "ft-compare-v7"
+EVID = HERE.parents[3] / "evidence" / os.environ.get("EX_EVID", "ft-compare-v7b")
+TUNED_KEY = os.environ.get("EX_MODEL", "v7aug2")
 R = json.loads((EVID / "results.json").read_text())
 D = json.loads((EVID / "chart_data.json").read_text())
 ALL = R["sets"]["reviewed_unseen"]
@@ -28,9 +31,9 @@ BASE, TUNED = "#f47230", "#257de0"         # gốc / tinh chỉnh, giữ nguyên
 SEQ = "#55677d"                             # dữ liệu, không thuộc mô hình nào
 TEAL = "#00806f"                            # mẫu lấy từ all_pdf
 INK, MUTED = "#222222", "#666666"
-NAMES = {"base": "Mô hình gốc", "v7aug": "Mô hình tinh chỉnh"}
+NAMES = {"base": "Mô hình gốc", TUNED_KEY: "Mô hình tinh chỉnh"}
 STYLE = {"base": dict(color=BASE, hatch="////", edgecolor="white", linewidth=0),
-         "v7aug": dict(color=TUNED, edgecolor="white", linewidth=0)}
+         TUNED_KEY: dict(color=TUNED, edgecolor="white", linewidth=0)}
 FIELDS = [("experience.company F1", "Công ty"), ("experience.job_title F1", "Chức danh"),
           ("education.school F1", "Trường học"), ("personal_projects.name F1", "Dự án"),
           ("skills F1", "Kỹ năng"), ("certificates F1", "Chứng chỉ"),
@@ -65,9 +68,12 @@ def vals(variant: str, model: str) -> dict:
 def training_data() -> None:
     t = D["training"]
     labels = [("real", "CV thật"), ("real_aug:swap", "Tăng cường: hoán đổi"),
-              ("real_aug:drop", "Tăng cường: lược bỏ"), ("real_aug:layout", "Tăng cường: bố cục")]
+              ("real_aug:drop", "Tăng cường: lược bỏ"), ("real_aug:layout", "Tăng cường: bố cục"),
+              ("aug:recombine", "Tăng cường: ghép mục"), ("aug:header_swap", "Tăng cường: đổi tiêu đề"),
+              ("aug:oversample", "Nhân bản CV dài")]
+    labels = [x for x in labels if x[0] in t["by_source"]]
     total = sum(t["by_source"].values())
-    fig, (a, b) = plt.subplots(1, 2, figsize=(W, 3.2), width_ratios=[1, 1])
+    fig, (a, b) = plt.subplots(1, 2, figsize=(W, 3.2 + 0.25 * max(0, len(labels) - 4)), width_ratios=[1, 1])
     ns = [t["by_source"][k] for k, _ in labels]
     a.barh(range(len(labels)), ns, color=TEAL, hatch="////", edgecolor="white", linewidth=0, height=0.6)
     a.set_yticks(range(len(labels)), [x for _, x in labels])
@@ -144,7 +150,7 @@ def f1_fields() -> None:
     rows = FIELDS + [(MACRO, "F1 trung bình")]
     fig, axes = plt.subplots(1, 2, figsize=(W, 3.95), sharey=True)
     for ax, v in zip(axes, "AB"):
-        for m, dy in (("base", -0.2), ("v7aug", 0.2)):
+        for m, dy in (("base", -0.2), (TUNED_KEY, 0.2)):
             xs = [vals(v, m)[k] for k, _ in rows]
             ys = [i + dy + (0.4 if i == len(FIELDS) else 0) for i in range(len(rows))]
             ax.barh(ys, xs, height=0.37, label=NAMES[m], **STYLE[m])
@@ -167,7 +173,7 @@ def forest() -> None:
     rows = FIELDS + [("full_name Acc", "Họ tên*"), ("email Acc", "Email*"), ("phone Acc", "Điện thoại*"), (MACRO, "F1 trung bình")]
     fig, axes = plt.subplots(1, 2, figsize=(W, 3.5), sharey=True, sharex=True)
     for ax, v in zip(axes, "AB"):
-        ci = ALL["variants"][v]["diff_ci95"]["v7aug-base"]
+        ci = ALL["variants"][v]["diff_ci95"][f"{TUNED_KEY}-base"]
         for i, (k, _) in enumerate(rows):
             d, (lo, hi) = ci[k]["diff"], ci[k]["ci95"]
             sig = lo > 0 or hi < 0
@@ -177,7 +183,7 @@ def forest() -> None:
         ax.axvline(0, color=INK, lw=0.9)
         ax.axhline(len(rows) - 1.3, color="#b0b0b0", lw=0.8)
         ax.set(title=f"{'a' if v == 'A' else 'b'}) {STAGE[v]}", xlabel="Chênh lệch (tinh chỉnh − gốc)")
-        ax.xaxis.set_major_formatter(comma(1))
+        ax.xaxis.set_major_formatter(comma(2))
         ax.grid(axis="y", visible=False)
     axes[0].set_yticks([i + (0.4 if k == MACRO else 0) for i, (k, _) in enumerate(rows)], [n for _, n in rows])
     axes[0].invert_yaxis()
@@ -190,7 +196,7 @@ def forest() -> None:
 def hallucination() -> None:
     fig, ax = plt.subplots(figsize=(W, 2.7))
     highest = 0
-    for m, dx in (("base", -0.18), ("v7aug", 0.18)):
+    for m, dx in (("base", -0.18), (TUNED_KEY, 0.18)):
         ys = [100 * vals(v, m)["hallucination_rate"] for v in "AB"]
         highest = max(highest, *ys)
         ax.bar([i + dx for i in range(2)], ys, width=0.33, label=NAMES[m], **STYLE[m])
@@ -210,7 +216,7 @@ def f1_hist() -> None:
     fig, axes = plt.subplots(2, 2, figsize=(W, 3.7), sharex=True, sharey=True)
     bins = [i / 10 for i in range(11)]
     for col, v in enumerate("AB"):
-        for row, m in enumerate(("base", "v7aug")):
+        for row, m in enumerate(("base", TUNED_KEY)):
             ax, xs = axes[row][col], [x for x in D["per_cv"]["f1"][v][m] if x is not None]
             ax.hist(xs, bins=bins, color=STYLE[m]["color"], hatch=STYLE[m].get("hatch"), edgecolor="white", linewidth=0.8)
             med = statistics.median(xs)
@@ -233,7 +239,7 @@ def f1_hist() -> None:
 def runtime() -> None:
     stops = [("max_tokens", "chạm giới hạn token"), ("long_string", "chuỗi quá dài"), ("repeated_value", "giá trị lặp lại")]
     fig, (a, b) = plt.subplots(1, 2, figsize=(W, 3.1), width_ratios=[1.5, 1])
-    for m, c, mk in (("base", BASE, "^"), ("v7aug", TUNED, "o")):
+    for m, c, mk in (("base", BASE, "^"), (TUNED_KEY, TUNED, "o")):
         rs = D["per_cv"]["runtime"][m]
         ok, bad = [r for r in rs if not r["stop"]], [r for r in rs if r["stop"]]
         a.scatter([r["tokens"] for r in ok], [r["latency_s"] for r in ok], s=16, marker=mk, color=c, alpha=0.55, linewidths=0, label=NAMES[m])
@@ -244,7 +250,7 @@ def runtime() -> None:
     a.set(xlabel="Số token đầu ra", ylabel="Thời gian (s/CV)", title="a) Thời gian theo độ dài đầu ra", xlim=(0, None), ylim=(0, None))
     a.xaxis.set_major_formatter(FuncFormatter(thousands))
     shades, hatches = ["#333333", "#8a8a8a", "#cfcfcf"], ["", "////", ""]
-    for x, m in enumerate(("base", "v7aug")):
+    for x, m in enumerate(("base", TUNED_KEY)):
         bottom = 0
         for (k, name), sh, ha in zip(stops, shades, hatches):
             n = sum(r["stop"] == k for r in D["per_cv"]["runtime"][m])

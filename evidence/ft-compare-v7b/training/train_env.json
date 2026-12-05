@@ -1,0 +1,41 @@
+{
+  "steps_per_epoch": 53,
+  "epoch_checkpoints": [
+    {
+      "epoch": 1,
+      "target_step": 53,
+      "checkpoint": "runs/v7_full_train_aug2/ckpt/checkpoint-50"
+    },
+    {
+      "epoch": 2,
+      "target_step": 106,
+      "checkpoint": "runs/v7_full_train_aug2/ckpt/checkpoint-110"
+    },
+    {
+      "epoch": 3,
+      "target_step": 159,
+      "checkpoint": "runs/v7_full_train_aug2/ckpt/checkpoint-159"
+    }
+  ],
+  "versions": {
+    "torch": "2.14.1",
+    "transformers": "5.17.0",
+    "trl": "1.15.0",
+    "unsloth": "2026.12.1"
+  },
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "peak_vram_bytes": 13424903680,
+  "train_seconds_this_session": 525.9646043580001,
+  "train_runtime_reported": 523.5032,
+  "resumed_from": null,
+  "best_checkpoint": "runs/v7_full_train_aug2/ckpt/checkpoint-90",
+  "selected_checkpoint": "/root/hirelens-train-v7/runs/v7_full_train_aug2/ckpt/checkpoint-90",
+  "step0_eval": {
+    "eval_loss": 0.3449849486351013,
+    "eval_model_preparation_time": 0.0569,
+    "eval_runtime": 4.4012,
+    "eval_samples_per_second": 3.408,
+    "eval_steps_per_second": 3.408,
+    "epoch": 0
+  }
+}
