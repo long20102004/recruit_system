@@ -21,7 +21,7 @@ from eval.variants import VARIANTS, get_kb
 
 ROOT = Path(__file__).resolve().parents[1]
 EVID = ROOT.parents[1] / "evidence/ft-compare-v7"
-MODELS = ("base", "v7aug")
+MODELS = ("base", "v7aug")  # mặc định; --model đổi mô hình tinh chỉnh
 
 
 def matching_values(got: dict, expected: dict) -> bool:
@@ -36,25 +36,33 @@ def matching_values(got: dict, expected: dict) -> bool:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", default=str(EVID / "chart_data.json"))
+    parser.add_argument("--evid", default=str(EVID), help="thư mục có results.json để đối chiếu")
+    parser.add_argument("--run", default="ft_compare/run_v7", help="thư mục dự đoán, tương đối với data/")
+    parser.add_argument("--train-run", default="retrain_v7_runs/full_train_aug")
+    parser.add_argument("--train-file", default="train_aug.jsonl")
+    parser.add_argument("--model", default="v7aug")
     args = parser.parse_args()
+    models = ("base", args.model)
+    evid = Path(args.evid)
     data = ROOT / "data"
     summary = json.loads((data / "retrain_v7/summary.json").read_text(encoding="utf-8"))
-    reference = json.loads((EVID / "results.json").read_text(encoding="utf-8"))
-    train = read_jsonl(data / "retrain_v7/full/train_aug.jsonl")
+    reference = json.loads((evid / "results.json").read_text(encoding="utf-8"))
+    train = read_jsonl(data / "retrain_v7/full" / args.train_file)
     dev = read_jsonl(data / "retrain_v7/full/dev.jsonl")
     tokenizer = AutoTokenizer.from_pretrained("unsloth/Qwen3-1.7B", local_files_only=True)
     lengths = {"real": [], "aug": [], "dev": []}
     for rows, is_dev in ((train, False), (dev, True)):
         for row in rows:
-            group = "dev" if is_dev else ("real" if row["source"] == "real" else "aug")
+            group = "dev" if is_dev else ("real" if row["source"] == "real" and not row.get("aug_kind") else "aug")
             lengths[group].append(len(tokenizer.encode(row["prompt"] + row["completion"],
                                                        add_special_tokens=False)))
     lengths = {key: sorted(value) for key, value in lengths.items()}
     splits = summary["splits"]["full"]["splits"]
-    if (max(lengths["real"] + lengths["aug"]) != splits["train_aug"]["tokens"]["max"]
+    if ((args.train_file == "train_aug.jsonl"
+         and max(lengths["real"] + lengths["aug"]) != splits["train_aug"]["tokens"]["max"])
             or max(lengths["dev"]) != splits["dev"]["tokens"]["max"]):
         raise SystemExit("Token maxima do not match retrain_v7/summary.json")
-    run = data / "retrain_v7_runs/full_train_aug"
+    run = data / args.train_run
     log = json.loads((run / "train_log.json").read_text(encoding="utf-8"))
     env = json.loads((run / "env.json").read_text(encoding="utf-8"))
     train_loss = [[r["step"], r["loss"]] for r in log if "loss" in r]
@@ -69,7 +77,8 @@ def main() -> None:
             or len(samples) != reference["sets"]["reviewed_unseen"]["n"]):
         raise SystemExit("CV split does not match the reference totals")
     out = {
-        "training": {"by_source": dict(sorted(Counter(r["source"] for r in train).items())),
+        "training": {"by_source": dict(sorted(Counter(
+                         f"aug:{r['aug_kind']}" if r.get("aug_kind") else r["source"] for r in train).items())),
                      "by_quality": dict(sorted(Counter(r["quality"] for r in train).items())),
                      "dev_by_quality": dict(sorted(Counter(r["quality"] for r in dev).items())),
                      "max_len": summary["max_tokens"], "token_lengths": lengths,
@@ -81,8 +90,8 @@ def main() -> None:
         "per_cv": {"n": len(samples), "f1": {"A": {}, "B": {}}, "runtime": {}},
     }
     linker = getattr(get_kb(), "linker", None)
-    for model in MODELS:
-        preds = load_predictions(data / f"ft_compare/run_v7/{model}/all_pdf/predictions.jsonl")
+    for model in models:
+        preds = load_predictions(data / args.run / model / "all_pdf/predictions.jsonl")
         if any(s.id not in preds for s in samples):
             raise SystemExit(f"Missing predictions for {model}")
         for variant in ("A", "B"):

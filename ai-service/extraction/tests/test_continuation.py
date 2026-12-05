@@ -118,7 +118,7 @@ def test_continuation_prompt_and_token_budget(tail_engine, monkeypatch):
         return original(self, prompt, **kwargs)
 
     monkeypatch.setattr(tail_engine.__class__, "__call__", record)
-    counts = iter([100, 8100])
+    counts = iter([100, state.context_tokens - 92])
     monkeypatch.setattr(generator, "count_prompt_tokens", lambda prompt: next(counts))
     result = generator.generate_cv_result("Synthetic CV")
     assert result.continued
@@ -126,6 +126,24 @@ def test_continuation_prompt_and_token_budget(tail_engine, monkeypatch):
     assert calls[1][0].endswith(',"skills":')
     assert calls[1][1]["max_tokens"] == 92
     assert calls[1][1]["stream"] is True
+
+
+@pytest.mark.parametrize("remaining,expected", [(6288, 4096), (1000, 1000)])
+def test_continuation_new_context_budget(tail_engine, monkeypatch, remaining, expected):
+    state.context_tokens = 12288
+    monkeypatch.setattr(config, "MAX_NEW_TOKENS", 4096)
+    counts = iter([6000, state.context_tokens - remaining])
+    monkeypatch.setattr(generator, "count_prompt_tokens", lambda prompt: next(counts))
+    budgets = []
+    original = tail_engine.__class__.__call__
+
+    def record(self, prompt, **kwargs):
+        budgets.append(kwargs["max_tokens"])
+        return original(self, prompt, **kwargs)
+
+    monkeypatch.setattr(tail_engine.__class__, "__call__", record)
+    assert generator.generate_cv_result("Synthetic CV").continued
+    assert budgets == [4096, expected]
 
 
 def test_disabled_does_not_continue(tail_engine, monkeypatch):

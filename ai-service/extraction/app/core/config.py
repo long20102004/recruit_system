@@ -35,17 +35,17 @@ LORA_PATH = os.getenv("LORA_PATH", DEFAULT_LORA[PROMPT_VERSION])
 MODEL_ENGINE = os.getenv("MODEL_ENGINE", "transformers").strip().lower()
 
 
-MAX_NEW_TOKENS = int(os.getenv("MAX_NEW_TOKENS", "2048"))
+MAX_NEW_TOKENS = int(os.getenv("MAX_NEW_TOKENS", "4096"))
 LOOP_MAX_STRING_CHARS = int(os.getenv("LOOP_MAX_STRING_CHARS", "2000"))
 LOOP_MAX_REPEATS = int(os.getenv("LOOP_MAX_REPEATS", "3"))
 CONTINUATION_ENABLED: bool = (
     os.getenv("CONTINUATION_ENABLED", "true").strip().lower() not in {"0", "false", "no", "off"}
 )
 
-MAX_INPUT_TOKENS = int(os.getenv("MAX_INPUT_TOKENS", "8192"))
+MAX_INPUT_TOKENS = int(os.getenv("MAX_INPUT_TOKENS", "12288"))
 
 CONTEXT_TOKENS: int = int(
-    os.getenv("CONTEXT_TOKENS") or os.getenv("MAX_INPUT_TOKENS") or "8192"
+    os.getenv("CONTEXT_TOKENS") or os.getenv("MAX_INPUT_TOKENS") or "12288"
 )
 
 # llama.cpp: số layer offload lên GPU (99 = toàn bộ; 0 = chỉ CPU). Không có bản CUDA thì bị bỏ qua.

@@ -28,7 +28,9 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--split", choices=SPLITS, default="full")
-    parser.add_argument("--variant", choices=("train", "train_aug"), default="train")
+    parser.add_argument("--variant", choices=("train", "train_aug", "train_aug2"), default="train")
+    parser.add_argument("--select-by", choices=("loss", "f1"), default="loss",
+                        help="Select by dev loss (legacy) or generated dev macro F1")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--epochs", type=int, default=3)
@@ -171,6 +173,82 @@ def write_json(path, value):
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
     temporary.replace(path)
+
+
+def checkpoint_candidates(ckpt_dir, best_checkpoint, epoch_records):
+    """Deduplicate loss-best, epoch-end approximations and the final saved checkpoint."""
+    paths = sorted(
+        (p for p in Path(ckpt_dir).glob("checkpoint-*")
+         if p.is_dir() and p.name.removeprefix("checkpoint-").isdigit()),
+        key=lambda p: int(p.name.removeprefix("checkpoint-")),
+    )
+    candidates = [best_checkpoint, *(r["checkpoint"] for r in epoch_records),
+                  str(paths[-1]) if paths else None]
+    return list(dict.fromkeys(str(Path(p).resolve()) for p in candidates if p))
+
+
+def load_checkpoint_adapter(model, checkpoint):
+    """Replace the active LoRA weights in place; do not allocate another GPU base model."""
+    from peft import set_peft_model_state_dict
+    from peft.utils.save_and_load import load_peft_weights
+
+    weights = load_peft_weights(str(checkpoint), device="cpu")
+    set_peft_model_state_dict(model, weights, adapter_name="default")
+
+
+def dev_macro_f1(rows, prediction_path):
+    from eval.compare_models import values
+    from eval.metrics import score_sample
+
+    records = load_jsonl(prediction_path)
+    predictions = {record["id"]: record for record in records}
+    if len(predictions) != len(records) or set(predictions) != {row["id"] for row in rows}:
+        raise DataValidationError("dev: prediction ids do not match labels")
+    scores = []
+    for row in rows:
+        record = predictions[row["id"]]
+        gold = json.loads(row["output"]) if isinstance(row["output"], str) else row["output"]
+        scores.append(score_sample(
+            record.get("data") if record["status"] == 200 else None, gold, row["input"],
+        ))
+    # values calls eval.metrics.aggregate and excludes skills_canonical from this macro.
+    return values(scores)["F1 trung bình (macro)"]
+
+
+def select_trained_checkpoint(args, trainer, tokenizer, dev_rows, epoch_records):
+    """Loss mode deliberately leaves Trainer's restored best model untouched."""
+    if args.select_by == "loss":
+        return trainer.state.best_model_checkpoint
+    candidates = checkpoint_candidates(
+        args.out / "ckpt", trainer.state.best_model_checkpoint, epoch_records,
+    )
+    if not candidates:
+        raise RuntimeError("No saved checkpoints for F1 selection")
+    losses = {int(r["step"]): r["eval_loss"] for r in trainer.state.log_history
+              if "eval_loss" in r and "step" in r}
+    results = []
+    for checkpoint in candidates:
+        load_checkpoint_adapter(trainer.model, checkpoint)
+        step = int(Path(checkpoint).name.removeprefix("checkpoint-"))
+        loss = losses.get(step)
+        if loss is None:
+            # Final saves need not coincide with the ten-step evaluation schedule.
+            from unsloth import FastLanguageModel
+            FastLanguageModel.for_training(trainer.model)
+            loss = trainer.evaluate()["eval_loss"]
+        if not math.isfinite(loss):
+            raise RuntimeError("Non-finite checkpoint eval loss")
+        out = args.out / "checkpoint_selection" / Path(checkpoint).name
+        evaluate_model(trainer.model, tokenizer, [("dev", dev_rows)], out, args.eval_batch)
+        f1 = dev_macro_f1(dev_rows, out / "eval_dev/predictions.jsonl")
+        if not math.isfinite(f1):
+            raise RuntimeError("Non-finite checkpoint F1")
+        results.append(dict(checkpoint=checkpoint, eval_loss=loss, f1=f1))
+    chosen = min(results, key=lambda r: (-r["f1"], r["eval_loss"]))
+    load_checkpoint_adapter(trainer.model, chosen["checkpoint"])
+    write_json(args.out / "checkpoint_selection.json",
+               dict(select_by="f1", candidates=results, selected=chosen["checkpoint"]))
+    return chosen["checkpoint"]
 
 
 def prepend_step0_eval(log_history, metrics):
@@ -357,6 +435,11 @@ def run(args):
     stats = trainer.train(resume_from_checkpoint=last_ckpt)
     elapsed = time.monotonic() - start
     model = trainer.model
+    steps_per_epoch = math.ceil(len(train_ds) / 8)
+    epoch_records = epoch_checkpoints(ckpt_dir, steps_per_epoch, args.epochs)
+    selected_checkpoint = select_trained_checkpoint(
+        args, trainer, tokenizer, groups["dev"], epoch_records,
+    )
     adapter_dir = args.out / "lora_adapter"
     model.save_pretrained(str(adapter_dir))
     tokenizer.save_pretrained(str(adapter_dir))
@@ -368,14 +451,14 @@ def run(args):
             versions[package] = importlib.metadata.version(package)
         except importlib.metadata.PackageNotFoundError:
             versions[package] = None
-    steps_per_epoch = math.ceil(len(train_ds) / 8)
     env = dict(
         steps_per_epoch=steps_per_epoch,
-        epoch_checkpoints=epoch_checkpoints(ckpt_dir, steps_per_epoch, args.epochs),
+        epoch_checkpoints=epoch_records,
         versions=versions, gpu=torch.cuda.get_device_name(0),
         peak_vram_bytes=torch.cuda.max_memory_allocated(), train_seconds_this_session=elapsed,
         train_runtime_reported=stats.metrics.get("train_runtime"), resumed_from=last_ckpt,
         best_checkpoint=trainer.state.best_model_checkpoint,
+        selected_checkpoint=selected_checkpoint,
         step0_eval=step0_eval,
     )
     write_json(args.out / "env.json", env)

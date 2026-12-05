@@ -20,6 +20,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--data", default="data/ft_compare")
     ap.add_argument("--run", default="data/ft_compare/run_v7")
+    ap.add_argument("--gold", default=None, help="tệp nhãn test (mặc định <data>/gold_reviewed_unseen.jsonl)")
+    ap.add_argument("--out", default=None, help="thư mục ghi report/results/claims (mặc định --run)")
     ap.add_argument("--models", nargs="+", choices=MODELS, default=list(MODELS))
     ap.add_argument("--pairs", nargs="+", default=list(PAIRS))
     ap.add_argument("--rounds", type=int, default=2000)
@@ -35,7 +37,7 @@ def main() -> None:
         pairs.append((pair, *parts))
 
     data, run = Path(args.data), Path(args.run)
-    samples = load_split(data / "gold_reviewed_unseen.jsonl")
+    samples = load_split(Path(args.gold) if args.gold else data / "gold_reviewed_unseen.jsonl")
     if not samples:
         raise SystemExit("Không có mẫu reviewed_unseen hợp lệ.")
     preds = {}
@@ -111,13 +113,14 @@ def main() -> None:
         md.append(f"| {name} | " + " | ".join(fmt(v, 2) if isinstance(v, float) or v is None else str(v) for v in row) + " |")
     md.append("")
     report = "\n".join(md)
-    run.mkdir(parents=True, exist_ok=True)
-    (run / "report.md").write_text(report, encoding="utf-8")
-    (run / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
-    with (run / "claims.csv").open("w", encoding="utf-8", newline="") as f:
+    out = Path(args.out) if args.out else run
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "report.md").write_text(report, encoding="utf-8")
+    (out / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
+    with (out / "claims.csv").open("w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["id", "value", "source", "verified"])
-        writer.writerows((key, value, str(run / "results.json"), "") for key, value in claims)
+        writer.writerows((key, value, str(out / "results.json"), "") for key, value in claims)
     print(report)
 
 

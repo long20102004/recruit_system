@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from app.postprocess.experience_fix import has_organization_marker
 from app.postprocess.text_match import normalize
 
 __all__ = [
@@ -161,7 +162,7 @@ def cleanup_profile(profile: dict[str, Any], stats: Any = None) -> dict[str, Any
             comp_norm = normalize(company) if isinstance(company, str) else ""
 
             # FR-2a: company matches a project name
-            if comp_norm and comp_norm in project_names:
+            if comp_norm and comp_norm in project_names and not has_organization_marker(company):
                 _inc(stats, "experience_removed_project")
                 continue
 

@@ -26,7 +26,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--split", action="append", required=True, help="name=path.jsonl (repeatable)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--n-gpu-layers", type=int, default=0)
-    ap.add_argument("--n-ctx", type=int, default=8192)
+    ap.add_argument("--n-ctx", type=int, default=12288)
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args(argv)
 
