@@ -1,0 +1,49 @@
+Phiên bản mô hình dùng trong hệ thống (v7) được tinh chỉnh chỉ trên CV thực, không sử dụng CV do mô hình ngôn ngữ sinh ra. Nguồn dữ liệu là bộ 210 tệp PDF. Văn bản đầu vào được đọc bằng chính bộ đọc PDF của dịch vụ (PDFBox, có xử lý bố cục hai cột), nên mô hình học trên cùng loại văn bản mà nó nhận khi vận hành.
+
+Từ 210 tệp, 34 CV có nhãn đã rà soát được giữ riêng cho đánh giá ở mục 3.6 và 3 CV trùng người hoặc gần trùng văn bản với dữ liệu huấn luyện của phiên bản trước được loại, còn 173 CV. Trong quá trình rà soát nhãn, 24 CV tiếp tục bị loại: 12 CV gần như không đọc được hoặc không phải CV, 12 CV là ảnh nhận dạng ký tự bị trộn cột đến mức không kiểm chứng được nhãn. Kiểm tra trùng người theo họ tên, email, số điện thoại và độ trùng văn bản loại thêm 2 CV cùng chủ với CV trong tập đánh giá. Tập còn lại gồm 147 CV của 144 người.
+
+Nhãn JSON được mô hình gpt-6.1-terra của OpenAI gán theo một bản hướng dẫn gồm 10 quy ước, chẳng hạn chép nguyên văn kể cả lỗi nhận dạng ký tự, ghi năm dự kiến tốt nghiệp vào \texttt{end\_year}, đưa dự án học tập không gắn công ty vào \texttt{personal\_projects} và đưa ngoại ngữ nằm trong mục kỹ năng vào \texttt{languages}. Claude (Anthropic) rà soát bộ nhãn: kiểm tra tự động không phát hiện lỗi lược đồ; 53 giá trị không tìm được nguyên văn trong CV được xem xét từng giá trị; một lượt rà quy ước được thực hiện trên 47 CV; 15 CV lấy ngẫu nhiên được đọc toàn văn, trong đó 2 CV còn lỗi và đã được sửa. Bộ nhãn này chưa được người rà soát.
+
+Tập 147 CV được chia theo người thành 132 CV huấn luyện và 15 CV theo dõi mất mát và chọn checkpoint (tập dev), để một người không xuất hiện ở cả hai tập. Dữ liệu huấn luyện được bổ sung theo hai lượt, chỉ từ 132 CV huấn luyện; tập dev và 34 CV đánh giá không được dùng làm nguồn.
+
+Lượt thứ nhất tạo cho mỗi CV huấn luyện một bản biến đổi, nhãn được biến đổi tương ứng: thay thông tin cá nhân, tên trường và công ty bằng giá trị khác (51 bản); lược bỏ một mục hoặc dòng liên hệ (34 bản); đổi tiêu đề mục giữa tiếng Anh và tiếng Việt, ký hiệu đầu dòng hoặc thứ tự hai mục liền nhau (47 bản). Bản biến đổi làm tăng số giá trị không có căn cứ trong văn bản bị loại.
+
+Lượt thứ hai nhắm vào các lỗi của mô hình ở lượt trước: dừng liệt kê sớm khi CV có nhiều công ty hoặc dự án, và xếp dự án vào mục kinh nghiệm. Lượt này thêm 160 mẫu theo ba cách. Cách thứ nhất ghép mục kinh nghiệm hoặc mục dự án của 2--3 CV huấn luyện thuộc những người khác nhau vào một CV, để có danh sách 3--6 công ty hoặc dự án (118 mẫu). Cách thứ hai đổi tiêu đề mục dự án thành tiêu đề kiểu kinh nghiệm, hoặc ngược lại, mà giữ nguyên nhãn, để mô hình phân loại theo nội dung thay vì theo tiêu đề (30 mẫu). Cách thứ ba nhân đôi các CV huấn luyện có từ 3 công ty, từ 4 dự án hoặc có phần trả lời dài (12 mẫu). Chỉ những mục mà mọi giá trị trong nhãn đều tìm được trong văn bản của mục đó mới được dùng để ghép; mẫu nào còn giá trị không có căn cứ bị loại. Mẫu ghép chứa thông tin của 2--3 người trong một văn bản, nên không còn là một CV thực nguyên vẹn.
+
+Tập huấn luyện vì vậy có 424 mẫu: 132 CV thực, 132 bản biến đổi của lượt thứ nhất và 160 mẫu của lượt thứ hai; tập dev chỉ gồm CV thực. Lời nhắc huấn luyện (phiên bản v7) nêu đầy đủ các quy ước trên để lời nhắc và nhãn không mâu thuẫn. Hai lượt bổ sung được thiết kế sau khi phân tích lỗi trên 34 CV đánh giá ở mục 3.6; giới hạn này được nêu lại khi đọc kết quả.
+
+Qwen3-1.7B được tinh chỉnh bằng QLoRA để học cách biểu diễn thông tin CV theo lược đồ đầu ra. Trọng số nền được giữ ở dạng lượng tử hóa 4 bit; các ma trận LoRA học phần điều chỉnh cho các phép chiếu chú ý và mạng truyền thẳng; mất mát chỉ tính trên phần trả lời. Bảng dưới liệt kê các tham số được sử dụng trong huấn luyện.
+
+{\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.320\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.680\linewidth-2\tabcolsep\relax}@{}}
+\caption{Cấu hình tinh chỉnh mô hình trích xuất CV}\label{tab:v7-config}\\
+\toprule \textbf{Thành phần} & \textbf{Cấu hình} \\ \midrule \endfirsthead
+\toprule \textbf{Thành phần} & \textbf{Cấu hình} \\ \midrule \endhead
+\bottomrule \endlastfoot
+Mô hình nền & Qwen3-1.7B \\
+Phương pháp và công cụ & QLoRA; Unsloth và TRL \\
+Trọng số nền & Lượng tử hóa 4 bit trong huấn luyện \\
+Ma trận LoRA & Hạng $r = 16$; hệ số $\alpha = 32$; dropout = 0 \\
+Vị trí áp dụng LoRA & Các phép chiếu chú ý và mạng truyền thẳng \\
+Dữ liệu & 424 mẫu huấn luyện (132 CV thực, 132 bản biến đổi, 160 mẫu ghép, đổi tiêu đề hoặc nhân bản); 15 CV dev \\
+Số lượt học & 3 epoch, tương ứng 159 bước \\
+Kích thước lô hiệu dụng & 8 mẫu \\
+Tốc độ học & Ban đầu $2 \times 10^{-4}$; giảm theo lịch cosine \\
+Giai đoạn khởi động & 5\% tổng số bước \\
+Bộ tối ưu & AdamW 8 bit; suy giảm trọng số 0,01 \\
+Độ dài tối đa & 6.144 token \\
+Chọn checkpoint & Đo mất mát dev sau mỗi 10 bước; trong các checkpoint ứng viên, giữ checkpoint có F1 trung bình trên tập dev cao nhất \\
+\end{longtable}}
+
+Các mẫu huấn luyện có độ dài từ 919 đến 5.244 token, trung vị 2.364 token. Giới hạn 6.144 token lớn hơn mẫu dài nhất, nên dữ liệu không bị cắt bởi giới hạn độ dài đã chọn. Trong 132 CV huấn luyện, 73 CV có văn bản bị cắt cụt hoặc mất phần đầu (thường mất họ tên và thông tin liên hệ khi đọc từ PDF) và 21 CV có lỗi nhận dạng ký tự; mô hình vì vậy học cả trên văn bản chất lượng thấp như khi vận hành. Hình \ref{fig:v7-ex1} thể hiện cơ cấu nguồn và phân bố độ dài của các mẫu.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{../figures/EX-1.png}\caption{Nguồn dữ liệu và độ dài của 424 mẫu huấn luyện và 15 mẫu dev}\label{fig:v7-ex1}\end{figure}
+
+Sau huấn luyện, phần điều chỉnh LoRA được gộp vào trọng số nền. Mô hình sau đó được chuyển sang GGUF và lượng tử hóa Q4\_K\_M để phục vụ suy luận. Tệp mô hình có dung lượng khoảng 1,1 GB.
+
+Hình \ref{fig:v7-ex2} biểu diễn mất mát huấn luyện và mất mát trên tập dev 15 CV. Đây là chỉ số của quá trình dự đoán token, được dùng để quan sát quá trình tối ưu và chọn checkpoint; chất lượng trích xuất được đo riêng bằng các trường dữ liệu ở mục 3.6.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{../figures/EX-2.png}\caption{Mất mát trong quá trình tinh chỉnh Qwen3-1.7B trên CV thực, biểu diễn theo thang logarit}\label{fig:v7-ex2}\end{figure}
+
+Mất mát trên tập dev giảm từ 0,345 trước khi huấn luyện xuống 0,060 ở bước 90, giữa epoch thứ hai, sau đó tăng dần lên 0,069 ở bước 159. Mất mát chỉ phản ánh khả năng dự đoán từng token, nên checkpoint cuối được chọn theo F1 trung bình của các trường khi mô hình trích xuất 15 CV dev. Bốn checkpoint được so sánh: bước 50 (F1 0,764), bước 90 có mất mát dev nhỏ nhất (F1 0,785), bước 110 (F1 0,749) và bước 159 (F1 0,773). Checkpoint ở bước 90 được giữ làm mô hình cuối; với lần huấn luyện này, tiêu chí F1 và tiêu chí mất mát chọn cùng một checkpoint. Huấn luyện mất khoảng 9 phút trên một GPU RTX 3090, bộ nhớ GPU cao nhất khoảng 13,4 GB. Tập dev chỉ có 15 CV và mô hình chỉ được huấn luyện một lần, nên kết quả trên tập đánh giá ở mục 3.6 vẫn là căn cứ riêng để xem xét chất lượng sử dụng.
+
+\par

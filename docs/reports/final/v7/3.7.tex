@@ -1,0 +1,22 @@
+Mô-đun trích xuất kết hợp mô hình sinh có cấu trúc với hậu kiểm nguồn và
+chuẩn hóa hồ sơ. Mô hình v7 được tinh chỉnh chỉ từ CV thực, gồm CV gốc,
+bản biến đổi và mẫu ghép mục từ CV huấn luyện. Trên 34 CV đánh giá, mô
+hình tinh chỉnh giảm tỷ lệ thông tin không có căn cứ ở đầu ra trực tiếp
+từ 5,5\% xuống 0,4\% và tăng F1 trung bình theo trường từ 0,640 lên
+0,795, với KTC 95\% của chênh lệch không chứa 0. Sau hậu kiểm, chênh
+lệch còn +0,083 và KTC chứa 0; công ty và ngoại ngữ thấp hơn mô hình
+nền. Lượt bổ sung dữ liệu và quy tắc hậu kiểm mới được thiết kế từ lỗi
+trên chính tập đánh giá này, nên kết quả cần được kiểm chứng thêm trên
+CV mới. Chất lượng của mô-đun vì vậy phụ thuộc cả mô hình lẫn các bước
+xử lý đầu ra.
+
+Mô-đun đối sánh kết hợp bốn nhóm tín hiệu truy hồi với các đặc trưng chi
+tiết và bằng chứng giải thích. Các thí nghiệm xác định một số hành vi
+của BERTScore và thời gian xử lý ở cấu hình được đo; chất lượng thứ tự
+xếp hạng trên nhãn tuyển dụng thực nằm ngoài phạm vi kết quả này. Với
+chấm phỏng vấn, Ridge giảm MAE từ 1,9955 xuống 0,3128 điểm trên 104 câu
+kiểm tra thuộc 8 câu hỏi giữ riêng, so với baseline F1 từ vựng × 10. Đây
+là phép đo trên nhãn synthetic\_rubric của bộ dữ liệu v2.
+
+
+\par

@@ -1,0 +1,43 @@
+
+
+Phạm vi dữ liệu là giới hạn chính của đánh giá. Chất lượng thứ tự kết
+quả CV--JD chưa được lượng hóa trên tập nhãn mức độ phù hợp độc lập. Với
+chấm phỏng vấn, nhãn synthetic\_rubric được xây dựng theo rubric và chưa
+phải điểm do chuyên gia tuyển dụng gán. MAE 0,3128 phản ánh mức khớp với
+nhãn tổng hợp trên 8 nhóm câu hỏi giữ riêng; kết quả không thay thế việc
+đối chiếu với đánh giá độc lập của người chấm.
+
+Đánh giá trích xuất chỉ dùng 34 CV, nên khoảng tin cậy của nhiều trường
+còn rộng và chênh lệch F1 trung bình theo trường sau hậu kiểm chưa xác
+lập được. Lượt bổ sung dữ liệu thứ hai và quy tắc hậu kiểm mục kinh
+nghiệm được thiết kế sau khi phân tích lỗi trên chính 34 CV này, nên
+kết quả có thể lạc quan; mô hình mới được huấn luyện một lần. Mẫu ghép
+mục chứa thông tin của 2--3 người trong một văn bản. Nhãn huấn luyện
+của mô hình v7 do mô hình gpt-6.1-terra gán và Claude rà soát, chưa được
+người rà soát; quy ước nhãn huấn luyện có thể khác nhãn của tập đánh
+giá. Hai mô hình dùng lời nhắc khác nhau, nên chênh lệch gồm ảnh hưởng
+của cả tinh chỉnh lẫn lời nhắc. Phép đo bắt đầu từ văn bản đã trích nên
+chưa bao quát sai sót do đọc bố cục tệp. Mô hình tinh chỉnh còn 1 trường
+hợp đầu ra bị lặp trên 34 CV; sau hậu kiểm, F1 ở công ty, ngoại ngữ và
+trường học thấp hơn mô hình nền.
+
+Thành phần BERTScore còn hạn chế với CV viết không dấu và một số tình
+huống diễn đạt lại nội dung. Các trọng số, ngưỡng và quy tắc hiệu chỉnh
+được lựa chọn theo thiết kế và bộ tình huống kiểm tra của đồ án. Hiệu
+quả của các lựa chọn này chưa được kiểm chứng trên tập đánh giá tuyển
+dụng độc lập.
+
+Đồ thị tri thức phụ thuộc đáng kể vào quan hệ cấu trúc từ một nguồn.
+Điểm tin cậy được tính theo quy tắc để hỗ trợ lựa chọn và truy vết tri
+thức; điểm này không bảo đảm mọi quan hệ đều đúng. Chất lượng của các
+quan hệ có thể ảnh hưởng đến chuẩn hóa kỹ năng và phần giải thích đối
+sánh.
+
+Các phép đo thời gian chỉ phản ánh cấu hình GPU và quy mô dữ liệu đã mô
+tả. Phép đo chưa bao gồm độ trễ của toàn bộ luồng người dùng, hoạt động
+khi nhiều người truy cập đồng thời và khả năng khôi phục sau gián đoạn.
+Vì vậy, thực nghiệm hiện tại chưa xác định được mức đáp ứng của hệ thống
+ở quy mô vận hành lớn.
+
+
+\par
