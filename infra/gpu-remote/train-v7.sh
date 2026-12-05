@@ -9,7 +9,8 @@
 # Tuy chon:
 #   --user U          tai khoan SSH (mac dinh: root)
 #   --runs "..."      danh sach split:variant, mac dinh "full:train full:train_aug"
-#                     split: full | fold0..fold4; variant: train | train_aug
+#                     split: full | fold0..fold4; variant: train | train_aug | train_aug2
+#   --select-by M     loss | f1 (mac dinh: loss)
 #   --smoke           chay thu (out co hau to _smoke, train_v7 nhan --smoke)
 #   --fetch-only      tai ket qua ve; xoa dataset/output tren may GPU neu tat ca
 #                     run da chon DONE va tai du (tru khi --keep)
@@ -36,10 +37,12 @@ USER_NAME=root
 RUNS_IN="full:train full:train_aug"
 SMOKE=0; FETCH_ONLY=0; STATUS=0; KEEP=0
 RUNS_SET=0; SMOKE_SET=0
+SELECT_BY=loss
 while [[ $# -gt 0 ]]; do
   case $1 in
     --user) [[ $# -ge 2 ]] || usage; USER_NAME=$2; shift 2 ;;
     --runs) [[ $# -ge 2 ]] || usage; RUNS_IN=$2; RUNS_SET=1; shift 2 ;;
+    --select-by) [[ $# -ge 2 ]] || usage; SELECT_BY=$2; shift 2 ;;
     --smoke) SMOKE=1; SMOKE_SET=1; shift ;;
     --fetch-only) FETCH_ONLY=1; shift ;;
     --status) STATUS=1; shift ;;
@@ -51,16 +54,17 @@ done
 (( 10#$SSH_PORT >= 1 && 10#$SSH_PORT <= 65535 )) || usage
 [[ $HOST =~ ^[a-zA-Z0-9_.:-]+$ && $USER_NAME =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ]] || usage
 [[ $STATUS -eq 0 || $FETCH_ONLY -eq 0 ]] || usage
+[[ $SELECT_BY == loss || $SELECT_BY == f1 ]] || usage
 
 validate_runs() {
   local token split variant
   [[ -n ${1// /} ]] || die "--runs rong"
   for token in $1; do
-    [[ $token =~ ^(full|fold[0-4]):(train|train_aug)$ ]] ||
+    [[ $token =~ ^(full|fold[0-4]):(train|train_aug|train_aug2)$ ]] ||
       die "Run khong hop le (can split:variant)"
     split=${token%%:*}; variant=${token##*:}
     [[ $split == full || $split =~ ^fold[0-4]$ ]] || die "Split khong hop le: $split"
-    [[ $variant == train || $variant == train_aug ]] || die "Variant khong hop le: $variant"
+    [[ $variant == train || $variant == train_aug || $variant == train_aug2 ]] || die "Variant khong hop le: $variant"
   done
 }
 
@@ -179,9 +183,12 @@ trap 'rm -f job.pid' EXIT
 
 SMOKE=${1:-0}
 [ $# -gt 0 ] && shift
+SELECT_BY=${1:-loss}
+[ $# -gt 0 ] && shift
 RUNS="$*"
 [ -n "$RUNS" ] || { echo "Danh sach run rong."; exit 2; }
 printf '%s\n' "$SMOKE" > job.smoke
+printf '%s\n' "$SELECT_BY" > job.select_by
 printf '%s\n' $RUNS > job.runs
 rm -f job.DONE
 
@@ -214,7 +221,7 @@ for token in $RUNS; do
   fi
   rm -f "$dir/FAILED"
   echo "[$name] bat dau $(date -Is)" | tee -a "$dir/job.log"
-  args=(--data data/retrain_v7 --split "$split" --variant "$variant" --out "$dir")
+  args=(--data data/retrain_v7 --split "$split" --variant "$variant" --out "$dir" --select-by "$SELECT_BY")
   [ "$SMOKE" = 1 ] && args+=(--smoke)
   venv/bin/python -u -m training.train_v7 "${args[@]}" >> "$dir/job.log" 2>&1 &
   pid=$!
@@ -334,6 +341,7 @@ FETCH_INCLUDES=(
   --include='train_log.json'
   --include='step0_eval.json'
   --include='env.json'
+  --include='checkpoint_selection.json'
   --include='eval_*/**'
   --include='gguf/*.gguf'
   --include='gguf_gguf/*.gguf'
@@ -345,7 +353,7 @@ FETCH_INCLUDES=(
   --exclude='*'
 )
 fetch_all() {
-  local token name dest failed=0
+  local token name dest manifest failed=0
   mkdir -p "$LOCAL_RUNS"
   for token in $RUNS_IN; do
     name=$(run_name "$token")
@@ -362,6 +370,25 @@ fetch_all() {
       echo "Thieu DONE cua $name (run chua xong?)."
       failed=1
     fi
+    # Khong tin checksum artifact cu: tinh truc tiep tren GPU qua SSH.
+    if ! manifest=$(rssh "cd '$REMOTE/runs/$name' && bash -s" <<'CHECKSUM'
+set -euo pipefail
+shopt -s nullglob
+files=(gguf/*.gguf gguf_gguf/*.gguf)
+((${#files[@]} > 0)) || { echo "Thieu GGUF tren may GPU." >&2; exit 1; }
+sha256sum -- "${files[@]}"
+CHECKSUM
+    ); then
+      echo "Thieu GGUF hoac khong tinh duoc SHA256 tren GPU: $name" >&2
+      failed=1
+      continue
+    fi
+    if [[ -z $manifest ]] || ! (cd "$dest" && sha256sum --check --strict <<< "$manifest"); then
+      echo "GGUF thieu hoac SHA256 khong khop: $name; khong xoa du lieu GPU." >&2
+      failed=1
+      continue
+    fi
+    printf '%s\n' "$manifest" > "$dest/GPU_SHA256SUMS"
     if rssh "test -f '$REMOTE/setup.log'"; then
       rsync -az -e "$RSYNC_SSH" "$TARGET:$REMOTE/setup.log" "$dest/setup.log" || failed=1
     fi
@@ -391,7 +418,7 @@ cleanup_remote() {
   if ! rssh "cd '$REMOTE' && flock -n job.lock bash -s -- $names" <<'CLEANUP'
 set -euo pipefail
 for name in "$@"; do
-  [[ $name =~ ^v7_(full|fold[0-4])_(train|train_aug)(_smoke)?$ ]] || exit 1
+  [[ $name =~ ^v7_(full|fold[0-4])_(train|train_aug|train_aug2)(_smoke)?$ ]] || exit 1
   [[ -f runs/$name/DONE ]] || exit 1
 done
 extra=0
@@ -467,7 +494,7 @@ coproc UPLOAD_GUARD {
     printf 'READY\n'
     IFS= read -r action || exit 1
     [ \"\$action\" = LAUNCH ] || exit 1
-    nohup bash worker.sh --locked $SMOKE $RUNS_IN 9>&9 >> job.log 2>&1 < /dev/null &
+    nohup bash worker.sh --locked $SMOKE $SELECT_BY $RUNS_IN 9>&9 >> job.log 2>&1 < /dev/null &
     printf 'LAUNCHED\n'"
 }
 GUARD_PID=$UPLOAD_GUARD_PID

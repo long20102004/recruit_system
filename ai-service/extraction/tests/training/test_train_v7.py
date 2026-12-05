@@ -26,7 +26,7 @@ def data(tmp_path):
     root = tmp_path / "retrain_v7"
     for split in cli.SPLITS:
         (root / split).mkdir(parents=True)
-        for name in ("train", "train_aug", "dev", "test"):
+        for name in ("train", "train_aug", "train_aug2", "dev", "test"):
             rows = [row(i) for i in range(3)]
             (root / split / f"{name}.jsonl").write_text(
                 "".join(json.dumps(item) + "\n" for item in rows), encoding="utf-8")
@@ -62,6 +62,7 @@ def test_defaults():
     assert parsed.out == Path("/synthetic/out")
     assert parsed.eval_fixed  # Notebook's EVAL_FIXED=True, including folds.
     assert not any((parsed.smoke, parsed.no_eval, parsed.no_gguf))
+    assert parsed.select_by == "loss"
 
 
 def test_overrides():
@@ -121,7 +122,7 @@ def test_prepend_step0_eval_to_training_log():
 
 
 @pytest.mark.parametrize("split", cli.SPLITS)
-@pytest.mark.parametrize("variant", ["train", "train_aug"])
+@pytest.mark.parametrize("variant", ["train", "train_aug", "train_aug2"])
 def test_load_and_eval_selection(data, split, variant):
     groups = cli.load_data(data, split, variant)
     before = copy.deepcopy(groups)
@@ -292,3 +293,214 @@ def test_gguf_requires_q4_k_m(tmp_path):
 
     with pytest.raises(RuntimeError, match="Q4_K_M"):
         cli.export_gguf(FakeModel(), None, tmp_path / "gguf")
+
+
+def test_f1_args():
+    parsed = args("--select-by", "f1", "--variant", "train_aug2", "--no-eval")
+    assert parsed.select_by == "f1" and parsed.variant == "train_aug2"
+    with pytest.raises(SystemExit):
+        args("--select-by", "invalid")
+
+
+def test_candidates_include_best_epochs_final_without_duplicates(tmp_path):
+    for step in (10, 20, 30, 35):
+        (tmp_path / f"checkpoint-{step}").mkdir()
+    best = str(tmp_path / "checkpoint-20")
+    candidates = cli.checkpoint_candidates(tmp_path, best, cli.epoch_checkpoints(tmp_path, 15, 2))
+    assert [Path(p).name for p in candidates] == [
+        "checkpoint-20", "checkpoint-10", "checkpoint-30", "checkpoint-35",
+    ]
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+def test_loss_selection_keeps_legacy_model_without_generation(monkeypatch, explicit):
+    parsed = args(*(["--select-by", "loss"] if explicit else []))
+    model = object()
+    trainer = SimpleNamespace(model=model, state=SimpleNamespace(best_model_checkpoint="best-loss"))
+    monkeypatch.setattr(cli, "load_checkpoint_adapter", lambda *a: pytest.fail("loaded adapter"))
+    monkeypatch.setattr(cli, "evaluate_model", lambda *a: pytest.fail("generated dev"))
+    assert cli.select_trained_checkpoint(parsed, trainer, None, [], []) == "best-loss"
+    assert trainer.model is model
+
+
+@pytest.mark.parametrize("losses,expected", [([.1, .4, .3], 30), ([.1, .2, .3], 20)])
+def test_f1_selection_and_loss_tie_break(tmp_path, monkeypatch, losses, expected):
+    parsed = args("--select-by", "f1", "--no-eval")
+    parsed.out = tmp_path
+    checkpoints = tmp_path / "ckpt"
+    for step in (10, 20, 30):
+        (checkpoints / f"checkpoint-{step}").mkdir(parents=True)
+    model = SimpleNamespace(checkpoint=None)
+    trainer = SimpleNamespace(model=model, state=SimpleNamespace(
+        best_model_checkpoint=str(checkpoints / "checkpoint-10"),
+        log_history=[dict(step=step, eval_loss=loss) for step, loss in zip((10, 20, 30), losses)],
+    ))
+    loads, seen = [], []
+
+    def load(model, checkpoint):
+        model.checkpoint = Path(checkpoint).name
+        loads.append(model.checkpoint)
+
+    def generate(model, tokenizer, groups, out, batch):
+        assert groups == [("dev", [row()])]
+        seen.append(model.checkpoint)
+        path = out / "eval_dev"
+        path.mkdir(parents=True)
+        # Last two candidates tie on real macro F1; first has invalid JSON.
+        prediction = dict(id=row()["id"], status=200, data=row()["output"])
+        if model.checkpoint == "checkpoint-10":
+            prediction.update(status=500, data=None)
+        (path / "predictions.jsonl").write_text(json.dumps(prediction) + "\n")
+
+    monkeypatch.setattr(cli, "load_checkpoint_adapter", load)
+    monkeypatch.setattr(cli, "evaluate_model", generate)
+    selected = cli.select_trained_checkpoint(
+        parsed, trainer, None, [row()], cli.epoch_checkpoints(checkpoints, 10, 3),
+    )
+    assert Path(selected).name == f"checkpoint-{expected}"
+    assert loads == [*seen, f"checkpoint-{expected}"]
+    report = json.loads((tmp_path / "checkpoint_selection.json").read_text())
+    assert report["selected"] == selected
+    assert len(report["candidates"]) == 3
+    assert report["candidates"][0]["f1"] == 0
+    assert report["candidates"][1]["f1"] == pytest.approx(1 / 8)
+
+
+def test_dev_macro_matches_compare_values_and_handles_string_gold(tmp_path):
+    from eval.compare_models import values
+    from eval.metrics import score_sample
+
+    sample = row()
+    gold = sample["output"]
+    sample["output"] = json.dumps(gold)
+    path = tmp_path / "predictions.jsonl"
+    path.write_text(json.dumps(dict(id=sample["id"], status=200, data=gold)) + "\n")
+    expected = values([score_sample(gold, gold, sample["input"])])["F1 trung bình (macro)"]
+    assert cli.dev_macro_f1([sample], path) == expected
+    path.write_text("")
+    with pytest.raises(cli.DataValidationError, match="ids do not match"):
+        cli.dev_macro_f1([sample], path)
+
+
+def test_f1_evaluates_loss_when_final_save_has_no_logged_eval(tmp_path, monkeypatch):
+    import sys
+
+    parsed = args("--select-by", "f1")
+    parsed.out = tmp_path
+    checkpoint = tmp_path / "ckpt/checkpoint-3"
+    checkpoint.mkdir(parents=True)
+    model = object()
+    calls = []
+    trainer = SimpleNamespace(
+        model=model,
+        state=SimpleNamespace(best_model_checkpoint=str(checkpoint), log_history=[]),
+        evaluate=lambda: calls.append("loss") or {"eval_loss": .25},
+    )
+    monkeypatch.setitem(sys.modules, "unsloth", SimpleNamespace(
+        FastLanguageModel=SimpleNamespace(for_training=lambda m: calls.append("training-mode")),
+    ))
+    monkeypatch.setattr(cli, "load_checkpoint_adapter", lambda *a: calls.append("load"))
+    monkeypatch.setattr(cli, "evaluate_model", lambda *a: calls.append("generation"))
+    monkeypatch.setattr(cli, "dev_macro_f1", lambda *a: .5)
+    assert cli.select_trained_checkpoint(parsed, trainer, None, [row()], []) == str(checkpoint)
+    assert calls == ["load", "training-mode", "loss", "generation", "load"]
+    report = json.loads((tmp_path / "checkpoint_selection.json").read_text())
+    assert report["candidates"][0]["eval_loss"] == .25
+
+
+@pytest.mark.parametrize("selection,expected", [("loss", "checkpoint-10"), ("f1", "checkpoint-20")])
+def test_run_exports_selected_adapter(tmp_path, monkeypatch, selection, expected):
+    """Run orchestration without GPU libraries, using synthetic labels and adapters."""
+    import sys
+
+    parsed = args("--select-by", selection, "--no-eval")
+    parsed.out = tmp_path
+    events = []
+
+    class Model:
+        checkpoint = "checkpoint-10"  # Trainer restored its loss-best model.
+
+        def save_pretrained(self, path):
+            events.append(("adapter", self.checkpoint))
+
+    class Tokenizer:
+        def __call__(self, text, **kwargs):
+            return SimpleNamespace(input_ids=[1])
+
+        def decode(self, tokens):
+            return "{"
+
+        def save_pretrained(self, path):
+            pass
+
+    model, tokenizer = Model(), Tokenizer()
+
+    class Trainer:
+        def __init__(self, **kwargs):
+            self.model = kwargs["model"]
+            self.train_dataset = [{"labels": [1]}]
+            ckpt_dir = tmp_path / "ckpt"
+            for step in (10, 20):
+                (ckpt_dir / f"checkpoint-{step}").mkdir(parents=True)
+            self.state = SimpleNamespace(
+                best_model_checkpoint=str(ckpt_dir / "checkpoint-10"),
+                log_history=[dict(step=10, eval_loss=.1), dict(step=20, eval_loss=.2)],
+            )
+
+        def train(self, **kwargs):
+            return SimpleNamespace(metrics={"train_runtime": 1})
+
+        def evaluate(self):
+            return {"eval_loss": .9}
+
+    fast_model = SimpleNamespace(from_pretrained=lambda **k: (model, tokenizer),
+                                 get_peft_model=lambda model, **k: model)
+    monkeypatch.setitem(sys.modules, "unsloth", SimpleNamespace(FastLanguageModel=fast_model))
+    monkeypatch.setitem(sys.modules, "unsloth.chat_templates",
+                        SimpleNamespace(train_on_responses_only=lambda trainer, **k: trainer))
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(cuda=SimpleNamespace(
+        is_available=lambda: True, is_bf16_supported=lambda: False,
+        reset_peak_memory_stats=lambda: None, max_memory_allocated=lambda: 1,
+        get_device_name=lambda index: "Synthetic GPU",
+    )))
+    monkeypatch.setitem(sys.modules, "datasets",
+                        SimpleNamespace(Dataset=SimpleNamespace(from_list=lambda rows: rows)))
+    monkeypatch.setitem(sys.modules, "trl",
+                        SimpleNamespace(SFTConfig=lambda **k: k, SFTTrainer=Trainer))
+    monkeypatch.setitem(sys.modules, "transformers.trainer_utils",
+                        SimpleNamespace(get_last_checkpoint=lambda path: None))
+    monkeypatch.setattr(cli, "load_data", lambda *a, **k: {
+        "train": [row()], "dev": [row()], "test": [row()], "fixed": [row()],
+    })
+
+    def load(model, path):
+        model.checkpoint = Path(path).name
+
+    def generate(model, tokenizer, groups, out, batch):
+        assert groups == [("dev", [row()])]
+        events.append(("dev", model.checkpoint))
+
+    monkeypatch.setattr(cli, "load_checkpoint_adapter", load)
+    monkeypatch.setattr(cli, "evaluate_model", generate)
+    monkeypatch.setattr(cli, "dev_macro_f1",
+                        lambda rows, path: .8 if "checkpoint-20" in str(path) else .5)
+    monkeypatch.setattr(cli, "export_gguf",
+                        lambda model, tokenizer, out: events.append(("gguf", model.checkpoint)))
+    cli.run(parsed)
+    assert events[-2:] == [("adapter", expected), ("gguf", expected)]
+    assert len([e for e in events if e[0] == "dev"]) == (2 if selection == "f1" else 0)
+
+
+def test_load_checkpoint_adapter_replaces_default_weights_on_same_model(monkeypatch):
+    import sys
+
+    model, weights = object(), {"synthetic.lora": object()}
+    calls = []
+    monkeypatch.setitem(sys.modules, "peft.utils.save_and_load", SimpleNamespace(
+        load_peft_weights=lambda path, device: calls.append((path, device)) or weights,
+    ))
+    monkeypatch.setitem(sys.modules, "peft", SimpleNamespace(
+        set_peft_model_state_dict=lambda m, w, adapter_name: calls.append((m, w, adapter_name)),
+    ))
+    cli.load_checkpoint_adapter(model, "/synthetic/checkpoint-10")
+    assert calls == [("/synthetic/checkpoint-10", "cpu"), (model, weights, "default")]

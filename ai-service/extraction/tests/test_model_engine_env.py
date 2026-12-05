@@ -81,14 +81,14 @@ def test_config_defaults():
     result = config_subprocess()
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == ["v4", "transformers", "./checkpoint-v4",
-                                         "./merged_model/model-v4-q4_k_m.gguf", 2048]
+                                         "./merged_model/model-v4-q4_k_m.gguf", 4096]
 
 
 def test_config_override():
     result = config_subprocess(PROMPT_VERSION=" V4 ", MODEL_ENGINE=" LLAMA_CPP ",
                                LORA_PATH="custom/lora", GGUF_MODEL_PATH="custom/model.gguf")
     assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout) == ["v4", "llama_cpp", "custom/lora", "custom/model.gguf", 2048]
+    assert json.loads(result.stdout) == ["v4", "llama_cpp", "custom/lora", "custom/model.gguf", 4096]
 
 
 def test_invalid_prompt_version():

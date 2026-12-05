@@ -22,9 +22,9 @@ def config_process(**env_vars):
 
 
 @pytest.mark.parametrize("env_vars, expected", [
-    ({}, "v4 2048"),
-    ({"PROMPT_VERSION": " V4 "}, "v4 2048"),
-    ({"PROMPT_VERSION": " V7 "}, "v7 2048"),
+    ({}, "v4 4096"),
+    ({"PROMPT_VERSION": " V4 "}, "v4 4096"),
+    ({"PROMPT_VERSION": " V7 "}, "v7 4096"),
     ({"PROMPT_VERSION": "v4", "MAX_NEW_TOKENS": "123"}, "v4 123"),
 ])
 def test_config_defaults_and_overrides(env_vars, expected):
