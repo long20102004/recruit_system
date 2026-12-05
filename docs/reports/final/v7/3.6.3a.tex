@@ -1,0 +1,117 @@
+Thí nghiệm so sánh Qwen3-1.7B nền với mô hình v7 được tinh chỉnh cho lược đồ CV (bản huấn luyện trên 424 mẫu ở mục 3.3.2), trên 34 CV có nhãn đã rà soát. Hai mô hình sử dụng cùng văn bản đầu vào, lượng tử hóa Q4\_K\_M, llama.cpp trên cùng một GPU RTX 3090, giải mã tham lam, giới hạn 4.096 token đầu ra, ngữ cảnh 12.288 token và cùng bộ phân tích JSON; mô hình nền chạy không kèm ví dụ mẫu. Lời nhắc của hai mô hình khác nhau: mô hình nền dùng lời nhắc của phiên bản trước, mô hình tinh chỉnh dùng lời nhắc v7 mà nó được huấn luyện cùng; chênh lệch vì vậy gồm ảnh hưởng của cả tinh chỉnh lẫn lời nhắc. Khoảng tin cậy (KTC) 95\% của chênh lệch được tính bằng bootstrap ghép cặp 2.000 lần theo CV.
+
+Việc huấn luyện ở mục 3.3.2 và các phép đo trong phần này do công cụ AI (Claude Code) thực hiện trên máy GPU thuê theo mã nguồn trong kho; nhóm chưa chạy lại độc lập. [MISSING: nhóm chạy lại phép đo bằng \texttt{eval.run\_models} và \texttt{eval.compare\_v7}, ghi ngày vào cột verified của claims.csv]
+
+Bảng \ref{tab:v7-A} đo đầu ra sau khi đã phân tích và sửa cú pháp JSON, nhưng trước hậu kiểm nội dung. Bảng \ref{tab:v7-B} đo cùng tập CV sau hậu kiểm. Cách tách này giúp phân biệt ảnh hưởng của mô hình với ảnh hưởng của việc đối chiếu nguồn.
+
+{\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.320\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.260\linewidth-2\tabcolsep\relax}@{}}
+\caption{Kết quả trích xuất trước hậu kiểm nội dung trên 34 CV đánh giá}\label{tab:v7-A}\\
+\toprule \textbf{Chỉ số} & \textbf{Mô hình nền} & \textbf{Tinh chỉnh} & \textbf{Chênh lệch} & \textbf{KTC 95\% của chênh lệch} \\ \midrule \endfirsthead
+\toprule \textbf{Chỉ số} & \textbf{Mô hình nền} & \textbf{Tinh chỉnh} & \textbf{Chênh lệch} & \textbf{KTC 95\% của chênh lệch} \\ \midrule \endhead
+\bottomrule \endlastfoot
+Tỷ lệ thông tin không có căn cứ & 0,055 & 0,004 & −0,051 & {[}−0,089; −0,017{]} \\
+F1 trung bình theo trường & 0,640 & 0,795 & +0,155 & {[}0,056; 0,267{]} \\
+Công ty & 0,628 & 0,735 & +0,107 & {[}−0,184; 0,402{]} \\
+Chức danh & 0,885 & 0,970 & +0,085 & {[}−0,003; 0,182{]} \\
+Trường học & 0,971 & 0,955 & −0,015 & {[}−0,091; 0,059{]} \\
+Dự án & 0,859 & 0,916 & +0,057 & {[}−0,041; 0,183{]} \\
+Kỹ năng & 0,779 & 0,842 & +0,063 & {[}0,026; 0,097{]} \\
+Chứng chỉ & 0,444 & 0,629 & +0,184 & {[}−0,018; 0,588{]} \\
+Giải thưởng & 0,000 & 0,588 & +0,588 & {[}0,105; 0,900{]} \\
+Ngoại ngữ & 0,556 & 0,727 & +0,172 & {[}−0,031; 0,378{]} \\
+Họ tên (độ chính xác) & 0,786 & 0,821 & +0,036 & {[}−0,077; 0,161{]} \\
+Email (độ chính xác) & 0,897 & 0,931 & +0,034 & {[}−0,074; 0,161{]} \\
+Điện thoại (độ chính xác) & 1,000 & 1,000 & 0,000 & {[}0,000; 0,000{]} \\
+\end{longtable}}
+
+Trước hậu kiểm nội dung, tỷ lệ thông tin không có căn cứ giảm từ 5,5\% ở mô hình nền xuống 0,4\% ở mô hình tinh chỉnh. F1 trung bình theo trường tăng từ 0,640 lên 0,795, với KTC của chênh lệch không chứa 0. Trong tám trường dạng danh sách, kỹ năng và giải thưởng có KTC không chứa 0; công ty, chức danh, dự án, chứng chỉ và ngoại ngữ cũng cao hơn mô hình nền nhưng KTC chứa 0. Trường học là trường duy nhất thấp hơn mô hình nền (0,955 so với 0,971), chênh lệch nhỏ và KTC chứa 0. Toàn bộ đầu ra đều phân tích được thành JSON sau bước sửa cú pháp.
+
+Tầng hậu kiểm ở thí nghiệm này có thêm một quy tắc cho mục kinh nghiệm: tách chuỗi dạng “Công ty, Chức danh” khi chức danh bị bỏ trống, và chuyển sang mục dự án những mục kinh nghiệm có tên không chứa dấu hiệu của tổ chức nhưng trùng tên một dự án, chứa từ khóa dự án hoặc có dạng “X — Y”. Quy tắc áp dụng như nhau cho đầu ra của cả hai mô hình. Sau hậu kiểm, đầu ra của hai mô hình được đánh giá lại bằng cùng cách đối chiếu nhãn. Bảng \ref{tab:v7-B} trình bày kết quả trích xuất sau khi thông tin đã được kiểm tra với văn bản nguồn.
+
+{\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.320\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.260\linewidth-2\tabcolsep\relax}@{}}
+\caption{Kết quả trích xuất sau hậu kiểm nội dung trên 34 CV đánh giá}\label{tab:v7-B}\\
+\toprule \textbf{Chỉ số} & \textbf{Mô hình nền} & \textbf{Tinh chỉnh} & \textbf{Chênh lệch} & \textbf{KTC 95\% của chênh lệch} \\ \midrule \endfirsthead
+\toprule \textbf{Chỉ số} & \textbf{Mô hình nền} & \textbf{Tinh chỉnh} & \textbf{Chênh lệch} & \textbf{KTC 95\% của chênh lệch} \\ \midrule \endhead
+\bottomrule \endlastfoot
+Tỷ lệ thông tin không có căn cứ & 0,000 & 0,000 & 0,000 & {[}0,000; 0,000{]} \\
+F1 trung bình theo trường & 0,719 & 0,802 & +0,083 & {[}−0,011; 0,186{]} \\
+Công ty & 0,881 & 0,750 & −0,131 & {[}−0,327; 0,096{]} \\
+Chức danh & 0,958 & 1,000 & +0,042 & {[}0,000; 0,094{]} \\
+Trường học & 0,971 & 0,955 & −0,015 & {[}−0,091; 0,059{]} \\
+Dự án & 0,861 & 0,916 & +0,056 & {[}−0,042; 0,177{]} \\
+Kỹ năng & 0,798 & 0,851 & +0,053 & {[}0,019; 0,089{]} \\
+Chứng chỉ & 0,444 & 0,629 & +0,184 & {[}−0,018; 0,588{]} \\
+Giải thưởng & 0,000 & 0,588 & +0,588 & {[}0,105; 0,900{]} \\
+Ngoại ngữ & 0,842 & 0,727 & −0,115 & {[}−0,330; 0,083{]} \\
+Họ tên (độ chính xác) & 0,821 & 0,821 & 0,000 & {[}−0,107; 0,103{]} \\
+Email (độ chính xác) & 0,897 & 0,931 & +0,034 & {[}−0,074; 0,161{]} \\
+Điện thoại (độ chính xác) & 1,000 & 1,000 & 0,000 & {[}0,000; 0,000{]} \\
+\end{longtable}}
+
+Sau hậu kiểm, F1 trung bình theo trường đạt 0,802 ở mô hình tinh chỉnh và 0,719 ở mô hình nền; chênh lệch +0,083 nhưng KTC chứa 0. Trong tám trường dạng danh sách, chỉ kỹ năng và giải thưởng có KTC không chứa 0. Tỷ lệ giá trị không tìm được căn cứ trong nguồn về 0 ở cả hai mô hình. Hậu kiểm nâng mô hình nền nhiều hơn, rõ nhất ở công ty (từ 0,628 lên 0,881) và ngoại ngữ (từ 0,556 lên 0,842); với mô hình tinh chỉnh, F1 công ty chỉ tăng từ 0,735 lên 0,750 và ngoại ngữ giữ nguyên 0,727. Vì vậy, sau hậu kiểm, công ty và ngoại ngữ là hai trường mô hình tinh chỉnh còn thấp hơn mô hình nền, dù KTC của cả hai chênh lệch đều chứa 0.
+
+Hình \ref{fig:v7-ex4} đối chiếu F1 theo trường; Hình \ref{fig:v7-ex5} trình bày chênh lệch cùng KTC để thể hiện mức bất định của từng ước lượng.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.5\textheight,keepaspectratio]{../figures/EX-4.png}\caption{F1 theo trường của mô hình nền và mô hình tinh chỉnh trên 34 CV}\label{fig:v7-ex4}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{../figures/EX-5.png}\caption{Chênh lệch giữa mô hình tinh chỉnh và mô hình nền kèm KTC 95\%; dấu * chỉ độ chính xác của trường đơn}\label{fig:v7-ex5}\end{figure}
+
+Chứng chỉ, giải thưởng và công ty có KTC rộng vì 34 CV chỉ chứa ít giá trị ở các trường này; ước lượng ở các trường đó vì vậy kém chắc chắn nhất.
+
+Để xem chất lượng có đồng đều giữa các hồ sơ hay không, thí nghiệm còn tính F1 cho từng CV. Với mỗi hồ sơ, số dự đoán đúng $TP$, số dự đoán sai $FP$ và số giá trị bị bỏ sót $FN$ được cộng trên tám trường dạng danh sách, rồi dùng công thức dưới đây. Hình \ref{fig:v7-ex7} thể hiện phân bố của chỉ số này. F1 theo CV xem mỗi hồ sơ là một đơn vị đánh giá, còn F1 trung bình theo trường xem mỗi loại trường là một thành phần của phép tổng hợp.
+\[ F1_{CV} = \frac{2TP}{2TP + FP + FN} \]
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.5\textheight,keepaspectratio]{../figures/EX-7.png}\caption{Phân bố F1 tính riêng cho từng CV trong tập 34 CV}\label{fig:v7-ex7}\end{figure}
+
+Trước hậu kiểm, mô hình tinh chỉnh có F1 theo CV cao hơn ở 29 hồ sơ và thấp hơn ở 5; trung vị tăng từ 0,760 lên 0,880. Sau hậu kiểm, các số lượng tương ứng là 25 và 9; trung vị là 0,787 ở mô hình nền và 0,899 ở mô hình tinh chỉnh. Sau hậu kiểm, mô hình tinh chỉnh có 24 CV đạt F1 từ 0,8 trở lên, so với 16 của mô hình nền, và không có CV nào dưới 0,5, so với 1 của mô hình nền.
+
+Hình \ref{fig:v7-ex6} so sánh tỷ lệ thông tin không có căn cứ trước và sau hậu kiểm.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.32\textheight,keepaspectratio]{../figures/EX-6.png}\caption{Tỷ lệ thông tin không có căn cứ trong CV trước và sau hậu kiểm}\label{fig:v7-ex6}\end{figure}
+
+Tinh chỉnh giảm tỷ lệ thông tin không có căn cứ ở đầu ra trực tiếp, còn hậu kiểm đưa tỷ lệ này về 0 ở cả hai mô hình.
+
+{\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.500\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.250\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.250\linewidth-2\tabcolsep\relax}@{}}
+\caption{Thời gian và đầu ra trích xuất trên 34 CV, RTX 3090 và llama.cpp; tắt FlashAttention và prompt-lookup}\label{tab:v7-rt}\\
+\toprule \textbf{Chỉ số} & \textbf{Mô hình nền} & \textbf{Tinh chỉnh} \\ \midrule \endfirsthead
+\toprule \textbf{Chỉ số} & \textbf{Mô hình nền} & \textbf{Tinh chỉnh} \\ \midrule \endhead
+\bottomrule \endlastfoot
+Thời gian trung bình (s/CV) & 4,91 & 3,27 \\
+Trung vị (s) & 4,17 & 2,73 \\
+Phân vị 95 (s) & 13,27 & 7,43 \\
+Số token đầu ra trung bình & 1.056,26 & 751,38 \\
+Số CV bị cắt hoặc lặp & 0 & 1 \\
+\end{longtable}}
+
+Trong cấu hình đo, toàn bộ lớp mô hình chạy trên GPU và cả hai kỹ thuật FlashAttention, prompt-lookup đều được tắt. Mô hình tinh chỉnh có thời gian trung bình 3,27 giây/CV, thấp hơn mức 4,91 giây/CV của mô hình nền, đồng thời sinh ít token hơn; phân vị 95 cũng giảm từ 13,27 xuống 7,43 giây. Mô hình nền không có CV nào bị cắt hoặc lặp; mô hình tinh chỉnh có 1 CV trên 34.
+
+Hình \ref{fig:v7-ex8} phân tích thời gian theo độ dài đầu ra và lý do dừng bất thường. ``Chạm giới hạn token'' là lượt sinh dùng hết 4.096 token. Bộ chặn vòng lặp dừng khi một chuỗi vượt 2.000 ký tự hoặc một giá trị dài ít nhất 15 ký tự xuất hiện lần thứ ba trong cùng danh sách. Nếu có lượt sinh nối tiếp, số token được cộng trên cả hai lượt.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{../figures/EX-8.png}\caption{Thời gian trích xuất theo số token đầu ra và các trường hợp bị cắt hoặc lặp trên 34 CV}\label{fig:v7-ex8}\end{figure}
+
+Thời gian có tương quan cao với số token đầu ra: hệ số Pearson là 0,991 ở mô hình nền và 0,993 ở mô hình tinh chỉnh. Mô hình nền có 2 CV mất hơn 10 giây, cả hai đều kết thúc bình thường; mô hình tinh chỉnh không có CV nào quá 10 giây. CV duy nhất bị dừng ở mô hình tinh chỉnh do bộ chặn phát hiện giá trị lặp lại, nên kiểm soát lặp trong đầu ra vẫn là điểm cần theo dõi.
+
+Nhãn của 34 CV đánh giá được xây dựng theo quy ước của phiên bản trước, khác quy ước nhãn huấn luyện của v7 ở một số trường như chứng chỉ, ngoại ngữ, kỹ năng và tên công ty. Để xem ảnh hưởng của khác biệt này, 34 CV được gán nhãn lại theo cùng bản hướng dẫn 10 quy ước dùng cho dữ liệu huấn luyện v7. Nhãn do gpt-6.1-terra gán và Claude rà soát: không có lỗi lược đồ; 6 giá trị không tìm được nguyên văn đều do ghép dòng bị ngắt hoặc trộn cột; 1 CV được sửa. Bộ nhãn này chưa được người rà soát. [MISSING: nhóm rà soát 34 nhãn theo quy ước v7 và ghi người rà soát] Đầu ra của hai mô hình trong thí nghiệm trên được chấm lại, không chạy lại suy luận. Bảng \ref{tab:v7-conv} trình bày các chỉ số thay đổi đáng kể; tỷ lệ thông tin không có căn cứ không đổi vì chỉ số này đối chiếu với văn bản nguồn, không với nhãn.
+
+{\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.320\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.260\linewidth-2\tabcolsep\relax}@{}}
+\caption{Kết quả trích xuất khi nhãn của 34 CV đánh giá được gán lại theo quy ước v7}\label{tab:v7-conv}\\
+\toprule \textbf{Chỉ số} & \textbf{Mô hình nền} & \textbf{Tinh chỉnh} & \textbf{Chênh lệch} & \textbf{KTC 95\% của chênh lệch} \\ \midrule \endfirsthead
+\toprule \textbf{Chỉ số} & \textbf{Mô hình nền} & \textbf{Tinh chỉnh} & \textbf{Chênh lệch} & \textbf{KTC 95\% của chênh lệch} \\ \midrule \endhead
+\bottomrule \endlastfoot
+F1 trung bình theo trường, trước hậu kiểm & 0,621 & 0,749 & +0,128 & {[}0,022; 0,249{]} \\
+F1 trung bình theo trường, sau hậu kiểm & 0,707 & 0,761 & +0,054 & {[}−0,045; 0,173{]} \\
+Kỹ năng, trước hậu kiểm & 0,782 & 0,872 & +0,089 & {[}0,059; 0,118{]} \\
+Ngoại ngữ, trước hậu kiểm & 0,556 & 0,764 & +0,208 & {[}0,003; 0,437{]} \\
+Chứng chỉ & 0,308 & 0,421 & +0,113 & {[}−0,167; 0,667{]} \\
+Giải thưởng & 0,000 & 0,375 & +0,375 & {[}0,000; 0,783{]} \\
+Công ty, sau hậu kiểm & 0,897 & 0,766 & −0,131 & {[}−0,330; 0,103{]} \\
+\end{longtable}}
+
+Với nhãn theo quy ước v7, F1 trung bình theo trường trước hậu kiểm đạt 0,749 ở mô hình tinh chỉnh và 0,621 ở mô hình nền; KTC của chênh lệch không chứa 0. Sau hậu kiểm, chênh lệch là +0,054 và KTC chứa 0. Kỹ năng và ngoại ngữ trước hậu kiểm có KTC không chứa 0. Chứng chỉ và giải thưởng có KTC rất rộng vì 34 CV chỉ chứa ít giá trị ở hai trường này. Trường công ty sau hậu kiểm vẫn thấp hơn mô hình nền (0,766 so với 0,897), nên điểm yếu này không đến từ khác biệt quy ước nhãn.
+
+Nhãn đánh giá lại và nhãn huấn luyện do cùng một mô hình gán theo cùng quy ước, nên phép chấm này thuận lợi cho mô hình tinh chỉnh, trong khi mô hình nền không được huấn luyện theo quy ước đó. Vì vậy, Bảng \ref{tab:v7-A} và Bảng \ref{tab:v7-B} vẫn là kết quả chính; Bảng \ref{tab:v7-conv} chỉ cho thấy mức ảnh hưởng của quy ước nhãn đến phép đo.
+
+Kết quả trong phần này có ba giới hạn chung. Thứ nhất, quy tắc hậu kiểm mục kinh nghiệm và lượt bổ sung dữ liệu thứ hai ở mục 3.3.2 được thiết kế sau khi phân tích lỗi của mô hình trên chính 34 CV đánh giá, nên các chênh lệch có thể lạc quan hơn so với trên CV mới. Thứ hai, mô hình chỉ được huấn luyện một lần, nên chưa đo được độ dao động giữa các lần huấn luyện. Thứ ba, so với bản tinh chỉnh trước chỉ dùng 264 mẫu, bản 424 mẫu có F1 trung bình theo trường cao hơn 0,086 (KTC {[}0,021; 0,141{]}) trước hậu kiểm và 0,073 (KTC {[}0,009; 0,129{]}) sau hậu kiểm trên nhãn đã rà soát, nhưng thấp hơn 0,016 (KTC {[}−0,080; 0,057{]}) trên nhãn theo quy ước v7; mức cải thiện giữa hai bản vì vậy phụ thuộc vào bộ nhãn dùng để chấm. [MISSING: kết quả trên tập CV mới chưa dùng khi phân tích lỗi, hoặc kiểm định chéo nhiều lần huấn luyện, nếu nhóm thực hiện]
+
+[MISSING: nhận định của nhóm về việc chọn mô hình v7 bản 424 mẫu làm mô hình của hệ thống, kể cả hai trường công ty và ngoại ngữ còn thấp hơn mô hình nền sau hậu kiểm]
+
+\par

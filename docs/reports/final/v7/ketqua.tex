@@ -1,0 +1,41 @@
+
+
+Đồ án đã xây dựng HireLens với các chức năng quản lý tài khoản, CV, mẫu
+CV, tin tuyển dụng, đơn ứng tuyển, quyền truy cập và thông báo. Ba
+mô-đun AI được tích hợp vào quy trình sử dụng: trích xuất hỗ trợ chuẩn
+bị hồ sơ, đối sánh hỗ trợ xem xét mức độ phù hợp và chấm câu trả lời hỗ
+trợ luyện phỏng vấn. Kết quả xử lý được đưa trở lại giao diện để người
+dùng kiểm tra và tiếp tục thao tác.
+
+Đối với trích xuất CV, mô hình Qwen3-1.7B được tinh chỉnh bằng QLoRA chỉ
+từ CV thực (424 mẫu từ 132 CV huấn luyện, gồm CV gốc, bản biến đổi và
+mẫu ghép mục) và kết hợp hậu kiểm theo văn bản nguồn. Trên 34 CV đánh
+giá có nhãn đã rà soát, tỷ lệ thông tin không có căn cứ ở đầu ra trực
+tiếp giảm từ 0,055 ở mô hình nền xuống 0,004 ở mô hình tinh chỉnh; F1
+trung bình theo trường trước hậu kiểm tăng từ 0,640 lên 0,795, KTC 95\%
+của chênh lệch không chứa 0. Sau hậu kiểm, F1 trung bình theo trường đạt
+0,802 ở mô hình tinh chỉnh và 0,719 ở mô hình nền; KTC của chênh lệch
+chứa 0. Mô hình tinh chỉnh cũng sinh ít token hơn, thời gian trung bình
+giảm từ 4,91 xuống 3,27 giây/CV trên RTX 3090. Lợi ích không đồng đều
+giữa các loại thông tin: sau hậu kiểm, công ty và ngoại ngữ vẫn thấp
+hơn mô hình nền.
+
+Đối với đối sánh, đồ án xây dựng quy trình truy hồi và xếp hạng lại, kết
+hợp BERTScore với các đặc trưng nghiệp vụ và phần giải thích theo kỹ
+năng, trách nhiệm công việc. Đồ thị tri thức được sử dụng có 1.710 kỹ
+năng. Phép đo trên RTX 3090 sử dụng bốn đặc trưng về kỹ năng, trách
+nhiệm công việc, vai trò và kinh nghiệm. Với 300 CV tổng hợp, thời gian
+xử lý đạt khoảng 1,35 giây khi có bộ nhớ đệm và 1,54 giây khi chưa có bộ
+nhớ đệm token BERTScore. Đây là thời gian xử lý của cấu hình được đo;
+chất lượng thứ tự xếp hạng chưa được lượng hóa trên tập nhãn phù hợp độc
+lập.
+
+Đối với chấm câu trả lời, đồ án xây dựng bảng tiêu chí, kết hợp đặc
+trưng từ vựng với độ phủ rubric và huấn luyện hồi quy Ridge để hiệu
+chỉnh điểm. Trên 390 câu trả lời v2 thuộc 30 câu hỏi, phép chia theo
+question\_id giữ lại 104 câu từ 8 câu hỏi để kiểm tra; MAE của Ridge là
+0,3128 điểm, so với 1,9955 điểm của baseline F1×10. Hình \ref{fig:3.16}--\ref{fig:3.18} thể
+hiện nguồn dữ liệu, phân bố điểm và kết quả so sánh.
+
+
+\par
