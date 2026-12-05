@@ -1,0 +1,19 @@
+{
+  "by_kind": {
+    "recombine": 118,
+    "header_swap": 30,
+    "oversample": 12
+  },
+  "new_rows": 160,
+  "total_rows": 424,
+  "existing_rows": 264,
+  "target_new": 160,
+  "shortfall": 0,
+  "rejected": {
+    "too_long": 0,
+    "duplicate": 1
+  },
+  "max_len": 6144,
+  "length_method": "tokenizer:add_special_tokens=False",
+  "seed": 20261205
+}

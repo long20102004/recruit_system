@@ -1,0 +1,20 @@
+{
+ "date": "2026-12-04",
+ "labeler": "openai/gpt-6.1-terra (OpenCode), GUIDE.md v7",
+ "reviewer": "Claude Code (Claude Opus 5.5)",
+ "human_review": false,
+ "checks": {
+  "schema_errors": 0,
+  "ungrounded_values": 6,
+  "ungrounded_accepted": "6 (ghép dòng/trộn cột hợp lệ)"
+ },
+ "diff_vs_old_gold_reviewed": "đọc mọi khác biệt ở company, project, certificates, honours, languages và skills",
+ "fixes": [
+  {
+   "field": "certificates",
+   "change": "bỏ 2 dòng mô tả khóa học"
+  }
+ ],
+ "kept_judgement_calls": 3,
+ "note": "Bản tóm tắt không chứa nội dung CV; bản đầy đủ ở ai-service/extraction/data/labels_v7_test/review_log.json (git-ignored)."
+}
