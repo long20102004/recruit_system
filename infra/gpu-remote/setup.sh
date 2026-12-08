@@ -81,7 +81,7 @@ getenv() { grep -E "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2- || true; }
 SERVICE_TOKEN=$(getenv SERVICE_TOKEN)
 CVMATCH_HMAC_KEY=$(getenv CVMATCH_HMAC_KEY)
 CVMATCH_DB_PASSWORD=$(getenv CVMATCH_DB_PASSWORD)
-CV_MODEL_VERSION=$(getenv CV_MODEL_VERSION); CV_MODEL_VERSION=${CV_MODEL_VERSION:-v4}
+CV_MODEL_VERSION=$(getenv CV_MODEL_VERSION); CV_MODEL_VERSION=${CV_MODEL_VERSION:-v8}
 [[ -n $SERVICE_TOKEN ]] || die "SERVICE_TOKEN trong .env dang trong."
 [[ -n $CVMATCH_HMAC_KEY ]] || die "CVMATCH_HMAC_KEY trong .env dang trong (tao: openssl rand -hex 32)."
 

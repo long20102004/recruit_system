@@ -9,6 +9,8 @@ hf_model_sha() {
   case $1 in
     model-v4-q4_k_m.gguf) echo 03c6b0c3294ec1d32b00ef9ed975df2741763550cbba915c0f8f7db15aa6ed7c ;;
     model-base-q4_k_m.gguf) echo 9819664322b0979f9fbea3a70873cf4ae09769c2b483280c772b5a7b275b5234 ;;
+    model-v7aug2-q4_k_m.gguf) echo 3b1de06e868fd8a22f54d99ac6b70c46ef0a9f29341a07407ecf9c5233b19ca3 ;;
+    model-v8-q4_k_m.gguf) echo ab3cea6aaabdcf78cd2f9d3dec02f394de31881a88d872c073360a3ae825afb2 ;;
   esac
 }
 

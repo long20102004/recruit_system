@@ -104,6 +104,23 @@ Lưu ý: biến môi trường hệ điều hành luôn ưu tiên hơn giá tr�
 
 ---
 
+## Tự tải mô hình
+
+Với engine `llama_cpp`, nếu file `GGUF_MODEL_PATH` chưa có, service tự tải đúng
+tên file từ Hugging Face (repo mặc định `hocnguyen1102/hirelens-cv-extraction`,
+đổi bằng `HF_MODEL_REPO`). Không tự chọn mô hình phiên bản khác.
+
+- Khi chạy Docker Compose, đặt `HF_READ_TOKEN` (token **chỉ đọc**, có quyền đọc
+  repo mô hình) trong `.env` ở gốc repo. Không đưa token vào Git hay log.
+  Khi chạy Python trực tiếp, đặt biến môi trường này hoặc dùng `.env` trong
+  `ai-service/extraction/`.
+- Lần chạy đầu tải khoảng **1,1 GB**, ghi file `.part` và kiểm **SHA256** trước
+  khi đổi tên thành file mô hình. Các lần sau dùng file có sẵn, không băm lại.
+- Đã ghim SHA256 cho các file base, v4, v7aug2 và v8; tên khác cần đặt
+  `GGUF_SHA256` theo checksum tin cậy. Biến này cũng ghi đè checksum đã ghim.
+- Tắt tải tự động bằng `MODEL_AUTO_DOWNLOAD=0`; lúc đó phải chuẩn bị đúng file
+  `GGUF_MODEL_PATH` trước khi chạy.
+
 ## 🧪 Chạy Test
 
 ```bash

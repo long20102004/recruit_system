@@ -10,13 +10,18 @@ from app.core import config
 from app.services import generator, prompt_v3, prompt_v7
 
 
+# Ignore a developer's local .env so these tests always see the code defaults.
+NO_DOTENV = ("import sys, types; "
+             "sys.modules['dotenv'] = types.SimpleNamespace(load_dotenv=lambda *a, **k: None); ")
+
+
 def config_process(**env_vars):
     env = os.environ.copy()
     env.pop("PROMPT_VERSION", None)
     env.pop("MAX_NEW_TOKENS", None)
     env.update(env_vars)
     return subprocess.run(
-        [sys.executable, "-c", "from app.core import config; print(config.PROMPT_VERSION, config.MAX_NEW_TOKENS)"],
+        [sys.executable, "-c", NO_DOTENV + "from app.core import config; print(config.PROMPT_VERSION, config.MAX_NEW_TOKENS)"],
         env=env, capture_output=True, text=True,
     )
 
@@ -25,6 +30,9 @@ def config_process(**env_vars):
     ({}, "v4 4096"),
     ({"PROMPT_VERSION": " V4 "}, "v4 4096"),
     ({"PROMPT_VERSION": " V7 "}, "v7 4096"),
+    ({"PROMPT_VERSION": "v7aug"}, "v7 4096"),
+    ({"PROMPT_VERSION": "v7aug2"}, "v7 4096"),
+    ({"PROMPT_VERSION": "v8"}, "v7 4096"),
     ({"PROMPT_VERSION": "v4", "MAX_NEW_TOKENS": "123"}, "v4 123"),
 ])
 def test_config_defaults_and_overrides(env_vars, expected):

@@ -13,9 +13,12 @@ load_dotenv(BASE_DIR / ".env", override=False)
 BASE_MODEL_NAME = os.getenv("BASE_MODEL_NAME", "unsloth/Qwen3-1.7B")
 
 # v4 (feature 013) = prompt v3 + the model retrained on column-aware (layout) text.
+# v7aug/v7aug2/v8 are v7-family models: same prompt v7, different GGUF file (set via GGUF_MODEL_PATH).
 PROMPT_VERSION = os.getenv("PROMPT_VERSION", "v4").strip().lower()
+if PROMPT_VERSION in {"v7aug", "v7aug2", "v8"}:
+    PROMPT_VERSION = "v7"
 if PROMPT_VERSION not in {"v4", "v7"}:
-    raise ValueError("PROMPT_VERSION must be 'v4' or 'v7'")
+    raise ValueError("PROMPT_VERSION must be 'v4', 'v7', 'v7aug', 'v7aug2' or 'v8'")
 
 # Each prompt version has its own model file: the prompt and the weights must match.
 DEFAULT_GGUF = {
@@ -23,6 +26,13 @@ DEFAULT_GGUF = {
     "v7": "./merged_model/model-v7-q4_k_m.gguf",
 }
 GGUF_MODEL_PATH = os.getenv("GGUF_MODEL_PATH", DEFAULT_GGUF[PROMPT_VERSION])
+MODEL_AUTO_DOWNLOAD: bool = (
+    os.getenv("MODEL_AUTO_DOWNLOAD", "true").strip().lower() not in {"0", "false", "no", "off"}
+)
+HF_MODEL_REPO = os.getenv("HF_MODEL_REPO", "hocnguyen1102/hirelens-cv-extraction")
+HF_READ_TOKEN = os.getenv("HF_READ_TOKEN", "")
+GGUF_SHA256 = os.getenv("GGUF_SHA256") or None
+HF_BASE_URL = os.getenv("HF_BASE_URL", "https://huggingface.co")
 
 DEFAULT_LORA = {
     "v4": "./checkpoint-v4",
