@@ -1,0 +1,18 @@
+SERVICE                IMAGE                                 STATUS
+api-gateway            recruit_system-api-gateway            Up 32 seconds (healthy)
+cv-extraction-ai       recruit_system-cv-extraction-ai       Up About a minute
+cvmatch-ai             recruit_system-cvmatch-ai             Up About a minute (healthy)
+cvmatch-db             pgvector/pgvector:pg16                Up About a minute (healthy)
+gotenberg              gotenberg/gotenberg:8                 Up About a minute
+identity-db            mysql:8.4                             Up About a minute (healthy)
+identity-service       recruit_system-identity-service       Up About a minute (healthy)
+interview-ai           recruit_system-interview-ai           Up About a minute (healthy)
+interview-db           mysql:8.4                             Up About a minute (healthy)
+interview-service      recruit_system-interview-service      Up About a minute (healthy)
+mailpit                axllent/mailpit:v1.27                 Up About a minute (healthy)
+notification-db        mysql:8.4                             Up About a minute (healthy)
+notification-service   recruit_system-notification-service   Up About a minute (healthy)
+rabbitmq               rabbitmq:4-management                 Up About a minute (healthy)
+recruitment-db         mysql:8.4                             Up About a minute (healthy)
+recruitment-service    recruit_system-recruitment-service    Up About a minute (healthy)
+redis                  redis:7                               Up About a minute (healthy)

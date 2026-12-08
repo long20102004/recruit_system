@@ -1,0 +1,38 @@
+$ curl -s localhost:8000/health | jq
+{
+  "status": "ok",
+  "default_mode": "bertscore",
+  "calibration_loaded": {
+    "fast": false,
+    "bertscore": true
+  },
+  "model_loaded": true
+}
+$ curl -s localhost:8001/health | jq
+{
+  "status": "ok",
+  "engine": "llama_cpp",
+  "prompt_version": "v4",
+  "model": "/app/merged_model/model-v4-q4_k_m.gguf",
+  "context_tokens": 12288,
+  "kb": {
+    "source": "csv",
+    "skills": 824,
+    "universities": 387
+  }
+}
+$ curl -s localhost:8003/health | jq '{status, db, encoder, n_cv, n_jd_open, versions}'
+{
+  "status": "ok",
+  "db": "ok",
+  "encoder": "bge-m3@5617a9f61b",
+  "n_cv": 0,
+  "n_jd_open": 0,
+  "versions": {
+    "ontology_version": "kb-2026-11-24",
+    "pipeline_version": "prep-1.3",
+    "embed_model": "bge-m3@5617a9f61b",
+    "bertscore_config": "bge-m3@5617a9f61b/L24/noidf/norescale/2048/mask1/alias1/text_raw/fp32",
+    "rerank_config_version": "rr-1.3"
+  }
+}

@@ -365,3 +365,56 @@ Tổng: 231 (cao 4, vừa 156, thấp 71)
 - [Script] [low] `docs/reports/HireLens_BaoCao.docx:1513`: Đoạn có câu rất dài; kiểm tra độ rõ.
 - [Script] [low] `docs/reports/HireLens_BaoCao.docx:1516`: Đoạn có câu rất dài; kiểm tra độ rõ.
 <!-- script-findings:end -->
+
+## Lần rà / Review run — Chương 5 (2026-12-05)
+
+- Ngày / Date: 2026-12-05
+- Commit: ac8abb9 (thư mục `docs/reports/final/C5/` chưa commit; đọc bản PDF 14:30 và bản docx 14:37, docx đang mở trong LibreOffice)
+- Phạm vi / Scope: toàn văn / full ☐ — một phần / partial ☒: Chương 5 `Chuong5_CaiDat_TrienKhai.{pdf,docx}`, các hình trong `C5/figures`, `C5/logs`, đối chiếu với mã nguồn. Phụ lục đoạn mã chỉ xem số trang
+- Phép kiểm toàn văn không chạy vì phạm vi: tổng 120 trang, tên đề tài trên bìa, danh mục 10–12 tài liệu tham khảo và tỷ lệ được trích dẫn, khớp số liệu giữa Mở đầu/Kết luận và Chương 5
+- Thay đổi từ lần rà trước: Chương 5 là tệp mới, lần rà 2026-11-30 xét quyển cũ `HireLens_BaoCao.docx`
+- Trường và căn cứ: PTIT, Khoa CNTT1; hồ sơ cộng đồng `.thesis/profile.md` và góp ý của thầy Quế ngày 05/12/2026 do sinh viên cung cấp. Không khẳng định quyển tuân thủ quy định
+- Script `check_thesis.py`: không chạy (config trỏ tới quyển cũ, chương ở docx riêng); mọi cảnh báo dưới đây là [Agent]
+- Phiên rà: phiên mới / new session ☒ (phiên này không soạn Chương 5)
+
+Vị trí `pdf:N` là dòng trong bản trích `pdftotext -layout` của PDF; `docx:N` là đoạn thứ N có chữ trong docx.
+
+| # | Gate | Mức | Vị trí | Nội dung | Nguồn | Quyết định của sinh viên |
+|---|---|---|---|---|---|---|
+| C5-1 | Trung thực / Logic | high | Hình 5.7; Bảng 5.1 "Mô hình AI"; Hình 5.1 "Qwen3-1.7B LoRA" | Hệ thống được chụp chạy mô hình **v4**: `/health` trả `model-v4-q4_k_m.gguf`, `prompt_version: v4` (`C5/logs/health.txt`); `docker-compose.yml:398-399` và `infra/gpu-remote/setup.sh:84` mặc định `v4`; `ai-service/models/cv-extraction/` chỉ có tệp v4. Chương 3 (`final/v7/3.3.2.tex`, `3.6.1.tex`, `3.7.tex`) trình bày v7 là mô hình được chọn. Chương 5 không nêu phiên bản, nên người đọc hiểu mô hình triển khai là mô hình đã đánh giá. Cần ghi rõ "hệ thống chạy v4, v7 chưa đóng gói GGUF" hoặc triển khai v7 rồi chụp lại | [Agent] | |
+| C5-2 | Trung thực | medium | docx:90-94 (so với pdf:257, 266, 277) | Bản PDF ghi Hình 5.5–5.7 "dựng từ đầu ra lệnh docker compose ps / docker stats / curl kết hợp jq; phần đối sánh lọc các trường"; bản docx mới hơn đã bỏ các câu này. Ba hình được vẽ lại từ tệp log bằng `C5/src/render_terminal.py` (khung cửa sổ giả, nút màu), không phải ảnh chụp màn hình. Số liệu khớp log thật, nhưng bỏ chú thích thì hình trông như ảnh chụp, trái tinh thần góp ý số 5. Nên giữ lại câu ghi nguồn, hoặc thay bằng ảnh chụp terminal thật | [Agent] | |
+| C5-3 | Trung thực | medium | Mục 5.2.2, 5.4 (pdf:145-151, 237-247), Hình 5.1, 5.2, 5.4 | Triển khai trên máy GPU RTX 3090 với cổng 42000–42003 và đường hầm SSH được mô tả như đã vận hành, nhưng mọi minh chứng chạy (Hình 5.5–5.9) là CPU trên máy phát triển; không có log `setup.sh`, `nvidia-smi` hay `/health` qua cổng 4200x (`C5/anh_can_bo_sung.md` thừa nhận). Hội đồng có thể hỏi bằng chứng. Nên nói rõ lần triển khai GPU diễn ra khi nào và minh chứng ở đâu, hoặc chuyển giọng văn sang "cấu hình được chuẩn bị" | [Agent] | |
+| C5-4 | Cấu trúc | medium | Toàn chương | PDF 12 trang, dưới mức 15–20 trang/chương thầy nêu. Phần có thể bổ sung có minh chứng: ảnh chụp thật luồng gọi AI (tải CV → trích xuất, đối sánh với `n_cv > 0`), log `setup.sh` trên máy GPU, ảnh Swagger/FastAPI docs | [Agent] | |
+| C5-5 | Trình bày | medium | Hình 5.1, 5.4 | Hai sơ đồ vẽ bằng script Python (`C5/src/svglib.py`, `d2_gpu_flow.py`) với biểu tượng sản phẩm, không theo ký pháp UML và không vẽ bằng công cụ mô hình hóa. Không phải ảnh AI sinh, nhưng Hình 5.1 thực chất là sơ đồ triển khai; nếu thầy coi đây là UML thì không đạt yêu cầu số 5. Chương đã nói đây là sơ đồ bổ sung cho biểu đồ triển khai UML ở Chương 2 (pdf:5-6); cần chắc Chương 2 có biểu đồ đó vẽ bằng Visual Paradigm. Nguồn của Hình 5.2 và 5.3 không có trong `C5/` | [Agent] | |
+| C5-6 | Trình bày | low | Toàn chương | Không có trích dẫn tài liệu nào (0 mục `[n]`). Góp ý số 6 yêu cầu mọi tài liệu trong danh mục phải được trích dẫn; Chương 5 là chỗ tự nhiên để dẫn Docker, Spring Boot, FastAPI, llama.cpp nếu các tài liệu này nằm trong 10–12 mục | [Agent] | |
+| C5-7 | Logic | low | pdf:242-247, Hình 5.4 | Văn bản và hình ghi 11 bước; `setup.sh` có 10 lời gọi `step` (dòng 54–190). Nếu tách bước kiểm tra `/health` thành bước riêng thì ghi rõ để người đọc đối chiếu được | [Agent] | |
+| C5-8 | Trung thực | low | Hình 5.9, pdf:320-327 | Thư trong Mailpit sinh từ tài khoản và đơn ứng tuyển của dữ liệu khởi tạo (seed). Văn bản có nói rõ; chuẩn bị giải thích đây là dữ liệu kiểm thử chứ không phải "dữ liệu giả" theo góp ý số 5 | [Agent] | |
+| C5-9 | Logic | low | Hình 5.7 | `/health` của cvmatch-ai trả `n_cv: 0, n_jd_open: 0`: lần chạy minh họa chưa có CV nào được đối sánh. Không mâu thuẫn với văn bản, nhưng Chương 5 không có hình nào cho thấy luồng AI chạy thật trên dữ liệu | [Agent] | |
+| C5-10 | Văn phong | low | docx:90, 94; pdf:293-296 | "cùng stack" (từ tiếng Anh); hai dấu cách thừa "Hình 5.5  liệt kê", "Hình 5.7  trình bày" sau khi xóa chú thích; đoạn mở mục 5.5 chung chung ("có cấu trúc xác định, giúp mỗi mô-đun xử lý đúng nhiệm vụ") không nêu giao diện cụ thể | [Agent] | |
+| C5-11 | Trình bày | low | `C5/*.pdf` | PDF (14:30) cũ hơn docx (14:37); xuất lại PDF trước khi nộp | [Agent] | |
+| C5-12 | Trung thực | medium | Mục 5.4, pdf:230-233 | "Nếu điểm kiểm tra /health đã nhận được yêu cầu mà mô hình chưa sẵn sàng, dịch vụ trả mã 503" chỉ đúng với cv-extraction-ai (`ai-service/extraction/app/api/routes.py:37-42`). interview-ai luôn trả 200 với `status: ok` và cờ `model_loaded` (`ai-service/interview/service/src/api.py:154-176`); cvmatch-ai trả 503 khi kết nối CSDL lỗi (`degraded`), không phải khi mô hình chưa nạp (`cvmatch/api/app.py:249-254`). Nên viết riêng cho từng dịch vụ | [Agent] | |
+
+### Đối chiếu yêu cầu của thầy (chỉ là đối chiếu, không phải kết luận đạt)
+
+| Góp ý | Hiện trạng Chương 5 |
+|---|---|
+| Tiêu đề gọn, không có "Mã nguồn" | "CÀI ĐẶT VÀ TRIỂN KHAI HỆ THỐNG": không có chữ "Mã nguồn" |
+| Bổ sung hình minh họa | 9 hình, 5 hình từ lần chạy ngày 05/12/2026; xem C5-2, C5-9 |
+| Đoạn mở đầu chương, Kết luận chương | Có (pdf:2-6; mục 5.7) |
+| 15–20 trang | 12 trang (C5-4) |
+| UML vẽ bằng công cụ chuẩn | C5-5 |
+| Ảnh, số liệu khớp code | Khớp, trừ phiên bản mô hình (C5-1) |
+| Không dữ liệu giả | C5-2, C5-8 |
+| Trích dẫn tài liệu | C5-6 |
+
+### Đã đối chiếu và khớp
+
+Phiên bản Spring Boot 4.1.1, Java 17, React 19, TypeScript 6, Vite 8 (`backend/pom.xml`, `frontend/package.json`); toàn bộ cổng ở Bảng 5.1 và việc gắn 127.0.0.1, profile `legacy` mở 3306 (`docker-compose.yml`); `cv-extraction-ai` và `gotenberg` không có healthcheck; `AI_URL` gán cứng ở interview-service; Dockerfile hai giai đoạn, `USER hirelens`; api-gateway không phụ thuộc `common`; outbox chỉ ở identity và recruitment; timeout 3 s/180 s và mã 413 (`AiJsonClient.java:13-21`); `MAX_ATTEMPTS = 12`, backoff 1, 2, 4 … 60 phút, chu kỳ 60 s (`CvMatchSync.java:38,262`, `CvMatchSyncListener.java:43`); 202 + PENDING/FAILED (`InterviewController.java:56`); `db-tunnel.sh` chờ 5 s; `setup.sh` dừng khi thiếu SERVICE_TOKEN/CVMATCH_HMAC_KEY; số liệu docker stats và docker compose ps khớp `C5/logs`.
+
+### Đối chiếu bổ sung (cùng ngày, sau câu hỏi của sinh viên)
+
+Khớp: 404/409 từ AI đối sánh → 409, lỗi HTTP khác → 502, mất kết nối → 503 (`CvMatchMatching.java:244-255`); recruitment-service không khởi động khi thiếu cấu hình R2 (`R2Properties.java`, `@Validated` + `@NotBlank`), liên kết tải tệp có thời hạn mặc định 5 phút (`presignTtl`); cvmatch-ai yêu cầu `X-Service-Token` (`cvmatch/api/app.py:60-78`); SSE qua `/stream` (`NotificationController.java:56`). Không khớp: xem C5-12.
+
+### Chưa kiểm
+
+Xác thực của kết nối SSE (chỉ thấy endpoint, chưa xem cấu hình bảo mật); nội dung Phụ lục đoạn mã; nội dung Hình 5.2, 5.3 so với mã.

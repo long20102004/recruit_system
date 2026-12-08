@@ -1,0 +1,4 @@
+NAME                                CPU %     MEM USAGE / LIMIT
+recruit_system-cv-extraction-ai-1   0.12%     2.083GiB / 22.29GiB
+recruit_system-cvmatch-ai-1         0.11%     667.2MiB / 6GiB
+recruit_system-interview-ai-1       0.09%     427.6MiB / 4GiB
