@@ -1,0 +1,42 @@
+{
+  "seed": 20261206,
+  "counts": {
+    "real": 114,
+    "synth": 97,
+    "aug": 114
+  },
+  "train": 325,
+  "dev": 15,
+  "test": 50,
+  "ratios": {
+    "real": 0.3507692307692308,
+    "synth": 0.29846153846153844,
+    "aug": 0.3507692307692308
+  },
+  "synth_cap": 97,
+  "synth_available": 110,
+  "synth_trimmed": 13,
+  "synth_groups": {
+    "multi_exp_interleaved": 35,
+    "languages": 59,
+    "languages_programming_adjacent": 35,
+    "wrapped": 62,
+    "header_links": 12,
+    "education_multi": 12
+  },
+  "synth_languages": {
+    "vi": 18,
+    "en": 79
+  },
+  "augmentation_rejected": [],
+  "max_tokens": 6144,
+  "max_train_tokens": 5147,
+  "test_status": "pending human review; no LOCK.json",
+  "token_count_method": "transformers:unsloth/Qwen3-1.7B (local_files_only=True, add_special_tokens=False)",
+  "sha256": {
+    "full/train.jsonl": "77572e5c34b536d6ee0f261492748c8d877f2b48662a001c402428dbf4ad122b",
+    "full/dev.jsonl": "cc91afdab2220e9e1ed0f9b445c5209601c50dfef063d59d04477b15b7ae8e6b",
+    "split.json": "852681d19c65f87131973115860ddc130aa27164ecf8f0bf6e9a47c82c32065f",
+    "test50/gold.jsonl": "8f4bc31ffbf2bc8ede80526b8aa81e845f33e5866ddf4fc17fead210bea8ca13"
+  }
+}
