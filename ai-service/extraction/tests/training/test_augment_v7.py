@@ -7,7 +7,7 @@ import unicodedata
 
 import pytest
 
-from training.augment_v7 import _layout, _proper_name, _swap, make_variant
+from training.augment_v7 import _drop, _layout, _proper_name, _swap, make_variant
 from training.label_check import schema_errors, ungrounded
 
 
@@ -178,6 +178,77 @@ def test_drop_section_clears_corresponding_field():
     new_text, new_label, _ = find_kind(text, label, "drop")
     assert new_label["certificates"] == []
     assert "Fake Certificate" not in new_text
+
+
+@pytest.mark.parametrize(("section", "field", "value"), [
+    ("experience", "company", "Công ty Đám Mây"),
+    ("experience", "job_title", "Kỹ sư phần mềm"),
+    ("personal_projects", "name", "Dự án Đèn Sao"),
+    ("personal_projects", "github_url", "https://github.com/fiction/star"),
+    ("certificates", None, "Chứng chỉ Mẫu"),
+    ("honours", None, "Giải thưởng Mẫu"),
+    ("languages", "language", "Tiếng Anh"),
+    ("personal_info", "email", "fiction@example.test"),
+])
+def test_drop_rejects_anchor_repeated_in_summary(section, field, value):
+    text, label = sample()
+    if section == "personal_info":
+        old = label[section][field]
+        label[section][field] = value
+    elif field is None:
+        old = label[section][0]
+        label[section][0] = value
+    else:
+        old = label[section][0][field]
+        label[section][0][field] = value
+    if old:
+        text = text.replace(old, value)
+    else:
+        text = text.replace("PROJECTS\n", f"PROJECTS\n{value}\n")
+    repeated = " \t".join(
+        "".join(c for c in unicodedata.normalize("NFD", value.replace("Đ", "D").replace("đ", "d"))
+                if unicodedata.category(c) != "Mn").upper().split()
+    )
+    text += f"SUMMARY\nPreviously worked with {repeated}\n"
+    before = copy.deepcopy(label)
+    variants = list(_drop(text, label, random.Random(3)))
+    assert variants  # Other safe candidates are still available.
+    for _, changed in variants:
+        if section == "personal_info":
+            assert changed[section][field] == value
+        else:
+            assert changed[section] == label[section]
+    assert label == before
+    for seed in range(20):
+        result = make_variant(text, label, random.Random(seed))
+        if result and result[2] == "drop":
+            if section == "personal_info":
+                assert result[1][section][field] == value
+            else:
+                assert result[1][section] == label[section]
+
+
+@pytest.mark.parametrize("company", ["Acme Fiction", "AI", "Đỗ"])
+def test_drop_allows_safe_section_and_ignores_short_anchors(company):
+    text, label = sample()
+    text = text.replace("Acme Fiction", company)
+    label["experience"][0]["company"] = company
+    label["experience"][0]["job_title"] = "QA"
+    label["experience"][0]["start_date"] = "2024"
+    label["experience"][0]["description"] = ["Python tools"]
+    text = text.replace("Engineer\n", "QA\n2024\nPython tools\n")
+    # Non-anchors may repeat. Short company/title anchors must not block.
+    text += "SUMMARY\nQA using Python tools in 2024\n"
+    if company != "Acme Fiction":
+        text += f"{company}\n"
+    variants = list(_drop(text, label, random.Random(3)))
+    dropped = [(new_text, changed) for new_text, changed in variants
+               if changed["experience"] == []]
+    assert len(dropped) == 1
+    new_text, changed = dropped[0]
+    assert "EXPERIENCE\n" not in new_text
+    assert "Python tools" in new_text
+    assert changed["skills"] == label["skills"]
 
 
 def test_deterministic_and_noop():

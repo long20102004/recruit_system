@@ -187,6 +187,16 @@ def _swap(text, label, rng, forbidden):
 
 
 def _drop(text, label, rng):
+    def compact(value):
+        # Match label_check's bullet/whitespace handling, also folding accents.
+        cleaned = re.sub(r"^[\-•«*●–▪➢→>+o]\s*", "", value)
+        return re.sub(r"\s+", "", _ascii(cleaned).casefold())
+
+    anchor_fields = {
+        "experience": ("company", "job_title"),
+        "personal_projects": ("name", "github_url"),
+        "languages": ("language",),
+    }
     lines = text.splitlines(keepends=True)
     sections = _sections(lines)
     candidates = []
@@ -204,13 +214,27 @@ def _drop(text, label, rng):
             candidates.append((index, index + 1, "personal_info", fields))
     rng.shuffle(candidates)
     for start, end, key, fields in candidates:
+        if fields is not None:
+            anchors = [label[key][field] for field in fields]
+        elif key in anchor_fields:
+            anchors = [item.get(field) for item in label[key] for field in anchor_fields[key]]
+        else:
+            anchors = label[key]  # Certificates and honours are string lists.
+        new_text = "".join(lines[:start] + lines[end:])
+        normalized_text = compact(new_text)
+        # Only identity anchors matter, not shared dates, technologies or prose.
+        # No RNG calls here: unaffected candidates keep the original ordering.
+        if any(len(anchor) >= 3 and anchor in normalized_text
+               for value in anchors if isinstance(value, str)
+               for anchor in (compact(value),)):
+            continue
         new_label = copy.deepcopy(label)
         if fields is None:
             new_label[key] = []
         else:
             for field in fields:
                 new_label[key][field] = None
-        yield "".join(lines[:start] + lines[end:]), new_label
+        yield new_text, new_label
 
 
 def _layout(text, label, rng):

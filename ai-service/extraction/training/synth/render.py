@@ -144,6 +144,8 @@ def _record_date(value: str) -> tuple[str, str]:
 
 def layout_label(profile: dict, layout: str) -> dict:
     """Copy v3 labels, adjusting only names printed without their date suffix."""
+    if layout in ("I1", "W1"):
+        return deepcopy(profile)
     if layout not in LAYOUTS:
         raise ValueError("Unknown layout")
     label = deepcopy(profile)
@@ -154,6 +156,8 @@ def layout_label(profile: dict, layout: str) -> dict:
 
 def render_html(record: dict, layout: str) -> str:
     """Build one of fifteen layouts, escaping all supplied content."""
+    if layout in ("I1", "W1"):
+        return _render_gap_layout(record, layout)
     if layout not in LAYOUTS:
         raise ValueError("Unknown layout")
     p, x = record["profile"], record["extras"]
@@ -375,6 +379,47 @@ def render_html(record: dict, layout: str) -> str:
             .continuation { page-break-before: always; }
         """
     return f'<!DOCTYPE html><html lang="{record["lang"]}"><head><meta charset="utf-8"><title>CV</title><style>{css}</style></head><body>{body}</body></html>'
+
+
+def _render_gap_layout(record: dict, layout: str) -> str:
+    """Add gap-focused variants without changing any of the fifteen old HTMLs."""
+    document = render_html(record, "L1")
+    if layout == "I1":
+        match = re.search(r"<section><h2>EXPERIENCE</h2>(.*?)</section>", document, re.S)
+        if match:
+            jobs = re.findall(r'<div class="entry">.*?</div>', match[1], re.S)
+            middle = ""
+            for heading in ("SKILLS", "LANGUAGES"):
+                section_match = re.search(
+                    r"<section><h2>" + heading + r"</h2>.*?</section>", document, re.S)
+                if section_match:
+                    middle += section_match[0]
+                    document = document.replace(section_match[0], "", 1)
+            document = document.replace(match[0], "<section><h2>Work Experience</h2>"
+                                        + "".join(jobs[:1]) + middle + "".join(jobs[1:])
+                                        + "</section>", 1)
+    else:
+        for job in record["profile"]["experience"] + record["profile"]["personal_projects"]:
+            company = _e(job.get("company"))
+            # Break at a word boundary so no source characters are invented.
+            wrapped = re.sub(r"\s+", "<br>", company, count=1)
+            document = document.replace(f"<p>{company} |", f"<p>{wrapped} |")
+            for key in ("start_date", "end_date"):
+                date = _e(job[key])
+                if date and "/" in date:
+                    document = document.replace(date, date.replace("/", "/<br>", 1))
+        document = document.replace("<h2>EXPERIENCE</h2>", "<h2>Work Experience</h2>")
+    translations = {
+        "SUMMARY": ("Mục tiêu nghề nghiệp", "Summary"),
+        "Work Experience": ("Kinh nghiệm làm việc", "Work Experience"),
+        "EDUCATION": ("Học vấn", "Education"), "SKILLS": ("Kỹ năng", "Skills"),
+        "LANGUAGES": ("Ngoại ngữ", "Languages"), "PROJECTS": ("Dự án", "Projects"),
+        "CERTIFICATIONS": ("Chứng chỉ", "Certifications"), "AWARDS": ("Giải thưởng", "Awards"),
+    }
+    for old, (vi, en) in translations.items():
+        title = f"{en} / {vi}" if record["lang"] == "vi" else en
+        document = document.replace(f"<h2>{old}</h2>", f"<h2>{title}</h2>")
+    return document
 
 
 def ground_label(profile: dict, text: str) -> tuple[dict, Counter]:
