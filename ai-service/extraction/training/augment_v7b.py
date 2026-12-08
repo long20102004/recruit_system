@@ -8,7 +8,7 @@ import random
 import re
 
 from app.postprocess.text_match import find_span, normalize, normalize_with_map
-from app.services import prompt_v7
+from app.services import prompt as prompt_v7
 from training.augment_v7 import HEADINGS as V7_HEADINGS
 from training.label_check import schema_errors, ungrounded
 

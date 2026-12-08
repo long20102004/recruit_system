@@ -95,7 +95,6 @@ def test_merge_outputs_only_fills_missing_or_empty():
 @pytest.fixture
 def tail_engine(fake_engine, monkeypatch):
     monkeypatch.setattr(config, "CONTINUATION_ENABLED", True)
-    monkeypatch.setattr(config, "PROMPT_VERSION", "v4")
     fake_engine.outputs = [json.dumps(profile_through("personal_projects")),
                            '["Python"],"certificates":[],"honours":[],"languages":[]}']
     return fake_engine
@@ -109,7 +108,6 @@ def test_generate_continues_once(tail_engine):
 
 
 def test_continuation_prompt_and_token_budget(tail_engine, monkeypatch):
-    monkeypatch.setattr(config, "PROMPT_VERSION", "v4")
     calls = []
     original = tail_engine.__class__.__call__
 
@@ -148,7 +146,6 @@ def test_continuation_new_context_budget(tail_engine, monkeypatch, remaining, ex
 
 def test_disabled_does_not_continue(tail_engine, monkeypatch):
     monkeypatch.setattr(config, "CONTINUATION_ENABLED", False)
-    monkeypatch.setattr(config, "PROMPT_VERSION", "v4")
     result = generator.generate_cv_result("Synthetic CV")
     assert tail_engine.calls == 1
     assert not result.continued

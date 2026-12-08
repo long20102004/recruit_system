@@ -12,7 +12,7 @@ import shutil
 import sys
 import time
 
-from app.services.prompt_v7 import render_prompt, render_target
+from app.services.prompt import render_prompt, render_target
 
 BASE_MODEL = "unsloth/Qwen3-1.7B"
 MAX_NEW_TOKENS = 2048

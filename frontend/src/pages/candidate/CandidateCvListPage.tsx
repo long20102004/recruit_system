@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CvTemplateThumb } from "../../components/CvTemplateThumb";
+import { CvPreviewThumb } from "../../components/CvPreviewThumb";
+import { CvViewerModal } from "../../components/CvViewerModal";
 import { SiteHeader } from "../../components/common";
 import {
   MAX_CANDIDATE_CVS,
@@ -22,6 +24,8 @@ export function CandidateCvListPage() {
   const [cvs, setCvs] = useState<CandidateCvItem[] | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<CandidateCvItem | null>(null);
+  const [viewingCv, setViewingCv] = useState<CandidateCvItem | null>(null);
+  const [previewVersions, setPreviewVersions] = useState<Record<number, number>>({});
 
   const [pickOpen, setPickOpen] = useState(false);
   const [templates, setTemplates] = useState<CandidateCvTemplateDto[] | null>(null);
@@ -119,6 +123,20 @@ export function CandidateCvListPage() {
     }
   }
 
+  async function onGeneratePdf(cv: CandidateCvItem) {
+    setBusyId(cv.id);
+    try {
+      await cvsApi.generatePdf(cv.id);
+      const updated = await cvsApi.documents();
+      setCvs(updated);
+      setPreviewVersions((versions) => ({ ...versions, [cv.id]: (versions[cv.id] ?? 0) + 1 }));
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Không tạo được PDF");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function onRename(cv: CandidateCvItem) {
     const title = window.prompt("Tên CV", cv.title)?.trim();
     if (!title || title === cv.title) return;
@@ -202,26 +220,13 @@ export function CandidateCvListPage() {
                     border: c.main ? "2px solid var(--brand)" : undefined,
                   }}
                 >
-                  <div
-                    aria-hidden="true"
-                    style={{
-                      height: 170,
-                      background: "var(--sky)",
-                      border: "1px solid var(--line)",
-                      padding: 18,
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 8,
-                    }}
-                  >
-                    <div style={{ height: 12, width: "55%", background: "var(--line-strong)" }} />
-                    <div style={{ height: 8, width: "35%", background: "var(--line)" }} />
-                    <div style={{ height: 1, background: "var(--line-strong)", margin: "6px 0" }} />
-                    <div style={{ height: 7, width: "90%", background: "var(--line)" }} />
-                    <div style={{ height: 7, width: "80%", background: "var(--line)" }} />
-                    <div style={{ height: 7, width: "85%", background: "var(--line)" }} />
-                    <div style={{ height: 7, width: "60%", background: "var(--line)" }} />
-                  </div>
+                  <CvPreviewThumb
+                    key={`${c.id}-${c.updatedAt}-${previewVersions[c.id] ?? 0}`}
+                    cv={c}
+                    busy={busyId === c.id}
+                    onOpen={() => setViewingCv(c)}
+                    onGenerate={() => void onGeneratePdf(c)}
+                  />
 
                   <div className="between">
                     <h3 style={{ fontSize: 18 }}>{c.title}</h3>
@@ -333,6 +338,10 @@ export function CandidateCvListPage() {
           Không thể xóa CV đang đính kèm trong đơn ứng tuyển chưa kết thúc.
         </div>
       </div>
+
+      {viewingCv ? (
+        <CvViewerModal cv={viewingCv} onClose={() => setViewingCv(null)} onDownload={() => void onDownload(viewingCv)} />
+      ) : null}
 
       {pickOpen ? (
         <div

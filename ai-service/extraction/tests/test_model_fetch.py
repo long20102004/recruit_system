@@ -53,7 +53,7 @@ def test_existing_file_never_downloaded_or_hashed(monkeypatch, tmp_path):
 
 
 def test_download_success(monkeypatch, tmp_path, caplog):
-    target = tmp_path / "new-directory" / "model-v4-q4_k_m.gguf"
+    target = tmp_path / "new-directory" / "model-finetune-q4_k_m.gguf"
     calls = []
     monkeypatch.setattr(config, "GGUF_SHA256", None)
     monkeypatch.setitem(model_fetch.KNOWN_SHA256, target.name, hashlib.sha256(PAYLOAD).hexdigest())
@@ -68,7 +68,7 @@ def test_download_success(monkeypatch, tmp_path, caplog):
     assert target.read_bytes() == PAYLOAD
     assert not target.with_suffix(".gguf.part").exists()
     assert calls == [(
-        "http://localhost:12345/synthetic/models/resolve/main/model-v4-q4_k_m.gguf",
+        "http://localhost:12345/synthetic/models/resolve/main/model-finetune-q4_k_m.gguf",
         model_fetch.DOWNLOAD_TIMEOUT,
     )]
     assert "100%" in caplog.text
@@ -207,7 +207,7 @@ def test_retries_are_bounded_and_clean_partial(monkeypatch, tmp_path):
 
 
 def test_loader_fetches_configured_path_before_loading(monkeypatch, tmp_path):
-    target = tmp_path / "model-v4-q4_k_m.gguf"
+    target = tmp_path / "model-finetune-q4_k_m.gguf"
     events = []
     monkeypatch.setattr(config, "BASE_DIR", tmp_path)
     monkeypatch.setattr(config, "GGUF_MODEL_PATH", target.name)
@@ -234,7 +234,7 @@ def test_loader_fetches_configured_path_before_loading(monkeypatch, tmp_path):
     assert events == ["fetch", "load"]
 
 
-def test_loader_fetch_error_never_selects_other_version(monkeypatch, tmp_path):
+def test_loader_fetch_error_never_selects_other_file(monkeypatch, tmp_path):
     (tmp_path / "other.gguf").write_bytes(PAYLOAD)
     monkeypatch.setattr(config, "GGUF_MODEL_PATH", str(tmp_path / "missing.gguf"))
 
@@ -244,3 +244,10 @@ def test_loader_fetch_error_never_selects_other_version(monkeypatch, tmp_path):
     monkeypatch.setattr(model_loader, "ensure_gguf", fail)
     with pytest.raises(RuntimeError, match="SHA256 mismatch"):
         model_loader._load_llama_cpp()
+
+
+def test_only_finetune_and_base_checksums_are_pinned():
+    assert model_fetch.KNOWN_SHA256 == {
+        "model-base-q4_k_m.gguf": "9819664322b0979f9fbea3a70873cf4ae09769c2b483280c772b5a7b275b5234",
+        "model-finetune-q4_k_m.gguf": "ab3cea6aaabdcf78cd2f9d3dec02f394de31881a88d872c073360a3ae825afb2",
+    }

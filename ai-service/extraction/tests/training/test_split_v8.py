@@ -1,7 +1,7 @@
 from training.split_v8 import group_people, quality, select_split
 import pytest
 import json
-from app.services.prompt_v7 import SCHEMA
+from app.services.prompt import SCHEMA
 
 
 def test_quality_direction_grounding_and_format():

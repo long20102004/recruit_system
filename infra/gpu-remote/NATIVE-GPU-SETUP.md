@@ -14,7 +14,7 @@ Laptop (FE + BE chạy local, cvmatch-db :5433)
    ▼
 Máy GPU: Caddy :7681 (cổng ttyd được public)
    ├─ /interview/*  → 127.0.0.1:8000  interview-ai   (BERTScore, torch cuda)
-   ├─ /extraction/* → 127.0.0.1:8001  cv-extraction  (llama.cpp GGUF v7aug2)
+   ├─ /extraction/* → 127.0.0.1:8001  cv-extraction  (llama.cpp GGUF finetune)
    └─ /cvmatch/*    → 127.0.0.1:8003  cvmatch-ai     (BGE-M3, torch cuda)
                          └─ Postgres qua ssh -R 127.0.0.1:15433 → laptop 127.0.0.1:5433
 ```
@@ -97,8 +97,8 @@ Token đọc HF nằm ở `~/.config/hirelens/hf-read.env`. Token chỉ đi qua 
 
 ```bash
 T=$(sed -n 's/^HF_READ_TOKEN=//p' ~/.config/hirelens/hf-read.env | tail -1)
-D=/root/recruit_system/ai-service/models/cv-extraction; N=model-v7aug2-q4_k_m.gguf
-SHA=3b1de06e868fd8a22f54d99ac6b70c46ef0a9f29341a07407ecf9c5233b19ca3
+D=/root/recruit_system/ai-service/models/cv-extraction; N=model-finetune-q4_k_m.gguf
+SHA=ab3cea6aaabdcf78cd2f9d3dec02f394de31881a88d872c073360a3ae825afb2
 printf 'Authorization: Bearer %s\n' "$T" | ssh -p $P $H "cd $D && curl -fL --retry 3 -sS -H @- -o $N.part \
   https://huggingface.co/hocnguyen1102/hirelens-cv-extraction/resolve/main/$N \
   && echo '$SHA  $N.part' | sha256sum -c --status && chmod 644 $N.part && mv -f $N.part $N && echo SHA_OK && ls -la $D"
@@ -107,7 +107,7 @@ printf 'Authorization: Bearer %s\n' "$T" | ssh -p $P $H "cd $D && curl -fL --ret
 Nếu HF lỗi, đẩy từ laptop thay thế:
 
 ```bash
-rsync -az --partial --chmod=F644 -e "ssh -p $P" ai-service/extraction/merged_model/model-v7aug2-q4_k_m.gguf $H:$D/
+rsync -az --partial --chmod=F644 -e "ssh -p $P" ai-service/extraction/merged_model/model-finetune-q4_k_m.gguf $H:$D/
 ```
 
 Bảng SHA của các model khác nằm trong [hf-model.sh](hf-model.sh).
@@ -128,7 +128,7 @@ ssh -p $P $H '/root/.local/bin/uv cache clean >/dev/null 2>&1; rm -rf /root/.cac
 ## 7. `.env` trên máy GPU (chỉ những biến cần thiết)
 
 ```bash
-{ grep -E '^(SERVICE_TOKEN|CVMATCH_HMAC_KEY|CVMATCH_DB_PASSWORD|INTERVIEW_[A-Z_]+)=' .env; echo CV_MODEL_VERSION=v7aug2; } \
+grep -E '^(SERVICE_TOKEN|CVMATCH_HMAC_KEY|CVMATCH_DB_PASSWORD|INTERVIEW_[A-Z_]+)=' .env \
   | ssh -p $P $H 'cat > /root/recruit_system/.env && chmod 600 /root/recruit_system/.env && wc -l < /root/recruit_system/.env'
 ```
 
@@ -236,7 +236,6 @@ Sau đó đóng tunnel DB trên laptop và xoá dòng của host khỏi `~/.ssh/
 | Extraction không tìm thấy `libcublas` lúc chạy | Thiếu đường dẫn thư viện CUDA | `LD_LIBRARY_PATH=/usr/local/cuda-12.8/lib64` (đã có trong ai-services.sh) |
 | Gọi không có token vẫn nhận 200 | Caddy tự sắp xếp lại thứ tự directive | Bọc toàn bộ trong `route { }` (đã sửa trong Phụ lục C) |
 | Caddy báo `address already in use :7681` | ttyd còn chạy | `s6-svc -d /run/service/ttyd` |
-| `PROMPT_VERSION must be ...` | Bản code cũ không nhận `v7aug2` | Dùng code hiện tại (`config.py` đã ánh xạ v7aug/v7aug2 sang v7) |
 | Có CV trả 502 với output rỗng | Model sinh ra rỗng (gặp 1/9 lần, CV khoảng 1.700 ký tự) | Thử lại request |
 | SSH `No route to host` | Máy đã hết giờ thuê hoặc bị thu hồi | Thuê máy mới và làm lại từ bước 0 |
 
@@ -310,9 +309,8 @@ start_interview() {
 
 start_extraction() {
   cd $A/extraction
-  V=${CV_MODEL_VERSION:-v7aug2}
-  LD_LIBRARY_PATH=/usr/local/cuda-12.8/lib64:${LD_LIBRARY_PATH:-} MODEL_ENGINE=llama_cpp N_GPU_LAYERS=99 PROMPT_VERSION=$V \
-  GGUF_MODEL_PATH=$A/models/cv-extraction/model-$V-q4_k_m.gguf KG_ENABLED=true \
+  LD_LIBRARY_PATH=/usr/local/cuda-12.8/lib64:${LD_LIBRARY_PATH:-} N_GPU_LAYERS=99 \
+  GGUF_MODEL_PATH=$A/models/cv-extraction/model-finetune-q4_k_m.gguf KG_ENABLED=true \
   LLAMA_FLASH_ATTN=1 PROMPT_LOOKUP_TOKENS=${PLT:-4} \
     nohup .venv/bin/uvicorn main:app --host 127.0.0.1 --port 8001 > $LOG/extraction.log 2>&1 &
   echo $! > $LOG/extraction.pid

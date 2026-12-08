@@ -7,6 +7,7 @@ import recruit.demo.dto.ConfirmCvRequest;
 import recruit.demo.dto.CvDocumentDtos.CvDocumentDto;
 import recruit.demo.dto.CvDocumentDtos.CvUploadResponse;
 import recruit.demo.dto.CvFormResponse;
+import recruit.demo.dto.CvPreviewDto;
 import recruit.demo.dto.CvTemplateSelectionDtos.CvPreviewRequest;
 import recruit.demo.dto.CvTemplateSelectionDtos.CvPreviewResult;
 
@@ -46,6 +47,8 @@ public interface CvService {
 
     CvPreviewResult preview(CvPreviewRequest request);
 
+    CvPreviewDto preview(Integer cvId);
+
     FileLinkDto generatePdf(Integer cvId);
 
     CvDocumentDto rename(Integer cvId, String title);
@@ -55,4 +58,6 @@ public interface CvService {
     void delete(Integer cvId);
 
     FileLinkDto file(Integer cvId);
+
+    FileLinkDto file(Integer cvId, boolean inline);
 }

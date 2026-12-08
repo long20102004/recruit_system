@@ -8,7 +8,7 @@ from app.core.errors import InputTooLongError, ModelBusyError
 from app.core.logging import logger
 from app.services.model_loader import state
 from app.services.loop_guard import LoopGuard, salvage
-from app.services import prompt_v3, prompt_v7
+from app.services import prompt as finetune_prompt
 from app.services.continuation import merge_outputs, plan_continuation
 from app.utils.json_parse import extract_json
 
@@ -26,13 +26,11 @@ class GenerationResult:
 
 
 def build_prompt(cv_text: str) -> str:
-    return {"v4": prompt_v3, "v7": prompt_v7}[config.PROMPT_VERSION].render_prompt(cv_text)
+    return finetune_prompt.render_prompt(cv_text)
 
 
 def count_prompt_tokens(prompt: str) -> int:
-    if state.engine == "llama_cpp":
-        return len(state.llm.tokenize(prompt.encode("utf-8"), add_bos=False, special=True))
-    return len(state.tokenizer(prompt, add_special_tokens=False)["input_ids"])
+    return len(state.llm.tokenize(prompt.encode("utf-8"), add_bos=False, special=True))
 
 
 def _generate_llama(prompt: str, *, max_tokens: int | None = None,
@@ -148,62 +146,6 @@ def _continue_llama(prompt: str, raw_text: str, first: GenerationResult) -> Gene
         return first
 
 
-def _generate_transformers(prompt: str) -> GenerationResult:
-    import torch
-
-    model = state.model
-    tokenizer = state.tokenizer
-
-    device = next(model.parameters()).device
-
-    inputs = tokenizer(
-        prompt,
-        return_tensors="pt",
-    )
-
-    inputs = {
-        key: value.to(device)
-        for key, value in inputs.items()
-    }
-
-    input_tokens = inputs["input_ids"].shape[1]
-
-    logger.info(f"Input tokens: {input_tokens}")
-
-    start = time.time()
-
-    with torch.no_grad():
-        outputs = model.generate(
-            **inputs,
-            max_new_tokens=config.MAX_NEW_TOKENS,
-            do_sample=False,
-            use_cache=True,
-            pad_token_id=tokenizer.pad_token_id,
-            eos_token_id=tokenizer.eos_token_id,
-            repetition_penalty=1.0,
-        )
-
-    duration = time.time() - start
-
-    generated_tokens = outputs[0][input_tokens:]
-    output_tokens = len(generated_tokens)
-
-    raw_output = tokenizer.decode(
-        generated_tokens,
-        skip_special_tokens=True
-    ).strip()
-
-    if not raw_output.startswith("{"):
-        raw_output = "{\n" + raw_output
-
-    logger.info(f"Output tokens: {output_tokens}")
-    logger.info(f"Inference time: {duration:.2f}s")
-    logger.info(f"Raw output length: {len(raw_output)} chars")
-
-    truncated = output_tokens >= config.MAX_NEW_TOKENS
-    return GenerationResult(raw_output, truncated, "max_tokens" if truncated else None, output_tokens)
-
-
 def generate_cv(cv_text: str) -> str:
     return generate_cv_result(cv_text).text
 
@@ -221,10 +163,8 @@ def generate_cv_result(cv_text: str) -> GenerationResult:
         if n > max_prompt:
             raise InputTooLongError(n, max_prompt)
 
-        if state.engine == "llama_cpp":
-            return _generate_llama(
-                prompt, continue_output=config.CONTINUATION_ENABLED,
-            )
-        return _generate_transformers(prompt)
+        return _generate_llama(
+            prompt, continue_output=config.CONTINUATION_ENABLED,
+        )
     finally:
         _lock.release()

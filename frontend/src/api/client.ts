@@ -103,6 +103,10 @@ export interface FileLinkDto {
   expiresAt: string;
 }
 
+export interface CvPreviewDto extends FileLinkDto {
+  pageCount: number;
+}
+
 /**
  * Lấy link ký tạm từ backend rồi mở file. Link do R2 cấp đã kèm Content-Disposition
  * (attachment để tải, inline để xem) nên không cần đọc nội dung qua fetch.
@@ -449,6 +453,10 @@ export const cvsApi = {
     }),
   generatePdf: (cvId: number) =>
     apiData<FileLinkDto>(`/cvs/documents/${cvId}/pdf`, { method: "POST" }),
+  preview: (cvId: number) =>
+    apiData<CvPreviewDto>(`/cvs/documents/${cvId}/preview`),
+  fileLink: (cvId: number, inline = false) =>
+    apiData<FileLinkDto>(`/cvs/documents/${cvId}/file?inline=${inline}`),
   previewHtml: (
     body: { templateId: number; title?: string; profile: CandidateProfileDto },
     signal?: AbortSignal

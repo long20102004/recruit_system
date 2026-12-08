@@ -119,7 +119,7 @@ def test_existing_layout_html_unchanged(record):
 
 
 def test_record_adapter_uses_no_extra_identity():
-    from app.services.prompt_v7 import SCHEMA
+    from app.services.prompt import SCHEMA
     import json
     profile = json.loads(SCHEMA)
     row = dict(id="s7c-001", lang="vi", layout="I1", profile=profile)

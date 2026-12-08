@@ -42,13 +42,7 @@ def health():
             detail="Model chưa được load"
         )
 
-    info = {"status": "ok", "engine": state.engine, "prompt_version": config.PROMPT_VERSION}
-    if state.engine == "llama_cpp":
-        info["model"] = state.gguf_path_used
-    else:
-        info["model"] = config.BASE_MODEL_NAME
-        info["lora"] = config.LORA_PATH
-        info["device"] = str(next(state.model.parameters()).device)
+    info = {"status": "ok", "engine": state.engine, "model": state.gguf_path_used}
 
     info["context_tokens"] = getattr(state, "context_tokens", None)
     fallback_reason = getattr(state, "fallback_reason", None)

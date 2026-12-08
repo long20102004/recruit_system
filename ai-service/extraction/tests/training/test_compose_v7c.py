@@ -9,7 +9,7 @@ from training.synth.compose_v7c import (
     audit_profiles, compose, content_overlap, fictional_info, load_sources, non_overlapping,
     personal_values,
 )
-from app.services.prompt_v7 import SCHEMA
+from app.services.prompt import SCHEMA
 
 
 def fake_label(i):

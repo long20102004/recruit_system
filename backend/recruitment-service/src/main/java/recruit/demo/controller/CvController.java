@@ -14,6 +14,7 @@ import recruit.demo.dto.CvDocumentDtos.CvDocumentDto;
 import recruit.demo.dto.CvDocumentDtos.CvUploadResponse;
 import recruit.demo.dto.CvDocumentDtos.RenameCvRequest;
 import recruit.demo.dto.CvFormResponse;
+import recruit.demo.dto.CvPreviewDto;
 import recruit.demo.dto.CvTemplateSelectionDtos.CvPreviewRequest;
 import recruit.demo.dto.CvTemplateSelectionDtos.CvPreviewResult;
 import recruit.demo.dto.CvTemplateSelectionDtos.SetTemplateRequest;
@@ -136,10 +137,18 @@ public class CvController {
         return ResponseEntity.noContent().build();
     }
 
-    /** Link ký tạm để tải file PDF/DOCX gốc từ R2 (specs/008-r2-storage). */
+    /** Ảnh PNG trang 1 của PDF (specs/018-cv-list-preview); tạo ở lần xem đầu, dùng lại khi PDF nguồn không đổi. */
+    @GetMapping("/documents/{id}/preview")
+    @PreAuthorize("hasAuthority('CAN_CV:VIEW')")
+    public BaseResponse<CvPreviewDto> previewDocument(@PathVariable Integer id) {
+        return BaseResponse.success(cvService.preview(id));
+    }
+
+    /** Link ký tạm để tải file PDF/DOCX gốc từ R2 (specs/008-r2-storage); inline=true để xem trong trình duyệt. */
     @GetMapping("/documents/{id}/file")
     @PreAuthorize("hasAuthority('CAN_CV:VIEW')")
-    public BaseResponse<FileLinkDto> file(@PathVariable Integer id) {
-        return BaseResponse.success(cvService.file(id));
+    public BaseResponse<FileLinkDto> file(@PathVariable Integer id,
+                                          @RequestParam(defaultValue = "false") boolean inline) {
+        return BaseResponse.success(cvService.file(id, inline));
     }
 }

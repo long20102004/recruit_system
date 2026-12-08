@@ -13,7 +13,7 @@ from collections import Counter
 
 import pytest
 
-from app.services import prompt_v7
+from app.services import prompt as prompt_v7
 from training import build_dataset_v7 as builder
 
 

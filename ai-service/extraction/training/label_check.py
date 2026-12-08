@@ -3,7 +3,7 @@
 import json
 import re
 
-from app.services.prompt_v7 import SCHEMA, TOP_KEYS
+from app.services.prompt import SCHEMA, TOP_KEYS
 
 _TEMPLATE = json.loads(SCHEMA)
 _BULLET = re.compile(r"^[\-•«\*●–▪➢→>+o]\s*")

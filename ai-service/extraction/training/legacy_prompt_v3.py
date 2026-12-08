@@ -1,4 +1,4 @@
-"""Prompt v3: single source of truth for training and serving (PROMPT_VERSION=v4).
+"""Legacy prompt v3, retained only for training and offline evaluation.
 
 Serving v4 uses this prompt with the layout-aware model; the system prompt keeps the label
 conventions found on real CVs: spoken languages only, skills from every sub-group without group

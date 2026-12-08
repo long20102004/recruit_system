@@ -81,11 +81,10 @@ getenv() { grep -E "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2- || true; }
 SERVICE_TOKEN=$(getenv SERVICE_TOKEN)
 CVMATCH_HMAC_KEY=$(getenv CVMATCH_HMAC_KEY)
 CVMATCH_DB_PASSWORD=$(getenv CVMATCH_DB_PASSWORD)
-CV_MODEL_VERSION=$(getenv CV_MODEL_VERSION); CV_MODEL_VERSION=${CV_MODEL_VERSION:-v8}
 [[ -n $SERVICE_TOKEN ]] || die "SERVICE_TOKEN trong .env dang trong."
 [[ -n $CVMATCH_HMAC_KEY ]] || die "CVMATCH_HMAC_KEY trong .env dang trong (tao: openssl rand -hex 32)."
 
-GGUF_NAME="model-$CV_MODEL_VERSION-q4_k_m.gguf"
+GGUF_NAME="model-finetune-q4_k_m.gguf"
 GGUF=""
 for c in "$REPO/ai-service/models/cv-extraction/$GGUF_NAME" "$REPO/ai-service/extraction/merged_model/$GGUF_NAME"; do
   [[ -f $c ]] && { GGUF=$c; break; }
@@ -155,7 +154,6 @@ step "Ghi $REMOTE_DIR/.env"
   [[ -n $CVMATCH_DB_PASSWORD ]] && echo "CVMATCH_DB_PASSWORD=$CVMATCH_DB_PASSWORD"
   cat <<EOF
 STORAGE_ROOT=/root/data
-CV_MODEL_VERSION=$CV_MODEL_VERSION
 CV_CUDA_ARCH=$CUDA_ARCH
 INTERVIEW_SCORING_MODE=bertscore
 CVMATCH_DEVICE=cuda

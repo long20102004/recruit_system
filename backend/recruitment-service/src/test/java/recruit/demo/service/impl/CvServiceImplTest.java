@@ -17,6 +17,7 @@ import recruit.demo.cvtemplate.CvTemplateConfig;
 import recruit.demo.cvtemplate.CvTemplateRepository;
 import recruit.demo.cvtemplate.CvTemplateStatus;
 import recruit.demo.cvtemplate.CvTemplateType;
+import recruit.demo.cvtemplate.HtmlPdfRenderer;
 import recruit.demo.dto.CvTemplateSelectionDtos.CvPreviewRequest;
 import recruit.demo.dto.FileLinkDto;
 import recruit.demo.storage.StorageService;
@@ -65,6 +66,7 @@ class CvServiceImplTest {
     private OutboxWriter outbox;
     private CvTemplateRepository templates;
     private CvRenderService renderService;
+    private HtmlPdfRenderer pdfRenderer;
     private CvServiceImpl service;
 
     private final CandidateProfile candidate = CandidateProfile.builder().id(7).userId(70).build();
@@ -84,10 +86,11 @@ class CvServiceImplTest {
         outbox = mock(OutboxWriter.class);
         templates = mock(CvTemplateRepository.class);
         renderService = mock(CvRenderService.class);
+        pdfRenderer = mock(HtmlPdfRenderer.class);
         ObjectProvider<OutboxWriter> outboxProvider = mock(ObjectProvider.class);
         when(outboxProvider.getIfAvailable()).thenReturn(outbox);
         service = new CvServiceImpl(identity, cvData, candidates, settings, extraction, new CvProfileMapper(),
-                storage, events, new ObjectMapper(), docs, apps, outboxProvider, templates, renderService);
+                storage, events, new ObjectMapper(), docs, apps, outboxProvider, templates, renderService, pdfRenderer);
 
         when(candidates.findByUserId(70)).thenReturn(Optional.of(candidate));
         when(settings.cvFields()).thenReturn(List.of("Họ tên", "Kỹ năng"));
@@ -113,6 +116,97 @@ class CvServiceImplTest {
     private void field(int cvId, String field, String value) {
         when(cvData.findByCvIdAndFieldOrderByIdAsc(cvId, field))
                 .thenReturn(List.of(CvData.builder().cvId(cvId).candidateId(7).field(field).value(value).build()));
+    }
+
+    @Test
+    void previewCreatesPngAndReturnsSignedLink() {
+        CvDocument cv = doc(2, false);
+        field(2, CvService.FILE_URL, "cvs/7/2/source.PDF");
+        byte[] pdf = {1};
+        byte[] png = {2};
+        when(storage.getPrivate("cvs/7/2/source.PDF")).thenReturn(pdf);
+        when(pdfRenderer.countPages(pdf)).thenReturn(3);
+        when(pdfRenderer.renderFirstPagePng(pdf, 60f)).thenReturn(png);
+        var link = FileLinkDto.builder().url("https://signed").build();
+        when(storage.presignGet(anyString(), eq("cv-preview.png"), eq(true))).thenReturn(link);
+
+        var result = service.preview(2);
+
+        assertEquals("https://signed", result.getUrl());
+        assertEquals(3, result.getPageCount());
+        assertTrue(cv.getPreviewKey().matches("cvs/7/2/preview-[0-9a-f-]{36}\\.png"));
+        assertEquals("cvs/7/2/source.PDF", cv.getPreviewSourceKey());
+        verify(storage).putPrivate(cv.getPreviewKey(), png, "image/png");
+        verify(docs).save(cv);
+    }
+
+    @Test
+    void previewReusesUnchangedSource() {
+        CvDocument cv = doc(2, false);
+        cv.setGeneratedPdfKey("cvs/7/2/generated.pdf");
+        cv.setPreviewSourceKey(cv.getGeneratedPdfKey());
+        cv.setPreviewKey("cvs/7/2/preview-old.png");
+        cv.setPreviewPageCount(2);
+        when(storage.presignGet(cv.getPreviewKey(), "cv-preview.png", true))
+                .thenReturn(FileLinkDto.builder().url("signed").build());
+
+        assertEquals(2, service.preview(2).getPageCount());
+        verify(storage, never()).getPrivate(anyString());
+        verifyNoInteractions(pdfRenderer);
+    }
+
+    @Test
+    void previewRegeneratesWhenSourceChanges() {
+        CvDocument cv = doc(2, false);
+        cv.setGeneratedPdfKey("cvs/7/2/new.pdf");
+        cv.setPreviewSourceKey("cvs/7/2/old.pdf");
+        cv.setPreviewKey("cvs/7/2/old.png");
+        byte[] pdf = {1};
+        when(storage.getPrivate(cv.getGeneratedPdfKey())).thenReturn(pdf);
+        when(pdfRenderer.countPages(pdf)).thenReturn(1);
+        when(pdfRenderer.renderFirstPagePng(pdf, 60f)).thenReturn(new byte[]{2});
+        when(storage.presignGet(anyString(), eq("cv-preview.png"), eq(true)))
+                .thenReturn(FileLinkDto.builder().url("signed").build());
+
+        service.preview(2);
+
+        assertEquals("cvs/7/2/new.pdf", cv.getPreviewSourceKey());
+        verify(storage).deletePrivateQuietly("cvs/7/2/old.png");
+    }
+
+    @Test
+    void previewRejectsMissingDocxAndLegacySources() {
+        doc(2, false);
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ApiException.class, () -> service.preview(2)).getStatus());
+        field(2, CvService.FILE_URL, "cvs/7/2/source.docx");
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ApiException.class, () -> service.preview(2)).getStatus());
+        field(2, CvService.FILE_URL, "/old/source.pdf");
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ApiException.class, () -> service.preview(2)).getStatus());
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    void previewRejectsCorruptPdfAndForeignCv() {
+        doc(2, false);
+        field(2, CvService.FILE_URL, "cvs/7/2/source.pdf");
+        byte[] pdf = {1};
+        when(storage.getPrivate("cvs/7/2/source.pdf")).thenReturn(pdf);
+        when(pdfRenderer.countPages(pdf)).thenThrow(new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "bad pdf"));
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ApiException.class, () -> service.preview(2)).getStatus());
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ApiException.class, () -> service.preview(99)).getStatus());
+        verify(storage, never()).putPrivate(any(), any(), any());
+    }
+
+    @Test
+    void deleteRemovesPreviewAndFileCanBeInline() {
+        CvDocument cv = doc(2, false);
+        cv.setPreviewKey("cvs/7/2/preview.png");
+        field(2, CvService.FILE_URL, "cvs/7/2/source.pdf");
+        when(storage.presignGet("cvs/7/2/source.pdf", "cv.pdf", true))
+                .thenReturn(FileLinkDto.builder().url("signed").build());
+        assertEquals("signed", service.file(2, true).getUrl());
+        service.delete(2);
+        verify(storage).deletePrivateQuietly("cvs/7/2/preview.png");
     }
 
     @Test

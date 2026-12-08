@@ -141,7 +141,7 @@ services:
       IDENTITY_URL: http://identity-service:8081
       RECRUITMENT_URL: http://recruitment-service:8082
       INTERVIEW_URL: http://interview-service:8083
-      AI_URL: http://interview-ai:8000
+      AI_URL: ${AI_URL:-http://interview-ai:8000}
       AI_MODE: ${INTERVIEW_SCORING_MODE:-bertscore}
       AI_READ_TIMEOUT_MS: 180000
       CV_EXTRACTION_URL: ${CV_EXTRACTION_URL:-http://cv-extraction-ai:8000}
@@ -192,7 +192,7 @@ services:
       IDENTITY_URL: http://identity-service:8081
       RECRUITMENT_URL: http://recruitment-service:8082
       INTERVIEW_URL: http://interview-service:8083
-      AI_URL: http://interview-ai:8000
+      AI_URL: ${AI_URL:-http://interview-ai:8000}
       AI_MODE: ${INTERVIEW_SCORING_MODE:-bertscore}
       AI_READ_TIMEOUT_MS: 180000
       CV_EXTRACTION_URL: ${CV_EXTRACTION_URL:-http://cv-extraction-ai:8000}
@@ -252,7 +252,7 @@ services:
       IDENTITY_URL: http://identity-service:8081
       RECRUITMENT_URL: http://recruitment-service:8082
       INTERVIEW_URL: http://interview-service:8083
-      AI_URL: http://interview-ai:8000
+      AI_URL: ${AI_URL:-http://interview-ai:8000}
       AI_MODE: ${INTERVIEW_SCORING_MODE:-bertscore}
       AI_READ_TIMEOUT_MS: 180000
       CV_EXTRACTION_URL: ${CV_EXTRACTION_URL:-http://cv-extraction-ai:8000}
@@ -406,8 +406,7 @@ services:
     build:
       context: ./ai-service/extraction
     environment:
-      PROMPT_VERSION: ${CV_MODEL_VERSION:-v8}
-      GGUF_MODEL_PATH: /app/merged_model/model-${CV_MODEL_VERSION:-v8}-q4_k_m.gguf
+      GGUF_MODEL_PATH: /app/merged_model/model-finetune-q4_k_m.gguf
       KG_ENABLED: "true"
       HF_READ_TOKEN: ${HF_READ_TOKEN:-}
       HF_MODEL_REPO: ${HF_MODEL_REPO:-hocnguyen1102/hirelens-cv-extraction}
