@@ -1,0 +1,40 @@
+{
+  "steps_per_epoch": 33,
+  "epoch_checkpoints": [
+    {
+      "epoch": 1,
+      "target_step": 33,
+      "checkpoint": "/root/v7/runs/full_train_aug/ckpt/checkpoint-30"
+    },
+    {
+      "epoch": 2,
+      "target_step": 66,
+      "checkpoint": "/root/v7/runs/full_train_aug/ckpt/checkpoint-70"
+    },
+    {
+      "epoch": 3,
+      "target_step": 99,
+      "checkpoint": "/root/v7/runs/full_train_aug/ckpt/checkpoint-99"
+    }
+  ],
+  "versions": {
+    "torch": "2.14.1",
+    "transformers": "5.17.0",
+    "trl": "1.15.0",
+    "unsloth": "2026.11.13"
+  },
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "peak_vram_bytes": 13261547008,
+  "train_seconds_this_session": 307.4360785140002,
+  "train_runtime_reported": 305.0956,
+  "resumed_from": null,
+  "best_checkpoint": "/root/v7/runs/full_train_aug/ckpt/checkpoint-60",
+  "step0_eval": {
+    "eval_loss": 0.3449849486351013,
+    "eval_model_preparation_time": 0.0572,
+    "eval_runtime": 4.2915,
+    "eval_samples_per_second": 3.495,
+    "eval_steps_per_second": 3.495,
+    "epoch": 0
+  }
+}

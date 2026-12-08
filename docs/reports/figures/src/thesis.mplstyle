@@ -1,0 +1,22 @@
+# Kiểu chung cho biểu đồ số liệu của báo cáo (quy ước: docs/figures.md)
+font.family: Liberation Serif
+font.size: 10
+axes.titlesize: 10
+axes.labelsize: 10
+xtick.labelsize: 9
+ytick.labelsize: 9
+legend.fontsize: 9
+legend.frameon: False
+axes.spines.top: False
+axes.spines.right: False
+axes.edgecolor: 8a8a8a
+axes.linewidth: 0.8
+axes.grid: True
+axes.axisbelow: True
+grid.color: e4e4e4
+grid.linewidth: 0.6
+xtick.color: 444444
+ytick.color: 444444
+hatch.linewidth: 0.5
+figure.constrained_layout.use: True
+savefig.dpi: 300

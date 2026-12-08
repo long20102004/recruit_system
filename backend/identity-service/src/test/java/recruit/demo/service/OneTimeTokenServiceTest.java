@@ -7,6 +7,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import recruit.demo.exception.BusinessException;
 import recruit.demo.service.OneTimeTokenService.Purpose;
+import recruit.demo.service.impl.OneTimeTokenServiceImpl;
+import recruit.demo.util.TokenUtils;
 
 import java.time.Duration;
 
@@ -26,7 +28,7 @@ class OneTimeTokenServiceTest {
         redis = mock(StringRedisTemplate.class);
         ops = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(ops);
-        service = new OneTimeTokenService(redis);
+        service = new OneTimeTokenServiceImpl(redis);
     }
 
     @Test
@@ -35,7 +37,7 @@ class OneTimeTokenServiceTest {
 
         String raw = service.issue(Purpose.RESET, 9, Duration.ofMinutes(30));
 
-        String hash = OneTimeTokenService.sha256(raw);
+        String hash = TokenUtils.sha256(raw);
         assertNotEquals(raw, hash);
         assertTrue(raw.length() >= 40);
         verify(ops).set("auth:token:reset:" + hash, "9", Duration.ofMinutes(30));
@@ -45,7 +47,7 @@ class OneTimeTokenServiceTest {
     @Test
     void consumeIsSingleUse() {
         String raw = "abc";
-        String key = "auth:token:verify:" + OneTimeTokenService.sha256(raw);
+        String key = "auth:token:verify:" + TokenUtils.sha256(raw);
         when(ops.getAndDelete(key)).thenReturn("9").thenReturn(null);
 
         assertEquals(9, service.consume(Purpose.VERIFY, raw).orElseThrow());

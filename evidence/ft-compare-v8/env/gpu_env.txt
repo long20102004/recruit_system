@@ -1,0 +1,10 @@
+date: 2026-12-05T18:17:37+00:00
+NVIDIA GeForce RTX 5060 Ti, 610.57.04, 16311 MiB
+64
+Mem:             251          75         119           5          56         168
+version: 1.1.0-dev (build 12966, commit 8c5da94e7)
+built with GNU 11.4.0 for Linux x86_64 (Compiled by the Unsloth team)
+{'torch': '2.14.1', 'transformers': '5.17.0', 'trl': '1.14.2', 'unsloth': '2026.12.3', 'peft': '0.21.3', 'bitsandbytes': '0.50.2'}
+350fd7ee02e982e31aea0afc2c12bcb94aeedca0b5cf009b924dd69ddd339c85  /dev/shm/model-base-v8tool-q4_k_m.gguf
+ab3cea6aaabdcf78cd2f9d3dec02f394de31881a88d872c073360a3ae825afb2  /dev/shm/gguf_gguf/Qwen3-1.7B.Q4_K_M.gguf
+6262b50d6c1f8ee5e4ac750d710c33603bfc2a0c

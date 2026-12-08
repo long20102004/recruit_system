@@ -85,6 +85,7 @@ app:
     connect-timeout-ms: 3000
     read-timeout-ms: 60000
     fallback-to-rule: false
+    service-token: ${SERVICE_TOKEN:hirelens-local-service-token-change-before-deploy}
 # Cloudflare R2 (specs/008-r2-storage). Secret chỉ qua biến môi trường.
 storage:
   migrate-local: ${STORAGE_MIGRATE_LOCAL:false}

@@ -53,8 +53,10 @@ và **dải cổng riêng** (ví dụ `42000-42999`). Ghi lại host, cổng SSH
 - File `.env` ở gốc repo có `SERVICE_TOKEN`, `CVMATCH_HMAC_KEY` (giá trị phải giống backend đang dùng)
   và `STORAGE_ROOT` (thư mục chứa dữ liệu DB ở local).
 - Docker chạy được ở local (script tự bật `cvmatch-db` local).
-- Có file model `model-v4-q4_k_m.gguf` trong `ai-service/extraction/merged_model/`
-  hoặc `ai-service/models/cv-extraction/`.
+- Có token Hugging Face chỉ đọc trong `~/.config/hirelens/hf-read.env` (`HF_READ_TOKEN=hf_...`, quyền 600)
+  để máy GPU tự tải model từ kho private `hocnguyen1102/hirelens-cv-extraction`. Không có token hoặc tải lỗi
+  thì cần file `model-v4-q4_k_m.gguf` trong `ai-service/extraction/merged_model/` hoặc
+  `ai-service/models/cv-extraction/`; script đẩy file này lên (14–25 phút với mạng nhà).
 - Có KB snapshot trong `ai-service/matching/kb-builder/out/snapshot/`.
 
 Chạy từ gốc repo:
@@ -66,7 +68,7 @@ Chạy từ gốc repo:
 ```
 
 Script lần lượt: xóa host key cũ, kiểm tra SSH, cài key của thành viên, bật `cvmatch-db` ở local,
-kiểm tra GPU/Docker (tự cài nếu thiếu), đồng bộ `ai-service` và model (~1,2GB), ghi `.env` trên máy GPU,
+kiểm tra GPU/Docker (tự cài nếu thiếu), đồng bộ `ai-service`, cho máy GPU tự tải model (~1,1GB, kiểm SHA256), ghi `.env` trên máy GPU,
 build image, mở reverse tunnel DB, khởi động 3 service (không chạy DB trên máy GPU), chờ `/health`
 rồi in ra URL.
 
@@ -148,7 +150,7 @@ Lưu ý: ai có SSH là có quyền **root** trên máy, chỉ cấp cho ngườ
 ### Mức 3: tự chạy `setup.sh` từ máy của họ
 
 Ngoài mức 2, người đó cần: repo mới nhất, file `.env` có `SERVICE_TOKEN` và `CVMATCH_HMAC_KEY`
-giống của nhóm, file `model-v4-q4_k_m.gguf` và KB snapshot. Gửi model và `.env` qua kênh riêng
+giống của nhóm, token `HF_READ_TOKEN` (hoặc file `model-v4-q4_k_m.gguf`) và KB snapshot. Gửi token/model và `.env` qua kênh riêng
 (Drive nội bộ), **không commit** vào Git.
 
 Không chia sẻ tài khoản và mật khẩu trang thuê GPU; người giữ tài khoản bật/tắt máy và trả tiền.

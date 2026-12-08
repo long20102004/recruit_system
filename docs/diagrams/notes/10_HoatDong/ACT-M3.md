@@ -1,3 +1,5 @@
+> **Lỗi thời (2026-12-03):** biểu đồ đã vẽ lại theo làn tác nhân (Candidate/HR/System) theo mẫu `template.pdf`; bảng đối chiếu dưới đây mô tả bản cũ theo lớp code. Spec hiện hành: `specs/10_HoatDong/ACT-M3.json` (trường `src` của từng node).
+
 # ACT-M3 — Biểu đồ hoạt động chức năng Đối sánh CV với việc làm, xem chi tiết việc và ứng tuyển
 
 **Bước 1.** Từ biểu đồ lớp chi tiết CLS-M3, xác định ba làn giao diện tương ứng với các trang chức năng gồm `CandidateHomePage.tsx`, `CandidateMatchingPage.tsx` và `CandidateJobDetailPage.tsx`. Bổ sung làn `client` (đóng vai trò HTTPClient với `api<T>()` và `fetch()`), các làn cho từng Controller gồm `MatchingController`, `JobsController`, `ApplicationsController` (đóng vai trò tiếp nhận và ánh xạ requestMapping), làn `Service/Repository` cho tầng dịch vụ nghiệp vụ và truy vấn dữ liệu (`MatchingService`, `JobService`, `ApplicationService`, `MatchingResultRepository`), cùng làn `AI` cho dịch vụ đối sánh FastAPI `cvmatch-ai`.

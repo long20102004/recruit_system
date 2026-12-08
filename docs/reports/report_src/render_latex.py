@@ -5,7 +5,7 @@ import os
 import re
 from pathlib import Path
 
-from .model import Chapter, Section, P, UL, OL, Table, Figure, Code, Eq, PageBreak, Report, ASSETS, REPO
+from .model import Chapter, Section, P, UL, OL, Table, Figure, Code, Eq, PageBreak, Report, ASSETS, REPO, DIAG
 
 FIG_DROP = REPO / "docs" / "reports" / "figures"
 _SPECIAL = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#", "_": r"\_",
@@ -48,6 +48,22 @@ def figure_path(fig: Figure) -> Path | None:
     return None
 
 
+def figure_layout(path: Path | None, override: str | None = None) -> str:
+    """Cách đặt hình khi in A4.
+    "landscape": sơ đồ rất ngang và dày (rộng ≥ 2500 px, tỉ lệ ≥ 2.4) — đặt trên trang ngang cho chữ đủ lớn;
+    "diagram": sơ đồ UML/CSDL — dùng hết bề rộng dòng và cao tối đa gần cả trang;
+    "normal": biểu đồ, ảnh chụp giao diện — giữ kích thước khai báo."""
+    if path is None:
+        return "normal"
+    if override:
+        return override
+    if DIAG not in path.parents:
+        return "normal"
+    from PIL import Image
+    w, h = Image.open(path).size
+    return "landscape" if w >= 2500 and w / h >= 2.4 else "diagram"
+
+
 def rel(p: Path, out_dir: Path) -> str:
     return Path(os.path.relpath(p, out_dir)).as_posix()
 
@@ -61,7 +77,7 @@ PREAMBLE = r"""\documentclass[a4paper,13pt]{extreport}
 \usepackage[top=2.5cm,bottom=2.5cm,left=3cm,right=2cm,headheight=16pt]{geometry}
 \usepackage{graphicx,float,longtable,booktabs,array,xcolor,tikz,setspace,enumitem}
 \usepackage[labelsep=colon,font=small,labelfont=bf,textfont=it]{caption}
-\usepackage{titlesec,fancyhdr}
+\usepackage{titlesec,fancyhdr,pdflscape}
 \usepackage[hidelinks]{hyperref}
 \setstretch{1.3}
 \setlength{\parindent}{1cm}
@@ -171,9 +187,20 @@ def render(report: Report, out_dir: Path, font: str) -> str:
             L.append(r"\begin{equation}" + b.latex + r"\end{equation}")
         elif isinstance(b, Figure):
             p = figure_path(b)
-            body = (rf"\includegraphics[width={b.width}\linewidth,height=0.72\textheight,keepaspectratio]{{{rel(p, out_dir)}}}"
+            mode = figure_layout(p, b.layout)
+            width, height = (b.width, 0.72) if mode == "normal" else (1, 0.88 if mode == "diagram" else 0.8)
+            body = (rf"\includegraphics[width={width}\linewidth,height={height}\textheight,keepaspectratio]{{{rel(p, out_dir)}}}"
                     if p else rf"\missingfig{{{esc(b.fid)}}}")
-            L.append(rf"\begin{{figure}}[H]\centering {body}\caption{{{inline(b.caption)}}}\end{{figure}}")
+            fig = rf"\begin{{figure}}[H]\centering {body}\caption{{{inline(b.caption)}}}\end{{figure}}"
+            if mode == "landscape":
+                # hình ngang liền nhau dùng chung trang ngang
+                if L and L[-1] == r"\end{landscape}":
+                    L.pop()
+                    L += [fig, r"\end{landscape}"]
+                else:
+                    L += [r"\begin{landscape}", fig, r"\end{landscape}"]
+            else:
+                L.append(fig)
         elif isinstance(b, Code):
             L.append(r"\begin{verbatim}" + "\n" + b.text + "\n" + r"\end{verbatim}")
         elif isinstance(b, PageBreak):

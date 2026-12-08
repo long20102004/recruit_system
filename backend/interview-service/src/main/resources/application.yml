@@ -59,3 +59,4 @@ app:
     connect-timeout-ms: 3000
     read-timeout-ms: ${AI_READ_TIMEOUT_MS:180000}
     fallback-to-rule: false
+    service-token: ${SERVICE_TOKEN:hirelens-local-service-token-change-before-deploy}

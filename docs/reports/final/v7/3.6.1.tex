@@ -1,0 +1,83 @@
+
+
+{
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1821}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3945}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3945}}@{}}
+\caption{Dữ liệu và phạm vi đánh giá của từng mô-đun}\label{tab:3.8}\\
+
+\toprule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\endhead
+\textbf{Mô-đun hoặc phép đo}
+ & \textbf{Dữ liệu}
+ & \textbf{Đối tượng được đánh giá}
+ \\
+Trích xuất CV
+ & 34 CV có nhãn đã rà soát, tách khỏi bộ 210 tệp PDF trước khi chọn dữ liệu huấn luyện.
+ & Dữ liệu trích xuất từ văn bản đã đọc; đối chứng mô hình nền và mô hình
+tinh chỉnh v7, trước và sau hậu kiểm nội dung.
+ \\
+Đối sánh: hành vi BERTScore
+ & Bộ 26 tình huống; số trường hợp được đo của S1, S2 và S3 được nêu tại
+Bảng \ref{tab:3.13}.
+ & Quan hệ điểm giữa các cặp tình huống và tính bất biến của thành phần
+BERTScore.
+ \\
+Đối sánh: thời gian
+ & Một JD và 10--300 CV tổng hợp trên RTX 3090.
+ & Cấu hình kỹ năng, trách nhiệm, vai trò và kinh nghiệm (A1--B4--B1--B2),
+với và không có bộ đệm token.
+ \\
+Chấm phỏng vấn
+ & 30 câu hỏi; 390 câu trả lời v2 nhãn synthetic\_rubric; 90 nhãn
+assistant\_graded; 940 câu trả lời ở bộ cũ; benchmark Mohler ASAG công
+khai.
+ & So sánh baseline F1×10 và Ridge α=1 trên 104 câu kiểm tra, chia nhóm
+theo question\_id (286 câu train, 104 câu test).
+ \\
+\midrule\noalign{}
+\bottomrule\noalign{}
+\endlastfoot
+\end{longtable}
+}
+
+Bộ dữ liệu trích xuất gồm 210 tệp PDF. Tập đánh giá cố định gồm 34 CV có nhãn đã được rà soát; tập này được tách ra trước khi chọn dữ liệu huấn luyện ở mục 3.3.2. Ngoài việc tách tệp, dữ liệu huấn luyện còn được kiểm tra trùng người theo họ tên, email, số điện thoại và độ trùng văn bản; 2 CV cùng chủ với CV trong tập đánh giá đã bị loại khỏi dữ liệu huấn luyện. Văn bản đầu vào của 34 CV đánh giá là bản đã được ẩn danh thông tin cá nhân. Phép đo bắt đầu từ văn bản đã đọc ra từ PDF, nên không bao gồm tải tệp, nhận dạng ký tự hoặc hiển thị hồ sơ.
+
+Nhãn của 34 CV đánh giá được xây dựng cho phiên bản trước và đã được rà soát. [MISSING: người đã rà soát nhãn của 34 CV đánh giá và cách rà soát] Các nhãn này có thể khác quy ước nhãn huấn luyện của v7 ở trường giải thưởng, chứng chỉ và ngoại ngữ.
+
+Hình \ref{fig:v7-ex3} minh họa cách phân bổ bộ 210 tệp PDF giữa tập đánh giá, dữ liệu huấn luyện, dữ liệu dev và các nhóm bị loại.
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.3\textheight,keepaspectratio]{../figures/EX-3.png}\caption{Phân bổ bộ 210 CV PDF cho đánh giá và tinh chỉnh mô hình v7}\label{fig:v7-ex3}\end{figure}
+
+Bộ dữ liệu phỏng vấn có hai nhóm nguồn. Benchmark Mohler ASAG công khai
+được lưu trong repository GitHub kevinambrose/asag với các tệp Data.csv
+và QA1.csv; README mô tả 2.442 câu trả lời thuộc khoảng 87 câu hỏi khoa
+học máy tính, điểm trung bình của hai người chấm trên thang 0--5
+{[}29{]}. Nhánh hồi quy BERT trong mã đọc bản nkazi/MohlerASAG từ
+Hugging Face, cấu hình raw/open\_ended; trang dữ liệu hiển thị khoảng
+2,27 nghìn câu trả lời, 79 câu hỏi và score\_avg trên thang 0--5, được
+nhân 2 để quy đổi sang thang 0--10 {[}30{]}. Hai số lượng gắn với hai
+bản phân phối tương ứng; mã hiện dùng loader Hugging Face.
+
+Dữ liệu nội bộ phiên bản v2 có 30 câu hỏi thuộc 10 chủ đề và ba mức
+Intern, Junior, Middle. Tệp interview\_answers\_v2.csv chứa 390 câu trả
+lời với nhãn synthetic\_rubric; interview\_answers\_graded.csv bổ sung
+90 nhãn assistant\_graded do trợ lý lập trình tạo, không phải điểm
+chuyên gia. Bộ cũ answers.csv có 940 câu trả lời cho 47 câu hỏi. Phép đo
+fast/Ridge dưới đây dùng riêng 390 mẫu v2; các nguồn còn lại được ghi
+theo đúng vai trò của chúng trong mã.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{media/media/image20.png}
+\caption{Nguồn dữ liệu, phân bố điểm và cách chia tập của mô-đun
+chấm phỏng vấn}\label{fig:3.16}
+\end{figure}
+
+
+
+\par

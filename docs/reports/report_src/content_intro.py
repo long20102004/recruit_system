@@ -63,7 +63,7 @@ INTRO = [
     UL([
         "Đối tượng: tin tuyển dụng và CV ngành công nghệ thông tin, tiếng Việt và tiếng Anh.",
         "Chức năng: đăng ký, đăng nhập, quản lý nhiều CV, mẫu CV, đăng tin, ứng tuyển, xử lý đơn, đối sánh, phỏng vấn luyện tập, thông báo, quản trị và phân quyền.",
-        "Mô hình AI chạy cục bộ trên máy chủ của hệ thống (CPU hoặc GPU), không gọi API mô hình thương mại bên ngoài.",
+        "Ba mô-đun AI (trích xuất CV, đối sánh, chấm phỏng vấn) chạy trên máy chủ do nhóm quản lý (CPU hoặc GPU), không gọi API mô hình thương mại. Riêng tính năng trả lời phỏng vấn bằng giọng nói dùng dịch vụ chuyển giọng nói thành văn bản Deepgram.",
         "Ngoài phạm vi: thanh toán, ứng dụng di động gốc, nhận CV tự động từ hộp thư email.",
     ]),
     Section("Nội dung nghiên cứu", numbered=False),

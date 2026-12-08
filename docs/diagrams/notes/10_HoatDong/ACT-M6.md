@@ -1,3 +1,5 @@
+> **Lỗi thời (2026-12-03):** biểu đồ đã vẽ lại theo làn tác nhân (Candidate/HR/System) theo mẫu `template.pdf`; bảng đối chiếu dưới đây mô tả bản cũ theo lớp code. Spec hiện hành: `specs/10_HoatDong/ACT-M6.json` (trường `src` của từng node).
+
 # ACT-M6 — Biểu đồ hoạt động: Xử lý đơn ứng tuyển
 
 **Bước 1.** Xác định 3 làn (swimlane) cho chức năng xử lý đơn ứng tuyển: `Nhà tuyển dụng`, `recruitment-service`, và `notification-service`.

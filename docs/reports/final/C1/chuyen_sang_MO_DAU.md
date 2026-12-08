@@ -1,0 +1,5 @@
+# Các đoạn gốc chuyển sang Mở đầu
+
+Như vậy, HireLens không đề xuất mô hình hoặc thuật toán mới. Phần việc của đồ án nằm ở việc lựa chọn và điều chỉnh các phương pháp đã có cho CV ngành công nghệ thông tin, xây dựng dữ liệu, tri thức và quy tắc xử lý đi kèm, rồi tích hợp chúng vào quy trình tuyển dụng.
+
+Trong tên đề tài, BERTScore là phương pháp so sánh ngữ nghĩa ở mức token, được dùng ở hai mô-đun: làm đặc trưng trách nhiệm công việc khi xếp hạng lại và làm đặc trưng tương đồng trong chế độ chấm ngữ nghĩa. Phạm vi của đồ án là xây dựng và tích hợp các thành phần này, không nhằm chứng minh BERTScore tốt hơn các phương pháp khác. Thực nghiệm ở Chương 3 đo độ đúng của trích xuất CV và sai số của điểm chấm so với nhãn tổng hợp theo bộ tiêu chí ở chế độ từ vựng. Với đối sánh, thực nghiệm kiểm tra hành vi của BERTScore trong các tình huống thay đổi nội dung và đo thời gian xử lý. Chất lượng xếp hạng trên tập cặp CV–JD có nhãn mức phù hợp độc lập và mức đóng góp riêng của BERTScore chưa được đánh giá; vì vậy báo cáo không đưa ra kết luận về hai nội dung này.

@@ -1,0 +1,5936 @@
+{
+  "seed": 20261130,
+  "rounds": 2000,
+  "ci_method": "paired CV bootstrap; differences only",
+  "sets": {
+    "old": {
+      "n": 34,
+      "variants": {
+        "A": {
+          "values": {
+            "base": {
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.05537459283387622,
+              "experience.company F1": 0.627906976744186,
+              "experience.job_title F1": 0.8846153846153846,
+              "education.school F1": 0.9705882352941176,
+              "personal_projects.name F1": 0.8588957055214724,
+              "skills F1": 0.7792571829011914,
+              "skills_canonical F1": 0.853658536585366,
+              "certificates F1": 0.4444444444444444,
+              "honours F1": 0.0,
+              "languages F1": 0.5555555555555556,
+              "F1 trung bình (macro)": 0.640157935634544,
+              "full_name Acc": 0.7857142857142857,
+              "email Acc": 0.896551724137931,
+              "phone Acc": 1.0,
+              "github_url Acc": 0.8888888888888888
+            },
+            "v7aug": {
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.0,
+              "experience.company F1": 0.7169811320754716,
+              "experience.job_title F1": 0.9444444444444444,
+              "education.school F1": 0.9411764705882354,
+              "personal_projects.name F1": 0.8516129032258065,
+              "skills F1": 0.8400852878464818,
+              "skills_canonical F1": 0.8944099378881988,
+              "certificates F1": 0.24242424242424243,
+              "honours F1": 0.4444444444444444,
+              "languages F1": 0.6944444444444445,
+              "F1 trung bình (macro)": 0.7094516711866964,
+              "full_name Acc": 0.8214285714285714,
+              "email Acc": 0.9310344827586207,
+              "phone Acc": 1.0,
+              "github_url Acc": 0.8333333333333334
+            },
+            "v7aug2": {
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.00425531914893617,
+              "experience.company F1": 0.7346938775510203,
+              "experience.job_title F1": 0.9696969696969697,
+              "education.school F1": 0.955223880597015,
+              "personal_projects.name F1": 0.9161290322580644,
+              "skills F1": 0.8421052631578947,
+              "skills_canonical F1": 0.9023569023569022,
+              "certificates F1": 0.6285714285714286,
+              "honours F1": 0.588235294117647,
+              "languages F1": 0.7272727272727274,
+              "F1 trung bình (macro)": 0.7952410591528459,
+              "full_name Acc": 0.8214285714285714,
+              "email Acc": 0.9310344827586207,
+              "phone Acc": 1.0,
+              "github_url Acc": 0.8333333333333334
+            }
+          },
+          "aggregates": {
+            "base": {
+              "n": 34,
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.05537459283387622,
+              "gold_ungrounded_rate": 0.012658227848101266,
+              "objective_agreement": 0.9705882352941176,
+              "latency": null,
+              "fields": {
+                "education.school": {
+                  "p": 0.9428571428571428,
+                  "r": 1.0,
+                  "f1": 0.9705882352941176,
+                  "tp": 33,
+                  "fp": 2,
+                  "fn": 0
+                },
+                "experience.company": {
+                  "p": 0.4576271186440678,
+                  "r": 1.0,
+                  "f1": 0.627906976744186,
+                  "tp": 27,
+                  "fp": 32,
+                  "fn": 0
+                },
+                "experience.job_title": {
+                  "p": 0.8518518518518519,
+                  "r": 0.92,
+                  "f1": 0.8846153846153846,
+                  "tp": 23,
+                  "fp": 4,
+                  "fn": 2
+                },
+                "personal_projects.name": {
+                  "p": 0.8641975308641975,
+                  "r": 0.8536585365853658,
+                  "f1": 0.8588957055214724,
+                  "tp": 70,
+                  "fp": 11,
+                  "fn": 12
+                },
+                "skills": {
+                  "p": 0.7988505747126436,
+                  "r": 0.7606019151846786,
+                  "f1": 0.7792571829011914,
+                  "tp": 556,
+                  "fp": 140,
+                  "fn": 175
+                },
+                "certificates": {
+                  "p": 0.36363636363636365,
+                  "r": 0.5714285714285714,
+                  "f1": 0.4444444444444444,
+                  "tp": 8,
+                  "fp": 14,
+                  "fn": 6
+                },
+                "honours": {
+                  "p": 0.0,
+                  "r": 0.0,
+                  "f1": 0.0,
+                  "tp": 0,
+                  "fp": 17,
+                  "fn": 7
+                },
+                "languages.language": {
+                  "p": 0.390625,
+                  "r": 0.9615384615384616,
+                  "f1": 0.5555555555555556,
+                  "tp": 25,
+                  "fp": 39,
+                  "fn": 1
+                },
+                "skills_canonical": {
+                  "p": 0.8689655172413793,
+                  "r": 0.8388814913448736,
+                  "f1": 0.853658536585366,
+                  "tp": 630,
+                  "fp": 95,
+                  "fn": 121
+                },
+                "languages": {
+                  "p": 0.390625,
+                  "r": 0.9615384615384616,
+                  "f1": 0.5555555555555556,
+                  "tp": 25,
+                  "fp": 39,
+                  "fn": 1
+                }
+              },
+              "scalars": {
+                "personal_info.full_name": {
+                  "accuracy": 0.7857142857142857,
+                  "correct": 22,
+                  "gold_present": 28,
+                  "pred_present": 33,
+                  "false_positives": 5
+                },
+                "full_name": {
+                  "accuracy": 0.7857142857142857,
+                  "correct": 22,
+                  "gold_present": 28,
+                  "pred_present": 33,
+                  "false_positives": 5
+                },
+                "personal_info.email": {
+                  "accuracy": 0.896551724137931,
+                  "correct": 26,
+                  "gold_present": 29,
+                  "pred_present": 33,
+                  "false_positives": 4
+                },
+                "email": {
+                  "accuracy": 0.896551724137931,
+                  "correct": 26,
+                  "gold_present": 29,
+                  "pred_present": 33,
+                  "false_positives": 4
+                },
+                "personal_info.phone": {
+                  "accuracy": 1.0,
+                  "correct": 27,
+                  "gold_present": 27,
+                  "pred_present": 31,
+                  "false_positives": 4
+                },
+                "phone": {
+                  "accuracy": 1.0,
+                  "correct": 27,
+                  "gold_present": 27,
+                  "pred_present": 31,
+                  "false_positives": 4
+                },
+                "personal_info.github_url": {
+                  "accuracy": 0.8888888888888888,
+                  "correct": 16,
+                  "gold_present": 18,
+                  "pred_present": 31,
+                  "false_positives": 13
+                },
+                "github_url": {
+                  "accuracy": 0.8888888888888888,
+                  "correct": 16,
+                  "gold_present": 18,
+                  "pred_present": 31,
+                  "false_positives": 13
+                }
+              },
+              "halluc": {
+                "total": 307,
+                "ungrounded": 17,
+                "rate": 0.05537459283387622
+              },
+              "gold_ungrounded": {
+                "total": 237,
+                "ungrounded": 3,
+                "rate": 0.012658227848101266
+              },
+              "objective": {
+                "agreement": 0.9705882352941176,
+                "agree_count": 33,
+                "total": 34
+              },
+              "education.school": {
+                "p": 0.9428571428571428,
+                "r": 1.0,
+                "f1": 0.9705882352941176,
+                "tp": 33,
+                "fp": 2,
+                "fn": 0
+              },
+              "experience.company": {
+                "p": 0.4576271186440678,
+                "r": 1.0,
+                "f1": 0.627906976744186,
+                "tp": 27,
+                "fp": 32,
+                "fn": 0
+              },
+              "experience.job_title": {
+                "p": 0.8518518518518519,
+                "r": 0.92,
+                "f1": 0.8846153846153846,
+                "tp": 23,
+                "fp": 4,
+                "fn": 2
+              },
+              "personal_projects.name": {
+                "p": 0.8641975308641975,
+                "r": 0.8536585365853658,
+                "f1": 0.8588957055214724,
+                "tp": 70,
+                "fp": 11,
+                "fn": 12
+              },
+              "skills": {
+                "p": 0.7988505747126436,
+                "r": 0.7606019151846786,
+                "f1": 0.7792571829011914,
+                "tp": 556,
+                "fp": 140,
+                "fn": 175
+              },
+              "certificates": {
+                "p": 0.36363636363636365,
+                "r": 0.5714285714285714,
+                "f1": 0.4444444444444444,
+                "tp": 8,
+                "fp": 14,
+                "fn": 6
+              },
+              "honours": {
+                "p": 0.0,
+                "r": 0.0,
+                "f1": 0.0,
+                "tp": 0,
+                "fp": 17,
+                "fn": 7
+              },
+              "languages.language": {
+                "p": 0.390625,
+                "r": 0.9615384615384616,
+                "f1": 0.5555555555555556,
+                "tp": 25,
+                "fp": 39,
+                "fn": 1
+              },
+              "skills_canonical": {
+                "p": 0.8689655172413793,
+                "r": 0.8388814913448736,
+                "f1": 0.853658536585366,
+                "tp": 630,
+                "fp": 95,
+                "fn": 121
+              },
+              "languages": {
+                "p": 0.390625,
+                "r": 0.9615384615384616,
+                "f1": 0.5555555555555556,
+                "tp": 25,
+                "fp": 39,
+                "fn": 1
+              },
+              "personal_info.full_name": {
+                "accuracy": 0.7857142857142857,
+                "correct": 22,
+                "gold_present": 28,
+                "pred_present": 33,
+                "false_positives": 5
+              },
+              "full_name": {
+                "accuracy": 0.7857142857142857,
+                "correct": 22,
+                "gold_present": 28,
+                "pred_present": 33,
+                "false_positives": 5
+              },
+              "personal_info.email": {
+                "accuracy": 0.896551724137931,
+                "correct": 26,
+                "gold_present": 29,
+                "pred_present": 33,
+                "false_positives": 4
+              },
+              "email": {
+                "accuracy": 0.896551724137931,
+                "correct": 26,
+                "gold_present": 29,
+                "pred_present": 33,
+                "false_positives": 4
+              },
+              "personal_info.phone": {
+                "accuracy": 1.0,
+                "correct": 27,
+                "gold_present": 27,
+                "pred_present": 31,
+                "false_positives": 4
+              },
+              "phone": {
+                "accuracy": 1.0,
+                "correct": 27,
+                "gold_present": 27,
+                "pred_present": 31,
+                "false_positives": 4
+              },
+              "personal_info.github_url": {
+                "accuracy": 0.8888888888888888,
+                "correct": 16,
+                "gold_present": 18,
+                "pred_present": 31,
+                "false_positives": 13
+              },
+              "github_url": {
+                "accuracy": 0.8888888888888888,
+                "correct": 16,
+                "gold_present": 18,
+                "pred_present": 31,
+                "false_positives": 13
+              }
+            },
+            "v7aug": {
+              "n": 34,
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.0,
+              "gold_ungrounded_rate": 0.012658227848101266,
+              "objective_agreement": 1.0,
+              "latency": null,
+              "fields": {
+                "education.school": {
+                  "p": 0.9142857142857143,
+                  "r": 0.9696969696969697,
+                  "f1": 0.9411764705882354,
+                  "tp": 32,
+                  "fp": 3,
+                  "fn": 1
+                },
+                "experience.company": {
+                  "p": 0.7307692307692307,
+                  "r": 0.7037037037037037,
+                  "f1": 0.7169811320754716,
+                  "tp": 19,
+                  "fp": 7,
+                  "fn": 8
+                },
+                "experience.job_title": {
+                  "p": 0.8947368421052632,
+                  "r": 1.0,
+                  "f1": 0.9444444444444444,
+                  "tp": 17,
+                  "fp": 2,
+                  "fn": 0
+                },
+                "personal_projects.name": {
+                  "p": 0.9041095890410958,
+                  "r": 0.8048780487804879,
+                  "f1": 0.8516129032258065,
+                  "tp": 66,
+                  "fp": 7,
+                  "fn": 16
+                },
+                "skills": {
+                  "p": 0.8742603550295858,
+                  "r": 0.8084815321477428,
+                  "f1": 0.8400852878464818,
+                  "tp": 591,
+                  "fp": 85,
+                  "fn": 140
+                },
+                "certificates": {
+                  "p": 0.21052631578947367,
+                  "r": 0.2857142857142857,
+                  "f1": 0.24242424242424243,
+                  "tp": 4,
+                  "fp": 15,
+                  "fn": 10
+                },
+                "honours": {
+                  "p": 0.36363636363636365,
+                  "r": 0.5714285714285714,
+                  "f1": 0.4444444444444444,
+                  "tp": 4,
+                  "fp": 7,
+                  "fn": 3
+                },
+                "languages.language": {
+                  "p": 0.5434782608695652,
+                  "r": 0.9615384615384616,
+                  "f1": 0.6944444444444445,
+                  "tp": 25,
+                  "fp": 21,
+                  "fn": 1
+                },
+                "skills_canonical": {
+                  "p": 0.9283667621776505,
+                  "r": 0.8628495339547271,
+                  "f1": 0.8944099378881988,
+                  "tp": 648,
+                  "fp": 50,
+                  "fn": 103
+                },
+                "languages": {
+                  "p": 0.5434782608695652,
+                  "r": 0.9615384615384616,
+                  "f1": 0.6944444444444445,
+                  "tp": 25,
+                  "fp": 21,
+                  "fn": 1
+                }
+              },
+              "scalars": {
+                "personal_info.full_name": {
+                  "accuracy": 0.8214285714285714,
+                  "correct": 23,
+                  "gold_present": 28,
+                  "pred_present": 29,
+                  "false_positives": 1
+                },
+                "full_name": {
+                  "accuracy": 0.8214285714285714,
+                  "correct": 23,
+                  "gold_present": 28,
+                  "pred_present": 29,
+                  "false_positives": 1
+                },
+                "personal_info.email": {
+                  "accuracy": 0.9310344827586207,
+                  "correct": 27,
+                  "gold_present": 29,
+                  "pred_present": 29,
+                  "false_positives": 0
+                },
+                "email": {
+                  "accuracy": 0.9310344827586207,
+                  "correct": 27,
+                  "gold_present": 29,
+                  "pred_present": 29,
+                  "false_positives": 0
+                },
+                "personal_info.phone": {
+                  "accuracy": 1.0,
+                  "correct": 27,
+                  "gold_present": 27,
+                  "pred_present": 28,
+                  "false_positives": 1
+                },
+                "phone": {
+                  "accuracy": 1.0,
+                  "correct": 27,
+                  "gold_present": 27,
+                  "pred_present": 28,
+                  "false_positives": 1
+                },
+                "personal_info.github_url": {
+                  "accuracy": 0.8333333333333334,
+                  "correct": 15,
+                  "gold_present": 18,
+                  "pred_present": 19,
+                  "false_positives": 3
+                },
+                "github_url": {
+                  "accuracy": 0.8333333333333334,
+                  "correct": 15,
+                  "gold_present": 18,
+                  "pred_present": 19,
+                  "false_positives": 3
+                }
+              },
+              "halluc": {
+                "total": 239,
+                "ungrounded": 0,
+                "rate": 0.0
+              },
+              "gold_ungrounded": {
+                "total": 237,
+                "ungrounded": 3,
+                "rate": 0.012658227848101266
+              },
+              "objective": {
+                "agreement": 1.0,
+                "agree_count": 34,
+                "total": 34
+              },
+              "education.school": {
+                "p": 0.9142857142857143,
+                "r": 0.9696969696969697,
+                "f1": 0.9411764705882354,
+                "tp": 32,
+                "fp": 3,
+                "fn": 1
+              },
+              "experience.company": {
+                "p": 0.7307692307692307,
+                "r": 0.7037037037037037,
+                "f1": 0.7169811320754716,
+                "tp": 19,
+                "fp": 7,
+                "fn": 8
+              },
+              "experience.job_title": {
+                "p": 0.8947368421052632,
+                "r": 1.0,
+                "f1": 0.9444444444444444,
+                "tp": 17,
+                "fp": 2,
+                "fn": 0
+              },
+              "personal_projects.name": {
+                "p": 0.9041095890410958,
+                "r": 0.8048780487804879,
+                "f1": 0.8516129032258065,
+                "tp": 66,
+                "fp": 7,
+                "fn": 16
+              },
+              "skills": {
+                "p": 0.8742603550295858,
+                "r": 0.8084815321477428,
+                "f1": 0.8400852878464818,
+                "tp": 591,
+                "fp": 85,
+                "fn": 140
+              },
+              "certificates": {
+                "p": 0.21052631578947367,
+                "r": 0.2857142857142857,
+                "f1": 0.24242424242424243,
+                "tp": 4,
+                "fp": 15,
+                "fn": 10
+              },
+              "honours": {
+                "p": 0.36363636363636365,
+                "r": 0.5714285714285714,
+                "f1": 0.4444444444444444,
+                "tp": 4,
+                "fp": 7,
+                "fn": 3
+              },
+              "languages.language": {
+                "p": 0.5434782608695652,
+                "r": 0.9615384615384616,
+                "f1": 0.6944444444444445,
+                "tp": 25,
+                "fp": 21,
+                "fn": 1
+              },
+              "skills_canonical": {
+                "p": 0.9283667621776505,
+                "r": 0.8628495339547271,
+                "f1": 0.8944099378881988,
+                "tp": 648,
+                "fp": 50,
+                "fn": 103
+              },
+              "languages": {
+                "p": 0.5434782608695652,
+                "r": 0.9615384615384616,
+                "f1": 0.6944444444444445,
+                "tp": 25,
+                "fp": 21,
+                "fn": 1
+              },
+              "personal_info.full_name": {
+                "accuracy": 0.8214285714285714,
+                "correct": 23,
+                "gold_present": 28,
+                "pred_present": 29,
+                "false_positives": 1
+              },
+              "full_name": {
+                "accuracy": 0.8214285714285714,
+                "correct": 23,
+                "gold_present": 28,
+                "pred_present": 29,
+                "false_positives": 1
+              },
+              "personal_info.email": {
+                "accuracy": 0.9310344827586207,
+                "correct": 27,
+                "gold_present": 29,
+                "pred_present": 29,
+                "false_positives": 0
+              },
+              "email": {
+                "accuracy": 0.9310344827586207,
+                "correct": 27,
+                "gold_present": 29,
+                "pred_present": 29,
+                "false_positives": 0
+              },
+              "personal_info.phone": {
+                "accuracy": 1.0,
+                "correct": 27,
+                "gold_present": 27,
+                "pred_present": 28,
+                "false_positives": 1
+              },
+              "phone": {
+                "accuracy": 1.0,
+                "correct": 27,
+                "gold_present": 27,
+                "pred_present": 28,
+                "false_positives": 1
+              },
+              "personal_info.github_url": {
+                "accuracy": 0.8333333333333334,
+                "correct": 15,
+                "gold_present": 18,
+                "pred_present": 19,
+                "false_positives": 3
+              },
+              "github_url": {
+                "accuracy": 0.8333333333333334,
+                "correct": 15,
+                "gold_present": 18,
+                "pred_present": 19,
+                "false_positives": 3
+              }
+            },
+            "v7aug2": {
+              "n": 34,
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.00425531914893617,
+              "gold_ungrounded_rate": 0.012658227848101266,
+              "objective_agreement": 1.0,
+              "latency": null,
+              "fields": {
+                "education.school": {
+                  "p": 0.9411764705882353,
+                  "r": 0.9696969696969697,
+                  "f1": 0.955223880597015,
+                  "tp": 32,
+                  "fp": 2,
+                  "fn": 1
+                },
+                "experience.company": {
+                  "p": 0.8181818181818182,
+                  "r": 0.6666666666666666,
+                  "f1": 0.7346938775510203,
+                  "tp": 18,
+                  "fp": 4,
+                  "fn": 9
+                },
+                "experience.job_title": {
+                  "p": 0.9411764705882353,
+                  "r": 1.0,
+                  "f1": 0.9696969696969697,
+                  "tp": 16,
+                  "fp": 1,
+                  "fn": 0
+                },
+                "personal_projects.name": {
+                  "p": 0.9726027397260274,
+                  "r": 0.8658536585365854,
+                  "f1": 0.9161290322580644,
+                  "tp": 71,
+                  "fp": 2,
+                  "fn": 11
+                },
+                "skills": {
+                  "p": 0.85273492286115,
+                  "r": 0.8317373461012312,
+                  "f1": 0.8421052631578947,
+                  "tp": 608,
+                  "fp": 105,
+                  "fn": 123
+                },
+                "certificates": {
+                  "p": 0.5238095238095238,
+                  "r": 0.7857142857142857,
+                  "f1": 0.6285714285714286,
+                  "tp": 11,
+                  "fp": 10,
+                  "fn": 3
+                },
+                "honours": {
+                  "p": 0.5,
+                  "r": 0.7142857142857143,
+                  "f1": 0.588235294117647,
+                  "tp": 5,
+                  "fp": 5,
+                  "fn": 2
+                },
+                "languages.language": {
+                  "p": 0.6896551724137931,
+                  "r": 0.7692307692307693,
+                  "f1": 0.7272727272727274,
+                  "tp": 20,
+                  "fp": 9,
+                  "fn": 6
+                },
+                "skills_canonical": {
+                  "p": 0.9128065395095368,
+                  "r": 0.8921438082556591,
+                  "f1": 0.9023569023569022,
+                  "tp": 670,
+                  "fp": 64,
+                  "fn": 81
+                },
+                "languages": {
+                  "p": 0.6896551724137931,
+                  "r": 0.7692307692307693,
+                  "f1": 0.7272727272727274,
+                  "tp": 20,
+                  "fp": 9,
+                  "fn": 6
+                }
+              },
+              "scalars": {
+                "personal_info.full_name": {
+                  "accuracy": 0.8214285714285714,
+                  "correct": 23,
+                  "gold_present": 28,
+                  "pred_present": 27,
+                  "false_positives": 0
+                },
+                "full_name": {
+                  "accuracy": 0.8214285714285714,
+                  "correct": 23,
+                  "gold_present": 28,
+                  "pred_present": 27,
+                  "false_positives": 0
+                },
+                "personal_info.email": {
+                  "accuracy": 0.9310344827586207,
+                  "correct": 27,
+                  "gold_present": 29,
+                  "pred_present": 29,
+                  "false_positives": 0
+                },
+                "email": {
+                  "accuracy": 0.9310344827586207,
+                  "correct": 27,
+                  "gold_present": 29,
+                  "pred_present": 29,
+                  "false_positives": 0
+                },
+                "personal_info.phone": {
+                  "accuracy": 1.0,
+                  "correct": 27,
+                  "gold_present": 27,
+                  "pred_present": 28,
+                  "false_positives": 1
+                },
+                "phone": {
+                  "accuracy": 1.0,
+                  "correct": 27,
+                  "gold_present": 27,
+                  "pred_present": 28,
+                  "false_positives": 1
+                },
+                "personal_info.github_url": {
+                  "accuracy": 0.8333333333333334,
+                  "correct": 15,
+                  "gold_present": 18,
+                  "pred_present": 19,
+                  "false_positives": 2
+                },
+                "github_url": {
+                  "accuracy": 0.8333333333333334,
+                  "correct": 15,
+                  "gold_present": 18,
+                  "pred_present": 19,
+                  "false_positives": 2
+                }
+              },
+              "halluc": {
+                "total": 235,
+                "ungrounded": 1,
+                "rate": 0.00425531914893617
+              },
+              "gold_ungrounded": {
+                "total": 237,
+                "ungrounded": 3,
+                "rate": 0.012658227848101266
+              },
+              "objective": {
+                "agreement": 1.0,
+                "agree_count": 34,
+                "total": 34
+              },
+              "education.school": {
+                "p": 0.9411764705882353,
+                "r": 0.9696969696969697,
+                "f1": 0.955223880597015,
+                "tp": 32,
+                "fp": 2,
+                "fn": 1
+              },
+              "experience.company": {
+                "p": 0.8181818181818182,
+                "r": 0.6666666666666666,
+                "f1": 0.7346938775510203,
+                "tp": 18,
+                "fp": 4,
+                "fn": 9
+              },
+              "experience.job_title": {
+                "p": 0.9411764705882353,
+                "r": 1.0,
+                "f1": 0.9696969696969697,
+                "tp": 16,
+                "fp": 1,
+                "fn": 0
+              },
+              "personal_projects.name": {
+                "p": 0.9726027397260274,
+                "r": 0.8658536585365854,
+                "f1": 0.9161290322580644,
+                "tp": 71,
+                "fp": 2,
+                "fn": 11
+              },
+              "skills": {
+                "p": 0.85273492286115,
+                "r": 0.8317373461012312,
+                "f1": 0.8421052631578947,
+                "tp": 608,
+                "fp": 105,
+                "fn": 123
+              },
+              "certificates": {
+                "p": 0.5238095238095238,
+                "r": 0.7857142857142857,
+                "f1": 0.6285714285714286,
+                "tp": 11,
+                "fp": 10,
+                "fn": 3
+              },
+              "honours": {
+                "p": 0.5,
+                "r": 0.7142857142857143,
+                "f1": 0.588235294117647,
+                "tp": 5,
+                "fp": 5,
+                "fn": 2
+              },
+              "languages.language": {
+                "p": 0.6896551724137931,
+                "r": 0.7692307692307693,
+                "f1": 0.7272727272727274,
+                "tp": 20,
+                "fp": 9,
+                "fn": 6
+              },
+              "skills_canonical": {
+                "p": 0.9128065395095368,
+                "r": 0.8921438082556591,
+                "f1": 0.9023569023569022,
+                "tp": 670,
+                "fp": 64,
+                "fn": 81
+              },
+              "languages": {
+                "p": 0.6896551724137931,
+                "r": 0.7692307692307693,
+                "f1": 0.7272727272727274,
+                "tp": 20,
+                "fp": 9,
+                "fn": 6
+              },
+              "personal_info.full_name": {
+                "accuracy": 0.8214285714285714,
+                "correct": 23,
+                "gold_present": 28,
+                "pred_present": 27,
+                "false_positives": 0
+              },
+              "full_name": {
+                "accuracy": 0.8214285714285714,
+                "correct": 23,
+                "gold_present": 28,
+                "pred_present": 27,
+                "false_positives": 0
+              },
+              "personal_info.email": {
+                "accuracy": 0.9310344827586207,
+                "correct": 27,
+                "gold_present": 29,
+                "pred_present": 29,
+                "false_positives": 0
+              },
+              "email": {
+                "accuracy": 0.9310344827586207,
+                "correct": 27,
+                "gold_present": 29,
+                "pred_present": 29,
+                "false_positives": 0
+              },
+              "personal_info.phone": {
+                "accuracy": 1.0,
+                "correct": 27,
+                "gold_present": 27,
+                "pred_present": 28,
+                "false_positives": 1
+              },
+              "phone": {
+                "accuracy": 1.0,
+                "correct": 27,
+                "gold_present": 27,
+                "pred_present": 28,
+                "false_positives": 1
+              },
+              "personal_info.github_url": {
+                "accuracy": 0.8333333333333334,
+                "correct": 15,
+                "gold_present": 18,
+                "pred_present": 19,
+                "false_positives": 2
+              },
+              "github_url": {
+                "accuracy": 0.8333333333333334,
+                "correct": 15,
+                "gold_present": 18,
+                "pred_present": 19,
+                "false_positives": 2
+              }
+            }
+          },
+          "diff_ci95": {
+            "v7aug-base": {
+              "valid_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "hallucination_rate": {
+                "diff": -0.05537459283387622,
+                "ci95": [
+                  -0.09433962264150944,
+                  -0.023178807947019868
+                ]
+              },
+              "experience.company F1": {
+                "diff": 0.0890741553312856,
+                "ci95": [
+                  -0.1714975845410629,
+                  0.35081374321880654
+                ]
+              },
+              "experience.job_title F1": {
+                "diff": 0.05982905982905984,
+                "ci95": [
+                  -0.017094017094017144,
+                  0.15084052703316664
+                ]
+              },
+              "education.school F1": {
+                "diff": -0.02941176470588225,
+                "ci95": [
+                  -0.1018633540372671,
+                  0.02857142857142858
+                ]
+              },
+              "personal_projects.name F1": {
+                "diff": -0.007282802295665913,
+                "ci95": [
+                  -0.10704630428530337,
+                  0.10604681942261562
+                ]
+              },
+              "skills F1": {
+                "diff": 0.06082810494529045,
+                "ci95": [
+                  0.02892217152511567,
+                  0.09242118380062314
+                ]
+              },
+              "skills_canonical F1": {
+                "diff": 0.040751401302832835,
+                "ci95": [
+                  0.010323905669185729,
+                  0.07054972865056386
+                ]
+              },
+              "certificates F1": {
+                "diff": -0.202020202020202,
+                "ci95": [
+                  -0.6095238095238096,
+                  0.4705882352941177
+                ]
+              },
+              "honours F1": {
+                "diff": 0.4444444444444444,
+                "ci95": [
+                  0.0,
+                  0.888888888888889
+                ]
+              },
+              "languages F1": {
+                "diff": 0.13888888888888895,
+                "ci95": [
+                  0.010547667342799105,
+                  0.2812499999999999
+                ]
+              },
+              "F1 trung bình (macro)": {
+                "diff": 0.06929373555215235,
+                "ci95": [
+                  -0.04145889568484129,
+                  0.2016668350066666
+                ]
+              },
+              "full_name Acc": {
+                "diff": 0.0357142857142857,
+                "ci95": [
+                  -0.07692307692307687,
+                  0.16129032258064513
+                ]
+              },
+              "email Acc": {
+                "diff": 0.03448275862068961,
+                "ci95": [
+                  0.0,
+                  0.1071428571428572
+                ]
+              },
+              "phone Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "github_url Acc": {
+                "diff": -0.05555555555555547,
+                "ci95": [
+                  -0.26315789473684215,
+                  0.1333333333333333
+                ]
+              }
+            },
+            "v7aug2-base": {
+              "valid_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "hallucination_rate": {
+                "diff": -0.05111927368494005,
+                "ci95": [
+                  -0.08921933085501858,
+                  -0.017401129943502822
+                ]
+              },
+              "experience.company F1": {
+                "diff": 0.10678690080683428,
+                "ci95": [
+                  -0.18371212121212122,
+                  0.4024024024024023
+                ]
+              },
+              "experience.job_title F1": {
+                "diff": 0.08508158508158514,
+                "ci95": [
+                  -0.003276003276003303,
+                  0.18181818181818188
+                ]
+              },
+              "education.school F1": {
+                "diff": -0.015364354697102622,
+                "ci95": [
+                  -0.09090909090909105,
+                  0.05882352941176472
+                ]
+              },
+              "personal_projects.name F1": {
+                "diff": 0.05723332673659198,
+                "ci95": [
+                  -0.04097452934662238,
+                  0.18272274988692894
+                ]
+              },
+              "skills F1": {
+                "diff": 0.0628480802567033,
+                "ci95": [
+                  0.02645550045700762,
+                  0.09695809499791752
+                ]
+              },
+              "skills_canonical F1": {
+                "diff": 0.0486983657715363,
+                "ci95": [
+                  0.016926561367765047,
+                  0.08220189811655654
+                ]
+              },
+              "certificates F1": {
+                "diff": 0.18412698412698414,
+                "ci95": [
+                  -0.01839080459770115,
+                  0.5882352941176471
+                ]
+              },
+              "honours F1": {
+                "diff": 0.588235294117647,
+                "ci95": [
+                  0.10526315789473685,
+                  0.9
+                ]
+              },
+              "languages F1": {
+                "diff": 0.17171717171717182,
+                "ci95": [
+                  -0.030864197530864113,
+                  0.3779738037957766
+                ]
+              },
+              "F1 trung bình (macro)": {
+                "diff": 0.1550831235183019,
+                "ci95": [
+                  0.056070139303810995,
+                  0.26675190260098913
+                ]
+              },
+              "full_name Acc": {
+                "diff": 0.0357142857142857,
+                "ci95": [
+                  -0.07692307692307687,
+                  0.16129032258064513
+                ]
+              },
+              "email Acc": {
+                "diff": 0.03448275862068961,
+                "ci95": [
+                  -0.07407407407407407,
+                  0.16129032258064513
+                ]
+              },
+              "phone Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "github_url Acc": {
+                "diff": -0.05555555555555547,
+                "ci95": [
+                  -0.26315789473684215,
+                  0.1333333333333333
+                ]
+              }
+            },
+            "v7aug2-v7aug": {
+              "valid_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "hallucination_rate": {
+                "diff": 0.00425531914893617,
+                "ci95": [
+                  0.0,
+                  0.014018691588785047
+                ]
+              },
+              "experience.company F1": {
+                "diff": 0.017712745475548686,
+                "ci95": [
+                  -0.09116809116809121,
+                  0.12952380952380949
+                ]
+              },
+              "experience.job_title F1": {
+                "diff": 0.025252525252525304,
+                "ci95": [
+                  -0.00745573159366264,
+                  0.09677419354838712
+                ]
+              },
+              "education.school F1": {
+                "diff": 0.014047410008779626,
+                "ci95": [
+                  0.0,
+                  0.0461538461538461
+                ]
+              },
+              "personal_projects.name F1": {
+                "diff": 0.0645161290322579,
+                "ci95": [
+                  -0.002768549280177224,
+                  0.14470383947520726
+                ]
+              },
+              "skills F1": {
+                "diff": 0.002019975311412847,
+                "ci95": [
+                  -0.02274056506021327,
+                  0.02355316477778069
+                ]
+              },
+              "skills_canonical F1": {
+                "diff": 0.007946964468703466,
+                "ci95": [
+                  -0.005445851436863158,
+                  0.02282007857826862
+                ]
+              },
+              "certificates F1": {
+                "diff": 0.38614718614718613,
+                "ci95": [
+                  -0.01604278074866311,
+                  0.7213114754098361
+                ]
+              },
+              "honours F1": {
+                "diff": 0.14379084967320255,
+                "ci95": [
+                  0.0,
+                  0.3650793650793651
+                ]
+              },
+              "languages F1": {
+                "diff": 0.03282828282828287,
+                "ci95": [
+                  -0.14035087719298245,
+                  0.21333333333333326
+                ]
+              },
+              "F1 trung bình (macro)": {
+                "diff": 0.08578938796614954,
+                "ci95": [
+                  0.021317905188396824,
+                  0.14124560856921375
+                ]
+              },
+              "full_name Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "email Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  -0.09999999999999998,
+                  0.09999999999999998
+                ]
+              },
+              "phone Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "github_url Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              }
+            }
+          }
+        },
+        "B": {
+          "values": {
+            "base": {
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.0,
+              "experience.company F1": 0.8813559322033898,
+              "experience.job_title F1": 0.9583333333333334,
+              "education.school F1": 0.9705882352941176,
+              "personal_projects.name F1": 0.8606060606060606,
+              "skills F1": 0.7977448907681467,
+              "skills_canonical F1": 0.8510928961748633,
+              "certificates F1": 0.4444444444444444,
+              "honours F1": 0.0,
+              "languages F1": 0.8421052631578947,
+              "F1 trung bình (macro)": 0.7193972699759235,
+              "full_name Acc": 0.8214285714285714,
+              "email Acc": 0.896551724137931,
+              "phone Acc": 1.0,
+              "github_url Acc": 0.8888888888888888
+            },
+            "v7aug": {
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.0,
+              "experience.company F1": 0.7916666666666667,
+              "experience.job_title F1": 0.972972972972973,
+              "education.school F1": 0.9411764705882354,
+              "personal_projects.name F1": 0.8662420382165605,
+              "skills F1": 0.8487874465049928,
+              "skills_canonical F1": 0.8948824343015214,
+              "certificates F1": 0.24242424242424243,
+              "honours F1": 0.4444444444444444,
+              "languages F1": 0.7246376811594203,
+              "F1 trung bình (macro)": 0.729043995372192,
+              "full_name Acc": 0.8214285714285714,
+              "email Acc": 0.9310344827586207,
+              "phone Acc": 1.0,
+              "github_url Acc": 0.8333333333333334
+            },
+            "v7aug2": {
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.0,
+              "experience.company F1": 0.75,
+              "experience.job_title F1": 1.0,
+              "education.school F1": 0.955223880597015,
+              "personal_projects.name F1": 0.9161290322580644,
+              "skills F1": 0.8511821974965229,
+              "skills_canonical F1": 0.9033130493576741,
+              "certificates F1": 0.6285714285714286,
+              "honours F1": 0.588235294117647,
+              "languages F1": 0.7272727272727274,
+              "F1 trung bình (macro)": 0.8020768200391757,
+              "full_name Acc": 0.8214285714285714,
+              "email Acc": 0.9310344827586207,
+              "phone Acc": 1.0,
+              "github_url Acc": 0.8333333333333334
+            }
+          },
+          "aggregates": {
+            "base": {
+              "n": 34,
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.0,
+              "gold_ungrounded_rate": 0.012658227848101266,
+              "objective_agreement": 0.8235294117647058,
+              "latency": null,
+              "fields": {
+                "education.school": {
+                  "p": 0.9428571428571428,
+                  "r": 1.0,
+                  "f1": 0.9705882352941176,
+                  "tp": 33,
+                  "fp": 2,
+                  "fn": 0
+                },
+                "experience.company": {
+                  "p": 0.8125,
+                  "r": 0.9629629629629629,
+                  "f1": 0.8813559322033898,
+                  "tp": 26,
+                  "fp": 6,
+                  "fn": 1
+                },
+                "experience.job_title": {
+                  "p": 1.0,
+                  "r": 0.92,
+                  "f1": 0.9583333333333334,
+                  "tp": 23,
+                  "fp": 0,
+                  "fn": 2
+                },
+                "personal_projects.name": {
+                  "p": 0.8554216867469879,
+                  "r": 0.8658536585365854,
+                  "f1": 0.8606060606060606,
+                  "tp": 71,
+                  "fp": 12,
+                  "fn": 11
+                },
+                "skills": {
+                  "p": 0.8226744186046512,
+                  "r": 0.774281805745554,
+                  "f1": 0.7977448907681467,
+                  "tp": 566,
+                  "fp": 122,
+                  "fn": 165
+                },
+                "certificates": {
+                  "p": 0.36363636363636365,
+                  "r": 0.5714285714285714,
+                  "f1": 0.4444444444444444,
+                  "tp": 8,
+                  "fp": 14,
+                  "fn": 6
+                },
+                "honours": {
+                  "p": 0.0,
+                  "r": 0.0,
+                  "f1": 0.0,
+                  "tp": 0,
+                  "fp": 14,
+                  "fn": 7
+                },
+                "languages.language": {
+                  "p": 0.7741935483870968,
+                  "r": 0.9230769230769231,
+                  "f1": 0.8421052631578947,
+                  "tp": 24,
+                  "fp": 7,
+                  "fn": 2
+                },
+                "skills_canonical": {
+                  "p": 0.8737727910238429,
+                  "r": 0.829560585885486,
+                  "f1": 0.8510928961748633,
+                  "tp": 623,
+                  "fp": 90,
+                  "fn": 128
+                },
+                "languages": {
+                  "p": 0.7741935483870968,
+                  "r": 0.9230769230769231,
+                  "f1": 0.8421052631578947,
+                  "tp": 24,
+                  "fp": 7,
+                  "fn": 2
+                }
+              },
+              "scalars": {
+                "personal_info.full_name": {
+                  "accuracy": 0.8214285714285714,
+                  "correct": 23,
+                  "gold_present": 28,
+                  "pred_present": 30,
+                  "false_positives": 3
+                },
+                "full_name": {
+                  "accuracy": 0.8214285714285714,
+                  "correct": 23,
+                  "gold_present": 28,
+                  "pred_present": 30,
+                  "false_positives": 3
+                },
+                "personal_info.email": {
+                  "accuracy": 0.896551724137931,
+                  "correct": 26,
+                  "gold_present": 29,
+                  "pred_present": 29,
+                  "false_positives": 1
+                },
+                "email": {
+                  "accuracy": 0.896551724137931,
+                  "correct": 26,
+                  "gold_present": 29,
+                  "pred_present": 29,
+                  "false_positives": 1
+                },
+                "personal_info.phone": {
+                  "accuracy": 1.0,
+                  "correct": 27,
+                  "gold_present": 27,
+                  "pred_present": 27,
+                  "false_positives": 0
+                },
+                "phone": {
+                  "accuracy": 1.0,
+                  "correct": 27,
+                  "gold_present": 27,
+                  "pred_present": 27,
+                  "false_positives": 0
+                },
+                "personal_info.github_url": {
+                  "accuracy": 0.8888888888888888,
+                  "correct": 16,
+                  "gold_present": 18,
+                  "pred_present": 24,
+                  "false_positives": 6
+                },
+                "github_url": {
+                  "accuracy": 0.8888888888888888,
+                  "correct": 16,
+                  "gold_present": 18,
+                  "pred_present": 24,
+                  "false_positives": 6
+                }
+              },
+              "halluc": {
+                "total": 266,
+                "ungrounded": 0,
+                "rate": 0.0
+              },
+              "gold_ungrounded": {
+                "total": 237,
+                "ungrounded": 3,
+                "rate": 0.012658227848101266
+              },
+              "objective": {
+                "agreement": 0.8235294117647058,
+                "agree_count": 28,
+                "total": 34
+              },
+              "education.school": {
+                "p": 0.9428571428571428,
+                "r": 1.0,
+                "f1": 0.9705882352941176,
+                "tp": 33,
+                "fp": 2,
+                "fn": 0
+              },
+              "experience.company": {
+                "p": 0.8125,
+                "r": 0.9629629629629629,
+                "f1": 0.8813559322033898,
+                "tp": 26,
+                "fp": 6,
+                "fn": 1
+              },
+              "experience.job_title": {
+                "p": 1.0,
+                "r": 0.92,
+                "f1": 0.9583333333333334,
+                "tp": 23,
+                "fp": 0,
+                "fn": 2
+              },
+              "personal_projects.name": {
+                "p": 0.8554216867469879,
+                "r": 0.8658536585365854,
+                "f1": 0.8606060606060606,
+                "tp": 71,
+                "fp": 12,
+                "fn": 11
+              },
+              "skills": {
+                "p": 0.8226744186046512,
+                "r": 0.774281805745554,
+                "f1": 0.7977448907681467,
+                "tp": 566,
+                "fp": 122,
+                "fn": 165
+              },
+              "certificates": {
+                "p": 0.36363636363636365,
+                "r": 0.5714285714285714,
+                "f1": 0.4444444444444444,
+                "tp": 8,
+                "fp": 14,
+                "fn": 6
+              },
+              "honours": {
+                "p": 0.0,
+                "r": 0.0,
+                "f1": 0.0,
+                "tp": 0,
+                "fp": 14,
+                "fn": 7
+              },
+              "languages.language": {
+                "p": 0.7741935483870968,
+                "r": 0.9230769230769231,
+                "f1": 0.8421052631578947,
+                "tp": 24,
+                "fp": 7,
+                "fn": 2
+              },
+              "skills_canonical": {
+                "p": 0.8737727910238429,
+                "r": 0.829560585885486,
+                "f1": 0.8510928961748633,
+                "tp": 623,
+                "fp": 90,
+                "fn": 128
+              },
+              "languages": {
+                "p": 0.7741935483870968,
+                "r": 0.9230769230769231,
+                "f1": 0.8421052631578947,
+                "tp": 24,
+                "fp": 7,
+                "fn": 2
+              },
+              "personal_info.full_name": {
+                "accuracy": 0.8214285714285714,
+                "correct": 23,
+                "gold_present": 28,
+                "pred_present": 30,
+                "false_positives": 3
+              },
+              "full_name": {
+                "accuracy": 0.8214285714285714,
+                "correct": 23,
+                "gold_present": 28,
+                "pred_present": 30,
+                "false_positives": 3
+              },
+              "personal_info.email": {
+                "accuracy": 0.896551724137931,
+                "correct": 26,
+                "gold_present": 29,
+                "pred_present": 29,
+                "false_positives": 1
+              },
+              "email": {
+                "accuracy": 0.896551724137931,
+                "correct": 26,
+                "gold_present": 29,
+                "pred_present": 29,
+                "false_positives": 1
+              },
+              "personal_info.phone": {
+                "accuracy": 1.0,
+                "correct": 27,
+                "gold_present": 27,
+                "pred_present": 27,
+                "false_positives": 0
+              },
+              "phone": {
+                "accuracy": 1.0,
+                "correct": 27,
+                "gold_present": 27,
+                "pred_present": 27,
+                "false_positives": 0
+              },
+              "personal_info.github_url": {
+                "accuracy": 0.8888888888888888,
+                "correct": 16,
+                "gold_present": 18,
+                "pred_present": 24,
+                "false_positives": 6
+              },
+              "github_url": {
+                "accuracy": 0.8888888888888888,
+                "correct": 16,
+                "gold_present": 18,
+                "pred_present": 24,
+                "false_positives": 6
+              }
+            },
+            "v7aug": {
+              "n": 34,
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.0,
+              "gold_ungrounded_rate": 0.012658227848101266,
+              "objective_agreement": 1.0,
+              "latency": null,
+              "fields": {
+                "education.school": {
+                  "p": 0.9142857142857143,
+                  "r": 0.9696969696969697,
+                  "f1": 0.9411764705882354,
+                  "tp": 32,
+                  "fp": 3,
+                  "fn": 1
+                },
+                "experience.company": {
+                  "p": 0.9047619047619048,
+                  "r": 0.7037037037037037,
+                  "f1": 0.7916666666666667,
+                  "tp": 19,
+                  "fp": 2,
+                  "fn": 8
+                },
+                "experience.job_title": {
+                  "p": 0.9473684210526315,
+                  "r": 1.0,
+                  "f1": 0.972972972972973,
+                  "tp": 18,
+                  "fp": 1,
+                  "fn": 0
+                },
+                "personal_projects.name": {
+                  "p": 0.9066666666666666,
+                  "r": 0.8292682926829268,
+                  "f1": 0.8662420382165605,
+                  "tp": 68,
+                  "fp": 7,
+                  "fn": 14
+                },
+                "skills": {
+                  "p": 0.886736214605067,
+                  "r": 0.813953488372093,
+                  "f1": 0.8487874465049928,
+                  "tp": 595,
+                  "fp": 76,
+                  "fn": 136
+                },
+                "certificates": {
+                  "p": 0.21052631578947367,
+                  "r": 0.2857142857142857,
+                  "f1": 0.24242424242424243,
+                  "tp": 4,
+                  "fp": 15,
+                  "fn": 10
+                },
+                "honours": {
+                  "p": 0.36363636363636365,
+                  "r": 0.5714285714285714,
+                  "f1": 0.4444444444444444,
+                  "tp": 4,
+                  "fp": 7,
+                  "fn": 3
+                },
+                "languages.language": {
+                  "p": 0.5813953488372093,
+                  "r": 0.9615384615384616,
+                  "f1": 0.7246376811594203,
+                  "tp": 25,
+                  "fp": 18,
+                  "fn": 1
+                },
+                "skills_canonical": {
+                  "p": 0.9309352517985612,
+                  "r": 0.8615179760319573,
+                  "f1": 0.8948824343015214,
+                  "tp": 647,
+                  "fp": 48,
+                  "fn": 104
+                },
+                "languages": {
+                  "p": 0.5813953488372093,
+                  "r": 0.9615384615384616,
+                  "f1": 0.7246376811594203,
+                  "tp": 25,
+                  "fp": 18,
+                  "fn": 1
+                }
+              },
+              "scalars": {
+                "personal_info.full_name": {
+                  "accuracy": 0.8214285714285714,
+                  "correct": 23,
+                  "gold_present": 28,
+                  "pred_present": 29,
+                  "false_positives": 1
+                },
+                "full_name": {
+                  "accuracy": 0.8214285714285714,
+                  "correct": 23,
+                  "gold_present": 28,
+                  "pred_present": 29,
+                  "false_positives": 1
+                },
+                "personal_info.email": {
+                  "accuracy": 0.9310344827586207,
+                  "correct": 27,
+                  "gold_present": 29,
+                  "pred_present": 29,
+                  "false_positives": 0
+                },
+                "email": {
+                  "accuracy": 0.9310344827586207,
+                  "correct": 27,
+                  "gold_present": 29,
+                  "pred_present": 29,
+                  "false_positives": 0
+                },
+                "personal_info.phone": {
+                  "accuracy": 1.0,
+                  "correct": 27,
+                  "gold_present": 27,
+                  "pred_present": 27,
+                  "false_positives": 0
+                },
+                "phone": {
+                  "accuracy": 1.0,
+                  "correct": 27,
+                  "gold_present": 27,
+                  "pred_present": 27,
+                  "false_positives": 0
+                },
+                "personal_info.github_url": {
+                  "accuracy": 0.8333333333333334,
+                  "correct": 15,
+                  "gold_present": 18,
+                  "pred_present": 19,
+                  "false_positives": 3
+                },
+                "github_url": {
+                  "accuracy": 0.8333333333333334,
+                  "correct": 15,
+                  "gold_present": 18,
+                  "pred_present": 19,
+                  "false_positives": 3
+                }
+              },
+              "halluc": {
+                "total": 236,
+                "ungrounded": 0,
+                "rate": 0.0
+              },
+              "gold_ungrounded": {
+                "total": 237,
+                "ungrounded": 3,
+                "rate": 0.012658227848101266
+              },
+              "objective": {
+                "agreement": 1.0,
+                "agree_count": 34,
+                "total": 34
+              },
+              "education.school": {
+                "p": 0.9142857142857143,
+                "r": 0.9696969696969697,
+                "f1": 0.9411764705882354,
+                "tp": 32,
+                "fp": 3,
+                "fn": 1
+              },
+              "experience.company": {
+                "p": 0.9047619047619048,
+                "r": 0.7037037037037037,
+                "f1": 0.7916666666666667,
+                "tp": 19,
+                "fp": 2,
+                "fn": 8
+              },
+              "experience.job_title": {
+                "p": 0.9473684210526315,
+                "r": 1.0,
+                "f1": 0.972972972972973,
+                "tp": 18,
+                "fp": 1,
+                "fn": 0
+              },
+              "personal_projects.name": {
+                "p": 0.9066666666666666,
+                "r": 0.8292682926829268,
+                "f1": 0.8662420382165605,
+                "tp": 68,
+                "fp": 7,
+                "fn": 14
+              },
+              "skills": {
+                "p": 0.886736214605067,
+                "r": 0.813953488372093,
+                "f1": 0.8487874465049928,
+                "tp": 595,
+                "fp": 76,
+                "fn": 136
+              },
+              "certificates": {
+                "p": 0.21052631578947367,
+                "r": 0.2857142857142857,
+                "f1": 0.24242424242424243,
+                "tp": 4,
+                "fp": 15,
+                "fn": 10
+              },
+              "honours": {
+                "p": 0.36363636363636365,
+                "r": 0.5714285714285714,
+                "f1": 0.4444444444444444,
+                "tp": 4,
+                "fp": 7,
+                "fn": 3
+              },
+              "languages.language": {
+                "p": 0.5813953488372093,
+                "r": 0.9615384615384616,
+                "f1": 0.7246376811594203,
+                "tp": 25,
+                "fp": 18,
+                "fn": 1
+              },
+              "skills_canonical": {
+                "p": 0.9309352517985612,
+                "r": 0.8615179760319573,
+                "f1": 0.8948824343015214,
+                "tp": 647,
+                "fp": 48,
+                "fn": 104
+              },
+              "languages": {
+                "p": 0.5813953488372093,
+                "r": 0.9615384615384616,
+                "f1": 0.7246376811594203,
+                "tp": 25,
+                "fp": 18,
+                "fn": 1
+              },
+              "personal_info.full_name": {
+                "accuracy": 0.8214285714285714,
+                "correct": 23,
+                "gold_present": 28,
+                "pred_present": 29,
+                "false_positives": 1
+              },
+              "full_name": {
+                "accuracy": 0.8214285714285714,
+                "correct": 23,
+                "gold_present": 28,
+                "pred_present": 29,
+                "false_positives": 1
+              },
+              "personal_info.email": {
+                "accuracy": 0.9310344827586207,
+                "correct": 27,
+                "gold_present": 29,
+                "pred_present": 29,
+                "false_positives": 0
+              },
+              "email": {
+                "accuracy": 0.9310344827586207,
+                "correct": 27,
+                "gold_present": 29,
+                "pred_present": 29,
+                "false_positives": 0
+              },
+              "personal_info.phone": {
+                "accuracy": 1.0,
+                "correct": 27,
+                "gold_present": 27,
+                "pred_present": 27,
+                "false_positives": 0
+              },
+              "phone": {
+                "accuracy": 1.0,
+                "correct": 27,
+                "gold_present": 27,
+                "pred_present": 27,
+                "false_positives": 0
+              },
+              "personal_info.github_url": {
+                "accuracy": 0.8333333333333334,
+                "correct": 15,
+                "gold_present": 18,
+                "pred_present": 19,
+                "false_positives": 3
+              },
+              "github_url": {
+                "accuracy": 0.8333333333333334,
+                "correct": 15,
+                "gold_present": 18,
+                "pred_present": 19,
+                "false_positives": 3
+              }
+            },
+            "v7aug2": {
+              "n": 34,
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.0,
+              "gold_ungrounded_rate": 0.012658227848101266,
+              "objective_agreement": 1.0,
+              "latency": null,
+              "fields": {
+                "education.school": {
+                  "p": 0.9411764705882353,
+                  "r": 0.9696969696969697,
+                  "f1": 0.955223880597015,
+                  "tp": 32,
+                  "fp": 2,
+                  "fn": 1
+                },
+                "experience.company": {
+                  "p": 0.8571428571428571,
+                  "r": 0.6666666666666666,
+                  "f1": 0.75,
+                  "tp": 18,
+                  "fp": 3,
+                  "fn": 9
+                },
+                "experience.job_title": {
+                  "p": 1.0,
+                  "r": 1.0,
+                  "f1": 1.0,
+                  "tp": 17,
+                  "fp": 0,
+                  "fn": 0
+                },
+                "personal_projects.name": {
+                  "p": 0.9726027397260274,
+                  "r": 0.8658536585365854,
+                  "f1": 0.9161290322580644,
+                  "tp": 71,
+                  "fp": 2,
+                  "fn": 11
+                },
+                "skills": {
+                  "p": 0.8656294200848657,
+                  "r": 0.8372093023255814,
+                  "f1": 0.8511821974965229,
+                  "tp": 612,
+                  "fp": 95,
+                  "fn": 119
+                },
+                "certificates": {
+                  "p": 0.5238095238095238,
+                  "r": 0.7857142857142857,
+                  "f1": 0.6285714285714286,
+                  "tp": 11,
+                  "fp": 10,
+                  "fn": 3
+                },
+                "honours": {
+                  "p": 0.5,
+                  "r": 0.7142857142857143,
+                  "f1": 0.588235294117647,
+                  "tp": 5,
+                  "fp": 5,
+                  "fn": 2
+                },
+                "languages.language": {
+                  "p": 0.6896551724137931,
+                  "r": 0.7692307692307693,
+                  "f1": 0.7272727272727274,
+                  "tp": 20,
+                  "fp": 9,
+                  "fn": 6
+                },
+                "skills_canonical": {
+                  "p": 0.9175824175824175,
+                  "r": 0.8894806924101198,
+                  "f1": 0.9033130493576741,
+                  "tp": 668,
+                  "fp": 60,
+                  "fn": 83
+                },
+                "languages": {
+                  "p": 0.6896551724137931,
+                  "r": 0.7692307692307693,
+                  "f1": 0.7272727272727274,
+                  "tp": 20,
+                  "fp": 9,
+                  "fn": 6
+                }
+              },
+              "scalars": {
+                "personal_info.full_name": {
+                  "accuracy": 0.8214285714285714,
+                  "correct": 23,
+                  "gold_present": 28,
+                  "pred_present": 27,
+                  "false_positives": 0
+                },
+                "full_name": {
+                  "accuracy": 0.8214285714285714,
+                  "correct": 23,
+                  "gold_present": 28,
+                  "pred_present": 27,
+                  "false_positives": 0
+                },
+                "personal_info.email": {
+                  "accuracy": 0.9310344827586207,
+                  "correct": 27,
+                  "gold_present": 29,
+                  "pred_present": 28,
+                  "false_positives": 0
+                },
+                "email": {
+                  "accuracy": 0.9310344827586207,
+                  "correct": 27,
+                  "gold_present": 29,
+                  "pred_present": 28,
+                  "false_positives": 0
+                },
+                "personal_info.phone": {
+                  "accuracy": 1.0,
+                  "correct": 27,
+                  "gold_present": 27,
+                  "pred_present": 27,
+                  "false_positives": 0
+                },
+                "phone": {
+                  "accuracy": 1.0,
+                  "correct": 27,
+                  "gold_present": 27,
+                  "pred_present": 27,
+                  "false_positives": 0
+                },
+                "personal_info.github_url": {
+                  "accuracy": 0.8333333333333334,
+                  "correct": 15,
+                  "gold_present": 18,
+                  "pred_present": 19,
+                  "false_positives": 2
+                },
+                "github_url": {
+                  "accuracy": 0.8333333333333334,
+                  "correct": 15,
+                  "gold_present": 18,
+                  "pred_present": 19,
+                  "false_positives": 2
+                }
+              },
+              "halluc": {
+                "total": 233,
+                "ungrounded": 0,
+                "rate": 0.0
+              },
+              "gold_ungrounded": {
+                "total": 237,
+                "ungrounded": 3,
+                "rate": 0.012658227848101266
+              },
+              "objective": {
+                "agreement": 1.0,
+                "agree_count": 34,
+                "total": 34
+              },
+              "education.school": {
+                "p": 0.9411764705882353,
+                "r": 0.9696969696969697,
+                "f1": 0.955223880597015,
+                "tp": 32,
+                "fp": 2,
+                "fn": 1
+              },
+              "experience.company": {
+                "p": 0.8571428571428571,
+                "r": 0.6666666666666666,
+                "f1": 0.75,
+                "tp": 18,
+                "fp": 3,
+                "fn": 9
+              },
+              "experience.job_title": {
+                "p": 1.0,
+                "r": 1.0,
+                "f1": 1.0,
+                "tp": 17,
+                "fp": 0,
+                "fn": 0
+              },
+              "personal_projects.name": {
+                "p": 0.9726027397260274,
+                "r": 0.8658536585365854,
+                "f1": 0.9161290322580644,
+                "tp": 71,
+                "fp": 2,
+                "fn": 11
+              },
+              "skills": {
+                "p": 0.8656294200848657,
+                "r": 0.8372093023255814,
+                "f1": 0.8511821974965229,
+                "tp": 612,
+                "fp": 95,
+                "fn": 119
+              },
+              "certificates": {
+                "p": 0.5238095238095238,
+                "r": 0.7857142857142857,
+                "f1": 0.6285714285714286,
+                "tp": 11,
+                "fp": 10,
+                "fn": 3
+              },
+              "honours": {
+                "p": 0.5,
+                "r": 0.7142857142857143,
+                "f1": 0.588235294117647,
+                "tp": 5,
+                "fp": 5,
+                "fn": 2
+              },
+              "languages.language": {
+                "p": 0.6896551724137931,
+                "r": 0.7692307692307693,
+                "f1": 0.7272727272727274,
+                "tp": 20,
+                "fp": 9,
+                "fn": 6
+              },
+              "skills_canonical": {
+                "p": 0.9175824175824175,
+                "r": 0.8894806924101198,
+                "f1": 0.9033130493576741,
+                "tp": 668,
+                "fp": 60,
+                "fn": 83
+              },
+              "languages": {
+                "p": 0.6896551724137931,
+                "r": 0.7692307692307693,
+                "f1": 0.7272727272727274,
+                "tp": 20,
+                "fp": 9,
+                "fn": 6
+              },
+              "personal_info.full_name": {
+                "accuracy": 0.8214285714285714,
+                "correct": 23,
+                "gold_present": 28,
+                "pred_present": 27,
+                "false_positives": 0
+              },
+              "full_name": {
+                "accuracy": 0.8214285714285714,
+                "correct": 23,
+                "gold_present": 28,
+                "pred_present": 27,
+                "false_positives": 0
+              },
+              "personal_info.email": {
+                "accuracy": 0.9310344827586207,
+                "correct": 27,
+                "gold_present": 29,
+                "pred_present": 28,
+                "false_positives": 0
+              },
+              "email": {
+                "accuracy": 0.9310344827586207,
+                "correct": 27,
+                "gold_present": 29,
+                "pred_present": 28,
+                "false_positives": 0
+              },
+              "personal_info.phone": {
+                "accuracy": 1.0,
+                "correct": 27,
+                "gold_present": 27,
+                "pred_present": 27,
+                "false_positives": 0
+              },
+              "phone": {
+                "accuracy": 1.0,
+                "correct": 27,
+                "gold_present": 27,
+                "pred_present": 27,
+                "false_positives": 0
+              },
+              "personal_info.github_url": {
+                "accuracy": 0.8333333333333334,
+                "correct": 15,
+                "gold_present": 18,
+                "pred_present": 19,
+                "false_positives": 2
+              },
+              "github_url": {
+                "accuracy": 0.8333333333333334,
+                "correct": 15,
+                "gold_present": 18,
+                "pred_present": 19,
+                "false_positives": 2
+              }
+            }
+          },
+          "diff_ci95": {
+            "v7aug-base": {
+              "valid_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "hallucination_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "experience.company F1": {
+                "diff": -0.08968926553672307,
+                "ci95": [
+                  -0.2767295597484276,
+                  0.11831862999481046
+                ]
+              },
+              "experience.job_title F1": {
+                "diff": 0.014639639639639657,
+                "ci95": [
+                  -0.07000000000000006,
+                  0.07894736842105254
+                ]
+              },
+              "education.school F1": {
+                "diff": -0.02941176470588225,
+                "ci95": [
+                  -0.1018633540372671,
+                  0.02857142857142858
+                ]
+              },
+              "personal_projects.name F1": {
+                "diff": 0.005635977610499943,
+                "ci95": [
+                  -0.08455673153522236,
+                  0.11525719267654755
+                ]
+              },
+              "skills F1": {
+                "diff": 0.05104255573684613,
+                "ci95": [
+                  0.020705561972628628,
+                  0.08189640102969686
+                ]
+              },
+              "skills_canonical F1": {
+                "diff": 0.04378953812665809,
+                "ci95": [
+                  0.014198737058731425,
+                  0.07298941071104526
+                ]
+              },
+              "certificates F1": {
+                "diff": -0.202020202020202,
+                "ci95": [
+                  -0.6095238095238096,
+                  0.4705882352941177
+                ]
+              },
+              "honours F1": {
+                "diff": 0.4444444444444444,
+                "ci95": [
+                  0.0,
+                  0.888888888888889
+                ]
+              },
+              "languages F1": {
+                "diff": -0.1174675819984744,
+                "ci95": [
+                  -0.31942028985507254,
+                  0.08825248392752771
+                ]
+              },
+              "F1 trung bình (macro)": {
+                "diff": 0.00964672539626854,
+                "ci95": [
+                  -0.0983146091242989,
+                  0.13914665851517527
+                ]
+              },
+              "full_name Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  -0.1071428571428571,
+                  0.10344827586206895
+                ]
+              },
+              "email Acc": {
+                "diff": 0.03448275862068961,
+                "ci95": [
+                  0.0,
+                  0.1071428571428572
+                ]
+              },
+              "phone Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "github_url Acc": {
+                "diff": -0.05555555555555547,
+                "ci95": [
+                  -0.26315789473684215,
+                  0.1333333333333333
+                ]
+              }
+            },
+            "v7aug2-base": {
+              "valid_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "hallucination_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "experience.company F1": {
+                "diff": -0.1313559322033898,
+                "ci95": [
+                  -0.327123695976155,
+                  0.09578544061302696
+                ]
+              },
+              "experience.job_title F1": {
+                "diff": 0.04166666666666663,
+                "ci95": [
+                  0.0,
+                  0.09375
+                ]
+              },
+              "education.school F1": {
+                "diff": -0.015364354697102622,
+                "ci95": [
+                  -0.09090909090909105,
+                  0.05882352941176472
+                ]
+              },
+              "personal_projects.name F1": {
+                "diff": 0.055522971652003816,
+                "ci95": [
+                  -0.042173717081965156,
+                  0.17727272727272736
+                ]
+              },
+              "skills F1": {
+                "diff": 0.05343730672837621,
+                "ci95": [
+                  0.018723257699510443,
+                  0.08870076695488172
+                ]
+              },
+              "skills_canonical F1": {
+                "diff": 0.05222015318281081,
+                "ci95": [
+                  0.022264715540747382,
+                  0.08409299365441847
+                ]
+              },
+              "certificates F1": {
+                "diff": 0.18412698412698414,
+                "ci95": [
+                  -0.01839080459770115,
+                  0.5882352941176471
+                ]
+              },
+              "honours F1": {
+                "diff": 0.588235294117647,
+                "ci95": [
+                  0.10526315789473685,
+                  0.9
+                ]
+              },
+              "languages F1": {
+                "diff": -0.11483253588516729,
+                "ci95": [
+                  -0.33018867924528295,
+                  0.082815734989648
+                ]
+              },
+              "F1 trung bình (macro)": {
+                "diff": 0.08267955006325223,
+                "ci95": [
+                  -0.011167274960528162,
+                  0.18596407681989258
+                ]
+              },
+              "full_name Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  -0.1071428571428571,
+                  0.10344827586206895
+                ]
+              },
+              "email Acc": {
+                "diff": 0.03448275862068961,
+                "ci95": [
+                  -0.07407407407407407,
+                  0.16129032258064513
+                ]
+              },
+              "phone Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "github_url Acc": {
+                "diff": -0.05555555555555547,
+                "ci95": [
+                  -0.26315789473684215,
+                  0.1333333333333333
+                ]
+              }
+            },
+            "v7aug2-v7aug": {
+              "valid_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "hallucination_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "experience.company F1": {
+                "diff": -0.04166666666666674,
+                "ci95": [
+                  -0.14670846394984316,
+                  0.03684210526315779
+                ]
+              },
+              "experience.job_title F1": {
+                "diff": 0.027027027027026973,
+                "ci95": [
+                  0.0,
+                  0.09677419354838712
+                ]
+              },
+              "education.school F1": {
+                "diff": 0.014047410008779626,
+                "ci95": [
+                  0.0,
+                  0.0461538461538461
+                ]
+              },
+              "personal_projects.name F1": {
+                "diff": 0.049886994041503874,
+                "ci95": [
+                  -0.013005202080832334,
+                  0.12412605127165866
+                ]
+              },
+              "skills F1": {
+                "diff": 0.0023947509915300813,
+                "ci95": [
+                  -0.02036462787383031,
+                  0.02297539514420721
+                ]
+              },
+              "skills_canonical F1": {
+                "diff": 0.008430615056152724,
+                "ci95": [
+                  -0.0035244700394245765,
+                  0.02259019412521257
+                ]
+              },
+              "certificates F1": {
+                "diff": 0.38614718614718613,
+                "ci95": [
+                  -0.01604278074866311,
+                  0.7213114754098361
+                ]
+              },
+              "honours F1": {
+                "diff": 0.14379084967320255,
+                "ci95": [
+                  0.0,
+                  0.3650793650793651
+                ]
+              },
+              "languages F1": {
+                "diff": 0.0026350461133071157,
+                "ci95": [
+                  -0.17015873015873018,
+                  0.17500749175906527
+                ]
+              },
+              "F1 trung bình (macro)": {
+                "diff": 0.07303282466698369,
+                "ci95": [
+                  0.008910626500502117,
+                  0.1285028279891257
+                ]
+              },
+              "full_name Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "email Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  -0.09999999999999998,
+                  0.09999999999999998
+                ]
+              },
+              "phone Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "github_url Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "v7conv": {
+      "n": 34,
+      "variants": {
+        "A": {
+          "values": {
+            "base": {
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.05537459283387622,
+              "experience.company F1": 0.611764705882353,
+              "experience.job_title F1": 0.9019607843137256,
+              "education.school F1": 0.9705882352941176,
+              "personal_projects.name F1": 0.8407643312101911,
+              "skills F1": 0.7823033707865168,
+              "skills_canonical F1": 0.8332207967589466,
+              "certificates F1": 0.30769230769230765,
+              "honours F1": 0.0,
+              "languages F1": 0.5555555555555556,
+              "F1 trung bình (macro)": 0.621328661341846,
+              "full_name Acc": 0.8846153846153846,
+              "email Acc": 0.896551724137931,
+              "phone Acc": 1.0,
+              "github_url Acc": 0.8947368421052632
+            },
+            "v7aug": {
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.0,
+              "experience.company F1": 0.6923076923076923,
+              "experience.job_title F1": 0.9714285714285714,
+              "education.school F1": 0.9411764705882354,
+              "personal_projects.name F1": 0.8859060402684564,
+              "skills F1": 0.8547008547008547,
+              "skills_canonical F1": 0.8817056396148556,
+              "certificates F1": 0.7222222222222222,
+              "honours F1": 0.3529411764705882,
+              "languages F1": 0.6944444444444445,
+              "F1 trung bình (macro)": 0.7643909340538831,
+              "full_name Acc": 0.9615384615384616,
+              "email Acc": 0.9310344827586207,
+              "phone Acc": 1.0,
+              "github_url Acc": 0.8421052631578947
+            },
+            "v7aug2": {
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.00425531914893617,
+              "experience.company F1": 0.7083333333333333,
+              "experience.job_title F1": 0.9696969696969697,
+              "education.school F1": 0.955223880597015,
+              "personal_projects.name F1": 0.9261744966442953,
+              "skills F1": 0.871616932685635,
+              "skills_canonical F1": 0.9046979865771813,
+              "certificates F1": 0.42105263157894735,
+              "honours F1": 0.37499999999999994,
+              "languages F1": 0.7636363636363636,
+              "F1 trung bình (macro)": 0.7488418260215699,
+              "full_name Acc": 0.9615384615384616,
+              "email Acc": 0.9310344827586207,
+              "phone Acc": 1.0,
+              "github_url Acc": 0.8421052631578947
+            }
+          },
+          "aggregates": {
+            "base": {
+              "n": 34,
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.05537459283387622,
+              "gold_ungrounded_rate": 0.004291845493562232,
+              "objective_agreement": 0.9705882352941176,
+              "latency": null,
+              "fields": {
+                "education.school": {
+                  "p": 0.9428571428571428,
+                  "r": 1.0,
+                  "f1": 0.9705882352941176,
+                  "tp": 33,
+                  "fp": 2,
+                  "fn": 0
+                },
+                "experience.company": {
+                  "p": 0.4406779661016949,
+                  "r": 1.0,
+                  "f1": 0.611764705882353,
+                  "tp": 26,
+                  "fp": 33,
+                  "fn": 0
+                },
+                "experience.job_title": {
+                  "p": 0.8846153846153846,
+                  "r": 0.92,
+                  "f1": 0.9019607843137256,
+                  "tp": 23,
+                  "fp": 3,
+                  "fn": 2
+                },
+                "personal_projects.name": {
+                  "p": 0.8148148148148148,
+                  "r": 0.868421052631579,
+                  "f1": 0.8407643312101911,
+                  "tp": 66,
+                  "fp": 15,
+                  "fn": 10
+                },
+                "skills": {
+                  "p": 0.8002873563218391,
+                  "r": 0.7651098901098901,
+                  "f1": 0.7823033707865168,
+                  "tp": 557,
+                  "fp": 139,
+                  "fn": 171
+                },
+                "certificates": {
+                  "p": 0.2727272727272727,
+                  "r": 0.35294117647058826,
+                  "f1": 0.30769230769230765,
+                  "tp": 6,
+                  "fp": 16,
+                  "fn": 11
+                },
+                "honours": {
+                  "p": 0.0,
+                  "r": 0.0,
+                  "f1": 0.0,
+                  "tp": 0,
+                  "fp": 17,
+                  "fn": 6
+                },
+                "languages.language": {
+                  "p": 0.390625,
+                  "r": 0.9615384615384616,
+                  "f1": 0.5555555555555556,
+                  "tp": 25,
+                  "fp": 39,
+                  "fn": 1
+                },
+                "skills_canonical": {
+                  "p": 0.8510344827586207,
+                  "r": 0.8161375661375662,
+                  "f1": 0.8332207967589466,
+                  "tp": 617,
+                  "fp": 108,
+                  "fn": 139
+                },
+                "languages": {
+                  "p": 0.390625,
+                  "r": 0.9615384615384616,
+                  "f1": 0.5555555555555556,
+                  "tp": 25,
+                  "fp": 39,
+                  "fn": 1
+                }
+              },
+              "scalars": {
+                "personal_info.full_name": {
+                  "accuracy": 0.8846153846153846,
+                  "correct": 23,
+                  "gold_present": 26,
+                  "pred_present": 33,
+                  "false_positives": 7
+                },
+                "full_name": {
+                  "accuracy": 0.8846153846153846,
+                  "correct": 23,
+                  "gold_present": 26,
+                  "pred_present": 33,
+                  "false_positives": 7
+                },
+                "personal_info.email": {
+                  "accuracy": 0.896551724137931,
+                  "correct": 26,
+                  "gold_present": 29,
+                  "pred_present": 33,
+                  "false_positives": 4
+                },
+                "email": {
+                  "accuracy": 0.896551724137931,
+                  "correct": 26,
+                  "gold_present": 29,
+                  "pred_present": 33,
+                  "false_positives": 4
+                },
+                "personal_info.phone": {
+                  "accuracy": 1.0,
+                  "correct": 28,
+                  "gold_present": 28,
+                  "pred_present": 31,
+                  "false_positives": 3
+                },
+                "phone": {
+                  "accuracy": 1.0,
+                  "correct": 28,
+                  "gold_present": 28,
+                  "pred_present": 31,
+                  "false_positives": 3
+                },
+                "personal_info.github_url": {
+                  "accuracy": 0.8947368421052632,
+                  "correct": 17,
+                  "gold_present": 19,
+                  "pred_present": 31,
+                  "false_positives": 12
+                },
+                "github_url": {
+                  "accuracy": 0.8947368421052632,
+                  "correct": 17,
+                  "gold_present": 19,
+                  "pred_present": 31,
+                  "false_positives": 12
+                }
+              },
+              "halluc": {
+                "total": 307,
+                "ungrounded": 17,
+                "rate": 0.05537459283387622
+              },
+              "gold_ungrounded": {
+                "total": 233,
+                "ungrounded": 1,
+                "rate": 0.004291845493562232
+              },
+              "objective": {
+                "agreement": 0.9705882352941176,
+                "agree_count": 33,
+                "total": 34
+              },
+              "education.school": {
+                "p": 0.9428571428571428,
+                "r": 1.0,
+                "f1": 0.9705882352941176,
+                "tp": 33,
+                "fp": 2,
+                "fn": 0
+              },
+              "experience.company": {
+                "p": 0.4406779661016949,
+                "r": 1.0,
+                "f1": 0.611764705882353,
+                "tp": 26,
+                "fp": 33,
+                "fn": 0
+              },
+              "experience.job_title": {
+                "p": 0.8846153846153846,
+                "r": 0.92,
+                "f1": 0.9019607843137256,
+                "tp": 23,
+                "fp": 3,
+                "fn": 2
+              },
+              "personal_projects.name": {
+                "p": 0.8148148148148148,
+                "r": 0.868421052631579,
+                "f1": 0.8407643312101911,
+                "tp": 66,
+                "fp": 15,
+                "fn": 10
+              },
+              "skills": {
+                "p": 0.8002873563218391,
+                "r": 0.7651098901098901,
+                "f1": 0.7823033707865168,
+                "tp": 557,
+                "fp": 139,
+                "fn": 171
+              },
+              "certificates": {
+                "p": 0.2727272727272727,
+                "r": 0.35294117647058826,
+                "f1": 0.30769230769230765,
+                "tp": 6,
+                "fp": 16,
+                "fn": 11
+              },
+              "honours": {
+                "p": 0.0,
+                "r": 0.0,
+                "f1": 0.0,
+                "tp": 0,
+                "fp": 17,
+                "fn": 6
+              },
+              "languages.language": {
+                "p": 0.390625,
+                "r": 0.9615384615384616,
+                "f1": 0.5555555555555556,
+                "tp": 25,
+                "fp": 39,
+                "fn": 1
+              },
+              "skills_canonical": {
+                "p": 0.8510344827586207,
+                "r": 0.8161375661375662,
+                "f1": 0.8332207967589466,
+                "tp": 617,
+                "fp": 108,
+                "fn": 139
+              },
+              "languages": {
+                "p": 0.390625,
+                "r": 0.9615384615384616,
+                "f1": 0.5555555555555556,
+                "tp": 25,
+                "fp": 39,
+                "fn": 1
+              },
+              "personal_info.full_name": {
+                "accuracy": 0.8846153846153846,
+                "correct": 23,
+                "gold_present": 26,
+                "pred_present": 33,
+                "false_positives": 7
+              },
+              "full_name": {
+                "accuracy": 0.8846153846153846,
+                "correct": 23,
+                "gold_present": 26,
+                "pred_present": 33,
+                "false_positives": 7
+              },
+              "personal_info.email": {
+                "accuracy": 0.896551724137931,
+                "correct": 26,
+                "gold_present": 29,
+                "pred_present": 33,
+                "false_positives": 4
+              },
+              "email": {
+                "accuracy": 0.896551724137931,
+                "correct": 26,
+                "gold_present": 29,
+                "pred_present": 33,
+                "false_positives": 4
+              },
+              "personal_info.phone": {
+                "accuracy": 1.0,
+                "correct": 28,
+                "gold_present": 28,
+                "pred_present": 31,
+                "false_positives": 3
+              },
+              "phone": {
+                "accuracy": 1.0,
+                "correct": 28,
+                "gold_present": 28,
+                "pred_present": 31,
+                "false_positives": 3
+              },
+              "personal_info.github_url": {
+                "accuracy": 0.8947368421052632,
+                "correct": 17,
+                "gold_present": 19,
+                "pred_present": 31,
+                "false_positives": 12
+              },
+              "github_url": {
+                "accuracy": 0.8947368421052632,
+                "correct": 17,
+                "gold_present": 19,
+                "pred_present": 31,
+                "false_positives": 12
+              }
+            },
+            "v7aug": {
+              "n": 34,
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.0,
+              "gold_ungrounded_rate": 0.004291845493562232,
+              "objective_agreement": 1.0,
+              "latency": null,
+              "fields": {
+                "education.school": {
+                  "p": 0.9142857142857143,
+                  "r": 0.9696969696969697,
+                  "f1": 0.9411764705882354,
+                  "tp": 32,
+                  "fp": 3,
+                  "fn": 1
+                },
+                "experience.company": {
+                  "p": 0.6923076923076923,
+                  "r": 0.6923076923076923,
+                  "f1": 0.6923076923076923,
+                  "tp": 18,
+                  "fp": 8,
+                  "fn": 8
+                },
+                "experience.job_title": {
+                  "p": 0.9444444444444444,
+                  "r": 1.0,
+                  "f1": 0.9714285714285714,
+                  "tp": 17,
+                  "fp": 1,
+                  "fn": 0
+                },
+                "personal_projects.name": {
+                  "p": 0.9041095890410958,
+                  "r": 0.868421052631579,
+                  "f1": 0.8859060402684564,
+                  "tp": 66,
+                  "fp": 7,
+                  "fn": 10
+                },
+                "skills": {
+                  "p": 0.8875739644970414,
+                  "r": 0.8241758241758241,
+                  "f1": 0.8547008547008547,
+                  "tp": 600,
+                  "fp": 76,
+                  "fn": 128
+                },
+                "certificates": {
+                  "p": 0.6842105263157895,
+                  "r": 0.7647058823529411,
+                  "f1": 0.7222222222222222,
+                  "tp": 13,
+                  "fp": 6,
+                  "fn": 4
+                },
+                "honours": {
+                  "p": 0.2727272727272727,
+                  "r": 0.5,
+                  "f1": 0.3529411764705882,
+                  "tp": 3,
+                  "fp": 8,
+                  "fn": 3
+                },
+                "languages.language": {
+                  "p": 0.5434782608695652,
+                  "r": 0.9615384615384616,
+                  "f1": 0.6944444444444445,
+                  "tp": 25,
+                  "fp": 21,
+                  "fn": 1
+                },
+                "skills_canonical": {
+                  "p": 0.9183381088825215,
+                  "r": 0.8478835978835979,
+                  "f1": 0.8817056396148556,
+                  "tp": 641,
+                  "fp": 57,
+                  "fn": 115
+                },
+                "languages": {
+                  "p": 0.5434782608695652,
+                  "r": 0.9615384615384616,
+                  "f1": 0.6944444444444445,
+                  "tp": 25,
+                  "fp": 21,
+                  "fn": 1
+                }
+              },
+              "scalars": {
+                "personal_info.full_name": {
+                  "accuracy": 0.9615384615384616,
+                  "correct": 25,
+                  "gold_present": 26,
+                  "pred_present": 29,
+                  "false_positives": 3
+                },
+                "full_name": {
+                  "accuracy": 0.9615384615384616,
+                  "correct": 25,
+                  "gold_present": 26,
+                  "pred_present": 29,
+                  "false_positives": 3
+                },
+                "personal_info.email": {
+                  "accuracy": 0.9310344827586207,
+                  "correct": 27,
+                  "gold_present": 29,
+                  "pred_present": 29,
+                  "false_positives": 0
+                },
+                "email": {
+                  "accuracy": 0.9310344827586207,
+                  "correct": 27,
+                  "gold_present": 29,
+                  "pred_present": 29,
+                  "false_positives": 0
+                },
+                "personal_info.phone": {
+                  "accuracy": 1.0,
+                  "correct": 28,
+                  "gold_present": 28,
+                  "pred_present": 28,
+                  "false_positives": 0
+                },
+                "phone": {
+                  "accuracy": 1.0,
+                  "correct": 28,
+                  "gold_present": 28,
+                  "pred_present": 28,
+                  "false_positives": 0
+                },
+                "personal_info.github_url": {
+                  "accuracy": 0.8421052631578947,
+                  "correct": 16,
+                  "gold_present": 19,
+                  "pred_present": 19,
+                  "false_positives": 2
+                },
+                "github_url": {
+                  "accuracy": 0.8421052631578947,
+                  "correct": 16,
+                  "gold_present": 19,
+                  "pred_present": 19,
+                  "false_positives": 2
+                }
+              },
+              "halluc": {
+                "total": 239,
+                "ungrounded": 0,
+                "rate": 0.0
+              },
+              "gold_ungrounded": {
+                "total": 233,
+                "ungrounded": 1,
+                "rate": 0.004291845493562232
+              },
+              "objective": {
+                "agreement": 1.0,
+                "agree_count": 34,
+                "total": 34
+              },
+              "education.school": {
+                "p": 0.9142857142857143,
+                "r": 0.9696969696969697,
+                "f1": 0.9411764705882354,
+                "tp": 32,
+                "fp": 3,
+                "fn": 1
+              },
+              "experience.company": {
+                "p": 0.6923076923076923,
+                "r": 0.6923076923076923,
+                "f1": 0.6923076923076923,
+                "tp": 18,
+                "fp": 8,
+                "fn": 8
+              },
+              "experience.job_title": {
+                "p": 0.9444444444444444,
+                "r": 1.0,
+                "f1": 0.9714285714285714,
+                "tp": 17,
+                "fp": 1,
+                "fn": 0
+              },
+              "personal_projects.name": {
+                "p": 0.9041095890410958,
+                "r": 0.868421052631579,
+                "f1": 0.8859060402684564,
+                "tp": 66,
+                "fp": 7,
+                "fn": 10
+              },
+              "skills": {
+                "p": 0.8875739644970414,
+                "r": 0.8241758241758241,
+                "f1": 0.8547008547008547,
+                "tp": 600,
+                "fp": 76,
+                "fn": 128
+              },
+              "certificates": {
+                "p": 0.6842105263157895,
+                "r": 0.7647058823529411,
+                "f1": 0.7222222222222222,
+                "tp": 13,
+                "fp": 6,
+                "fn": 4
+              },
+              "honours": {
+                "p": 0.2727272727272727,
+                "r": 0.5,
+                "f1": 0.3529411764705882,
+                "tp": 3,
+                "fp": 8,
+                "fn": 3
+              },
+              "languages.language": {
+                "p": 0.5434782608695652,
+                "r": 0.9615384615384616,
+                "f1": 0.6944444444444445,
+                "tp": 25,
+                "fp": 21,
+                "fn": 1
+              },
+              "skills_canonical": {
+                "p": 0.9183381088825215,
+                "r": 0.8478835978835979,
+                "f1": 0.8817056396148556,
+                "tp": 641,
+                "fp": 57,
+                "fn": 115
+              },
+              "languages": {
+                "p": 0.5434782608695652,
+                "r": 0.9615384615384616,
+                "f1": 0.6944444444444445,
+                "tp": 25,
+                "fp": 21,
+                "fn": 1
+              },
+              "personal_info.full_name": {
+                "accuracy": 0.9615384615384616,
+                "correct": 25,
+                "gold_present": 26,
+                "pred_present": 29,
+                "false_positives": 3
+              },
+              "full_name": {
+                "accuracy": 0.9615384615384616,
+                "correct": 25,
+                "gold_present": 26,
+                "pred_present": 29,
+                "false_positives": 3
+              },
+              "personal_info.email": {
+                "accuracy": 0.9310344827586207,
+                "correct": 27,
+                "gold_present": 29,
+                "pred_present": 29,
+                "false_positives": 0
+              },
+              "email": {
+                "accuracy": 0.9310344827586207,
+                "correct": 27,
+                "gold_present": 29,
+                "pred_present": 29,
+                "false_positives": 0
+              },
+              "personal_info.phone": {
+                "accuracy": 1.0,
+                "correct": 28,
+                "gold_present": 28,
+                "pred_present": 28,
+                "false_positives": 0
+              },
+              "phone": {
+                "accuracy": 1.0,
+                "correct": 28,
+                "gold_present": 28,
+                "pred_present": 28,
+                "false_positives": 0
+              },
+              "personal_info.github_url": {
+                "accuracy": 0.8421052631578947,
+                "correct": 16,
+                "gold_present": 19,
+                "pred_present": 19,
+                "false_positives": 2
+              },
+              "github_url": {
+                "accuracy": 0.8421052631578947,
+                "correct": 16,
+                "gold_present": 19,
+                "pred_present": 19,
+                "false_positives": 2
+              }
+            },
+            "v7aug2": {
+              "n": 34,
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.00425531914893617,
+              "gold_ungrounded_rate": 0.004291845493562232,
+              "objective_agreement": 1.0,
+              "latency": null,
+              "fields": {
+                "education.school": {
+                  "p": 0.9411764705882353,
+                  "r": 0.9696969696969697,
+                  "f1": 0.955223880597015,
+                  "tp": 32,
+                  "fp": 2,
+                  "fn": 1
+                },
+                "experience.company": {
+                  "p": 0.7727272727272727,
+                  "r": 0.6538461538461539,
+                  "f1": 0.7083333333333333,
+                  "tp": 17,
+                  "fp": 5,
+                  "fn": 9
+                },
+                "experience.job_title": {
+                  "p": 0.9411764705882353,
+                  "r": 1.0,
+                  "f1": 0.9696969696969697,
+                  "tp": 16,
+                  "fp": 1,
+                  "fn": 0
+                },
+                "personal_projects.name": {
+                  "p": 0.9452054794520548,
+                  "r": 0.9078947368421053,
+                  "f1": 0.9261744966442953,
+                  "tp": 69,
+                  "fp": 4,
+                  "fn": 7
+                },
+                "skills": {
+                  "p": 0.8807854137447405,
+                  "r": 0.8626373626373627,
+                  "f1": 0.871616932685635,
+                  "tp": 628,
+                  "fp": 85,
+                  "fn": 100
+                },
+                "certificates": {
+                  "p": 0.38095238095238093,
+                  "r": 0.47058823529411764,
+                  "f1": 0.42105263157894735,
+                  "tp": 8,
+                  "fp": 13,
+                  "fn": 9
+                },
+                "honours": {
+                  "p": 0.3,
+                  "r": 0.5,
+                  "f1": 0.37499999999999994,
+                  "tp": 3,
+                  "fp": 7,
+                  "fn": 3
+                },
+                "languages.language": {
+                  "p": 0.7241379310344828,
+                  "r": 0.8076923076923077,
+                  "f1": 0.7636363636363636,
+                  "tp": 21,
+                  "fp": 8,
+                  "fn": 5
+                },
+                "skills_canonical": {
+                  "p": 0.9182561307901907,
+                  "r": 0.8915343915343915,
+                  "f1": 0.9046979865771813,
+                  "tp": 674,
+                  "fp": 60,
+                  "fn": 82
+                },
+                "languages": {
+                  "p": 0.7241379310344828,
+                  "r": 0.8076923076923077,
+                  "f1": 0.7636363636363636,
+                  "tp": 21,
+                  "fp": 8,
+                  "fn": 5
+                }
+              },
+              "scalars": {
+                "personal_info.full_name": {
+                  "accuracy": 0.9615384615384616,
+                  "correct": 25,
+                  "gold_present": 26,
+                  "pred_present": 27,
+                  "false_positives": 1
+                },
+                "full_name": {
+                  "accuracy": 0.9615384615384616,
+                  "correct": 25,
+                  "gold_present": 26,
+                  "pred_present": 27,
+                  "false_positives": 1
+                },
+                "personal_info.email": {
+                  "accuracy": 0.9310344827586207,
+                  "correct": 27,
+                  "gold_present": 29,
+                  "pred_present": 29,
+                  "false_positives": 0
+                },
+                "email": {
+                  "accuracy": 0.9310344827586207,
+                  "correct": 27,
+                  "gold_present": 29,
+                  "pred_present": 29,
+                  "false_positives": 0
+                },
+                "personal_info.phone": {
+                  "accuracy": 1.0,
+                  "correct": 28,
+                  "gold_present": 28,
+                  "pred_present": 28,
+                  "false_positives": 0
+                },
+                "phone": {
+                  "accuracy": 1.0,
+                  "correct": 28,
+                  "gold_present": 28,
+                  "pred_present": 28,
+                  "false_positives": 0
+                },
+                "personal_info.github_url": {
+                  "accuracy": 0.8421052631578947,
+                  "correct": 16,
+                  "gold_present": 19,
+                  "pred_present": 19,
+                  "false_positives": 1
+                },
+                "github_url": {
+                  "accuracy": 0.8421052631578947,
+                  "correct": 16,
+                  "gold_present": 19,
+                  "pred_present": 19,
+                  "false_positives": 1
+                }
+              },
+              "halluc": {
+                "total": 235,
+                "ungrounded": 1,
+                "rate": 0.00425531914893617
+              },
+              "gold_ungrounded": {
+                "total": 233,
+                "ungrounded": 1,
+                "rate": 0.004291845493562232
+              },
+              "objective": {
+                "agreement": 1.0,
+                "agree_count": 34,
+                "total": 34
+              },
+              "education.school": {
+                "p": 0.9411764705882353,
+                "r": 0.9696969696969697,
+                "f1": 0.955223880597015,
+                "tp": 32,
+                "fp": 2,
+                "fn": 1
+              },
+              "experience.company": {
+                "p": 0.7727272727272727,
+                "r": 0.6538461538461539,
+                "f1": 0.7083333333333333,
+                "tp": 17,
+                "fp": 5,
+                "fn": 9
+              },
+              "experience.job_title": {
+                "p": 0.9411764705882353,
+                "r": 1.0,
+                "f1": 0.9696969696969697,
+                "tp": 16,
+                "fp": 1,
+                "fn": 0
+              },
+              "personal_projects.name": {
+                "p": 0.9452054794520548,
+                "r": 0.9078947368421053,
+                "f1": 0.9261744966442953,
+                "tp": 69,
+                "fp": 4,
+                "fn": 7
+              },
+              "skills": {
+                "p": 0.8807854137447405,
+                "r": 0.8626373626373627,
+                "f1": 0.871616932685635,
+                "tp": 628,
+                "fp": 85,
+                "fn": 100
+              },
+              "certificates": {
+                "p": 0.38095238095238093,
+                "r": 0.47058823529411764,
+                "f1": 0.42105263157894735,
+                "tp": 8,
+                "fp": 13,
+                "fn": 9
+              },
+              "honours": {
+                "p": 0.3,
+                "r": 0.5,
+                "f1": 0.37499999999999994,
+                "tp": 3,
+                "fp": 7,
+                "fn": 3
+              },
+              "languages.language": {
+                "p": 0.7241379310344828,
+                "r": 0.8076923076923077,
+                "f1": 0.7636363636363636,
+                "tp": 21,
+                "fp": 8,
+                "fn": 5
+              },
+              "skills_canonical": {
+                "p": 0.9182561307901907,
+                "r": 0.8915343915343915,
+                "f1": 0.9046979865771813,
+                "tp": 674,
+                "fp": 60,
+                "fn": 82
+              },
+              "languages": {
+                "p": 0.7241379310344828,
+                "r": 0.8076923076923077,
+                "f1": 0.7636363636363636,
+                "tp": 21,
+                "fp": 8,
+                "fn": 5
+              },
+              "personal_info.full_name": {
+                "accuracy": 0.9615384615384616,
+                "correct": 25,
+                "gold_present": 26,
+                "pred_present": 27,
+                "false_positives": 1
+              },
+              "full_name": {
+                "accuracy": 0.9615384615384616,
+                "correct": 25,
+                "gold_present": 26,
+                "pred_present": 27,
+                "false_positives": 1
+              },
+              "personal_info.email": {
+                "accuracy": 0.9310344827586207,
+                "correct": 27,
+                "gold_present": 29,
+                "pred_present": 29,
+                "false_positives": 0
+              },
+              "email": {
+                "accuracy": 0.9310344827586207,
+                "correct": 27,
+                "gold_present": 29,
+                "pred_present": 29,
+                "false_positives": 0
+              },
+              "personal_info.phone": {
+                "accuracy": 1.0,
+                "correct": 28,
+                "gold_present": 28,
+                "pred_present": 28,
+                "false_positives": 0
+              },
+              "phone": {
+                "accuracy": 1.0,
+                "correct": 28,
+                "gold_present": 28,
+                "pred_present": 28,
+                "false_positives": 0
+              },
+              "personal_info.github_url": {
+                "accuracy": 0.8421052631578947,
+                "correct": 16,
+                "gold_present": 19,
+                "pred_present": 19,
+                "false_positives": 1
+              },
+              "github_url": {
+                "accuracy": 0.8421052631578947,
+                "correct": 16,
+                "gold_present": 19,
+                "pred_present": 19,
+                "false_positives": 1
+              }
+            }
+          },
+          "diff_ci95": {
+            "v7aug-base": {
+              "valid_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "hallucination_rate": {
+                "diff": -0.05537459283387622,
+                "ci95": [
+                  -0.09433962264150944,
+                  -0.023178807947019868
+                ]
+              },
+              "experience.company F1": {
+                "diff": 0.0805429864253393,
+                "ci95": [
+                  -0.1862179487179485,
+                  0.34593837535013994
+                ]
+              },
+              "experience.job_title F1": {
+                "diff": 0.0694677871148458,
+                "ci95": [
+                  -0.009828009828009798,
+                  0.15941365093907478
+                ]
+              },
+              "education.school F1": {
+                "diff": -0.02941176470588225,
+                "ci95": [
+                  -0.1018633540372671,
+                  0.02857142857142858
+                ]
+              },
+              "personal_projects.name F1": {
+                "diff": 0.04514170905826531,
+                "ci95": [
+                  -0.0595494407393794,
+                  0.16701783958421124
+                ]
+              },
+              "skills F1": {
+                "diff": 0.07239748391433787,
+                "ci95": [
+                  0.04339896903053886,
+                  0.10142384947876948
+                ]
+              },
+              "skills_canonical F1": {
+                "diff": 0.04848484285590904,
+                "ci95": [
+                  0.018153121971480113,
+                  0.07874981715812157
+                ]
+              },
+              "certificates F1": {
+                "diff": 0.41452991452991456,
+                "ci95": [
+                  -0.08683473389355756,
+                  0.888888888888889
+                ]
+              },
+              "honours F1": {
+                "diff": 0.3529411764705882,
+                "ci95": [
+                  0.0,
+                  0.7500000000000001
+                ]
+              },
+              "languages F1": {
+                "diff": 0.13888888888888895,
+                "ci95": [
+                  0.010662177328844002,
+                  0.2764175257731959
+                ]
+              },
+              "F1 trung bình (macro)": {
+                "diff": 0.1430622727120372,
+                "ci95": [
+                  0.03725057452205616,
+                  0.24186614356553815
+                ]
+              },
+              "full_name Acc": {
+                "diff": 0.07692307692307698,
+                "ci95": [
+                  -0.07407407407407407,
+                  0.23809523809523803
+                ]
+              },
+              "email Acc": {
+                "diff": 0.03448275862068961,
+                "ci95": [
+                  0.0,
+                  0.1071428571428572
+                ]
+              },
+              "phone Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "github_url Acc": {
+                "diff": -0.052631578947368474,
+                "ci95": [
+                  -0.25,
+                  0.125
+                ]
+              }
+            },
+            "v7aug2-base": {
+              "valid_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "hallucination_rate": {
+                "diff": -0.05111927368494005,
+                "ci95": [
+                  -0.08921933085501858,
+                  -0.017401129943502822
+                ]
+              },
+              "experience.company F1": {
+                "diff": 0.09656862745098027,
+                "ci95": [
+                  -0.19528619528619517,
+                  0.3952941176470589
+                ]
+              },
+              "experience.job_title F1": {
+                "diff": 0.06773618538324411,
+                "ci95": [
+                  -0.013175230566534912,
+                  0.1590512731077781
+                ]
+              },
+              "education.school F1": {
+                "diff": -0.015364354697102622,
+                "ci95": [
+                  -0.09090909090909105,
+                  0.05882352941176472
+                ]
+              },
+              "personal_projects.name F1": {
+                "diff": 0.08541016543410418,
+                "ci95": [
+                  -0.02518599165305746,
+                  0.22215949188426254
+                ]
+              },
+              "skills F1": {
+                "diff": 0.08931356189911821,
+                "ci95": [
+                  0.058982687685295354,
+                  0.11800545561138231
+                ]
+              },
+              "skills_canonical F1": {
+                "diff": 0.0714771898182347,
+                "ci95": [
+                  0.04156528005791704,
+                  0.10216415809779278
+                ]
+              },
+              "certificates F1": {
+                "diff": 0.11336032388663969,
+                "ci95": [
+                  -0.16666666666666669,
+                  0.6666666666666666
+                ]
+              },
+              "honours F1": {
+                "diff": 0.37499999999999994,
+                "ci95": [
+                  0.0,
+                  0.7826086956521738
+                ]
+              },
+              "languages F1": {
+                "diff": 0.20808080808080798,
+                "ci95": [
+                  0.0034231921266580922,
+                  0.43699120807554537
+                ]
+              },
+              "F1 trung bình (macro)": {
+                "diff": 0.12751316467972396,
+                "ci95": [
+                  0.021952058689238108,
+                  0.248802765275135
+                ]
+              },
+              "full_name Acc": {
+                "diff": 0.07692307692307698,
+                "ci95": [
+                  -0.07407407407407407,
+                  0.23809523809523803
+                ]
+              },
+              "email Acc": {
+                "diff": 0.03448275862068961,
+                "ci95": [
+                  -0.07407407407407407,
+                  0.16129032258064513
+                ]
+              },
+              "phone Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "github_url Acc": {
+                "diff": -0.052631578947368474,
+                "ci95": [
+                  -0.25,
+                  0.125
+                ]
+              }
+            },
+            "v7aug2-v7aug": {
+              "valid_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "hallucination_rate": {
+                "diff": 0.00425531914893617,
+                "ci95": [
+                  0.0,
+                  0.014018691588785047
+                ]
+              },
+              "experience.company F1": {
+                "diff": 0.01602564102564097,
+                "ci95": [
+                  -0.09360580092287418,
+                  0.12742658038825294
+                ]
+              },
+              "experience.job_title F1": {
+                "diff": -0.0017316017316016952,
+                "ci95": [
+                  -0.01043478260869557,
+                  0.0
+                ]
+              },
+              "education.school F1": {
+                "diff": 0.014047410008779626,
+                "ci95": [
+                  0.0,
+                  0.0461538461538461
+                ]
+              },
+              "personal_projects.name F1": {
+                "diff": 0.04026845637583887,
+                "ci95": [
+                  -0.027062706270627124,
+                  0.12059052059052056
+                ]
+              },
+              "skills F1": {
+                "diff": 0.016916077984780342,
+                "ci95": [
+                  -0.0027343143512689183,
+                  0.04078001196449721
+                ]
+              },
+              "skills_canonical F1": {
+                "diff": 0.02299234696232566,
+                "ci95": [
+                  0.0030175422613746283,
+                  0.05337243401759517
+                ]
+              },
+              "certificates F1": {
+                "diff": -0.30116959064327486,
+                "ci95": [
+                  -0.6794871794871794,
+                  0.1428571428571429
+                ]
+              },
+              "honours F1": {
+                "diff": 0.022058823529411742,
+                "ci95": [
+                  0.0,
+                  0.04968944099378869
+                ]
+              },
+              "languages F1": {
+                "diff": 0.06919191919191903,
+                "ci95": [
+                  -0.09838709677419355,
+                  0.25304878048780477
+                ]
+              },
+              "F1 trung bình (macro)": {
+                "diff": -0.015549108032313241,
+                "ci95": [
+                  -0.07960460199932529,
+                  0.05729248789095298
+                ]
+              },
+              "full_name Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "email Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  -0.09999999999999998,
+                  0.09999999999999998
+                ]
+              },
+              "phone Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "github_url Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              }
+            }
+          }
+        },
+        "B": {
+          "values": {
+            "base": {
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.0,
+              "experience.company F1": 0.896551724137931,
+              "experience.job_title F1": 0.9583333333333334,
+              "education.school F1": 0.9705882352941176,
+              "personal_projects.name F1": 0.8427672955974843,
+              "skills F1": 0.8008474576271187,
+              "skills_canonical F1": 0.8304969366916268,
+              "certificates F1": 0.30769230769230765,
+              "honours F1": 0.0,
+              "languages F1": 0.8771929824561403,
+              "F1 trung bình (macro)": 0.7067466670173042,
+              "full_name Acc": 0.9230769230769231,
+              "email Acc": 0.896551724137931,
+              "phone Acc": 0.9642857142857143,
+              "github_url Acc": 0.8947368421052632
+            },
+            "v7aug": {
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.0,
+              "experience.company F1": 0.8085106382978723,
+              "experience.job_title F1": 0.972972972972973,
+              "education.school F1": 0.9411764705882354,
+              "personal_projects.name F1": 0.9006622516556291,
+              "skills F1": 0.8620443173695498,
+              "skills_canonical F1": 0.8807718814610613,
+              "certificates F1": 0.7222222222222222,
+              "honours F1": 0.3529411764705882,
+              "languages F1": 0.7246376811594203,
+              "F1 trung bình (macro)": 0.7856459663420613,
+              "full_name Acc": 0.9615384615384616,
+              "email Acc": 0.9310344827586207,
+              "phone Acc": 0.9642857142857143,
+              "github_url Acc": 0.8421052631578947
+            },
+            "v7aug2": {
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.0,
+              "experience.company F1": 0.7659574468085107,
+              "experience.job_title F1": 1.0,
+              "education.school F1": 0.955223880597015,
+              "personal_projects.name F1": 0.9261744966442953,
+              "skills F1": 0.8794425087108014,
+              "skills_canonical F1": 0.9043126684636119,
+              "certificates F1": 0.42105263157894735,
+              "honours F1": 0.37499999999999994,
+              "languages F1": 0.7636363636363636,
+              "F1 trung bình (macro)": 0.7608109159969917,
+              "full_name Acc": 0.9615384615384616,
+              "email Acc": 0.9310344827586207,
+              "phone Acc": 0.9642857142857143,
+              "github_url Acc": 0.8421052631578947
+            }
+          },
+          "aggregates": {
+            "base": {
+              "n": 34,
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.0,
+              "gold_ungrounded_rate": 0.004291845493562232,
+              "objective_agreement": 0.8235294117647058,
+              "latency": null,
+              "fields": {
+                "education.school": {
+                  "p": 0.9428571428571428,
+                  "r": 1.0,
+                  "f1": 0.9705882352941176,
+                  "tp": 33,
+                  "fp": 2,
+                  "fn": 0
+                },
+                "experience.company": {
+                  "p": 0.8125,
+                  "r": 1.0,
+                  "f1": 0.896551724137931,
+                  "tp": 26,
+                  "fp": 6,
+                  "fn": 0
+                },
+                "experience.job_title": {
+                  "p": 1.0,
+                  "r": 0.92,
+                  "f1": 0.9583333333333334,
+                  "tp": 23,
+                  "fp": 0,
+                  "fn": 2
+                },
+                "personal_projects.name": {
+                  "p": 0.8072289156626506,
+                  "r": 0.881578947368421,
+                  "f1": 0.8427672955974843,
+                  "tp": 67,
+                  "fp": 16,
+                  "fn": 9
+                },
+                "skills": {
+                  "p": 0.8241279069767442,
+                  "r": 0.7788461538461539,
+                  "f1": 0.8008474576271187,
+                  "tp": 567,
+                  "fp": 121,
+                  "fn": 161
+                },
+                "certificates": {
+                  "p": 0.2727272727272727,
+                  "r": 0.35294117647058826,
+                  "f1": 0.30769230769230765,
+                  "tp": 6,
+                  "fp": 16,
+                  "fn": 11
+                },
+                "honours": {
+                  "p": 0.0,
+                  "r": 0.0,
+                  "f1": 0.0,
+                  "tp": 0,
+                  "fp": 14,
+                  "fn": 6
+                },
+                "languages.language": {
+                  "p": 0.8064516129032258,
+                  "r": 0.9615384615384616,
+                  "f1": 0.8771929824561403,
+                  "tp": 25,
+                  "fp": 6,
+                  "fn": 1
+                },
+                "skills_canonical": {
+                  "p": 0.8555399719495091,
+                  "r": 0.8068783068783069,
+                  "f1": 0.8304969366916268,
+                  "tp": 610,
+                  "fp": 103,
+                  "fn": 146
+                },
+                "languages": {
+                  "p": 0.8064516129032258,
+                  "r": 0.9615384615384616,
+                  "f1": 0.8771929824561403,
+                  "tp": 25,
+                  "fp": 6,
+                  "fn": 1
+                }
+              },
+              "scalars": {
+                "personal_info.full_name": {
+                  "accuracy": 0.9230769230769231,
+                  "correct": 24,
+                  "gold_present": 26,
+                  "pred_present": 30,
+                  "false_positives": 5
+                },
+                "full_name": {
+                  "accuracy": 0.9230769230769231,
+                  "correct": 24,
+                  "gold_present": 26,
+                  "pred_present": 30,
+                  "false_positives": 5
+                },
+                "personal_info.email": {
+                  "accuracy": 0.896551724137931,
+                  "correct": 26,
+                  "gold_present": 29,
+                  "pred_present": 29,
+                  "false_positives": 1
+                },
+                "email": {
+                  "accuracy": 0.896551724137931,
+                  "correct": 26,
+                  "gold_present": 29,
+                  "pred_present": 29,
+                  "false_positives": 1
+                },
+                "personal_info.phone": {
+                  "accuracy": 0.9642857142857143,
+                  "correct": 27,
+                  "gold_present": 28,
+                  "pred_present": 27,
+                  "false_positives": 0
+                },
+                "phone": {
+                  "accuracy": 0.9642857142857143,
+                  "correct": 27,
+                  "gold_present": 28,
+                  "pred_present": 27,
+                  "false_positives": 0
+                },
+                "personal_info.github_url": {
+                  "accuracy": 0.8947368421052632,
+                  "correct": 17,
+                  "gold_present": 19,
+                  "pred_present": 24,
+                  "false_positives": 5
+                },
+                "github_url": {
+                  "accuracy": 0.8947368421052632,
+                  "correct": 17,
+                  "gold_present": 19,
+                  "pred_present": 24,
+                  "false_positives": 5
+                }
+              },
+              "halluc": {
+                "total": 266,
+                "ungrounded": 0,
+                "rate": 0.0
+              },
+              "gold_ungrounded": {
+                "total": 233,
+                "ungrounded": 1,
+                "rate": 0.004291845493562232
+              },
+              "objective": {
+                "agreement": 0.8235294117647058,
+                "agree_count": 28,
+                "total": 34
+              },
+              "education.school": {
+                "p": 0.9428571428571428,
+                "r": 1.0,
+                "f1": 0.9705882352941176,
+                "tp": 33,
+                "fp": 2,
+                "fn": 0
+              },
+              "experience.company": {
+                "p": 0.8125,
+                "r": 1.0,
+                "f1": 0.896551724137931,
+                "tp": 26,
+                "fp": 6,
+                "fn": 0
+              },
+              "experience.job_title": {
+                "p": 1.0,
+                "r": 0.92,
+                "f1": 0.9583333333333334,
+                "tp": 23,
+                "fp": 0,
+                "fn": 2
+              },
+              "personal_projects.name": {
+                "p": 0.8072289156626506,
+                "r": 0.881578947368421,
+                "f1": 0.8427672955974843,
+                "tp": 67,
+                "fp": 16,
+                "fn": 9
+              },
+              "skills": {
+                "p": 0.8241279069767442,
+                "r": 0.7788461538461539,
+                "f1": 0.8008474576271187,
+                "tp": 567,
+                "fp": 121,
+                "fn": 161
+              },
+              "certificates": {
+                "p": 0.2727272727272727,
+                "r": 0.35294117647058826,
+                "f1": 0.30769230769230765,
+                "tp": 6,
+                "fp": 16,
+                "fn": 11
+              },
+              "honours": {
+                "p": 0.0,
+                "r": 0.0,
+                "f1": 0.0,
+                "tp": 0,
+                "fp": 14,
+                "fn": 6
+              },
+              "languages.language": {
+                "p": 0.8064516129032258,
+                "r": 0.9615384615384616,
+                "f1": 0.8771929824561403,
+                "tp": 25,
+                "fp": 6,
+                "fn": 1
+              },
+              "skills_canonical": {
+                "p": 0.8555399719495091,
+                "r": 0.8068783068783069,
+                "f1": 0.8304969366916268,
+                "tp": 610,
+                "fp": 103,
+                "fn": 146
+              },
+              "languages": {
+                "p": 0.8064516129032258,
+                "r": 0.9615384615384616,
+                "f1": 0.8771929824561403,
+                "tp": 25,
+                "fp": 6,
+                "fn": 1
+              },
+              "personal_info.full_name": {
+                "accuracy": 0.9230769230769231,
+                "correct": 24,
+                "gold_present": 26,
+                "pred_present": 30,
+                "false_positives": 5
+              },
+              "full_name": {
+                "accuracy": 0.9230769230769231,
+                "correct": 24,
+                "gold_present": 26,
+                "pred_present": 30,
+                "false_positives": 5
+              },
+              "personal_info.email": {
+                "accuracy": 0.896551724137931,
+                "correct": 26,
+                "gold_present": 29,
+                "pred_present": 29,
+                "false_positives": 1
+              },
+              "email": {
+                "accuracy": 0.896551724137931,
+                "correct": 26,
+                "gold_present": 29,
+                "pred_present": 29,
+                "false_positives": 1
+              },
+              "personal_info.phone": {
+                "accuracy": 0.9642857142857143,
+                "correct": 27,
+                "gold_present": 28,
+                "pred_present": 27,
+                "false_positives": 0
+              },
+              "phone": {
+                "accuracy": 0.9642857142857143,
+                "correct": 27,
+                "gold_present": 28,
+                "pred_present": 27,
+                "false_positives": 0
+              },
+              "personal_info.github_url": {
+                "accuracy": 0.8947368421052632,
+                "correct": 17,
+                "gold_present": 19,
+                "pred_present": 24,
+                "false_positives": 5
+              },
+              "github_url": {
+                "accuracy": 0.8947368421052632,
+                "correct": 17,
+                "gold_present": 19,
+                "pred_present": 24,
+                "false_positives": 5
+              }
+            },
+            "v7aug": {
+              "n": 34,
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.0,
+              "gold_ungrounded_rate": 0.004291845493562232,
+              "objective_agreement": 1.0,
+              "latency": null,
+              "fields": {
+                "education.school": {
+                  "p": 0.9142857142857143,
+                  "r": 0.9696969696969697,
+                  "f1": 0.9411764705882354,
+                  "tp": 32,
+                  "fp": 3,
+                  "fn": 1
+                },
+                "experience.company": {
+                  "p": 0.9047619047619048,
+                  "r": 0.7307692307692307,
+                  "f1": 0.8085106382978723,
+                  "tp": 19,
+                  "fp": 2,
+                  "fn": 7
+                },
+                "experience.job_title": {
+                  "p": 0.9473684210526315,
+                  "r": 1.0,
+                  "f1": 0.972972972972973,
+                  "tp": 18,
+                  "fp": 1,
+                  "fn": 0
+                },
+                "personal_projects.name": {
+                  "p": 0.9066666666666666,
+                  "r": 0.8947368421052632,
+                  "f1": 0.9006622516556291,
+                  "tp": 68,
+                  "fp": 7,
+                  "fn": 8
+                },
+                "skills": {
+                  "p": 0.8986587183308494,
+                  "r": 0.8282967032967034,
+                  "f1": 0.8620443173695498,
+                  "tp": 603,
+                  "fp": 68,
+                  "fn": 125
+                },
+                "certificates": {
+                  "p": 0.6842105263157895,
+                  "r": 0.7647058823529411,
+                  "f1": 0.7222222222222222,
+                  "tp": 13,
+                  "fp": 6,
+                  "fn": 4
+                },
+                "honours": {
+                  "p": 0.2727272727272727,
+                  "r": 0.5,
+                  "f1": 0.3529411764705882,
+                  "tp": 3,
+                  "fp": 8,
+                  "fn": 3
+                },
+                "languages.language": {
+                  "p": 0.5813953488372093,
+                  "r": 0.9615384615384616,
+                  "f1": 0.7246376811594203,
+                  "tp": 25,
+                  "fp": 18,
+                  "fn": 1
+                },
+                "skills_canonical": {
+                  "p": 0.9194244604316547,
+                  "r": 0.8452380952380952,
+                  "f1": 0.8807718814610613,
+                  "tp": 639,
+                  "fp": 56,
+                  "fn": 117
+                },
+                "languages": {
+                  "p": 0.5813953488372093,
+                  "r": 0.9615384615384616,
+                  "f1": 0.7246376811594203,
+                  "tp": 25,
+                  "fp": 18,
+                  "fn": 1
+                }
+              },
+              "scalars": {
+                "personal_info.full_name": {
+                  "accuracy": 0.9615384615384616,
+                  "correct": 25,
+                  "gold_present": 26,
+                  "pred_present": 29,
+                  "false_positives": 3
+                },
+                "full_name": {
+                  "accuracy": 0.9615384615384616,
+                  "correct": 25,
+                  "gold_present": 26,
+                  "pred_present": 29,
+                  "false_positives": 3
+                },
+                "personal_info.email": {
+                  "accuracy": 0.9310344827586207,
+                  "correct": 27,
+                  "gold_present": 29,
+                  "pred_present": 29,
+                  "false_positives": 0
+                },
+                "email": {
+                  "accuracy": 0.9310344827586207,
+                  "correct": 27,
+                  "gold_present": 29,
+                  "pred_present": 29,
+                  "false_positives": 0
+                },
+                "personal_info.phone": {
+                  "accuracy": 0.9642857142857143,
+                  "correct": 27,
+                  "gold_present": 28,
+                  "pred_present": 27,
+                  "false_positives": 0
+                },
+                "phone": {
+                  "accuracy": 0.9642857142857143,
+                  "correct": 27,
+                  "gold_present": 28,
+                  "pred_present": 27,
+                  "false_positives": 0
+                },
+                "personal_info.github_url": {
+                  "accuracy": 0.8421052631578947,
+                  "correct": 16,
+                  "gold_present": 19,
+                  "pred_present": 19,
+                  "false_positives": 2
+                },
+                "github_url": {
+                  "accuracy": 0.8421052631578947,
+                  "correct": 16,
+                  "gold_present": 19,
+                  "pred_present": 19,
+                  "false_positives": 2
+                }
+              },
+              "halluc": {
+                "total": 236,
+                "ungrounded": 0,
+                "rate": 0.0
+              },
+              "gold_ungrounded": {
+                "total": 233,
+                "ungrounded": 1,
+                "rate": 0.004291845493562232
+              },
+              "objective": {
+                "agreement": 1.0,
+                "agree_count": 34,
+                "total": 34
+              },
+              "education.school": {
+                "p": 0.9142857142857143,
+                "r": 0.9696969696969697,
+                "f1": 0.9411764705882354,
+                "tp": 32,
+                "fp": 3,
+                "fn": 1
+              },
+              "experience.company": {
+                "p": 0.9047619047619048,
+                "r": 0.7307692307692307,
+                "f1": 0.8085106382978723,
+                "tp": 19,
+                "fp": 2,
+                "fn": 7
+              },
+              "experience.job_title": {
+                "p": 0.9473684210526315,
+                "r": 1.0,
+                "f1": 0.972972972972973,
+                "tp": 18,
+                "fp": 1,
+                "fn": 0
+              },
+              "personal_projects.name": {
+                "p": 0.9066666666666666,
+                "r": 0.8947368421052632,
+                "f1": 0.9006622516556291,
+                "tp": 68,
+                "fp": 7,
+                "fn": 8
+              },
+              "skills": {
+                "p": 0.8986587183308494,
+                "r": 0.8282967032967034,
+                "f1": 0.8620443173695498,
+                "tp": 603,
+                "fp": 68,
+                "fn": 125
+              },
+              "certificates": {
+                "p": 0.6842105263157895,
+                "r": 0.7647058823529411,
+                "f1": 0.7222222222222222,
+                "tp": 13,
+                "fp": 6,
+                "fn": 4
+              },
+              "honours": {
+                "p": 0.2727272727272727,
+                "r": 0.5,
+                "f1": 0.3529411764705882,
+                "tp": 3,
+                "fp": 8,
+                "fn": 3
+              },
+              "languages.language": {
+                "p": 0.5813953488372093,
+                "r": 0.9615384615384616,
+                "f1": 0.7246376811594203,
+                "tp": 25,
+                "fp": 18,
+                "fn": 1
+              },
+              "skills_canonical": {
+                "p": 0.9194244604316547,
+                "r": 0.8452380952380952,
+                "f1": 0.8807718814610613,
+                "tp": 639,
+                "fp": 56,
+                "fn": 117
+              },
+              "languages": {
+                "p": 0.5813953488372093,
+                "r": 0.9615384615384616,
+                "f1": 0.7246376811594203,
+                "tp": 25,
+                "fp": 18,
+                "fn": 1
+              },
+              "personal_info.full_name": {
+                "accuracy": 0.9615384615384616,
+                "correct": 25,
+                "gold_present": 26,
+                "pred_present": 29,
+                "false_positives": 3
+              },
+              "full_name": {
+                "accuracy": 0.9615384615384616,
+                "correct": 25,
+                "gold_present": 26,
+                "pred_present": 29,
+                "false_positives": 3
+              },
+              "personal_info.email": {
+                "accuracy": 0.9310344827586207,
+                "correct": 27,
+                "gold_present": 29,
+                "pred_present": 29,
+                "false_positives": 0
+              },
+              "email": {
+                "accuracy": 0.9310344827586207,
+                "correct": 27,
+                "gold_present": 29,
+                "pred_present": 29,
+                "false_positives": 0
+              },
+              "personal_info.phone": {
+                "accuracy": 0.9642857142857143,
+                "correct": 27,
+                "gold_present": 28,
+                "pred_present": 27,
+                "false_positives": 0
+              },
+              "phone": {
+                "accuracy": 0.9642857142857143,
+                "correct": 27,
+                "gold_present": 28,
+                "pred_present": 27,
+                "false_positives": 0
+              },
+              "personal_info.github_url": {
+                "accuracy": 0.8421052631578947,
+                "correct": 16,
+                "gold_present": 19,
+                "pred_present": 19,
+                "false_positives": 2
+              },
+              "github_url": {
+                "accuracy": 0.8421052631578947,
+                "correct": 16,
+                "gold_present": 19,
+                "pred_present": 19,
+                "false_positives": 2
+              }
+            },
+            "v7aug2": {
+              "n": 34,
+              "valid_rate": 1.0,
+              "hallucination_rate": 0.0,
+              "gold_ungrounded_rate": 0.004291845493562232,
+              "objective_agreement": 1.0,
+              "latency": null,
+              "fields": {
+                "education.school": {
+                  "p": 0.9411764705882353,
+                  "r": 0.9696969696969697,
+                  "f1": 0.955223880597015,
+                  "tp": 32,
+                  "fp": 2,
+                  "fn": 1
+                },
+                "experience.company": {
+                  "p": 0.8571428571428571,
+                  "r": 0.6923076923076923,
+                  "f1": 0.7659574468085107,
+                  "tp": 18,
+                  "fp": 3,
+                  "fn": 8
+                },
+                "experience.job_title": {
+                  "p": 1.0,
+                  "r": 1.0,
+                  "f1": 1.0,
+                  "tp": 17,
+                  "fp": 0,
+                  "fn": 0
+                },
+                "personal_projects.name": {
+                  "p": 0.9452054794520548,
+                  "r": 0.9078947368421053,
+                  "f1": 0.9261744966442953,
+                  "tp": 69,
+                  "fp": 4,
+                  "fn": 7
+                },
+                "skills": {
+                  "p": 0.8925035360678925,
+                  "r": 0.8667582417582418,
+                  "f1": 0.8794425087108014,
+                  "tp": 631,
+                  "fp": 76,
+                  "fn": 97
+                },
+                "certificates": {
+                  "p": 0.38095238095238093,
+                  "r": 0.47058823529411764,
+                  "f1": 0.42105263157894735,
+                  "tp": 8,
+                  "fp": 13,
+                  "fn": 9
+                },
+                "honours": {
+                  "p": 0.3,
+                  "r": 0.5,
+                  "f1": 0.37499999999999994,
+                  "tp": 3,
+                  "fp": 7,
+                  "fn": 3
+                },
+                "languages.language": {
+                  "p": 0.7241379310344828,
+                  "r": 0.8076923076923077,
+                  "f1": 0.7636363636363636,
+                  "tp": 21,
+                  "fp": 8,
+                  "fn": 5
+                },
+                "skills_canonical": {
+                  "p": 0.9217032967032966,
+                  "r": 0.8875661375661376,
+                  "f1": 0.9043126684636119,
+                  "tp": 671,
+                  "fp": 57,
+                  "fn": 85
+                },
+                "languages": {
+                  "p": 0.7241379310344828,
+                  "r": 0.8076923076923077,
+                  "f1": 0.7636363636363636,
+                  "tp": 21,
+                  "fp": 8,
+                  "fn": 5
+                }
+              },
+              "scalars": {
+                "personal_info.full_name": {
+                  "accuracy": 0.9615384615384616,
+                  "correct": 25,
+                  "gold_present": 26,
+                  "pred_present": 27,
+                  "false_positives": 1
+                },
+                "full_name": {
+                  "accuracy": 0.9615384615384616,
+                  "correct": 25,
+                  "gold_present": 26,
+                  "pred_present": 27,
+                  "false_positives": 1
+                },
+                "personal_info.email": {
+                  "accuracy": 0.9310344827586207,
+                  "correct": 27,
+                  "gold_present": 29,
+                  "pred_present": 28,
+                  "false_positives": 0
+                },
+                "email": {
+                  "accuracy": 0.9310344827586207,
+                  "correct": 27,
+                  "gold_present": 29,
+                  "pred_present": 28,
+                  "false_positives": 0
+                },
+                "personal_info.phone": {
+                  "accuracy": 0.9642857142857143,
+                  "correct": 27,
+                  "gold_present": 28,
+                  "pred_present": 27,
+                  "false_positives": 0
+                },
+                "phone": {
+                  "accuracy": 0.9642857142857143,
+                  "correct": 27,
+                  "gold_present": 28,
+                  "pred_present": 27,
+                  "false_positives": 0
+                },
+                "personal_info.github_url": {
+                  "accuracy": 0.8421052631578947,
+                  "correct": 16,
+                  "gold_present": 19,
+                  "pred_present": 19,
+                  "false_positives": 1
+                },
+                "github_url": {
+                  "accuracy": 0.8421052631578947,
+                  "correct": 16,
+                  "gold_present": 19,
+                  "pred_present": 19,
+                  "false_positives": 1
+                }
+              },
+              "halluc": {
+                "total": 233,
+                "ungrounded": 0,
+                "rate": 0.0
+              },
+              "gold_ungrounded": {
+                "total": 233,
+                "ungrounded": 1,
+                "rate": 0.004291845493562232
+              },
+              "objective": {
+                "agreement": 1.0,
+                "agree_count": 34,
+                "total": 34
+              },
+              "education.school": {
+                "p": 0.9411764705882353,
+                "r": 0.9696969696969697,
+                "f1": 0.955223880597015,
+                "tp": 32,
+                "fp": 2,
+                "fn": 1
+              },
+              "experience.company": {
+                "p": 0.8571428571428571,
+                "r": 0.6923076923076923,
+                "f1": 0.7659574468085107,
+                "tp": 18,
+                "fp": 3,
+                "fn": 8
+              },
+              "experience.job_title": {
+                "p": 1.0,
+                "r": 1.0,
+                "f1": 1.0,
+                "tp": 17,
+                "fp": 0,
+                "fn": 0
+              },
+              "personal_projects.name": {
+                "p": 0.9452054794520548,
+                "r": 0.9078947368421053,
+                "f1": 0.9261744966442953,
+                "tp": 69,
+                "fp": 4,
+                "fn": 7
+              },
+              "skills": {
+                "p": 0.8925035360678925,
+                "r": 0.8667582417582418,
+                "f1": 0.8794425087108014,
+                "tp": 631,
+                "fp": 76,
+                "fn": 97
+              },
+              "certificates": {
+                "p": 0.38095238095238093,
+                "r": 0.47058823529411764,
+                "f1": 0.42105263157894735,
+                "tp": 8,
+                "fp": 13,
+                "fn": 9
+              },
+              "honours": {
+                "p": 0.3,
+                "r": 0.5,
+                "f1": 0.37499999999999994,
+                "tp": 3,
+                "fp": 7,
+                "fn": 3
+              },
+              "languages.language": {
+                "p": 0.7241379310344828,
+                "r": 0.8076923076923077,
+                "f1": 0.7636363636363636,
+                "tp": 21,
+                "fp": 8,
+                "fn": 5
+              },
+              "skills_canonical": {
+                "p": 0.9217032967032966,
+                "r": 0.8875661375661376,
+                "f1": 0.9043126684636119,
+                "tp": 671,
+                "fp": 57,
+                "fn": 85
+              },
+              "languages": {
+                "p": 0.7241379310344828,
+                "r": 0.8076923076923077,
+                "f1": 0.7636363636363636,
+                "tp": 21,
+                "fp": 8,
+                "fn": 5
+              },
+              "personal_info.full_name": {
+                "accuracy": 0.9615384615384616,
+                "correct": 25,
+                "gold_present": 26,
+                "pred_present": 27,
+                "false_positives": 1
+              },
+              "full_name": {
+                "accuracy": 0.9615384615384616,
+                "correct": 25,
+                "gold_present": 26,
+                "pred_present": 27,
+                "false_positives": 1
+              },
+              "personal_info.email": {
+                "accuracy": 0.9310344827586207,
+                "correct": 27,
+                "gold_present": 29,
+                "pred_present": 28,
+                "false_positives": 0
+              },
+              "email": {
+                "accuracy": 0.9310344827586207,
+                "correct": 27,
+                "gold_present": 29,
+                "pred_present": 28,
+                "false_positives": 0
+              },
+              "personal_info.phone": {
+                "accuracy": 0.9642857142857143,
+                "correct": 27,
+                "gold_present": 28,
+                "pred_present": 27,
+                "false_positives": 0
+              },
+              "phone": {
+                "accuracy": 0.9642857142857143,
+                "correct": 27,
+                "gold_present": 28,
+                "pred_present": 27,
+                "false_positives": 0
+              },
+              "personal_info.github_url": {
+                "accuracy": 0.8421052631578947,
+                "correct": 16,
+                "gold_present": 19,
+                "pred_present": 19,
+                "false_positives": 1
+              },
+              "github_url": {
+                "accuracy": 0.8421052631578947,
+                "correct": 16,
+                "gold_present": 19,
+                "pred_present": 19,
+                "false_positives": 1
+              }
+            }
+          },
+          "diff_ci95": {
+            "v7aug-base": {
+              "valid_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "hallucination_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "experience.company F1": {
+                "diff": -0.08804108584005876,
+                "ci95": [
+                  -0.27813267813267817,
+                  0.13293452974410092
+                ]
+              },
+              "experience.job_title F1": {
+                "diff": 0.014639639639639657,
+                "ci95": [
+                  -0.07000000000000006,
+                  0.07894736842105254
+                ]
+              },
+              "education.school F1": {
+                "diff": -0.02941176470588225,
+                "ci95": [
+                  -0.1018633540372671,
+                  0.02857142857142858
+                ]
+              },
+              "personal_projects.name F1": {
+                "diff": 0.057894956058144764,
+                "ci95": [
+                  -0.030776914192964244,
+                  0.16836931912308783
+                ]
+              },
+              "skills F1": {
+                "diff": 0.06119685974243105,
+                "ci95": [
+                  0.03286058658622826,
+                  0.08966565349544076
+                ]
+              },
+              "skills_canonical F1": {
+                "diff": 0.050274944769434504,
+                "ci95": [
+                  0.02103340146148891,
+                  0.07900715206098774
+                ]
+              },
+              "certificates F1": {
+                "diff": 0.41452991452991456,
+                "ci95": [
+                  -0.08683473389355756,
+                  0.888888888888889
+                ]
+              },
+              "honours F1": {
+                "diff": 0.3529411764705882,
+                "ci95": [
+                  0.0,
+                  0.7500000000000001
+                ]
+              },
+              "languages F1": {
+                "diff": -0.15255530129672001,
+                "ci95": [
+                  -0.3525046382189241,
+                  0.04659498207885293
+                ]
+              },
+              "F1 trung bình (macro)": {
+                "diff": 0.07889929932475714,
+                "ci95": [
+                  -0.03224833805267979,
+                  0.18264144329638998
+                ]
+              },
+              "full_name Acc": {
+                "diff": 0.038461538461538436,
+                "ci95": [
+                  -0.08695652173913049,
+                  0.17391304347826086
+                ]
+              },
+              "email Acc": {
+                "diff": 0.03448275862068961,
+                "ci95": [
+                  0.0,
+                  0.1071428571428572
+                ]
+              },
+              "phone Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "github_url Acc": {
+                "diff": -0.052631578947368474,
+                "ci95": [
+                  -0.25,
+                  0.125
+                ]
+              }
+            },
+            "v7aug2-base": {
+              "valid_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "hallucination_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "experience.company F1": {
+                "diff": -0.1305942773294203,
+                "ci95": [
+                  -0.33028083028083033,
+                  0.10314465408805018
+                ]
+              },
+              "experience.job_title F1": {
+                "diff": 0.04166666666666663,
+                "ci95": [
+                  0.0,
+                  0.09375
+                ]
+              },
+              "education.school F1": {
+                "diff": -0.015364354697102622,
+                "ci95": [
+                  -0.09090909090909105,
+                  0.05882352941176472
+                ]
+              },
+              "personal_projects.name F1": {
+                "diff": 0.08340720104681099,
+                "ci95": [
+                  -0.025370529551197007,
+                  0.2121292372881356
+                ]
+              },
+              "skills F1": {
+                "diff": 0.0785950510836827,
+                "ci95": [
+                  0.04649871257636207,
+                  0.11149283533004473
+                ]
+              },
+              "skills_canonical F1": {
+                "diff": 0.07381573177198508,
+                "ci95": [
+                  0.044606392079519996,
+                  0.10588208846175451
+                ]
+              },
+              "certificates F1": {
+                "diff": 0.11336032388663969,
+                "ci95": [
+                  -0.16666666666666669,
+                  0.6666666666666666
+                ]
+              },
+              "honours F1": {
+                "diff": 0.37499999999999994,
+                "ci95": [
+                  0.0,
+                  0.7826086956521738
+                ]
+              },
+              "languages F1": {
+                "diff": -0.11355661881977674,
+                "ci95": [
+                  -0.3358662613981762,
+                  0.08840146227982737
+                ]
+              },
+              "F1 trung bình (macro)": {
+                "diff": 0.054064248979687535,
+                "ci95": [
+                  -0.0445049726894341,
+                  0.1729984564302045
+                ]
+              },
+              "full_name Acc": {
+                "diff": 0.038461538461538436,
+                "ci95": [
+                  -0.08695652173913049,
+                  0.17391304347826086
+                ]
+              },
+              "email Acc": {
+                "diff": 0.03448275862068961,
+                "ci95": [
+                  -0.07407407407407407,
+                  0.16129032258064513
+                ]
+              },
+              "phone Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "github_url Acc": {
+                "diff": -0.052631578947368474,
+                "ci95": [
+                  -0.25,
+                  0.125
+                ]
+              }
+            },
+            "v7aug2-v7aug": {
+              "valid_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "hallucination_rate": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "experience.company F1": {
+                "diff": -0.04255319148936154,
+                "ci95": [
+                  -0.14920634920634912,
+                  0.037617554858934255
+                ]
+              },
+              "experience.job_title F1": {
+                "diff": 0.027027027027026973,
+                "ci95": [
+                  0.0,
+                  0.09677419354838712
+                ]
+              },
+              "education.school F1": {
+                "diff": 0.014047410008779626,
+                "ci95": [
+                  0.0,
+                  0.0461538461538461
+                ]
+              },
+              "personal_projects.name F1": {
+                "diff": 0.02551224498866622,
+                "ci95": [
+                  -0.0399337504600662,
+                  0.09739619985925396
+                ]
+              },
+              "skills F1": {
+                "diff": 0.017398191341251645,
+                "ci95": [
+                  -0.0014652327833813983,
+                  0.04358928651400751
+                ]
+              },
+              "skills_canonical F1": {
+                "diff": 0.02354078700255058,
+                "ci95": [
+                  0.002557896388838965,
+                  0.05643145397030058
+                ]
+              },
+              "certificates F1": {
+                "diff": -0.30116959064327486,
+                "ci95": [
+                  -0.6794871794871794,
+                  0.1428571428571429
+                ]
+              },
+              "honours F1": {
+                "diff": 0.022058823529411742,
+                "ci95": [
+                  0.0,
+                  0.04968944099378869
+                ]
+              },
+              "languages F1": {
+                "diff": 0.03899868247694327,
+                "ci95": [
+                  -0.1275544576689872,
+                  0.2153846153846154
+                ]
+              },
+              "F1 trung bình (macro)": {
+                "diff": -0.02483505034506961,
+                "ci95": [
+                  -0.08568224748401532,
+                  0.043032024061999796
+                ]
+              },
+              "full_name Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "email Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  -0.09999999999999998,
+                  0.09999999999999998
+                ]
+              },
+              "phone Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "github_url Acc": {
+                "diff": 0.0,
+                "ci95": [
+                  0.0,
+                  0.0
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "label_changes": {
+    "A": {
+      "base": {
+        "valid_rate": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hallucination_rate": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "experience.company F1": {
+          "diff": -0.016142270861833063,
+          "ci95": [
+            -0.057777777777777706,
+            0.0
+          ]
+        },
+        "experience.job_title F1": {
+          "diff": 0.017345399698341035,
+          "ci95": [
+            0.0,
+            0.06593406593406603
+          ]
+        },
+        "education.school F1": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "personal_projects.name F1": {
+          "diff": -0.018131374311281312,
+          "ci95": [
+            -0.08683831760754845,
+            0.019566736547868557
+          ]
+        },
+        "skills F1": {
+          "diff": 0.003046187885325402,
+          "ci95": [
+            -0.03693647791279597,
+            0.040110970996216855
+          ]
+        },
+        "skills_canonical F1": {
+          "diff": -0.020437739826419388,
+          "ci95": [
+            -0.055569531795946925,
+            0.007183993941930256
+          ]
+        },
+        "certificates F1": {
+          "diff": -0.13675213675213677,
+          "ci95": [
+            -0.6875000000000001,
+            0.3891547049441787
+          ]
+        },
+        "honours F1": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "languages F1": {
+          "diff": 0.0,
+          "ci95": [
+            -0.048028673835125435,
+            0.04781813430885817
+          ]
+        },
+        "F1 trung bình (macro)": {
+          "diff": -0.018829274292698095,
+          "ci95": [
+            -0.08884869767059911,
+            0.04950568692367385
+          ]
+        },
+        "full_name Acc": {
+          "diff": 0.09890109890109888,
+          "ci95": [
+            0.0,
+            0.2157809983896941
+          ]
+        },
+        "email Acc": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "phone Acc": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "github_url Acc": {
+          "diff": 0.005847953216374324,
+          "ci95": [
+            0.0,
+            0.028708133971291905
+          ]
+        }
+      },
+      "v7aug": {
+        "valid_rate": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hallucination_rate": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "experience.company F1": {
+          "diff": -0.02467343976777936,
+          "ci95": [
+            -0.08477237048665609,
+            0.0
+          ]
+        },
+        "experience.job_title F1": {
+          "diff": 0.026984126984127,
+          "ci95": [
+            0.0,
+            0.09677419354838712
+          ]
+        },
+        "education.school F1": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "personal_projects.name F1": {
+          "diff": 0.03429313704264991,
+          "ci95": [
+            0.0,
+            0.09134450906602809
+          ]
+        },
+        "skills F1": {
+          "diff": 0.014615566854372819,
+          "ci95": [
+            -0.027181688125893833,
+            0.05826987250791482
+          ]
+        },
+        "skills_canonical F1": {
+          "diff": -0.012704298273343184,
+          "ci95": [
+            -0.04457733079641224,
+            0.016143752158255587
+          ]
+        },
+        "certificates F1": {
+          "diff": 0.4797979797979798,
+          "ci95": [
+            0.08421052631578951,
+            0.7536679536679537
+          ]
+        },
+        "honours F1": {
+          "diff": -0.09150326797385622,
+          "ci95": [
+            -0.5,
+            0.03913043478260869
+          ]
+        },
+        "languages F1": {
+          "diff": 0.0,
+          "ci95": [
+            -0.05628997867803842,
+            0.05339105339105332
+          ]
+        },
+        "F1 trung bình (macro)": {
+          "diff": 0.054939262867186756,
+          "ci95": [
+            -0.017127850498628416,
+            0.09599380000806257
+          ]
+        },
+        "full_name Acc": {
+          "diff": 0.14010989010989017,
+          "ci95": [
+            0.032258064516129115,
+            0.2703448275862068
+          ]
+        },
+        "email Acc": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "phone Acc": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "github_url Acc": {
+          "diff": 0.00877192982456132,
+          "ci95": [
+            0.0,
+            0.04102564102564099
+          ]
+        }
+      },
+      "v7aug2": {
+        "valid_rate": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hallucination_rate": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "experience.company F1": {
+          "diff": -0.026360544217687076,
+          "ci95": [
+            -0.09100101112234582,
+            0.0
+          ]
+        },
+        "experience.job_title F1": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "education.school F1": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "personal_projects.name F1": {
+          "diff": 0.010045464386230885,
+          "ci95": [
+            -0.018081494057725078,
+            0.043798754741286805
+          ]
+        },
+        "skills F1": {
+          "diff": 0.029511669527740314,
+          "ci95": [
+            -0.016324010738674843,
+            0.07367600930786389
+          ]
+        },
+        "skills_canonical F1": {
+          "diff": 0.0023410842202790105,
+          "ci95": [
+            -0.033709338690787405,
+            0.03423556505702385
+          ]
+        },
+        "certificates F1": {
+          "diff": -0.2075187969924812,
+          "ci95": [
+            -0.6285714285714286,
+            0.2571428571428572
+          ]
+        },
+        "honours F1": {
+          "diff": -0.21323529411764702,
+          "ci95": [
+            -0.6,
+            0.0
+          ]
+        },
+        "languages F1": {
+          "diff": 0.036363636363636154,
+          "ci95": [
+            0.0,
+            0.10526315789473695
+          ]
+        },
+        "F1 trung bình (macro)": {
+          "diff": -0.04639923313127603,
+          "ci95": [
+            -0.1111904032306974,
+            0.020424032071323928
+          ]
+        },
+        "full_name Acc": {
+          "diff": 0.14010989010989017,
+          "ci95": [
+            0.032258064516129115,
+            0.2703448275862068
+          ]
+        },
+        "email Acc": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "phone Acc": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "github_url Acc": {
+          "diff": 0.00877192982456132,
+          "ci95": [
+            0.0,
+            0.04102564102564099
+          ]
+        }
+      }
+    },
+    "B": {
+      "base": {
+        "valid_rate": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hallucination_rate": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "experience.company F1": {
+          "diff": 0.015195791934541236,
+          "ci95": [
+            0.0,
+            0.05590062111801242
+          ]
+        },
+        "experience.job_title F1": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "education.school F1": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "personal_projects.name F1": {
+          "diff": -0.017838765008576285,
+          "ci95": [
+            -0.08473722938693329,
+            0.019555214723926295
+          ]
+        },
+        "skills F1": {
+          "diff": 0.0031025668589720334,
+          "ci95": [
+            -0.03707204567366784,
+            0.04079719545613336
+          ]
+        },
+        "skills_canonical F1": {
+          "diff": -0.020595959483236448,
+          "ci95": [
+            -0.056025146170258,
+            0.007223265601428386
+          ]
+        },
+        "certificates F1": {
+          "diff": -0.13675213675213677,
+          "ci95": [
+            -0.6875000000000001,
+            0.3891547049441787
+          ]
+        },
+        "honours F1": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "languages F1": {
+          "diff": 0.03508771929824561,
+          "ci95": [
+            0.0,
+            0.09863945578231303
+          ]
+        },
+        "F1 trung bình (macro)": {
+          "diff": -0.012650602958619306,
+          "ci95": [
+            -0.08296178801856824,
+            0.055066463361857165
+          ]
+        },
+        "full_name Acc": {
+          "diff": 0.10164835164835173,
+          "ci95": [
+            0.0,
+            0.2216117216117216
+          ]
+        },
+        "email Acc": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "phone Acc": {
+          "diff": -0.0357142857142857,
+          "ci95": [
+            -0.12,
+            0.0
+          ]
+        },
+        "github_url Acc": {
+          "diff": 0.005847953216374324,
+          "ci95": [
+            0.0,
+            0.028708133971291905
+          ]
+        }
+      },
+      "v7aug": {
+        "valid_rate": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hallucination_rate": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "experience.company F1": {
+          "diff": 0.016843971631205545,
+          "ci95": [
+            0.0,
+            0.06279069767441858
+          ]
+        },
+        "experience.job_title F1": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "education.school F1": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "personal_projects.name F1": {
+          "diff": 0.03442021343906854,
+          "ci95": [
+            0.0,
+            0.09215686274509804
+          ]
+        },
+        "skills F1": {
+          "diff": 0.013256870864556958,
+          "ci95": [
+            -0.028353157816154884,
+            0.0563235476278956
+          ]
+        },
+        "skills_canonical F1": {
+          "diff": -0.014110552840460033,
+          "ci95": [
+            -0.0463571634288934,
+            0.01367216227419199
+          ]
+        },
+        "certificates F1": {
+          "diff": 0.4797979797979798,
+          "ci95": [
+            0.08421052631578951,
+            0.7536679536679537
+          ]
+        },
+        "honours F1": {
+          "diff": -0.09150326797385622,
+          "ci95": [
+            -0.5,
+            0.03913043478260869
+          ]
+        },
+        "languages F1": {
+          "diff": 0.0,
+          "ci95": [
+            -0.05765969474279253,
+            0.054131054131054124
+          ]
+        },
+        "F1 trung bình (macro)": {
+          "diff": 0.0566019709698693,
+          "ci95": [
+            -0.01344715181128775,
+            0.09771973464643013
+          ]
+        },
+        "full_name Acc": {
+          "diff": 0.14010989010989017,
+          "ci95": [
+            0.032258064516129115,
+            0.2703448275862068
+          ]
+        },
+        "email Acc": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "phone Acc": {
+          "diff": -0.0357142857142857,
+          "ci95": [
+            -0.12,
+            0.0
+          ]
+        },
+        "github_url Acc": {
+          "diff": 0.00877192982456132,
+          "ci95": [
+            0.0,
+            0.04102564102564099
+          ]
+        }
+      },
+      "v7aug2": {
+        "valid_rate": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "hallucination_rate": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "experience.company F1": {
+          "diff": 0.015957446808510745,
+          "ci95": [
+            0.0,
+            0.06007509386733412
+          ]
+        },
+        "experience.job_title F1": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "education.school F1": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "personal_projects.name F1": {
+          "diff": 0.010045464386230885,
+          "ci95": [
+            -0.018081494057725078,
+            0.043798754741286805
+          ]
+        },
+        "skills F1": {
+          "diff": 0.028260311214278522,
+          "ci95": [
+            -0.016839551407421882,
+            0.0716434364910623
+          ]
+        },
+        "skills_canonical F1": {
+          "diff": 0.0009996191059378212,
+          "ci95": [
+            -0.03468474379669295,
+            0.03206973573892613
+          ]
+        },
+        "certificates F1": {
+          "diff": -0.2075187969924812,
+          "ci95": [
+            -0.6285714285714286,
+            0.2571428571428572
+          ]
+        },
+        "honours F1": {
+          "diff": -0.21323529411764702,
+          "ci95": [
+            -0.6,
+            0.0
+          ]
+        },
+        "languages F1": {
+          "diff": 0.036363636363636154,
+          "ci95": [
+            0.0,
+            0.10526315789473695
+          ]
+        },
+        "F1 trung bình (macro)": {
+          "diff": -0.041265904042184,
+          "ci95": [
+            -0.10431445265100003,
+            0.025468224623404145
+          ]
+        },
+        "full_name Acc": {
+          "diff": 0.14010989010989017,
+          "ci95": [
+            0.032258064516129115,
+            0.2703448275862068
+          ]
+        },
+        "email Acc": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "phone Acc": {
+          "diff": -0.0357142857142857,
+          "ci95": [
+            -0.12,
+            0.0
+          ]
+        },
+        "github_url Acc": {
+          "diff": 0.00877192982456132,
+          "ci95": [
+            0.0,
+            0.04102564102564099
+          ]
+        }
+      }
+    }
+  },
+  "sources": {
+    "base": {
+      "path": "data/ft_compare/run_v7b/base/all_pdf/predictions.jsonl",
+      "sha256": "e8659f0fe008c445be1168cac2a85afdb07b0f87045d70ef3ab9a0df4e3ddf34"
+    },
+    "v7aug": {
+      "path": "data/ft_compare/run_v7b/v7aug/all_pdf/predictions.jsonl",
+      "sha256": "94f8c22b787a82d6a83e465c7caee487708da0a7f404c2da2a22cc09d2f9456d"
+    },
+    "v7aug2": {
+      "path": "data/ft_compare/run_v7b/v7aug2/all_pdf/predictions.jsonl",
+      "sha256": "92f2f8646d902fcf32343c19547e98a20879b565644b378aa609d71bcef0e2c1"
+    }
+  },
+  "data_sha256": {
+    "gold_reviewed_unseen.jsonl": "59e4d094c99e33722ee0b52d8f125090059ac08723cc047a6a86545abf78ef45",
+    "gold_reviewed_unseen_v7conv.jsonl": "ca59b28d56b7d90336f348dfeb43954eb43e06243ad4e0f3c85e4b0105dd0d2f",
+    "cases_34.jsonl": "bef693653488e360e425923c535d3f1daa10dde70af75d299c43b2a66d136a5b"
+  },
+  "report_validation": {
+    "status": "match",
+    "checked_rounded_point_values": 96,
+    "mismatches": [],
+    "path": "/home/hocnguyen/Documents/Projects/PTIT Projects/recruit_system/evidence/ft-compare-v7b/report.md"
+  }
+}

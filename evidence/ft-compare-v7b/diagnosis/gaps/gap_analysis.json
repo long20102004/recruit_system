@@ -1,0 +1,961 @@
+{
+  "n": 34,
+  "seed": 20261130,
+  "rounds": 2000,
+  "variants": {
+    "A": {
+      "personal_info.full_name": {
+        "metric": "accuracy",
+        "points": {
+          "base_gpu": 0.7857142857142857,
+          "base_cpu_v4": 0.7857142857142857,
+          "base_cpu_v7": 0.7857142857142857,
+          "v7aug2": 0.8214285714285714
+        },
+        "delta": 0.0357142857142857,
+        "ci95": [
+          -0.07692307692307687,
+          0.16129032258064513
+        ],
+        "within_cpu_range": false
+      },
+      "personal_info.email": {
+        "metric": "accuracy",
+        "points": {
+          "base_gpu": 0.896551724137931,
+          "base_cpu_v4": 0.9310344827586207,
+          "base_cpu_v7": 0.9310344827586207,
+          "v7aug2": 0.9310344827586207
+        },
+        "delta": 0.03448275862068961,
+        "ci95": [
+          -0.07407407407407407,
+          0.16129032258064513
+        ],
+        "within_cpu_range": true
+      },
+      "personal_info.phone": {
+        "metric": "accuracy",
+        "points": {
+          "base_gpu": 1.0,
+          "base_cpu_v4": 0.9629629629629629,
+          "base_cpu_v7": 0.9629629629629629,
+          "v7aug2": 1.0
+        },
+        "delta": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "within_cpu_range": true
+      },
+      "personal_info.github_url": {
+        "metric": "accuracy",
+        "points": {
+          "base_gpu": 0.8888888888888888,
+          "base_cpu_v4": 0.8333333333333334,
+          "base_cpu_v7": 0.8888888888888888,
+          "v7aug2": 0.8333333333333334
+        },
+        "delta": -0.05555555555555547,
+        "ci95": [
+          -0.26315789473684215,
+          0.1333333333333333
+        ],
+        "within_cpu_range": true
+      },
+      "education.school": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.9705882352941176,
+          "base_cpu_v4": 0.9705882352941176,
+          "base_cpu_v7": 0.9014084507042254,
+          "v7aug2": 0.955223880597015
+        },
+        "delta": -0.015364354697102622,
+        "ci95": [
+          -0.09090909090909105,
+          0.05882352941176472
+        ],
+        "within_cpu_range": true
+      },
+      "experience.company": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.627906976744186,
+          "base_cpu_v4": 0.627906976744186,
+          "base_cpu_v7": 0.5869565217391305,
+          "v7aug2": 0.7346938775510203
+        },
+        "delta": 0.10678690080683428,
+        "ci95": [
+          -0.18371212121212122,
+          0.4024024024024023
+        ],
+        "within_cpu_range": false
+      },
+      "experience.job_title": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.8846153846153846,
+          "base_cpu_v4": 0.8846153846153846,
+          "base_cpu_v7": 0.923076923076923,
+          "v7aug2": 0.9696969696969697
+        },
+        "delta": 0.08508158508158514,
+        "ci95": [
+          -0.003276003276003303,
+          0.18181818181818188
+        ],
+        "within_cpu_range": false
+      },
+      "personal_projects.name": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.8588957055214724,
+          "base_cpu_v4": 0.8,
+          "base_cpu_v7": 0.8625,
+          "v7aug2": 0.9161290322580644
+        },
+        "delta": 0.05723332673659198,
+        "ci95": [
+          -0.04097452934662238,
+          0.18272274988692894
+        ],
+        "within_cpu_range": true
+      },
+      "skills": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.7792571829011914,
+          "base_cpu_v4": 0.763046544428773,
+          "base_cpu_v7": 0.7676056338028169,
+          "v7aug2": 0.8421052631578947
+        },
+        "delta": 0.0628480802567033,
+        "ci95": [
+          0.02645550045700762,
+          0.09695809499791752
+        ],
+        "within_cpu_range": false
+      },
+      "skills_canonical": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.853658536585366,
+          "base_cpu_v4": 0.8466257668711656,
+          "base_cpu_v7": 0.8548057259713702,
+          "v7aug2": 0.9023569023569022
+        },
+        "delta": 0.0486983657715363,
+        "ci95": [
+          0.016926561367765047,
+          0.08220189811655654
+        ],
+        "within_cpu_range": false
+      },
+      "certificates": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.4444444444444444,
+          "base_cpu_v4": 0.38095238095238093,
+          "base_cpu_v7": 0.1951219512195122,
+          "v7aug2": 0.6285714285714286
+        },
+        "delta": 0.18412698412698414,
+        "ci95": [
+          -0.01839080459770115,
+          0.5882352941176471
+        ],
+        "within_cpu_range": true
+      },
+      "honours": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.0,
+          "base_cpu_v4": 0.07142857142857142,
+          "base_cpu_v7": 0.11764705882352941,
+          "v7aug2": 0.588235294117647
+        },
+        "delta": 0.588235294117647,
+        "ci95": [
+          0.10526315789473685,
+          0.9
+        ],
+        "within_cpu_range": false
+      },
+      "languages": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.5555555555555556,
+          "base_cpu_v4": 0.5050505050505051,
+          "base_cpu_v7": 0.6097560975609756,
+          "v7aug2": 0.7272727272727274
+        },
+        "delta": 0.17171717171717182,
+        "ci95": [
+          -0.030864197530864113,
+          0.3779738037957766
+        ],
+        "within_cpu_range": false
+      },
+      "education.major": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.6666666666666666,
+          "base_cpu_v4": 0.7076923076923077,
+          "base_cpu_v7": 0.6666666666666666,
+          "v7aug2": 0.7096774193548387
+        },
+        "delta": 0.043010752688172116,
+        "ci95": [
+          0.009324009324009341,
+          0.09068825910931166
+        ],
+        "within_cpu_range": false
+      },
+      "education.start_year": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.9375,
+          "base_cpu_v4": 0.9375,
+          "base_cpu_v7": 0.7272727272727273,
+          "v7aug2": 0.9375
+        },
+        "delta": 0.0,
+        "ci95": [
+          -0.0418470418470418,
+          0.0459267359212685
+        ],
+        "within_cpu_range": true
+      },
+      "education.end_year": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.8275862068965517,
+          "base_cpu_v4": 0.8275862068965517,
+          "base_cpu_v7": 0.6333333333333333,
+          "v7aug2": 0.9411764705882353
+        },
+        "delta": 0.11359026369168357,
+        "ci95": [
+          0.029885057471264354,
+          0.2142857142857143
+        ],
+        "within_cpu_range": true
+      },
+      "education.gpa": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.75,
+          "base_cpu_v4": 0.7142857142857143,
+          "base_cpu_v7": 0.5714285714285714,
+          "v7aug2": 0.8333333333333334
+        },
+        "delta": 0.08333333333333337,
+        "ci95": [
+          -0.08353808353808356,
+          0.2603174603174603
+        ],
+        "within_cpu_range": true
+      },
+      "experience.start_date": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.38461538461538464,
+          "base_cpu_v4": 0.4050632911392405,
+          "base_cpu_v7": 0.42857142857142855,
+          "v7aug2": 0.7083333333333334
+        },
+        "delta": 0.32371794871794873,
+        "ci95": [
+          0.13157894736842107,
+          0.5567086730911787
+        ],
+        "within_cpu_range": false
+      },
+      "experience.end_date": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.4225352112676056,
+          "base_cpu_v4": 0.40540540540540543,
+          "base_cpu_v7": 0.3684210526315789,
+          "v7aug2": 0.717948717948718
+        },
+        "delta": 0.2954135066811123,
+        "ci95": [
+          0.1003344481605351,
+          0.5230769230769231
+        ],
+        "within_cpu_range": false
+      },
+      "experience.description": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.32098765432098764,
+          "base_cpu_v4": 0.3219814241486068,
+          "base_cpu_v7": 0.3684210526315789,
+          "v7aug2": 0.46218487394957986
+        },
+        "delta": 0.14119721962859222,
+        "ci95": [
+          0.008180367118914567,
+          0.3806267806267807
+        ],
+        "within_cpu_range": false
+      },
+      "personal_projects.role": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.6753246753246753,
+          "base_cpu_v4": 0.6753246753246753,
+          "base_cpu_v7": 0.6923076923076923,
+          "v7aug2": 0.8135593220338984
+        },
+        "delta": 0.13823464670922303,
+        "ci95": [
+          -0.05238095238095242,
+          0.32632293080054275
+        ],
+        "within_cpu_range": false
+      },
+      "personal_projects.team_size": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.4827586206896552,
+          "base_cpu_v4": 0.4827586206896552,
+          "base_cpu_v7": 0.6341463414634146,
+          "v7aug2": 0.782608695652174
+        },
+        "delta": 0.29985007496251875,
+        "ci95": [
+          -0.0007209805335255393,
+          0.5552115583075334
+        ],
+        "within_cpu_range": false
+      },
+      "personal_projects.start_date": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.4421052631578947,
+          "base_cpu_v4": 0.5052631578947369,
+          "base_cpu_v7": 0.4948453608247423,
+          "v7aug2": 0.8607594936708861
+        },
+        "delta": 0.4186542305129914,
+        "ci95": [
+          0.19090909090909092,
+          0.6385542168674698
+        ],
+        "within_cpu_range": false
+      },
+      "personal_projects.end_date": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.3333333333333333,
+          "base_cpu_v4": 0.4,
+          "base_cpu_v7": 0.3902439024390244,
+          "v7aug2": 0.8852459016393442
+        },
+        "delta": 0.5519125683060109,
+        "ci95": [
+          0.2884524744697564,
+          0.7692307692307692
+        ],
+        "within_cpu_range": false
+      },
+      "personal_projects.github_url": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.5853658536585366,
+          "base_cpu_v4": 0.5647058823529412,
+          "base_cpu_v7": 0.5853658536585366,
+          "v7aug2": 0.8571428571428571
+        },
+        "delta": 0.27177700348432055,
+        "ci95": [
+          0.11654493489996831,
+          0.45593495934959344
+        ],
+        "within_cpu_range": false
+      },
+      "personal_projects.description": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.23754789272030652,
+          "base_cpu_v4": 0.3282442748091603,
+          "base_cpu_v7": 0.2491103202846975,
+          "v7aug2": 0.5097087378640777
+        },
+        "delta": 0.27216084514377115,
+        "ci95": [
+          0.10983254615714899,
+          0.424807675171533
+        ],
+        "within_cpu_range": false
+      },
+      "personal_projects.tech_stack": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.7943037974683544,
+          "base_cpu_v4": 0.7827476038338658,
+          "base_cpu_v7": 0.7740916271721959,
+          "v7aug2": 0.881578947368421
+        },
+        "delta": 0.08727514990006657,
+        "ci95": [
+          -0.009221481894586492,
+          0.18389884229139564
+        ],
+        "within_cpu_range": false
+      },
+      "languages.note": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.40963855421686746,
+          "base_cpu_v4": 0.38636363636363635,
+          "base_cpu_v7": 0.4266666666666667,
+          "v7aug2": 0.6415094339622641
+        },
+        "delta": 0.23187087974539666,
+        "ci95": [
+          0.0028490028490028574,
+          0.45470085470085475
+        ],
+        "within_cpu_range": false
+      },
+      "objective.content": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.3283582089552239,
+          "base_cpu_v4": 0.3283582089552239,
+          "base_cpu_v7": 0.5,
+          "v7aug2": 0.5882352941176471
+        },
+        "delta": 0.2598770851624232,
+        "ci95": [
+          0.05882352941176466,
+          0.464349376114082
+        ],
+        "within_cpu_range": false
+      },
+      "objective.presence": {
+        "metric": "presence agreement",
+        "points": {
+          "base_gpu": 0.9705882352941176,
+          "base_cpu_v4": 0.9705882352941176,
+          "base_cpu_v7": 1.0,
+          "v7aug2": 1.0
+        },
+        "delta": 0.02941176470588236,
+        "ci95": [
+          0.0,
+          0.08823529411764706
+        ],
+        "within_cpu_range": true
+      }
+    },
+    "B": {
+      "personal_info.full_name": {
+        "metric": "accuracy",
+        "points": {
+          "base_gpu": 0.8214285714285714,
+          "base_cpu_v4": 0.8214285714285714,
+          "base_cpu_v7": 0.8214285714285714,
+          "v7aug2": 0.8214285714285714
+        },
+        "delta": 0.0,
+        "ci95": [
+          -0.1071428571428571,
+          0.10344827586206895
+        ],
+        "within_cpu_range": true
+      },
+      "personal_info.email": {
+        "metric": "accuracy",
+        "points": {
+          "base_gpu": 0.896551724137931,
+          "base_cpu_v4": 0.9310344827586207,
+          "base_cpu_v7": 0.9310344827586207,
+          "v7aug2": 0.9310344827586207
+        },
+        "delta": 0.03448275862068961,
+        "ci95": [
+          -0.07407407407407407,
+          0.16129032258064513
+        ],
+        "within_cpu_range": true
+      },
+      "personal_info.phone": {
+        "metric": "accuracy",
+        "points": {
+          "base_gpu": 1.0,
+          "base_cpu_v4": 0.9629629629629629,
+          "base_cpu_v7": 0.9629629629629629,
+          "v7aug2": 1.0
+        },
+        "delta": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "within_cpu_range": true
+      },
+      "personal_info.github_url": {
+        "metric": "accuracy",
+        "points": {
+          "base_gpu": 0.8888888888888888,
+          "base_cpu_v4": 0.8333333333333334,
+          "base_cpu_v7": 0.8888888888888888,
+          "v7aug2": 0.8333333333333334
+        },
+        "delta": -0.05555555555555547,
+        "ci95": [
+          -0.26315789473684215,
+          0.1333333333333333
+        ],
+        "within_cpu_range": true
+      },
+      "education.school": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.9705882352941176,
+          "base_cpu_v4": 0.9705882352941176,
+          "base_cpu_v7": 0.9142857142857143,
+          "v7aug2": 0.955223880597015
+        },
+        "delta": -0.015364354697102622,
+        "ci95": [
+          -0.09090909090909105,
+          0.05882352941176472
+        ],
+        "within_cpu_range": true
+      },
+      "experience.company": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.8813559322033898,
+          "base_cpu_v4": 0.8524590163934426,
+          "base_cpu_v7": 0.8813559322033898,
+          "v7aug2": 0.75
+        },
+        "delta": -0.1313559322033898,
+        "ci95": [
+          -0.327123695976155,
+          0.09578544061302696
+        ],
+        "within_cpu_range": false
+      },
+      "experience.job_title": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.9583333333333334,
+          "base_cpu_v4": 0.9387755102040817,
+          "base_cpu_v7": 0.9387755102040817,
+          "v7aug2": 1.0
+        },
+        "delta": 0.04166666666666663,
+        "ci95": [
+          0.0,
+          0.09375
+        ],
+        "within_cpu_range": false
+      },
+      "personal_projects.name": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.8606060606060606,
+          "base_cpu_v4": 0.8074534161490684,
+          "base_cpu_v7": 0.8588957055214724,
+          "v7aug2": 0.9161290322580644
+        },
+        "delta": 0.055522971652003816,
+        "ci95": [
+          -0.042173717081965156,
+          0.17727272727272736
+        ],
+        "within_cpu_range": false
+      },
+      "skills": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.7977448907681467,
+          "base_cpu_v4": 0.7951635846372689,
+          "base_cpu_v7": 0.809421841541756,
+          "v7aug2": 0.8511821974965229
+        },
+        "delta": 0.05343730672837621,
+        "ci95": [
+          0.018723257699510443,
+          0.08870076695488172
+        ],
+        "within_cpu_range": false
+      },
+      "skills_canonical": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.8510928961748633,
+          "base_cpu_v4": 0.8449345279117849,
+          "base_cpu_v7": 0.8571428571428572,
+          "v7aug2": 0.9033130493576741
+        },
+        "delta": 0.05222015318281081,
+        "ci95": [
+          0.022264715540747382,
+          0.08409299365441847
+        ],
+        "within_cpu_range": false
+      },
+      "certificates": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.4444444444444444,
+          "base_cpu_v4": 0.3902439024390244,
+          "base_cpu_v7": 0.20779220779220778,
+          "v7aug2": 0.6285714285714286
+        },
+        "delta": 0.18412698412698414,
+        "ci95": [
+          -0.01839080459770115,
+          0.5882352941176471
+        ],
+        "within_cpu_range": true
+      },
+      "honours": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.0,
+          "base_cpu_v4": 0.08333333333333333,
+          "base_cpu_v7": 0.13333333333333333,
+          "v7aug2": 0.588235294117647
+        },
+        "delta": 0.588235294117647,
+        "ci95": [
+          0.10526315789473685,
+          0.9
+        ],
+        "within_cpu_range": false
+      },
+      "languages": {
+        "metric": "micro-F1",
+        "points": {
+          "base_gpu": 0.8421052631578947,
+          "base_cpu_v4": 0.7164179104477613,
+          "base_cpu_v7": 0.7272727272727274,
+          "v7aug2": 0.7272727272727274
+        },
+        "delta": -0.11483253588516729,
+        "ci95": [
+          -0.33018867924528295,
+          0.082815734989648
+        ],
+        "within_cpu_range": true
+      },
+      "education.major": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.6666666666666666,
+          "base_cpu_v4": 0.7076923076923077,
+          "base_cpu_v7": 0.6666666666666666,
+          "v7aug2": 0.7213114754098361
+        },
+        "delta": 0.05464480874316946,
+        "ci95": [
+          0.01097453906935908,
+          0.10928961748633881
+        ],
+        "within_cpu_range": false
+      },
+      "education.start_year": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.9375,
+          "base_cpu_v4": 0.9375,
+          "base_cpu_v7": 0.7272727272727273,
+          "v7aug2": 0.9206349206349206
+        },
+        "delta": -0.016865079365079416,
+        "ci95": [
+          -0.0708333333333333,
+          0.030184751496226903
+        ],
+        "within_cpu_range": true
+      },
+      "education.end_year": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.8275862068965517,
+          "base_cpu_v4": 0.8275862068965517,
+          "base_cpu_v7": 0.6333333333333333,
+          "v7aug2": 0.9411764705882353
+        },
+        "delta": 0.11359026369168357,
+        "ci95": [
+          0.029885057471264354,
+          0.2142857142857143
+        ],
+        "within_cpu_range": true
+      },
+      "education.gpa": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.75,
+          "base_cpu_v4": 0.7142857142857143,
+          "base_cpu_v7": 0.5714285714285714,
+          "v7aug2": 0.8333333333333334
+        },
+        "delta": 0.08333333333333337,
+        "ci95": [
+          -0.08353808353808356,
+          0.2603174603174603
+        ],
+        "within_cpu_range": true
+      },
+      "experience.start_date": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.5555555555555556,
+          "base_cpu_v4": 0.6071428571428571,
+          "base_cpu_v7": 0.6792452830188679,
+          "v7aug2": 0.7111111111111111
+        },
+        "delta": 0.15555555555555556,
+        "ci95": [
+          -0.06079027355623101,
+          0.39503105590062115
+        ],
+        "within_cpu_range": false
+      },
+      "experience.end_date": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.6122448979591837,
+          "base_cpu_v4": 0.6274509803921569,
+          "base_cpu_v7": 0.6222222222222222,
+          "v7aug2": 0.7567567567567568
+        },
+        "delta": 0.1445118587975731,
+        "ci95": [
+          -0.06831119544592024,
+          0.3790849673202614
+        ],
+        "within_cpu_range": false
+      },
+      "experience.description": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.4663677130044843,
+          "base_cpu_v4": 0.4388185654008439,
+          "base_cpu_v7": 0.5714285714285714,
+          "v7aug2": 0.47533632286995514
+        },
+        "delta": 0.008968609865470822,
+        "ci95": [
+          -0.11599894493127394,
+          0.20272390635787357
+        ],
+        "within_cpu_range": true
+      },
+      "personal_projects.role": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.6666666666666666,
+          "base_cpu_v4": 0.6753246753246753,
+          "base_cpu_v7": 0.6835443037974683,
+          "v7aug2": 0.8135593220338984
+        },
+        "delta": 0.14689265536723173,
+        "ci95": [
+          -0.0382293762575453,
+          0.3313313313313313
+        ],
+        "within_cpu_range": false
+      },
+      "personal_projects.team_size": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.4827586206896552,
+          "base_cpu_v4": 0.4827586206896552,
+          "base_cpu_v7": 0.6341463414634146,
+          "v7aug2": 0.782608695652174
+        },
+        "delta": 0.29985007496251875,
+        "ci95": [
+          -0.0007209805335255393,
+          0.5552115583075334
+        ],
+        "within_cpu_range": false
+      },
+      "personal_projects.start_date": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.4375,
+          "base_cpu_v4": 0.5,
+          "base_cpu_v7": 0.5102040816326531,
+          "v7aug2": 0.8607594936708861
+        },
+        "delta": 0.4232594936708861,
+        "ci95": [
+          0.19615069615069614,
+          0.6423466349017272
+        ],
+        "within_cpu_range": false
+      },
+      "personal_projects.end_date": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.32941176470588235,
+          "base_cpu_v4": 0.37209302325581395,
+          "base_cpu_v7": 0.3855421686746988,
+          "v7aug2": 0.8852459016393442
+        },
+        "delta": 0.5558341369334618,
+        "ci95": [
+          0.29295589203423306,
+          0.7721518987341772
+        ],
+        "within_cpu_range": false
+      },
+      "personal_projects.github_url": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.5853658536585366,
+          "base_cpu_v4": 0.5647058823529412,
+          "base_cpu_v7": 0.5853658536585366,
+          "v7aug2": 0.8571428571428571
+        },
+        "delta": 0.27177700348432055,
+        "ci95": [
+          0.11654493489996831,
+          0.45593495934959344
+        ],
+        "within_cpu_range": false
+      },
+      "personal_projects.description": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.2490566037735849,
+          "base_cpu_v4": 0.3409090909090909,
+          "base_cpu_v7": 0.2605633802816901,
+          "v7aug2": 0.5097087378640777
+        },
+        "delta": 0.26065213409049276,
+        "ci95": [
+          0.08727865197444584,
+          0.4174788407283918
+        ],
+        "within_cpu_range": false
+      },
+      "personal_projects.tech_stack": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.7943037974683544,
+          "base_cpu_v4": 0.7827476038338658,
+          "base_cpu_v7": 0.7740916271721959,
+          "v7aug2": 0.8848684210526315
+        },
+        "delta": 0.09056462358427708,
+        "ci95": [
+          -0.005693384223918629,
+          0.18719312304217972
+        ],
+        "within_cpu_range": false
+      },
+      "languages.note": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.6071428571428571,
+          "base_cpu_v4": 0.5666666666666667,
+          "base_cpu_v7": 0.5245901639344263,
+          "v7aug2": 0.6415094339622641
+        },
+        "delta": 0.034366576819407024,
+        "ci95": [
+          -0.23007246376811596,
+          0.28473413379073764
+        ],
+        "within_cpu_range": true
+      },
+      "objective.content": {
+        "metric": "normalized-set micro-F1 (fallback)",
+        "points": {
+          "base_gpu": 0.2903225806451613,
+          "base_cpu_v4": 0.28125,
+          "base_cpu_v7": 0.4444444444444444,
+          "v7aug2": 0.5882352941176471
+        },
+        "delta": 0.29791271347248577,
+        "ci95": [
+          0.12132352941176472,
+          0.46957403651115626
+        ],
+        "within_cpu_range": false
+      },
+      "objective.presence": {
+        "metric": "presence agreement",
+        "points": {
+          "base_gpu": 0.8235294117647058,
+          "base_cpu_v4": 0.8823529411764706,
+          "base_cpu_v7": 0.8529411764705882,
+          "v7aug2": 1.0
+        },
+        "delta": 0.17647058823529416,
+        "ci95": [
+          0.058823529411764705,
+          0.3235294117647059
+        ],
+        "within_cpu_range": false
+      }
+    }
+  },
+  "train_coverage": {
+    "github_text": {
+      "train_rows": 229,
+      "real_unique_docs": 64
+    },
+    "multi_school": {
+      "train_rows": 16,
+      "real_unique_docs": 6
+    },
+    "multi_company": {
+      "train_rows": 138,
+      "real_unique_docs": 29
+    },
+    "multi_project": {
+      "train_rows": 251,
+      "real_unique_docs": 74
+    },
+    "technical_languages_heading": {
+      "train_rows": 107,
+      "real_unique_docs": 26
+    },
+    "vietnamese_text": {
+      "train_rows": 257,
+      "real_unique_docs": 76
+    },
+    "english_headings": {
+      "train_rows": 369,
+      "real_unique_docs": 109
+    },
+    "gpa_text": {
+      "train_rows": 217,
+      "real_unique_docs": 65
+    },
+    "date_range_text": {
+      "train_rows": 257,
+      "real_unique_docs": 72
+    }
+  },
+  "train_rows": 424,
+  "train_real_unique_docs": 132,
+  "sha256": {
+    "data/ft_compare/run_v7b/base/all_pdf/predictions.jsonl": "e8659f0fe008c445be1168cac2a85afdb07b0f87045d70ef3ab9a0df4e3ddf34",
+    "data/ft_compare/diag_v7b/base_v4prompt_cpu/all_pdf/predictions.jsonl": "a198be9de6989e8c308045f20cd08ce04e311dbf299efc35e142779d9a599a43",
+    "data/ft_compare/diag_v7b/base_v7prompt/all_pdf/predictions.jsonl": "993a3440df27d342d5588cf060b20cde69c8780c7894a7bfdf2ee4e6d51bdb53",
+    "data/ft_compare/run_v7b/v7aug2/all_pdf/predictions.jsonl": "92f2f8646d902fcf32343c19547e98a20879b565644b378aa609d71bcef0e2c1",
+    "data/retrain_v7/full/train_aug2.jsonl": "0727dfa85a341bcd86ec187f67a42295ab856cf53f1e55aaf71efaedb9c14b75",
+    "data/ft_compare/gold_reviewed_unseen.jsonl": "59e4d094c99e33722ee0b52d8f125090059ac08723cc047a6a86545abf78ef45",
+    "data/ft_compare/cases_34.jsonl": "bef693653488e360e425923c535d3f1daa10dde70af75d299c43b2a66d136a5b"
+  },
+  "review_status": "heuristic_only_not_manually_reviewed"
+}

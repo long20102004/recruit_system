@@ -47,5 +47,7 @@ public class AppProperties {
         private int readTimeoutMs = 60000;
         /** If AI is down, fall back to keyword rubric scoring (default off — require AI) */
         private boolean fallbackToRule = false;
+        /** Sent as X-Service-Token when set (AI behind the token-checking proxy on the GPU host) */
+        private String serviceToken;
     }
 }

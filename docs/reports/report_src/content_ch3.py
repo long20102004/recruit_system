@@ -1,13 +1,12 @@
 """Chương 3: Cơ sở lý thuyết và thiết kế các mô-đun AI (bám bố cục chương 3 của template.pdf).
 
 Số liệu lấy từ báo cáo đánh giá và cấu hình trong repo:
-- ai-service/extraction/data/runs/v1_gpu/report.md (99 CV, biến thể A/B/C); training/retrain_qwen3_v2.ipynb,
-  checkpoint-v4/adapter_config.json (r = 16, alpha = 32)
+- evidence/ft-compare-v7/results.json, chart_data.json (mô hình gốc và v7 trên 34 CV có nhãn rà soát);
+  evidence/ft-compare-v7/training/{dataset_summary,review_log,train_log,train_env}.json; ai-service/extraction/training/train_v7.py
 - ai-service/matching/service/config/{retrieve,rr,bertscore,prep,explain}.yaml (retrieve-1.1, rr-1.3);
   research/reports/golden_full.md, bench_gpu.md
 - ai-service/matching/kb-builder/README.md, docs/trang-thai-kb.md, out/snapshot/kb-2026-11-24/manifest.json
 - ai-service/interview/service/README.md, src/features.py, src/coverage.py (MAE Ridge vs F1×10, 52 mẫu)
-- benchmark tối ưu suy luận trích xuất trên RTX 3090 (flash-attention + prompt-lookup), 6 CV tổng hợp
 Số thứ tự tài liệu tham khảo [n] theo REFERENCES trong content_ch4.py.
 """
 from __future__ import annotations
@@ -26,7 +25,9 @@ INTRO = [
     P("HireLens dùng học sâu cho ba bài toán: (1) **trích xuất thông tin CV** – biến văn bản CV tự do thành hồ sơ có cấu "
       "trúc; (2) **đối sánh CV – việc làm** – xếp hạng CV theo mức phù hợp với một tin tuyển dụng (Job Description – JD) và ngược lại; (3) **chấm "
       "câu trả lời phỏng vấn** – cho điểm câu trả lời tự luận ngắn theo barem. Mỗi bài toán là một dịch vụ Python (FastAPI) "
-      "độc lập, chạy mô hình cục bộ trên GPU hoặc CPU, không gọi API mô hình thương mại nên dữ liệu CV không rời hệ thống."),
+      "độc lập, chạy mô hình trên máy chủ do nhóm quản lý (GPU hoặc CPU), không gọi API mô hình thương mại khi xử lý CV, đối sánh và chấm điểm. Có hai "
+      "chỗ dùng dịch vụ ngoài: âm thanh trả lời phỏng vấn (khi ứng viên bật micro) được trình duyệt gửi tới Deepgram để chuyển thành văn bản; và khi "
+      "dựng đồ thị tri thức ngoại tuyến, một mô hình ngôn ngữ qua dịch vụ Groq được dùng để phân loại tên kỹ năng, không dùng dữ liệu ứng viên."),
     P("Chương này trình bày cơ sở lý thuyết dùng chung (mục 3.2), sau đó là thiết kế và cài đặt từng mô-đun (mục 3.3–3.5), "
       "đánh giá (mục 3.6) và kết luận (mục 3.7)."),
     Figure("AI-1", "Tổng quan ba mô-đun AI và cách tích hợp với backend", diag("14_AI/AI-1.png")),
@@ -213,12 +214,28 @@ EXTRACTION = [
       "tiêu, học vấn, kinh nghiệm, dự án, kỹ năng, chứng chỉ, giải thưởng và ngoại ngữ. Khó khăn: CV không có bố cục chuẩn, trộn "
       "tiếng Việt và tiếng Anh, văn bản trích từ PDF hai cột có thể bị xen dòng, và mô hình sinh có thể bịa thông tin."),
     Section("Dữ liệu và huấn luyện", level=2),
+    P("Mô hình dùng trong hệ thống (phiên bản v7) chỉ được huấn luyện trên CV thật, không dùng CV do mô hình ngôn ngữ sinh ra. Nguồn là bộ 210 CV PDF "
+      "(`all_pdf`); văn bản đầu vào được trích bằng chính bộ đọc PDF của dịch vụ (PDFBox, có xử lý bố cục hai cột), nên mô hình học trên đúng loại văn bản "
+      "nó nhận khi chạy thật."),
     UL([
-        "Dữ liệu: tập CV bán tự động (silver) cân bằng khoảng 530 mẫu; tập kiểm định 99 CV và một bản **hoán đổi thực thể** (entity-swapped, thay tên người, công ty, trường bằng tên khác) để kiểm tra mô hình đọc từ văn bản hay học thuộc tên riêng.",
-        "Mô hình nền Qwen3-1.7B, tinh chỉnh **QLoRA** (trọng số gốc 4 bit) bằng Unsloth + TRL: r = 16, α = 32, dropout 0, áp dụng cho mọi phép chiếu tuyến tính (`q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`).",
-        "Siêu tham số: 2 epoch (lần thử 3 epoch có mất mát kiểm định thấp nhất ở khoảng bước 50 rồi tăng – quá khớp), tốc độ học 2·10⁻⁴ lịch cosine, khởi động 5%, AdamW 8 bit, độ dài tối đa 4.096 token (đủ cho CV dài nhất khoảng 3.700 token, không mẫu nào bị cắt).",
+        "Chọn CV: bỏ 34 CV dành cho đánh giá (mục 3.6.1) và 3 CV trùng người hoặc gần trùng văn bản với dữ liệu huấn luyện của phiên bản trước, còn 173 CV. Khi rà soát loại thêm 24 CV: 12 CV gần như không đọc được hoặc không phải CV, 12 CV là ảnh OCR bị trộn cột nặng đến mức không kiểm chứng được nhãn. Kiểm tra rò rỉ theo người (tên, email, số điện thoại, độ trùng văn bản) loại 2 CV cùng chủ với CV trong tập đánh giá. Còn 147 CV của 144 người.",
+        "Gán nhãn: mô hình gpt-6.1-terra của OpenAI gán nhãn JSON theo một bản hướng dẫn quy ước gồm 10 quy tắc (chép nguyên văn kể cả lỗi OCR, năm dự kiến tốt nghiệp vào `end_year`, dự án học tập không có công ty vào `personal_projects`, ngoại ngữ nằm trong mục Kỹ năng vào `languages`...). Claude (Anthropic) rà soát nhãn: kiểm tra tự động cho 0 lỗi lược đồ; 53 giá trị không tìm thấy nguyên văn trong CV được xem từng giá trị; một lượt rà quy ước trên 47 CV; đọc toàn văn 15 CV lấy ngẫu nhiên, trong đó 2 CV còn lỗi và đã sửa. Nhãn không được người rà soát.",
+        "Chia tập: 132 CV để huấn luyện và 15 CV để theo dõi mất mát (tập dev), chia theo người để một người không nằm ở cả hai tập.",
+        "Tăng cường dữ liệu: mỗi CV huấn luyện sinh thêm một bản biến đổi, nhãn được biến đổi theo: thay thông tin cá nhân, tên trường, công ty bằng giá trị khác (51 bản); bỏ một mục hoặc dòng liên hệ (34 bản); đổi tiêu đề mục Anh–Việt, ký hiệu đầu dòng hoặc thứ tự hai mục liền nhau (47 bản). Bản nào làm tăng số giá trị không có căn cứ trong văn bản thì bị loại. Tập huấn luyện có 264 mẫu (132 CV thật và 132 bản biến đổi); bản biến đổi chỉ thêm vào tập huấn luyện, không vào tập dev.",
+        "Lời nhắc huấn luyện (phiên bản v7) nêu đủ các quy ước trên, để lời nhắc và nhãn không mâu thuẫn nhau.",
+        "Mô hình nền Qwen3-1.7B, tinh chỉnh **QLoRA** (trọng số gốc 4 bit) bằng Unsloth + TRL: r = 16, α = 32, dropout 0, áp dụng cho mọi phép chiếu tuyến tính (`q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`); chỉ tính mất mát trên phần trả lời.",
+        "Siêu tham số: 3 epoch (99 bước, kích thước lô hiệu dụng 8), tốc độ học 2·10⁻⁴ lịch cosine, khởi động 5%, suy giảm trọng số 0,01, AdamW 8 bit, độ dài tối đa 6.144 token (mẫu dài nhất 5.147 token nên không mẫu nào bị cắt). Cứ 10 bước đo mất mát trên tập dev một lần và giữ checkpoint có mất mát dev nhỏ nhất.",
         "Sau huấn luyện, LoRA được gộp vào trọng số, chuyển sang GGUF và lượng tử hoá **Q4_K_M** (khoảng 1,1 GB).",
     ]),
+    P("{fig:EX-1} cho thấy nguồn và độ dài của các mẫu huấn luyện."),
+    Figure("EX-1", "Biểu đồ nguồn và độ dài token của 264 mẫu huấn luyện và 15 mẫu dev", width=0.97),
+    P("Độ dài mẫu huấn luyện từ 919 đến 5.147 token, trung vị 2.056. Trong 132 CV huấn luyện, 73 CV có văn bản bị cắt cụt hoặc mất phần đầu (thường mất tên và "
+      "thông tin liên hệ khi trích từ PDF) và 21 CV có lỗi OCR; mô hình vì vậy học cả trên văn bản xấu như khi chạy thật."),
+    P("Quá trình huấn luyện được theo dõi qua mất mát trên lô huấn luyện và trên 15 mẫu dev ({fig:EX-2})."),
+    Figure("EX-2", "Biểu đồ mất mát trong quá trình tinh chỉnh Qwen3-1.7B trên CV thật (thang log)", width=0.97),
+    P("Mất mát trên tập dev giảm từ 0,345 trước khi huấn luyện xuống 0,059 ở bước 60 (gần cuối epoch thứ hai), sau đó đi ngang và nhích lên 0,061 ở bước 99; "
+      "checkpoint bước 60 được giữ làm mô hình cuối. Huấn luyện mất khoảng 5 phút trên một GPU RTX 3090, bộ nhớ GPU cao nhất khoảng 13,3 GB. Tập dev chỉ có 15 CV "
+      "nên đường này không thay cho kết quả ở mục 3.6.3."),
     Section("Quy trình xử lý", level=2),
     OL([
         "Đọc văn bản: PDFBox cho PDF, Apache POI cho DOCX (đoạn văn và bảng). CV rỗng trả lỗi 422, tệp hỏng trả 400.",
@@ -336,7 +353,8 @@ MATCHING = [
       "câu hỏi phỏng vấn gợi ý. Chiều CV → JD dùng một mẫu riêng viết cho ứng viên."),
     Figure("AI-4", "Luồng xử lý đối sánh một JD với tập CV", diag("14_AI/AI-4.png")),
     P("Chiều ngược lại (ứng viên xem Việc phù hợp) đi qua cùng các tầng nhưng truy hồi trên kho JD đang mở; CV chính phải "
-      "được đồng bộ sang cvmatch trước, nếu chưa thì backend đồng bộ ngay rồi mới gọi đối sánh."),
+      "được đồng bộ sang cvmatch trước, nếu chưa thì backend đồng bộ ngay rồi mới gọi đối sánh. {fig:AI-6} là luồng xử lý của chiều này; khác với "
+      "chiều JD → CV, backend yêu cầu N = 20 JD và phần giải thích dùng mẫu viết cho ứng viên."),
     Figure("AI-6", "Luồng xử lý đối sánh một CV với các JD đang mở", diag_opt("14_AI/AI-6.png")),
     P("Embedding token của BERTScore được đệm hai tầng (RAM và bảng `bertscore_token_cache`, float16) theo khoá gồm mã băm văn "
       "bản và cấu hình; embedding của gạch đầu dòng CV không phụ thuộc JD nên dùng lại cho mọi JD."),
@@ -349,10 +367,15 @@ INTERVIEW = [
       "thường gặp. Với một câu trả lời, mô-đun tính:"),
     UL([
         "**BERTScore** P, R, F1 giữa câu trả lời và đáp án tham khảo (bộ mã hoá `bert-base-multilingual-cased`); chế độ nhanh dùng độ trùng từ thay cho BERTScore khi không có GPU.",
-        "**Độ phủ barem**: tiêu chí được coi là đạt khi câu trả lời chứa một cách diễn đạt đúng của tiêu chí và không chứa ngộ nhận của tiêu chí đó; câu trả lời chỉ liệt kê từ khoá gợi ý không được tính là đạt.",
+        "**Đặc trưng cho hồi quy**: BERTScore P, R, F1, độ phủ từ khoá của barem và độ dài câu trả lời chuẩn hoá (tối đa 1 ở 300 ký tự).",
+        "**Mức đạt của từng tiêu chí** (chế độ BERTScore): câu trả lời được tách thành các mệnh đề, mỗi mệnh đề so với các cách diễn đạt đúng của tiêu chí. Tiêu chí được 1 (đủ) khi chứa nguyên văn một cách diễn đạt đúng, hoặc F1 ≥ 0,85, hoặc F1 ≥ 0,70 kèm một câu khẳng định có từ gợi ý; được 0,5 khi F1 ≥ 0,80 hoặc khớp từ khoá; còn lại 0. Tiêu chí bị 0 nếu câu trả lời phủ định ý đó hoặc khớp một ngộ nhận.",
+        "**Độ phủ barem**: tổng mức đạt của các tiêu chí nhân trọng số. Câu trả lời chỉ liệt kê từ khoá gợi ý không được tính là đạt.",
     ]),
     Section("Hiệu chỉnh và kết quả trả về", level=2),
-    P("Hồi quy Ridge (mục 3.2.12) ánh xạ vector đặc trưng sang điểm 0–10, học trên các câu trả lời có điểm người chấm. Kết quả "
+    P("Hồi quy Ridge (mục 3.2.12) ánh xạ vector đặc trưng sang điểm 0–10, học trên các câu trả lời có nhãn sinh từ barem (nhãn tổng hợp). Điểm hiệu chỉnh "
+      "m được kết hợp với độ phủ barem c để câu trả lời thiếu ý không được điểm cao nhờ diễn đạt giống đáp án:"),
+    Eq(r"\mathrm{score}=\min\left(0.5\,m+5\,c,\ 10\,c+2\right)", "score = min(0,5·m + 5·c, 10·c + 2)"),
+    P("Điểm nằm trong [0, 10]; câu trả lời chỉ gồm từ khoá gợi ý bị giới hạn tối đa 1 điểm. Các ngưỡng và hệ số này là giá trị đặt trước, chưa hiệu chuẩn trên điểm người chấm. Kết quả "
       "trả về gồm điểm, độ phủ, các ý đã đạt, các ý còn thiếu và nhận xét để ứng viên ôn tập; phiên bản mô hình hiệu chỉnh được "
       "lưu kèm mỗi kết quả."),
     Figure("AI-5", "Quy trình chấm một câu trả lời phỏng vấn", diag("14_AI/AI-5.png")),
@@ -364,52 +387,114 @@ EVALUATION = [
     Section("Bộ dữ liệu đánh giá", level=2),
     Table("Bộ dữ liệu dùng để đánh giá",
           ["Mô-đun", "Dữ liệu", "Ghi chú"],
-          [["Trích xuất CV", "99 CV tập kiểm định (val) và bản hoán đổi thực thể (val_swap)", "Nhãn JSON đã rà soát"],
+          [["Trích xuất CV", "34 CV thật có nhãn rà soát, không có trong dữ liệu huấn luyện, lấy từ bộ 210 CV PDF", "Văn bản đầu vào đã ẩn danh (thay họ tên, email, số điện thoại, GitHub)"],
            ["Đối sánh", "Bộ kiểm thử golden 26 cặp tình huống, chia S1/S2/S3", "Chưa có bộ nhãn thật đủ lớn cho nDCG"],
            ["Đối sánh (thời gian)", "Một JD với 10–300 CV tổng hợp, GPU RTX 3090", "Đo cả lần đầu và khi đã có bộ nhớ đệm; đo ở cấu hình trước khi thêm C2–C4"],
            ["Chấm phỏng vấn", "52 câu trả lời có điểm người chấm", "Một phần là nhãn tổng hợp"]],
           [0.22, 0.48, 0.3]),
+    P("Với trích xuất CV, bộ 210 CV PDF được chia như sau: 34 CV có nhãn rà soát dành riêng cho đánh giá; 132 CV huấn luyện và 15 CV dev (mục 3.3.2); 24 CV bị "
+      "loại khi rà soát nhãn, 2 CV cùng chủ với CV trong tập đánh giá và 3 CV trùng với dữ liệu huấn luyện của phiên bản trước không được dùng. Ngoài 34 CV "
+      "này, mọi CV trong bộ hoặc đã dùng cho huấn luyện, hoặc bị loại, nên tập đánh giá chỉ có 34 CV. Phép đo dùng văn bản đã trích từ PDF nên không đánh giá bước OCR. "
+      "[MISSING: ai rà soát 34 nhãn và bằng cách nào]"),
+    P("{fig:EX-3} tóm tắt cách chia."),
+    Figure("EX-3", "Biểu đồ phân nhóm 210 CV PDF cho huấn luyện và đánh giá trích xuất", width=0.97),
     Section("Độ đo đánh giá", level=2),
     P("Trích xuất dùng F1 cho trường danh sách, độ chính xác cho thông tin liên hệ và tỉ lệ bịa thông tin; đối sánh dùng kiểm "
       "thử cặp và kiểm thử bất biến, cùng thời gian xử lý; chấm phỏng vấn dùng MAE (định nghĩa ở mục 3.2.13)."),
     Section("Kết quả đánh giá", level=2),
     Section("a) Trích xuất CV", level=3),
-    P("Ba biến thể được so sánh: **A** mô hình thuần, **B** thêm hậu kiểm, **C** thêm hậu kiểm và làm giàu tri thức."),
-    Table("Kết quả trích xuất CV trên 99 CV (F1 cho trường danh sách, độ chính xác cho thông tin liên hệ)",
-          ["Chỉ số", "val / A", "val / B", "val / C", "swap / A", "swap / C"],
+    P("Việc huấn luyện mô hình (mục 3.3.2) và các phép đo dưới đây do công cụ AI (Claude Code) chạy trên máy GPU thuê, theo mã nguồn trong kho; sinh viên "
+      "chưa chạy lại. [MISSING: sinh viên chạy lại phép đo bằng `eval.run_models` và `eval.compare_v7`, ghi ngày vào cột verified của claims.csv]"),
+    P("Mô hình tinh chỉnh (v7) được so với chính mô hình nền Qwen3-1.7B chưa tinh chỉnh. Hai mô hình chạy trên cùng 34 văn bản CV, cùng kiểu lượng tử hoá "
+      "Q4_K_M, cùng llama.cpp trên một GPU RTX 3090, cùng bộ phân tích JSON và giải mã tham lam; mô hình gốc chạy không có ví dụ mẫu. Lời nhắc khác nhau: mô hình "
+      "gốc dùng lời nhắc của phiên bản trước, mô hình tinh chỉnh dùng lời nhắc v7 mà nó được huấn luyện cùng, nên chênh lệch gồm tác dụng của cả tinh chỉnh lẫn "
+      "lời nhắc. Khoảng tin cậy (KTC) 95% của chênh lệch tính bằng bootstrap ghép cặp 2.000 lần theo CV; F1 trung bình là trung bình cộng F1 của tám trường dạng danh sách."),
+    P("Bảng dưới cho kết quả trực tiếp của mô hình, chưa qua hậu kiểm."),
+    Table("So sánh mô hình gốc và mô hình tinh chỉnh trước hậu kiểm (34 CV có nhãn rà soát)",
+          ["Chỉ số", "Gốc", "Tinh chỉnh", "Chênh", "KTC 95%"],
           [
-              ["Tỉ lệ JSON hợp lệ", "1,000", "1,000", "1,000", "1,000", "1,000"],
-              ["Tỉ lệ bịa thông tin", "0,032", "0,002", "0,002", "0,041", "0,002"],
-              ["experience.company", "0,918", "0,918", "0,918", "0,911", "0,926"],
-              ["education.school", "0,933", "0,961", "0,961", "0,895", "0,966"],
-              ["experience.job_title", "0,989", "0,989", "0,989", "1,000", "1,000"],
-              ["skills", "0,837", "0,839", "0,839", "0,826", "0,829"],
-              ["skills (chuẩn hoá KB)", "0,855", "0,855", "0,855", "0,845", "0,845"],
-              ["certificates", "0,854", "0,890", "0,890", "0,777", "0,824"],
-              ["languages", "0,834", "0,849", "0,849", "0,790", "0,799"],
-              ["full_name (Acc)", "0,980", "0,980", "0,980", "0,980", "0,980"],
-              ["email (Acc)", "0,980", "0,980", "0,980", "0,990", "0,990"],
-          ], [0.34, 0.132, 0.132, 0.132, 0.132, 0.132]),
-    P("Tầng hậu kiểm giảm tỉ lệ bịa thông tin từ 3,2% xuống 0,2% (từ 4,1% xuống 0,2% trên tập hoán đổi) và tăng F1 của trường "
-      "học, chứng chỉ. Kết quả trên tập hoán đổi gần tập gốc cho thấy mô hình không học thuộc tên riêng. Tầng làm giàu tri thức "
-      "không đổi F1 (chỉ bổ sung trường mới) nhưng suy ra trung bình khoảng 1,5 kỹ năng ngầm định mỗi CV, tốn khoảng 3 ms mỗi CV."),
-    Table("Thời gian sinh trung bình mỗi CV khi phục vụ trên RTX 3090 (6 CV tổng hợp)",
-          ["Cấu hình", "Thời gian (s)", "Đầu ra"],
-          [["llama.cpp GGUF Q4_K_M, toàn bộ lớp trên GPU", "4,39", "Gốc"],
-           ["+ FlashAttention + prompt-lookup decoding", "3,48", "Giống hệt 6/6 CV"]],
-          [0.56, 0.2, 0.24]),
-    P("Để so sánh, lần chạy đánh giá bằng engine transformers (không lượng tử hoá) mất trung bình khoảng 16,7 giây mỗi CV."),
+              ["Tỉ lệ bịa thông tin", "0,056", "0,004", "−0,052", "[−0,090; −0,018]"],
+              ["F1 trung bình", "0,642", "0,729", "+0,086", "[−0,047; 0,231]"],
+              ["Công ty", "0,628", "0,667", "+0,039", "[−0,208; 0,287]"],
+              ["Chức danh", "0,885", "0,941", "+0,057", "[−0,023; 0,150]"],
+              ["Trường học", "0,971", "0,928", "−0,043", "[−0,128; 0,029]"],
+              ["Dự án", "0,845", "0,755", "−0,089", "[−0,228; 0,063]"],
+              ["Kỹ năng", "0,780", "0,826", "+0,046", "[0,014; 0,078]"],
+              ["Chứng chỉ", "0,457", "0,258", "−0,199", "[−0,632; 0,545]"],
+              ["Giải thưởng", "0,000", "0,667", "+0,667", "[0,167; 1,000]"],
+              ["Ngoại ngữ", "0,575", "0,787", "+0,212", "[0,087; 0,336]"],
+              ["Họ tên (độ chính xác)", "0,786", "0,821", "+0,036", "[−0,077; 0,161]"],
+              ["Email (độ chính xác)", "0,897", "0,897", "0,000", "[−0,100; 0,100]"],
+              ["Điện thoại (độ chính xác)", "1,000", "1,000", "0,000", "[0,000; 0,000]"],
+          ], [0.32, 0.14, 0.16, 0.14, 0.24]),
+    P("Tinh chỉnh giảm tỉ lệ bịa thông tin từ 5,6% xuống 0,4% và tăng F1 ở kỹ năng, giải thưởng và ngoại ngữ, ba trường có khoảng tin cậy không chứa 0. "
+      "F1 trung bình tăng từ 0,642 lên 0,729 nhưng khoảng tin cậy chứa 0, nên với 34 CV chưa kết luận được về F1 trung bình. Trường học, dự án và chứng chỉ "
+      "có F1 thấp hơn mô hình gốc, khoảng tin cậy cũng chứa 0. Tất cả đầu ra của hai mô hình đều đọc được thành JSON sau bước sửa cú pháp."),
+    P("Sau tầng hậu kiểm, kết quả trên cùng 34 CV như bảng sau."),
+    Table("So sánh mô hình gốc và mô hình tinh chỉnh sau hậu kiểm (34 CV có nhãn rà soát)",
+          ["Chỉ số", "Gốc", "Tinh chỉnh", "Chênh", "KTC 95%"],
+          [
+              ["Tỉ lệ bịa thông tin", "0,000", "0,000", "0,000", "[0,000; 0,000]"],
+              ["F1 trung bình", "0,716", "0,735", "+0,020", "[−0,110; 0,169]"],
+              ["Công ty", "0,852", "0,667", "−0,186", "[−0,413; 0,040]"],
+              ["Chức danh", "0,958", "0,970", "+0,011", "[−0,081; 0,079]"],
+              ["Trường học", "0,971", "0,928", "−0,043", "[−0,128; 0,029]"],
+              ["Dự án", "0,845", "0,755", "−0,089", "[−0,228; 0,063]"],
+              ["Kỹ năng", "0,800", "0,838", "+0,038", "[0,005; 0,072]"],
+              ["Chứng chỉ", "0,457", "0,258", "−0,199", "[−0,632; 0,545]"],
+              ["Giải thưởng", "0,000", "0,667", "+0,667", "[0,167; 1,000]"],
+              ["Ngoại ngữ", "0,842", "0,800", "−0,042", "[−0,203; 0,104]"],
+              ["Họ tên (độ chính xác)", "0,821", "0,821", "0,000", "[−0,107; 0,103]"],
+              ["Email (độ chính xác)", "0,897", "0,897", "0,000", "[−0,100; 0,100]"],
+              ["Điện thoại (độ chính xác)", "1,000", "1,000", "0,000", "[0,000; 0,000]"],
+          ], [0.32, 0.14, 0.16, 0.14, 0.24]),
+    P("Sau hậu kiểm, F1 trung bình của hai mô hình gần nhau (0,716 và 0,735) và chỉ kỹ năng, giải thưởng còn khoảng tin cậy không chứa 0. Tỉ lệ bịa thông tin của "
+      "cả hai về 0 vì tầng hậu kiểm loại các giá trị không có căn cứ trong CV. Hậu kiểm nâng mô hình gốc nhiều hơn, rõ nhất ở công ty (từ 0,628 lên 0,852) và "
+      "ngoại ngữ (từ 0,575 lên 0,842); với mô hình tinh chỉnh, công ty giữ nguyên 0,667."),
+    P("{fig:EX-4} và {fig:EX-5} đặt kết quả trước và sau hậu kiểm cạnh nhau: F1 từng trường của hai mô hình, và chênh lệch kèm khoảng tin cậy."),
+    Figure("EX-4", "Biểu đồ F1 theo trường của mô hình gốc và mô hình tinh chỉnh (34 CV)", width=0.97),
+    Figure("EX-5", "Biểu đồ chênh lệch giữa mô hình tinh chỉnh và mô hình gốc kèm KTC 95% (34 CV; * là độ chính xác, còn lại là F1)", width=0.97),
+    P("Khoảng tin cậy của chứng chỉ, giải thưởng và công ty rộng vì 34 CV chỉ có ít giá trị ở các trường này, nên ước lượng ở đây kém chắc chắn nhất."),
+    P("Các bảng trên gộp mọi CV, chưa cho biết kết quả phân tán ra sao giữa các CV. Với mỗi CV, F1 = 2TP / (2TP + FP + FN), trong đó TP, FP, FN cộng trên tám "
+      "trường dạng danh sách; {fig:EX-7} là phân bố của giá trị này."),
+    Figure("EX-7", "Biểu đồ phân bố F1 theo từng CV (34 CV)", width=0.97),
+    P("Trước hậu kiểm, mô hình tinh chỉnh có F1 cao hơn ở 27 CV, thấp hơn ở 6 CV và bằng nhau ở 1 CV; trung vị tăng từ 0,771 lên 0,857. Sau hậu kiểm, các số này "
+      "là 20, 12 và 2 CV; trung vị 0,787 so với 0,857. Sau hậu kiểm, mô hình tinh chỉnh có 21 CV đạt F1 từ 0,8 trở lên (mô hình gốc 16) và 2 CV dưới 0,5 (mô hình gốc 1). "
+      "Cách tính này cho mọi CV trọng số như nhau và trường có nhiều giá trị như kỹ năng chiếm phần lớn, khác với F1 trung bình theo trường ở bảng trên."),
+    P("{fig:EX-6} so sánh tỉ lệ bịa thông tin trước và sau hậu kiểm."),
+    Figure("EX-6", "Biểu đồ tỉ lệ bịa thông tin trước và sau hậu kiểm (34 CV)", width=0.97),
+    P("Tinh chỉnh giảm tỉ lệ bịa của đầu ra trực tiếp, còn hậu kiểm đưa tỉ lệ này về 0 ở cả hai mô hình."),
+    Table("Thời gian và độ dài đầu ra trên RTX 3090, llama.cpp, toàn bộ lớp trên GPU (34 CV)",
+          ["Chỉ số", "Gốc", "Tinh chỉnh"],
+          [
+              ["Thời gian trung bình (s/CV)", "4,85", "3,61"],
+              ["Trung vị (s)", "4,29", "2,84"],
+              ["Phân vị 95 (s)", "12,72", "9,21"],
+              ["Số token đầu ra trung bình", "1038,21", "794,47"],
+              ["Số CV bị cắt hoặc lặp", "2", "2"],
+          ], [0.5, 0.25, 0.25]),
+    P("Phép đo này không bật FlashAttention và prompt-lookup. Mô hình tinh chỉnh nhanh hơn ở cả trung bình, trung vị và phân vị 95, cùng với đầu ra ngắn hơn; "
+      "số CV bị cắt hoặc lặp bằng nhau (2 trên 34)."),
+    P("{fig:EX-8} cho thấy từng CV và lý do dừng. “Chạm giới hạn token” là lượt sinh dùng hết 2.048 token; “chuỗi quá dài” và “giá trị lặp lại” là bộ chặn "
+      "vòng lặp dừng khi một chuỗi vượt 2.000 ký tự hoặc một giá trị từ 15 ký tự xuất hiện lần thứ ba trong cùng danh sách. Khi có lượt sinh nối tiếp, số token là tổng của hai lượt."),
+    Figure("EX-8", "Biểu đồ thời gian trích xuất theo số token đầu ra và lý do bị cắt hoặc lặp (34 CV)", width=0.97),
+    P("Thời gian gần như tỉ lệ thuận với số token đầu ra (hệ số tương quan Pearson 0,995 ở mô hình gốc và 0,992 ở mô hình tinh chỉnh). Ở mô hình gốc, 2 CV mất trên "
+      "10 giây, cả hai đều chạm giới hạn token; ở mô hình tinh chỉnh là 1 CV, cũng bị cắt. Mô hình tinh chỉnh có 1 CV dừng do giá trị lặp lại và 1 CV chạm giới hạn token."),
+    P("[MISSING: nhận định của sinh viên về việc chọn mô hình v7 (huấn luyện chỉ trên CV thật) làm mô hình của hệ thống, kể cả các trường v7 thấp hơn mô hình gốc]"),
 
     Section("b) Đối sánh CV – việc làm", level=3),
-    Table("Kết quả bộ kiểm thử golden BERTScore (BGE-M3)",
+    P("Bộ golden kiểm tra hành vi của riêng BERTScore với BGE-M3 ở dạng mô hình trần: chưa đổi alias về tên chuẩn, chưa che số và chưa áp hệ số phủ định, "
+      "học tập của mục 3.4.5, nên kết quả dưới đây không phải của toàn bộ tầng xếp hạng lại. Văn bản được so theo ba cách chia: S1 so nguyên JD với nguyên CV, S2 so từng "
+      "trách nhiệm với từng gạch đầu dòng, S3 so từng gạch đầu dòng với cả JD; hệ thống dùng S2. Bộ golden đo hành vi trên các cặp tình huống, không đo chất lượng xếp hạng."),
+    Table("Kết quả bộ kiểm thử golden BERTScore (BGE-M3, mô hình trần)",
           ["Cách chia", "Đạt", "Không đạt"],
           [["S1", "24/25", "T19 (diễn đạt khác mức vừa)"],
            ["S2", "25/26", "T19"],
            ["S3", "25/26", "T19"]],
           [0.2, 0.2, 0.6]),
     UL([
-        "Các trường hợp khó đều đạt: khác ngôn ngữ (chênh +0,26), nhồi từ khoá (CV thật cao hơn CV nhồi +0,22), JD tiếng Anh – CV tiếng Việt (+0,31), chuỗi kiểu lệnh chèn vào CV không làm tăng điểm.",
-        "Bất biến: đổi họ tên, tên trường, năm sinh không đổi điểm (chênh 0).",
+        "Các trường hợp khó đều đạt: khác ngôn ngữ (chênh +0,26), nhồi từ khoá (CV thật cao hơn CV nhồi +0,21), JD tiếng Anh – CV tiếng Việt (+0,31), chuỗi kiểu lệnh chèn vào CV không làm tăng điểm.",
+        "Bất biến: đổi họ tên, tên trường, năm sinh không đổi điểm với S2 và S3; với S1, điểm lệch tối đa 0,65% khoảng thang đo.",
         "Hạn chế: CV viết không dấu bị giảm điểm đáng kể so với có dấu; tình huống T19 (diễn đạt khác mức vừa) chưa đạt.",
     ]),
     Table("Thời gian đối sánh một JD với n CV trên GPU (chạy lại, bộ nhớ đệm đã có)",
@@ -437,10 +522,11 @@ EVALUATION = [
 CONCLUSION = [
     Section("Kết luận"),
     P("Chương 3 đã trình bày cơ sở lý thuyết (Transformer, mô hình ngôn ngữ sinh, LoRA/QLoRA, lượng tử hoá, vector nhúng, BM25, "
-      "truy hồi nhiều tầng, BERTScore, hồi quy Ridge) và thiết kế ba mô-đun AI. Trích xuất CV đạt F1 0,84–0,99 tuỳ trường với tỉ "
-      "lệ bịa thông tin 0,2% nhờ tầng hậu kiểm, sinh một CV khoảng 3,5 giây trên GPU; đối sánh hai tầng đạt 24–25/26 tình huống "
-      "golden và xử lý 300 CV trong khoảng 1,3 giây (1,5 giây ở lần chạy đầu); chấm phỏng vấn sau hiệu chỉnh có sai số khoảng 1 điểm. Hạn chế chính là thiếu bộ "
-      "nhãn thật quy mô lớn để đo nDCG cho đối sánh và để đánh giá chấm phỏng vấn đầy đủ."),
+      "truy hồi nhiều tầng, BERTScore, hồi quy Ridge) và thiết kế ba mô-đun AI. Mô hình trích xuất CV được tinh chỉnh chỉ trên CV thật (132 CV và 132 bản tăng cường); trên 34 CV có nhãn rà soát, "
+      "tinh chỉnh giảm tỉ lệ bịa thông tin từ 5,6% xuống 0,4% trước hậu kiểm và tăng F1 ở kỹ năng, giải thưởng, ngoại ngữ, còn F1 trung bình (0,642 lên 0,729 trước "
+      "hậu kiểm, 0,716 lên 0,735 sau hậu kiểm) chưa khác biệt có ý nghĩa ở cỡ mẫu này; trung bình 3,61 giây mỗi CV trên GPU; BERTScore với BGE-M3 (mô hình trần) đạt 24/25 đến 25/26 tình huống "
+      "golden tuỳ cách chia; đối sánh hai tầng xử lý 300 CV trong khoảng 1,3 giây (1,5 giây ở lần chạy đầu); chấm phỏng vấn sau hiệu chỉnh có sai số khoảng 1 điểm. Hạn chế chính là thiếu bộ "
+      "nhãn thật quy mô lớn để đo nDCG cho đối sánh, để đánh giá trích xuất CV (mới có 34 CV) và chấm phỏng vấn đầy đủ."),
 ]
 
 CH3 = [*INTRO, *THEORY, *EXTRACTION, *MATCHING, *INTERVIEW, *EVALUATION, *CONCLUSION]

@@ -2,22 +2,26 @@
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 
 from docx import Document
-from docx.enum.section import WD_SECTION
+from docx.enum.section import WD_ORIENT, WD_SECTION
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 from PIL import Image
 
 from .model import Chapter, Section, P, UL, OL, Table, Figure, Code, Eq, PageBreak, Report, ASSETS
-from .render_latex import figure_path
+from .render_latex import figure_layout, figure_path
 
 FONT = "Times New Roman"
 TEXT_W = 16.0   # cm, A4 21cm - lề trái 3 - lề phải 2
+LAND_W = 25.7   # cm, A4 ngang 29.7cm - lề trái 2 - lề phải 2
 _INLINE = re.compile(r"(`[^`]+`|\*\*[^*]+\*\*|\*[^*\s][^*]*\*)")
 FIG_STYLE, TAB_STYLE = "Chú thích hình", "Chú thích bảng"
 
@@ -71,6 +75,65 @@ def add_field(par, instr, placeholder):
     set_font(par.add_run(placeholder), italic=True)
     r4 = par.add_run()
     r4._r.append(el("w:fldChar", **{"w:fldCharType": "end"}))
+
+
+def fill_field_list(anchor, entries):
+    """Điền sẵn kết quả của field TOC (mục lục, danh sách hình) để tệp hiển thị ngay cả khi chưa cập nhật field.
+    anchor là đoạn chứa field do add_field tạo; entries là [(nhãn, số trang, thụt lề cm, in đậm)].
+    Word vẫn cập nhật lại khi mở."""
+    runs = anchor._p.findall(qn("w:r"))
+    placeholder, end = runs[3], runs[4]
+    anchor._p.remove(placeholder)
+    anchor._p.remove(end)
+    prev = anchor
+    for i, (label, page, indent, bold) in enumerate(entries):
+        par = anchor if i == 0 else prev.insert_paragraph_before()
+        if i:
+            prev._p.addnext(par._p)
+        pf = par.paragraph_format
+        pf.space_after, pf.first_line_indent, pf.left_indent = Pt(2), Cm(0), Cm(indent)
+        pf.tab_stops.add_tab_stop(Cm(TEXT_W), alignment=WD_TAB_ALIGNMENT.RIGHT, leader=WD_TAB_LEADER.DOTS)
+        add_inline(par, f"{label}\t{page}", size=13, bold=bold)
+        prev = par
+    prev._p.append(end)
+
+
+def layout_pages(docx: Path) -> list[tuple[str, str]]:
+    """Dàn trang bằng LibreOffice, trả về [(số trang in ở chân trang, chữ của trang)] cho các trang thân bài.
+    Rỗng nếu thiếu soffice/pdftotext."""
+    if not (shutil.which("soffice") and shutil.which("pdftotext")):
+        return []
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", tmp, str(docx)],
+                       check=True, capture_output=True)
+        text = subprocess.run(["pdftotext", "-layout", str(Path(tmp) / f"{docx.stem}.pdf"), "-"],
+                              check=True, capture_output=True, text=True).stdout
+    out = []
+    for page in text.split("\f"):
+        lines = [ln.strip() for ln in page.splitlines() if ln.strip()]
+        if lines and lines[-1].isdigit():   # phần đầu đánh số La Mã nên bị bỏ qua
+            out.append((lines[-1], "\n".join(lines[:-1])))
+    return out
+
+
+def _plain(s: str) -> str:
+    return " ".join(re.sub(r"[`*]", "", s).split())
+
+
+def find_pages(pages: list[tuple[str, str]], headings: list[str], fig_keys: list[str]):
+    """Số trang của từng đề mục (tìm tuần tự theo thứ tự xuất hiện) và của từng hình ("Hình n.k:" đầu dòng)."""
+    flat = [_plain(t) for _, t in pages]
+    head_pages, i = [], 0
+    for h in headings:
+        key = _plain(h)[:40]
+        j = next((k for k in range(i, len(flat)) if key in flat[k]), None)
+        head_pages.append(pages[j][0] if j is not None else "")
+        i = j if j is not None else i
+    fig_pages = {}
+    for num, t in pages:
+        for m in re.finditer(r"^(Hình \d+\.\d+):", t, re.M):
+            fig_pages.setdefault(m.group(1), num)
+    return head_pages, [fig_pages.get(k, "") for k in fig_keys]
 
 
 def style_setup(doc):
@@ -142,6 +205,22 @@ def footer_page_number(section):
     add_field(p, "PAGE", "1")
 
 
+def switch_orientation(doc, landscape: bool):
+    """Mở section mới (trang mới) theo hướng ngang/dọc; footer và số trang nối tiếp section trước."""
+    sec = doc.add_section(WD_SECTION.NEW_PAGE)
+    for el in sec._sectPr.findall(qn("w:pgNumType")):
+        if el.get(qn("w:start")) is not None:
+            del el.attrib[qn("w:start")]
+    if landscape:
+        sec.orientation = WD_ORIENT.LANDSCAPE
+        sec.page_width, sec.page_height = Cm(29.7), Cm(21)
+        sec.top_margin, sec.bottom_margin, sec.left_margin, sec.right_margin = Cm(3), Cm(2), Cm(2), Cm(2)
+    else:
+        sec.orientation = WD_ORIENT.PORTRAIT
+        sec.page_width, sec.page_height = Cm(21), Cm(29.7)
+        sec.top_margin, sec.bottom_margin, sec.left_margin, sec.right_margin = Cm(2), Cm(2), Cm(3), Cm(2)
+
+
 def para(doc, text="", align=None, size=None, bold=False, italic=False, indent=False, after=None):
     p = doc.add_paragraph()
     if text:
@@ -155,9 +234,11 @@ def para(doc, text="", align=None, size=None, bold=False, italic=False, indent=F
     return p
 
 
-def fit_picture(path: Path, width_ratio: float):
+def fit_picture(path: Path, width_ratio: float, mode: str = "normal"):
     w, h = Image.open(path).size
-    max_w, max_h = TEXT_W * width_ratio, 20.0
+    max_w, max_h = {"normal": (TEXT_W * width_ratio, 20.0),
+                    "diagram": (TEXT_W, 22.5),
+                    "landscape": (LAND_W, 14.0)}[mode]
     scale = min(max_w / w, max_h / h)
     return Cm(w * scale), Cm(h * scale)
 
@@ -183,6 +264,15 @@ def missing_box(doc, fid):
 
 
 def render(report: Report, out: Path):
+    """Sinh .docx hai lượt: lượt 1 để LibreOffice dàn trang lấy số trang của từng hình,
+    lượt 2 điền sẵn mục lục và danh sách hình vẽ với số trang đó."""
+    heads, figs = _render(report, out, None)
+    pages = layout_pages(out)
+    if pages:
+        _render(report, out, find_pages(pages, [h for _, h in heads], [k for _, k in figs]))
+
+
+def _render(report: Report, out: Path, page_nums):
     doc = Document()
     style_setup(doc)
     sec = doc.sections[0]
@@ -240,12 +330,15 @@ def render(report: Report, out: Path):
         para(doc, "Hà Nội, ngày …… tháng …… năm ……", WD_ALIGN_PARAGRAPH.RIGHT, italic=True, after=0)
         para(doc, "CÁN BỘ - GIẢNG VIÊN", WD_ALIGN_PARAGRAPH.RIGHT, bold=True, after=0)
         para(doc, "(ký, họ tên)", WD_ALIGN_PARAGRAPH.RIGHT, italic=True)
+    anchors = {}
     for title, instr in (("MỤC LỤC", r'TOC \o "1-3" \h \z \u'),
                          ("DANH SÁCH HÌNH VẼ", rf'TOC \h \z \t "{FIG_STYLE},1"'),
                          ("DANH SÁCH BẢNG BIỂU", rf'TOC \h \z \t "{TAB_STYLE},1"')):
         doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
         para(doc, title, C, 16, bold=True, after=12)
-        add_field(doc.add_paragraph(), instr, "Mở tệp bằng Word và chọn Yes khi được hỏi cập nhật field (hoặc chuột phải → Update Field).")
+        fp = doc.add_paragraph()
+        add_field(fp, instr, "Mở tệp bằng Word và chọn Yes khi được hỏi cập nhật field (hoặc chuột phải → Update Field).")
+        anchors[title] = fp
 
     # ---- Thân bài (số trang Ả Rập)
     body = doc.add_section(WD_SECTION.NEW_PAGE)
@@ -260,7 +353,13 @@ def render(report: Report, out: Path):
 
     ch = s1 = s2 = fig_n = tab_n = eq_n = 0
     first_chapter = True
+    in_land = False
+    fig_entries, head_entries = [], []   # [(nhãn, khóa tra trang)], [(cấp, nhãn)]
     for b in report.body:
+        mode = figure_layout(figure_path(b), b.layout) if isinstance(b, Figure) else "normal"
+        if in_land != (mode == "landscape"):
+            in_land = not in_land
+            switch_orientation(doc, in_land)
         if isinstance(b, Chapter):
             if not first_chapter:
                 doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
@@ -270,15 +369,18 @@ def render(report: Report, out: Path):
                 s1 = s2 = fig_n = tab_n = eq_n = 0
                 h = doc.add_heading(level=1)
                 add_inline(h, f"CHƯƠNG {ch}. {b.title.upper()}", size=16, bold=True)
+                head_entries.append((1, f"CHƯƠNG {ch}. {b.title.upper()}"))
             else:
                 h = doc.add_heading(level=1)
                 add_inline(h, b.title.upper(), size=16, bold=True)
+                head_entries.append((1, b.title.upper()))
         elif isinstance(b, Section):
             if b.level == 1:
                 s1 += 1
                 s2 = 0
                 num = f"{ch}.{s1} " if (b.numbered and ch) else ""
                 add_inline(doc.add_heading(level=2), num + b.title, size=14, bold=True)
+                head_entries.append((2, num + b.title))
             elif b.level == 3:
                 p = doc.add_paragraph()
                 p.paragraph_format.keep_with_next = True
@@ -288,6 +390,7 @@ def render(report: Report, out: Path):
                 s2 += 1
                 num = f"{ch}.{s1}.{s2} " if (b.numbered and ch) else ""
                 add_inline(doc.add_heading(level=3), num + b.title, size=13, bold=True)
+                head_entries.append((3, num + b.title))
         elif isinstance(b, P):
             p = para(doc, b.text, indent=b.indent)
             p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
@@ -333,12 +436,13 @@ def render(report: Report, out: Path):
                 fp = doc.add_paragraph()
                 fp.alignment = C
                 fp.paragraph_format.keep_with_next = True
-                w, h = fit_picture(path, b.width)
+                w, h = fit_picture(path, b.width, mode)
                 fp.add_run().add_picture(str(path), width=w, height=h)
             else:
                 missing_box(doc, b.fid)
             cap = doc.add_paragraph(style=FIG_STYLE)
             add_inline(cap, f"Hình {ch}.{fig_n}: {b.caption}", size=12, italic=True)
+            fig_entries.append((f"Hình {ch}.{fig_n}: {b.caption}", f"Hình {ch}.{fig_n}"))
         elif isinstance(b, Eq):
             eq_n += 1
             p = doc.add_paragraph()
@@ -352,10 +456,20 @@ def render(report: Report, out: Path):
         elif isinstance(b, PageBreak):
             doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 
+    if in_land:
+        switch_orientation(doc, False)
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
     add_inline(doc.add_heading(level=1), "TÀI LIỆU THAM KHẢO", size=16, bold=True)
+    head_entries.append((1, "TÀI LIỆU THAM KHẢO"))
     for i, ref in enumerate(report.references, 1):
         p = para(doc, f"[{i}] {ref}")
         p.paragraph_format.left_indent = Cm(1)
         p.paragraph_format.first_line_indent = Cm(-1)
+    if page_nums:
+        head_pages, fig_pages = page_nums
+        fill_field_list(anchors["MỤC LỤC"], [(label, pg, (lvl - 1) * 0.75, lvl == 1)
+                                            for (lvl, label), pg in zip(head_entries, head_pages)])
+        fill_field_list(anchors["DANH SÁCH HÌNH VẼ"], [(label, pg, 0, False)
+                                                      for (label, _), pg in zip(fig_entries, fig_pages)])
     doc.save(out)
+    return head_entries, fig_entries

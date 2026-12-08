@@ -33,6 +33,7 @@ import recruit.demo.security.JwtService;
 import recruit.demo.security.SecurityUtils;
 import recruit.demo.security.UserPrincipal;
 import recruit.demo.service.OneTimeTokenService.Purpose;
+import recruit.demo.util.TransactionUtils;
 
 import java.time.LocalDateTime;
 import java.util.Locale;
@@ -111,7 +112,7 @@ public class AuthServiceImpl implements AuthService {
         Integer userId = user.getId();
         String fullName = user.getFullName();
         // Gửi sau commit: giao dịch lỗi thì không có email trỏ tới tài khoản không tồn tại.
-        UserCacheInvalidator.afterCommit(() -> {
+        TransactionUtils.afterCommit(() -> {
             tokens.tryAcquireCooldown(Purpose.VERIFY, email, props.getResendCooldown());
             mail.sendVerification(email, fullName, tokens.issue(Purpose.VERIFY, userId, props.getVerifyTokenTtl()));
         });

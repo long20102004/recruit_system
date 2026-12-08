@@ -2,6 +2,7 @@
   "id": "UC0",
   "type": "usecase",
   "name": "Biểu đồ use case tổng quan - Hệ thống tuyển dụng HireLens",
+  "compact": true,
   "elements": [
     {
       "key": "system",
@@ -10,364 +11,590 @@
       "src": "frontend/src/App.tsx:88"
     },
     {
-      "key": "guest",
-      "kind": "actor",
-      "name": "Khách",
-      "src": "frontend/src/App.tsx:91",
-      "side": "left"
-    },
-    {
-      "key": "member",
-      "kind": "actor",
-      "name": "Thành viên",
-      "src": "frontend/src/App.tsx:51",
-      "side": "left"
-    },
-    {
       "key": "candidate",
       "kind": "actor",
       "name": "Ứng viên",
-      "src": "frontend/src/App.tsx:101",
-      "side": "left"
-    },
-    {
-      "key": "recruiter",
-      "kind": "actor",
-      "name": "Nhà tuyển dụng",
-      "src": "frontend/src/App.tsx:167",
-      "side": "right"
+      "side": "left",
+      "src": "frontend/src/App.tsx:113"
     },
     {
       "key": "admin",
       "kind": "actor",
       "name": "Quản trị viên",
-      "src": "frontend/src/App.tsx:232",
-      "side": "right"
+      "side": "right",
+      "src": "frontend/src/App.tsx:351"
+    },
+    {
+      "key": "recruiter",
+      "kind": "actor",
+      "name": "Nhà tuyển dụng",
+      "side": "right",
+      "src": "frontend/src/App.tsx:179"
+    },
+    {
+      "key": "cand_hub",
+      "kind": "usecase",
+      "name": "Đăng nhập ứng viên",
+      "parent": "system",
+      "col": 0,
+      "src": "frontend/src/App.tsx:113",
+      "extensionPoints": [
+        "Đăng xuất",
+        "Xem thông báo",
+        "Quản lý hồ sơ cá nhân",
+        "Quản lý CV",
+        "Tạo CV từ mẫu",
+        "Tìm kiếm, xem việc làm",
+        "Xem công ty",
+        "Xem việc làm phù hợp",
+        "Ứng tuyển",
+        "Theo dõi đơn ứng tuyển",
+        "Lưu việc làm",
+        "Quản lý job alert",
+        "Luyện phỏng vấn",
+        "Chấp nhận / từ chối lời mời"
+      ]
     },
     {
       "key": "register",
       "kind": "usecase",
       "name": "Đăng ký tài khoản",
       "parent": "system",
-      "src": "frontend/src/pages/RegisterPage.tsx:32",
-      "col": 0
-    },
-    {
-      "key": "browse",
-      "kind": "usecase",
-      "name": "Tìm và xem việc làm, công ty công khai",
-      "parent": "system",
-      "src": "frontend/src/pages/PublicHomePage.tsx:41",
-      "col": 0
+      "col": 1,
+      "src": "frontend/src/App.tsx:103"
     },
     {
       "key": "login",
       "kind": "usecase",
       "name": "Đăng nhập",
       "parent": "system",
-      "src": "frontend/src/pages/LoginPage.tsx:32",
-      "col": 0
+      "col": 1,
+      "src": "frontend/src/App.tsx:102"
     },
     {
-      "key": "account_profile",
+      "key": "logout",
       "kind": "usecase",
-      "name": "Quản lý tài khoản và chọn vai trò",
+      "name": "Đăng xuất",
       "parent": "system",
-      "src": "frontend/src/pages/ChooseRolePage.tsx:25",
-      "col": 0
+      "col": 1,
+      "src": "frontend/src/App.tsx:102"
     },
     {
-      "key": "notifications",
+      "key": "notif",
       "kind": "usecase",
-      "name": "Nhận thông báo",
+      "name": "Xem thông báo",
       "parent": "system",
-      "src": "frontend/src/pages/NotificationsPage.tsx:14",
-      "col": 0
+      "col": 1,
+      "src": "frontend/src/App.tsx:247"
     },
     {
-      "key": "manage_cv",
+      "key": "c_profile",
       "kind": "usecase",
-      "name": "Quản lý CV (tải lên và tạo từ mẫu)",
+      "name": "Quản lý hồ sơ cá nhân",
       "parent": "system",
-      "src": "frontend/src/pages/candidate/CandidateCvListPage.tsx:19",
-      "col": 0
+      "col": 1,
+      "src": "frontend/src/App.tsx:162"
     },
     {
-      "key": "search_save_jobs",
+      "key": "c_cv",
       "kind": "usecase",
-      "name": "Tìm việc, lưu tin và theo dõi công ty",
+      "name": "Quản lý CV",
       "parent": "system",
-      "src": "frontend/src/App.tsx:267",
-      "col": 0
+      "col": 1,
+      "src": "frontend/src/App.tsx:121"
     },
     {
-      "key": "matching",
+      "key": "c_cv_tpl",
       "kind": "usecase",
-      "name": "Xem việc làm phù hợp với CV",
+      "name": "Tạo CV từ mẫu",
       "parent": "system",
-      "src": "frontend/src/pages/candidate/CandidateMatchingPage.tsx:30",
-      "col": 0
+      "col": 1,
+      "src": "frontend/src/App.tsx:130"
     },
     {
-      "key": "apply",
+      "key": "c_search",
       "kind": "usecase",
-      "name": "Ứng tuyển và theo dõi đơn",
+      "name": "Tìm kiếm, xem việc làm",
       "parent": "system",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:25",
-      "col": 0
+      "col": 1,
+      "src": "frontend/src/App.tsx:101"
     },
     {
-      "key": "interview",
+      "key": "c_company",
       "kind": "usecase",
-      "name": "Luyện tập và chấm phỏng vấn",
+      "name": "Xem công ty",
       "parent": "system",
-      "src": "frontend/src/pages/candidate/CandidateInterviewPage.tsx:31",
-      "col": 0
+      "col": 1,
+      "src": "frontend/src/App.tsx:244"
     },
     {
-      "key": "recruiter_jobs",
+      "key": "c_match",
       "kind": "usecase",
-      "name": "Quản lý tin tuyển dụng",
+      "name": "Xem việc làm phù hợp",
       "parent": "system",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:83",
-      "col": 1
+      "col": 1,
+      "src": "frontend/src/App.tsx:138"
     },
     {
-      "key": "recruiter_company",
+      "key": "c_apply",
       "kind": "usecase",
-      "name": "Đăng ký và quản lý hồ sơ công ty",
+      "name": "Ứng tuyển",
       "parent": "system",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:134",
-      "col": 1
+      "col": 1,
+      "src": "frontend/src/App.tsx:146"
     },
     {
-      "key": "recruiter_apps",
+      "key": "c_apps",
       "kind": "usecase",
-      "name": "Xử lý đơn ứng tuyển",
+      "name": "Theo dõi đơn ứng tuyển",
       "parent": "system",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:100",
-      "col": 1
+      "col": 1,
+      "src": "frontend/src/App.tsx:154"
     },
     {
-      "key": "recruiter_matching",
+      "key": "c_saved",
       "kind": "usecase",
-      "name": "Xếp hạng ứng viên bằng AI",
+      "name": "Lưu việc làm",
       "parent": "system",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/MatchingController.java:48",
-      "col": 1
+      "col": 1,
+      "src": "frontend/src/App.tsx:263"
     },
     {
-      "key": "recruiter_interview",
+      "key": "c_alert",
       "kind": "usecase",
-      "name": "Xem kết quả phỏng vấn ứng viên",
+      "name": "Quản lý job alert",
       "parent": "system",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:75",
-      "col": 1
+      "col": 1,
+      "src": "frontend/src/App.tsx:271"
     },
     {
-      "key": "admin_users",
+      "key": "c_interview",
+      "kind": "usecase",
+      "name": "Luyện phỏng vấn",
+      "parent": "system",
+      "col": 1,
+      "src": "frontend/src/App.tsx:170"
+    },
+    {
+      "key": "c_invite",
+      "kind": "usecase",
+      "name": "Chấp nhận / từ chối lời mời",
+      "parent": "system",
+      "col": 1,
+      "src": "frontend/src/App.tsx:110"
+    },
+    {
+      "key": "a_users",
       "kind": "usecase",
       "name": "Quản lý người dùng",
       "parent": "system",
-      "src": "frontend/src/pages/admin/AdminUsersPage.tsx:16",
-      "col": 1
+      "col": 2,
+      "src": "frontend/src/App.tsx:236"
     },
     {
-      "key": "admin_companies",
+      "key": "a_companies",
       "kind": "usecase",
       "name": "Kiểm duyệt công ty",
       "parent": "system",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/AdminCompanyController.java:18",
-      "col": 1
+      "col": 2,
+      "src": "frontend/src/App.tsx:359"
     },
     {
-      "key": "admin_jobs",
+      "key": "a_jobs",
       "kind": "usecase",
       "name": "Kiểm duyệt tin tuyển dụng",
       "parent": "system",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:39",
-      "col": 1
+      "col": 2,
+      "src": "frontend/src/App.tsx:367"
     },
     {
-      "key": "admin_cv_templates",
+      "key": "a_tpl",
       "kind": "usecase",
       "name": "Quản lý mẫu CV",
       "parent": "system",
-      "src": "frontend/src/pages/admin/AdminCvTemplatesPage.tsx:1",
-      "col": 1
+      "col": 2,
+      "src": "frontend/src/App.tsx:375"
     },
     {
-      "key": "admin_questions",
+      "key": "a_questions",
       "kind": "usecase",
       "name": "Quản lý ngân hàng câu hỏi",
       "parent": "system",
-      "src": "frontend/src/pages/admin/AdminQuestionBankPage.tsx:36",
-      "col": 1
+      "col": 2,
+      "src": "frontend/src/App.tsx:383"
     },
     {
-      "key": "admin_roles",
+      "key": "a_roles",
       "kind": "usecase",
-      "name": "Phân quyền và nhật ký hoạt động",
+      "name": "Quản lý vai trò, phân quyền",
       "parent": "system",
-      "src": "frontend/src/pages/admin/AdminRolesPage.tsx:11",
-      "col": 1
+      "col": 2,
+      "src": "frontend/src/App.tsx:391"
+    },
+    {
+      "key": "r_company_reg",
+      "kind": "usecase",
+      "name": "Đăng ký công ty",
+      "parent": "system",
+      "col": 2,
+      "src": "frontend/src/App.tsx:279"
+    },
+    {
+      "key": "r_company",
+      "kind": "usecase",
+      "name": "Quản lý thông tin công ty",
+      "parent": "system",
+      "col": 2,
+      "src": "frontend/src/App.tsx:287"
+    },
+    {
+      "key": "r_team",
+      "kind": "usecase",
+      "name": "Quản lý thành viên công ty",
+      "parent": "system",
+      "col": 2,
+      "src": "frontend/src/App.tsx:295"
+    },
+    {
+      "key": "r_roles",
+      "kind": "usecase",
+      "name": "Quản lý vai trò công ty",
+      "parent": "system",
+      "col": 2,
+      "src": "frontend/src/App.tsx:303"
+    },
+    {
+      "key": "r_jobs",
+      "kind": "usecase",
+      "name": "Quản lý tin tuyển dụng",
+      "parent": "system",
+      "col": 2,
+      "src": "frontend/src/App.tsx:203"
+    },
+    {
+      "key": "r_apps",
+      "kind": "usecase",
+      "name": "Xử lý đơn ứng tuyển",
+      "parent": "system",
+      "col": 2,
+      "src": "frontend/src/App.tsx:211"
+    },
+    {
+      "key": "r_match",
+      "kind": "usecase",
+      "name": "Xếp hạng ứng viên bằng AI",
+      "parent": "system",
+      "col": 2,
+      "src": "frontend/src/App.tsx:219"
+    },
+    {
+      "key": "r_cv_search",
+      "kind": "usecase",
+      "name": "Tìm kiếm CV",
+      "parent": "system",
+      "col": 2,
+      "src": "frontend/src/App.tsx:327"
+    },
+    {
+      "key": "r_interview",
+      "kind": "usecase",
+      "name": "Xem kết quả phỏng vấn",
+      "parent": "system",
+      "col": 2,
+      "src": "frontend/src/App.tsx:335"
+    },
+    {
+      "key": "admin_hub",
+      "kind": "usecase",
+      "name": "Đăng nhập quản trị viên",
+      "parent": "system",
+      "col": 3,
+      "src": "frontend/src/App.tsx:351",
+      "extensionPoints": [
+        "Đăng xuất",
+        "Xem thông báo",
+        "Quản lý người dùng",
+        "Kiểm duyệt công ty",
+        "Kiểm duyệt tin tuyển dụng",
+        "Quản lý mẫu CV",
+        "Quản lý ngân hàng câu hỏi",
+        "Quản lý vai trò, phân quyền"
+      ]
+    },
+    {
+      "key": "recr_hub",
+      "kind": "usecase",
+      "name": "Đăng nhập nhà tuyển dụng",
+      "parent": "system",
+      "col": 3,
+      "src": "frontend/src/App.tsx:179",
+      "extensionPoints": [
+        "Đăng xuất",
+        "Xem thông báo",
+        "Đăng ký công ty",
+        "Quản lý thông tin công ty",
+        "Quản lý thành viên công ty",
+        "Quản lý vai trò công ty",
+        "Quản lý tin tuyển dụng",
+        "Xử lý đơn ứng tuyển",
+        "Xếp hạng ứng viên bằng AI",
+        "Tìm kiếm CV",
+        "Xem kết quả phỏng vấn"
+      ]
     }
   ],
   "relations": [
     {
       "from": "candidate",
-      "to": "member",
-      "kind": "generalization",
-      "src": "frontend/src/App.tsx:101"
-    },
-    {
-      "from": "recruiter",
-      "to": "member",
-      "kind": "generalization",
-      "src": "frontend/src/App.tsx:167"
-    },
-    {
-      "from": "admin",
-      "to": "member",
-      "kind": "generalization",
-      "src": "frontend/src/App.tsx:232"
-    },
-    {
-      "from": "guest",
       "to": "register",
       "kind": "association",
-      "src": "frontend/src/pages/RegisterPage.tsx:32"
+      "src": "frontend/src/App.tsx:103"
     },
     {
-      "from": "guest",
+      "from": "candidate",
+      "to": "cand_hub",
+      "kind": "association",
+      "src": "frontend/src/App.tsx:102"
+    },
+    {
+      "from": "recruiter",
+      "to": "register",
+      "kind": "association",
+      "src": "frontend/src/App.tsx:104"
+    },
+    {
+      "from": "recruiter",
+      "to": "recr_hub",
+      "kind": "association",
+      "src": "frontend/src/App.tsx:102"
+    },
+    {
+      "from": "admin",
+      "to": "admin_hub",
+      "kind": "association",
+      "src": "frontend/src/App.tsx:102"
+    },
+    {
+      "from": "cand_hub",
       "to": "login",
-      "kind": "association",
-      "src": "frontend/src/pages/LoginPage.tsx:32"
+      "kind": "generalization",
+      "src": "frontend/src/App.tsx:102"
     },
     {
-      "from": "guest",
-      "to": "browse",
-      "kind": "association",
-      "src": "frontend/src/pages/PublicHomePage.tsx:41"
-    },
-    {
-      "from": "member",
+      "from": "admin_hub",
       "to": "login",
-      "kind": "association",
-      "src": "frontend/src/pages/LoginPage.tsx:32"
+      "kind": "generalization",
+      "src": "frontend/src/App.tsx:102"
     },
     {
-      "from": "member",
-      "to": "account_profile",
-      "kind": "association",
-      "src": "frontend/src/pages/ChooseRolePage.tsx:25"
+      "from": "recr_hub",
+      "to": "login",
+      "kind": "generalization",
+      "src": "frontend/src/App.tsx:102"
     },
     {
-      "from": "member",
-      "to": "notifications",
-      "kind": "association",
-      "src": "frontend/src/pages/NotificationsPage.tsx:14"
+      "from": "logout",
+      "to": "cand_hub",
+      "kind": "extend",
+      "extensionPoint": "Đăng xuất"
     },
     {
-      "from": "candidate",
-      "to": "manage_cv",
-      "kind": "association",
-      "src": "frontend/src/pages/candidate/CandidateCvListPage.tsx:19"
+      "from": "notif",
+      "to": "cand_hub",
+      "kind": "extend",
+      "extensionPoint": "Xem thông báo"
     },
     {
-      "from": "candidate",
-      "to": "search_save_jobs",
-      "kind": "association",
-      "src": "frontend/src/App.tsx:267"
+      "from": "c_profile",
+      "to": "cand_hub",
+      "kind": "extend",
+      "extensionPoint": "Quản lý hồ sơ cá nhân"
     },
     {
-      "from": "candidate",
-      "to": "matching",
-      "kind": "association",
-      "src": "frontend/src/pages/candidate/CandidateMatchingPage.tsx:30"
+      "from": "c_cv",
+      "to": "cand_hub",
+      "kind": "extend",
+      "extensionPoint": "Quản lý CV"
     },
     {
-      "from": "candidate",
-      "to": "apply",
-      "kind": "association",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:25"
+      "from": "c_cv_tpl",
+      "to": "cand_hub",
+      "kind": "extend",
+      "extensionPoint": "Tạo CV từ mẫu"
     },
     {
-      "from": "candidate",
-      "to": "interview",
-      "kind": "association",
-      "src": "frontend/src/pages/candidate/CandidateInterviewPage.tsx:31"
+      "from": "c_search",
+      "to": "cand_hub",
+      "kind": "extend",
+      "extensionPoint": "Tìm kiếm, xem việc làm"
     },
     {
-      "from": "recruiter",
-      "to": "recruiter_company",
-      "kind": "association",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/CompanyServiceImpl.java:134"
+      "from": "c_company",
+      "to": "cand_hub",
+      "kind": "extend",
+      "extensionPoint": "Xem công ty"
     },
     {
-      "from": "recruiter",
-      "to": "recruiter_jobs",
-      "kind": "association",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:83"
+      "from": "c_match",
+      "to": "cand_hub",
+      "kind": "extend",
+      "extensionPoint": "Xem việc làm phù hợp"
     },
     {
-      "from": "recruiter",
-      "to": "recruiter_apps",
-      "kind": "association",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:100"
+      "from": "c_apply",
+      "to": "cand_hub",
+      "kind": "extend",
+      "extensionPoint": "Ứng tuyển"
     },
     {
-      "from": "recruiter",
-      "to": "recruiter_matching",
-      "kind": "association",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/MatchingController.java:48"
+      "from": "c_apps",
+      "to": "cand_hub",
+      "kind": "extend",
+      "extensionPoint": "Theo dõi đơn ứng tuyển"
     },
     {
-      "from": "recruiter",
-      "to": "recruiter_interview",
-      "kind": "association",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:75"
+      "from": "c_saved",
+      "to": "cand_hub",
+      "kind": "extend",
+      "extensionPoint": "Lưu việc làm"
     },
     {
-      "from": "admin",
-      "to": "admin_users",
-      "kind": "association",
-      "src": "frontend/src/pages/admin/AdminUsersPage.tsx:16"
+      "from": "c_alert",
+      "to": "cand_hub",
+      "kind": "extend",
+      "extensionPoint": "Quản lý job alert"
     },
     {
-      "from": "admin",
-      "to": "admin_companies",
-      "kind": "association",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/AdminCompanyController.java:18"
+      "from": "c_interview",
+      "to": "cand_hub",
+      "kind": "extend",
+      "extensionPoint": "Luyện phỏng vấn"
     },
     {
-      "from": "admin",
-      "to": "admin_jobs",
-      "kind": "association",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/JobsController.java:39"
+      "from": "c_invite",
+      "to": "cand_hub",
+      "kind": "extend",
+      "extensionPoint": "Chấp nhận / từ chối lời mời"
     },
     {
-      "from": "admin",
-      "to": "admin_cv_templates",
-      "kind": "association",
-      "src": "frontend/src/pages/admin/AdminCvTemplatesPage.tsx:1"
+      "from": "logout",
+      "to": "admin_hub",
+      "kind": "extend",
+      "extensionPoint": "Đăng xuất"
     },
     {
-      "from": "admin",
-      "to": "admin_questions",
-      "kind": "association",
-      "src": "frontend/src/pages/admin/AdminQuestionBankPage.tsx:36"
+      "from": "notif",
+      "to": "admin_hub",
+      "kind": "extend",
+      "extensionPoint": "Xem thông báo"
     },
     {
-      "from": "admin",
-      "to": "admin_roles",
-      "kind": "association",
-      "src": "frontend/src/pages/admin/AdminRolesPage.tsx:11"
+      "from": "a_users",
+      "to": "admin_hub",
+      "kind": "extend",
+      "extensionPoint": "Quản lý người dùng"
+    },
+    {
+      "from": "a_companies",
+      "to": "admin_hub",
+      "kind": "extend",
+      "extensionPoint": "Kiểm duyệt công ty"
+    },
+    {
+      "from": "a_jobs",
+      "to": "admin_hub",
+      "kind": "extend",
+      "extensionPoint": "Kiểm duyệt tin tuyển dụng"
+    },
+    {
+      "from": "a_tpl",
+      "to": "admin_hub",
+      "kind": "extend",
+      "extensionPoint": "Quản lý mẫu CV"
+    },
+    {
+      "from": "a_questions",
+      "to": "admin_hub",
+      "kind": "extend",
+      "extensionPoint": "Quản lý ngân hàng câu hỏi"
+    },
+    {
+      "from": "a_roles",
+      "to": "admin_hub",
+      "kind": "extend",
+      "extensionPoint": "Quản lý vai trò, phân quyền"
+    },
+    {
+      "from": "logout",
+      "to": "recr_hub",
+      "kind": "extend",
+      "extensionPoint": "Đăng xuất"
+    },
+    {
+      "from": "notif",
+      "to": "recr_hub",
+      "kind": "extend",
+      "extensionPoint": "Xem thông báo"
+    },
+    {
+      "from": "r_company_reg",
+      "to": "recr_hub",
+      "kind": "extend",
+      "extensionPoint": "Đăng ký công ty"
+    },
+    {
+      "from": "r_company",
+      "to": "recr_hub",
+      "kind": "extend",
+      "extensionPoint": "Quản lý thông tin công ty"
+    },
+    {
+      "from": "r_team",
+      "to": "recr_hub",
+      "kind": "extend",
+      "extensionPoint": "Quản lý thành viên công ty"
+    },
+    {
+      "from": "r_roles",
+      "to": "recr_hub",
+      "kind": "extend",
+      "extensionPoint": "Quản lý vai trò công ty"
+    },
+    {
+      "from": "r_jobs",
+      "to": "recr_hub",
+      "kind": "extend",
+      "extensionPoint": "Quản lý tin tuyển dụng"
+    },
+    {
+      "from": "r_apps",
+      "to": "recr_hub",
+      "kind": "extend",
+      "extensionPoint": "Xử lý đơn ứng tuyển"
+    },
+    {
+      "from": "r_match",
+      "to": "recr_hub",
+      "kind": "extend",
+      "extensionPoint": "Xếp hạng ứng viên bằng AI"
+    },
+    {
+      "from": "r_cv_search",
+      "to": "recr_hub",
+      "kind": "extend",
+      "extensionPoint": "Tìm kiếm CV"
+    },
+    {
+      "from": "r_interview",
+      "to": "recr_hub",
+      "kind": "extend",
+      "extensionPoint": "Xem kết quả phỏng vấn"
     }
   ],
   "notes": [
-    "Vai trò Thành viên là khái quát hóa actor cho Ứng viên, Nhà tuyển dụng và Quản trị viên.",
-    "Ba dịch vụ AI (cv-extraction-ai, cvmatch-ai, interview-ai) là thành phần nội bộ hệ thống, không vẽ thành actor ngoài."
+    "Vẽ theo mẫu biểu đồ use case tổng quan của báo cáo mẫu: mỗi tác nhân có một use case đăng nhập riêng (kế thừa Đăng nhập), các chức năng extend vào use case đó qua extension point cùng tên.",
+    "Use case và tác nhân lấy từ các route trong frontend/src/App.tsx (trường src). SUPER_ADMIN là quản trị viên có thêm quyền tạo, khóa quản trị viên khác, không vẽ thành tác nhân riêng.",
+    "Ba dịch vụ AI (cv-extraction-ai, cvmatch-ai, interview-ai) là thành phần nội bộ hệ thống, không vẽ thành tác nhân."
   ],
   "open_questions": []
 }

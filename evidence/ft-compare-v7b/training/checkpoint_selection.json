@@ -1,0 +1,26 @@
+{
+  "select_by": "f1",
+  "candidates": [
+    {
+      "checkpoint": "/root/hirelens-train-v7/runs/v7_full_train_aug2/ckpt/checkpoint-90",
+      "eval_loss": 0.059997931122779846,
+      "f1": 0.785052725052725
+    },
+    {
+      "checkpoint": "/root/hirelens-train-v7/runs/v7_full_train_aug2/ckpt/checkpoint-50",
+      "eval_loss": 0.0631769448518753,
+      "f1": 0.7637804086013739
+    },
+    {
+      "checkpoint": "/root/hirelens-train-v7/runs/v7_full_train_aug2/ckpt/checkpoint-110",
+      "eval_loss": 0.06355427205562592,
+      "f1": 0.7488855779870007
+    },
+    {
+      "checkpoint": "/root/hirelens-train-v7/runs/v7_full_train_aug2/ckpt/checkpoint-159",
+      "eval_loss": 0.06946112215518951,
+      "f1": 0.7730819733790484
+    }
+  ],
+  "selected": "/root/hirelens-train-v7/runs/v7_full_train_aug2/ckpt/checkpoint-90"
+}

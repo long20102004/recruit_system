@@ -1,3 +1,5 @@
+> **Lỗi thời (2026-12-03):** biểu đồ đã vẽ lại theo làn tác nhân (Candidate/HR/System) theo mẫu `template.pdf`; bảng đối chiếu dưới đây mô tả bản cũ theo lớp code. Spec hiện hành: `specs/10_HoatDong/ACT-M1.json` (trường `src` của từng node).
+
 # Thiết kế biểu đồ hoạt động chức năng đăng ký, đăng nhập và chọn vai trò
 
 Chức năng M1 "Đăng ký, đăng nhập và chọn vai trò" thuộc Hệ thống tuyển dụng thông minh HireLens cho phép người dùng khởi tạo tài khoản mới bằng email và mật khẩu, xác thực danh tính vào hệ thống và thiết lập vai trò nghiệp vụ ban đầu (Ứng viên hoặc Nhà tuyển dụng). Biểu đồ hoạt động được thiết kế tuân thủ nghiêm ngặt quy tắc mẫu báo cáo PTIT (mục 10 của skill `ptit-uml-diagrams`) và thống nhất hoàn toàn với biểu đồ lớp chi tiết CLS-M1.

@@ -83,13 +83,14 @@ CONCLUSION = [
     Section("Kết quả đạt được", numbered=False),
     UL([
         "Xây dựng hệ thống tuyển dụng trực tuyến HireLens theo kiến trúc microservice cho ba nhóm người dùng, với phân quyền, thông báo thời gian thực, lưu trữ tệp trên đám mây và mẫu CV.",
-        "Mô-đun trích xuất CV dùng Qwen3-1.7B tinh chỉnh LoRA, tỉ lệ bịa thông tin 0,2% nhờ tầng hậu kiểm.",
+        "Mô-đun trích xuất CV dùng Qwen3-1.7B tinh chỉnh LoRA chỉ trên CV thật (132 CV, nhãn do mô hình ngôn ngữ gán và rà soát); trên 34 CV có nhãn rà soát, tỉ lệ bịa thông tin của đầu ra trực tiếp giảm từ 5,6% xuống 0,4% so với mô hình gốc, F1 trung bình sau hậu kiểm 0,735 so với 0,716.",
         "Mô-đun đối sánh hai tầng với BGE-M3 và BERTScore, có giải thích, xử lý 300 CV trong khoảng 1,3–1,5 giây trên GPU; đồ thị tri thức kỹ năng 1.710 kỹ năng gộp từ ba nguồn, có phiên bản và bản chụp bất biến.",
         "Mô-đun chấm phỏng vấn theo barem, sai số khoảng 1 điểm trên thang 10 sau hiệu chỉnh.",
     ]),
     Section("Hạn chế", numbered=False),
     UL([
         "Chưa có bộ dữ liệu nhãn thật quy mô lớn để đo nDCG cho đối sánh và đánh giá đầy đủ chấm phỏng vấn.",
+        "Đánh giá trích xuất CV chỉ có 34 CV nên phần lớn chênh lệch so với mô hình gốc chưa có ý nghĩa thống kê; nhãn huấn luyện do mô hình ngôn ngữ gán và một mô hình khác rà soát, chưa có người rà soát; mô hình tinh chỉnh còn thấp hơn mô hình gốc ở trường học, dự án và chứng chỉ, và 2 trên 34 CV bị cắt hoặc lặp.",
         "Đối sánh giảm chất lượng với CV viết không dấu; trọng số đặc trưng và ngưỡng hiệu chỉnh BERTScore mới đặt theo giả thuyết và bộ golden, chưa hiệu chuẩn trên nhãn thật.",
         "Phần lớn quan hệ cấu trúc trong đồ thị tri thức kỹ năng mới có bằng chứng từ một nguồn.",
         "Dịch vụ AI cần GPU để đạt độ trễ tốt; trên CPU thời gian trích xuất CV dài.",
@@ -98,9 +99,8 @@ CONCLUSION = [
     UL([
         "Thu thập nhãn từ hành vi của nhà tuyển dụng (mời phỏng vấn, tuyển) để đánh giá và tinh chỉnh BGE-M3.",
         "Bổ sung nguồn tri thức độc lập (ví dụ ESCO, dữ liệu tin tuyển dụng thật) để tăng độ tin cậy của các quan hệ hiện chỉ có một nguồn.",
-        "Phân quyền theo menu, màn hình và hành động, một người dùng nhiều vai trò.",
         "Nhận CV qua email gắn với từng tin tuyển dụng.",
-        "Phiên phỏng vấn bằng giọng nói và tạo câu hỏi theo tin tuyển dụng.",
+        "Tạo câu hỏi phỏng vấn theo tin tuyển dụng; chuyển giọng nói thành văn bản bằng mô hình chạy trên máy chủ của hệ thống thay cho dịch vụ ngoài.",
     ]),
 ]
 

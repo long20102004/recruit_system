@@ -7,6 +7,7 @@ from app.core.config import (
     _resolve,
 )
 from app.core.logging import logger
+from app.services.model_fetch import ensure_gguf
 
 
 class ModelState:
@@ -129,6 +130,12 @@ def _load_llama_cpp():
     from app.core import config as _cfg
 
     configured = _resolve(_cfg.GGUF_MODEL_PATH)
+    try:
+        ensure_gguf(configured)
+    except Exception as error:
+        raise RuntimeError(
+            f"Không tìm thấy file GGUF được chỉ định hoặc không thể tải ({configured}): {error}"
+        ) from error
     if "GGUF_MODEL_PATH" in os.environ and not os.path.isfile(configured):
         raise RuntimeError(f"Không tìm thấy file GGUF được chỉ định: {configured}")
     gguf_path, reason = resolve_versioned_gguf_path(configured, _cfg.PROMPT_VERSION)

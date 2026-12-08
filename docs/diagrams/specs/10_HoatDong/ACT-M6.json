@@ -2,26 +2,19 @@
   "id": "ACT-M6",
   "type": "activity",
   "name": "Biểu đồ hoạt động - Xử lý đơn ứng tuyển",
+  "layout": "swimlane",
   "partitions": [
     {
-      "key": "page",
-      "name": "RecruiterApplicationDetailPage.tsx"
+      "key": "hr",
+      "name": "HR"
     },
     {
-      "key": "mctrl",
-      "name": "MatchingController"
+      "key": "sys",
+      "name": "System"
     },
     {
-      "key": "actrl",
-      "name": "ApplicationsController"
-    },
-    {
-      "key": "svc",
-      "name": "ApplicationServiceImpl"
-    },
-    {
-      "key": "notif",
-      "name": "NotificationConsumer"
+      "key": "cand",
+      "name": "Candidate"
     }
   ],
   "nodes": [
@@ -29,269 +22,204 @@
       "key": "start",
       "kind": "initial",
       "name": "Bắt đầu",
-      "partition": "page",
+      "partition": "hr",
       "src": "frontend/src/pages/recruiter/RecruiterCandidatesPage.tsx:43"
     },
     {
-      "key": "select_app",
+      "key": "select",
       "kind": "action",
-      "name": "Chọn đơn ứng tuyển và xem chi tiết",
-      "partition": "page",
+      "name": "Chọn đơn ứng tuyển, xem chi tiết",
+      "partition": "hr",
       "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:50"
     },
     {
       "key": "dec_prep",
       "kind": "decision",
-      "name": "",
-      "partition": "page",
+      "name": "Cần xem thêm?",
+      "partition": "hr",
       "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:159"
     },
     {
-      "key": "req_match",
+      "key": "s_match",
       "kind": "action",
-      "name": "refreshForJob() — gọi cvmatch-ai",
-      "partition": "mctrl",
+      "name": "Đối sánh CV với tin, hiển thị điểm phù hợp",
+      "partition": "sys",
       "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/MatchingController.java:48"
     },
     {
-      "key": "req_cv",
+      "key": "s_cv",
       "kind": "action",
-      "name": "loadCvFile() — presignGet() (R2)",
-      "partition": "svc",
+      "name": "Cấp liên kết tải tệp CV",
+      "partition": "sys",
       "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:237"
     },
     {
       "key": "merge_prep",
       "kind": "merge",
       "name": "",
-      "partition": "page",
+      "partition": "hr",
       "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:127"
     },
     {
-      "key": "choose_status",
+      "key": "status",
       "kind": "action",
-      "name": "Chọn trạng thái mới và ghi chú",
-      "partition": "page",
+      "name": "Chọn trạng thái mới, nhập ghi chú",
+      "partition": "hr",
       "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:127"
-    },
-    {
-      "key": "ctrl_status",
-      "kind": "action",
-      "name": "updateStatus()",
-      "partition": "actrl",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:100"
-    },
-    {
-      "key": "svc_update",
-      "kind": "action",
-      "name": "updateStatus() -> transitionStatus()",
-      "partition": "svc",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:158"
     },
     {
       "key": "dec_valid",
       "kind": "decision",
-      "name": "",
-      "partition": "svc",
+      "name": "Chuyển hợp lệ?",
+      "partition": "sys",
       "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:262"
     },
     {
-      "key": "err_invalid",
+      "key": "s_err",
       "kind": "action",
-      "name": "Ném ApiException(BAD_REQUEST)",
-      "partition": "svc",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:269"
-    },
-    {
-      "key": "show_err",
-      "kind": "action",
-      "name": "Hiển thị thông báo lỗi chuyển trạng thái",
-      "partition": "page",
+      "name": "Thông báo lỗi chuyển trạng thái",
+      "partition": "sys",
       "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:139"
     },
     {
-      "key": "save_app",
+      "key": "s_save",
       "kind": "action",
-      "name": "applicationRepository.save(app)",
-      "partition": "svc",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:274"
-    },
-    {
-      "key": "save_hist",
-      "kind": "action",
-      "name": "historyRepository.save(ApplicationStatusHistory)",
-      "partition": "svc",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:279"
-    },
-    {
-      "key": "write_outbox",
-      "kind": "action",
-      "name": "NotificationOutbox.publish() -> OutboxWriter.add()",
-      "partition": "svc",
+      "name": "Lưu trạng thái, lịch sử và sự kiện thông báo",
+      "partition": "sys",
       "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:291"
     },
     {
-      "key": "fork_after",
+      "key": "fork",
       "kind": "fork",
       "name": "",
-      "partition": "svc",
+      "partition": "sys",
       "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:164"
     },
     {
-      "key": "show_ok",
+      "key": "s_show",
       "kind": "action",
-      "name": "Cập nhật trạng thái hiển thị trên giao diện",
-      "partition": "page",
+      "name": "Cập nhật trạng thái trên giao diện",
+      "partition": "sys",
       "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:137"
     },
     {
-      "key": "consume_notif",
+      "key": "s_notify",
       "kind": "action",
-      "name": "onMessage() — lưu thông báo, gửi email, SSE",
-      "partition": "notif",
+      "name": "Lưu thông báo, gửi email và đẩy SSE",
+      "partition": "sys",
       "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/NotificationOutbox.java:31"
     },
     {
-      "key": "join_end",
+      "key": "c_recv",
+      "kind": "action",
+      "name": "Nhận thông báo đổi trạng thái đơn",
+      "partition": "cand",
+      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/NotificationOutbox.java:31"
+    },
+    {
+      "key": "join",
       "kind": "join",
       "name": "",
-      "partition": "page",
+      "partition": "hr",
       "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:137"
     },
     {
-      "key": "finish",
+      "key": "end",
       "kind": "final",
       "name": "Kết thúc",
-      "partition": "page",
+      "partition": "hr",
       "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:137"
     }
   ],
   "flows": [
     {
       "from": "start",
-      "to": "select_app",
-      "src": "frontend/src/pages/recruiter/RecruiterCandidatesPage.tsx:43"
+      "to": "select"
     },
     {
-      "from": "select_app",
-      "to": "dec_prep",
-      "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:159"
-    },
-    {
-      "from": "dec_prep",
-      "to": "req_match",
-      "guard": "[Xem đối sánh]",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/MatchingController.java:48"
+      "from": "select",
+      "to": "dec_prep"
     },
     {
       "from": "dec_prep",
-      "to": "req_cv",
-      "guard": "[Tải tệp CV (R2)]",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:237"
+      "to": "s_match",
+      "guard": "Xem đối sánh"
+    },
+    {
+      "from": "dec_prep",
+      "to": "s_cv",
+      "guard": "Tải tệp CV"
     },
     {
       "from": "dec_prep",
       "to": "merge_prep",
-      "guard": "[Xử lý ngay]",
-      "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:127"
+      "guard": "Xử lý ngay"
     },
     {
-      "from": "req_match",
-      "to": "merge_prep",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/MatchingController.java:50"
+      "from": "s_match",
+      "to": "merge_prep"
     },
     {
-      "from": "req_cv",
-      "to": "merge_prep",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:247"
+      "from": "s_cv",
+      "to": "merge_prep"
     },
     {
       "from": "merge_prep",
-      "to": "choose_status",
-      "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:127"
+      "to": "status"
     },
     {
-      "from": "choose_status",
-      "to": "ctrl_status",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:100"
-    },
-    {
-      "from": "ctrl_status",
-      "to": "svc_update",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/controller/ApplicationsController.java:102"
-    },
-    {
-      "from": "svc_update",
-      "to": "dec_valid",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:262"
+      "from": "status",
+      "to": "dec_valid"
     },
     {
       "from": "dec_valid",
-      "to": "err_invalid",
-      "guard": "[Chuyển trạng thái không hợp lệ]",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:268"
+      "to": "s_err",
+      "guard": "Không hợp lệ"
     },
     {
-      "from": "err_invalid",
-      "to": "show_err",
-      "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:139"
-    },
-    {
-      "from": "show_err",
-      "to": "choose_status",
-      "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:139"
+      "from": "s_err",
+      "to": "status",
+      "guard": "Click OK"
     },
     {
       "from": "dec_valid",
-      "to": "save_app",
-      "guard": "[Hợp lệ]",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:273"
+      "to": "s_save",
+      "guard": "Hợp lệ"
     },
     {
-      "from": "save_app",
-      "to": "save_hist",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:279"
+      "from": "s_save",
+      "to": "fork"
     },
     {
-      "from": "save_hist",
-      "to": "write_outbox",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:291"
+      "from": "fork",
+      "to": "s_show"
     },
     {
-      "from": "write_outbox",
-      "to": "fork_after",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/ApplicationServiceImpl.java:164"
+      "from": "fork",
+      "to": "s_notify",
+      "guard": "Outbox đẩy sự kiện"
     },
     {
-      "from": "fork_after",
-      "to": "show_ok",
-      "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:137"
+      "from": "s_notify",
+      "to": "c_recv"
     },
     {
-      "from": "show_ok",
-      "to": "join_end",
-      "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:137"
+      "from": "s_show",
+      "to": "join"
     },
     {
-      "from": "fork_after",
-      "to": "consume_notif",
-      "guard": "[OutboxRelay đẩy sự kiện]",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/NotificationOutbox.java:31"
+      "from": "c_recv",
+      "to": "join"
     },
     {
-      "from": "consume_notif",
-      "to": "join_end",
-      "src": "backend/recruitment-service/src/main/java/recruit/demo/service/impl/NotificationOutbox.java:31"
-    },
-    {
-      "from": "join_end",
-      "to": "finish",
-      "src": "frontend/src/pages/recruiter/RecruiterApplicationDetailPage.tsx:137"
+      "from": "join",
+      "to": "end"
     }
   ],
   "notes": [
-    "Ma trận chuyển trạng thái hợp lệ trong ApplicationServiceImpl.transitionStatus(): SUBMITTED -> REVIEWING/INTERVIEW/REJECTED; REVIEWING -> INTERVIEW/HIRED/REJECTED; INTERVIEW -> HIRED/REJECTED.",
-    "NotificationOutbox.publish() chỉ ghi sự kiện khi trạng thái mới là REVIEWING, INTERVIEW, HIRED hoặc REJECTED."
+    "Làn theo tác nhân (người dùng và System); System gộp giao diện, backend và dịch vụ AI. Trường src trỏ về mã nguồn của bước tương ứng.",
+    "Ma trận chuyển trạng thái hợp lệ (ApplicationServiceImpl.transitionStatus()): SUBMITTED -> REVIEWING/INTERVIEW/REJECTED; REVIEWING -> INTERVIEW/HIRED/REJECTED; INTERVIEW -> HIRED/REJECTED.",
+    "Sự kiện thông báo chỉ được ghi khi trạng thái mới là REVIEWING, INTERVIEW, HIRED hoặc REJECTED."
   ],
   "open_questions": [
     "[cần xác nhận] RecruiterApplicationDetailPage.tsx hiện gọi updateMockApplicationStatus() (dữ liệu mock) ở dòng 131 thay vì applicationsApi.updateStatus() (client.ts:366); biểu đồ bám luồng thật qua ApplicationsController.updateStatus()."

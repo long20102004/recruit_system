@@ -2,66 +2,15 @@
   "id": "ACT-M2",
   "type": "activity",
   "name": "Biểu đồ hoạt động - Tải và xác nhận CV",
+  "layout": "swimlane",
   "partitions": [
     {
-      "key": "page",
-      "name": "CandidateCvPage.tsx",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:94"
+      "key": "cand",
+      "name": "Candidate"
     },
     {
-      "key": "client",
-      "name": "client",
-      "src": "source/recruit_system/frontend/src/api/client.ts:32"
-    },
-    {
-      "key": "controller",
-      "name": "CvController",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:13"
-    },
-    {
-      "key": "service",
-      "name": "CvService",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:32"
-    },
-    {
-      "key": "profile",
-      "name": "CandidateProfileRepository",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/repository/CandidateProfileRepository.java:8"
-    },
-    {
-      "key": "data",
-      "name": "CvDataRepository",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/repository/CvDataRepository.java:8"
-    },
-    {
-      "key": "extract",
-      "name": "CvExtractionModule",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:12"
-    },
-    {
-      "key": "pdf",
-      "name": "PdfTextExtractor",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/extraction/pdf/PdfTextExtractor.java:31"
-    },
-    {
-      "key": "http",
-      "name": "AiJsonClient",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/client/AiJsonClient.java:21"
-    },
-    {
-      "key": "ai",
-      "name": "cv-extraction-ai",
-      "src": "source/recruit_system/services/cv-extraction-ai/app/api/routes.py:64"
-    },
-    {
-      "key": "mapper",
-      "name": "CvProfileMapper",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvProfileMapper.java:9"
-    },
-    {
-      "key": "identity",
-      "name": "IdentityClient",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/client/IdentityClient.java:13"
+      "key": "sys",
+      "name": "System"
     }
   ],
   "nodes": [
@@ -69,512 +18,299 @@
       "key": "start",
       "kind": "initial",
       "name": "Bắt đầu",
-      "partition": "page",
+      "partition": "cand",
       "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:94"
     },
     {
-      "key": "mine",
+      "key": "open",
       "kind": "action",
-      "name": "Gọi hàm mine()",
-      "partition": "page",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:115"
+      "name": "Mở trang CV của tôi",
+      "partition": "cand",
+      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:173"
     },
     {
-      "key": "mc",
+      "key": "s_load",
       "kind": "action",
-      "name": "api<T>() / fetch()",
-      "partition": "client",
-      "src": "source/recruit_system/frontend/src/api/client.ts:100"
-    },
-    {
-      "key": "mt",
-      "kind": "action",
-      "name": "mine()",
-      "partition": "controller",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:18"
-    },
-    {
-      "key": "ms",
-      "kind": "action",
-      "name": "Gọi hàm mine()",
-      "partition": "service",
+      "name": "Tải hồ sơ CV hiện có",
+      "partition": "sys",
       "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:47"
     },
     {
-      "key": "mp",
+      "key": "s_show",
       "kind": "action",
-      "name": "Gọi hàm findByUserId()",
-      "partition": "profile",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:218"
-    },
-    {
-      "key": "md",
-      "kind": "action",
-      "name": "Gọi hàm findByCandidateIdAndFieldOrderByIdAsc()",
-      "partition": "data",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:175"
-    },
-    {
-      "key": "mr",
-      "kind": "action",
-      "name": "mine() — trả kết quả",
-      "partition": "controller",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:19"
-    },
-    {
-      "key": "mcr",
-      "kind": "action",
-      "name": "api<T>() — trả kết quả",
-      "partition": "client",
-      "src": "source/recruit_system/frontend/src/api/client.ts:49"
-    },
-    {
-      "key": "display",
-      "kind": "action",
-      "name": "Hiện giao diện",
-      "partition": "page",
+      "name": "Hiển thị bước tải tệp và hồ sơ hiện có",
+      "partition": "sys",
       "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:173"
+    },
+    {
+      "key": "dec_mode",
+      "kind": "decision",
+      "name": "Thao tác?",
+      "partition": "cand"
     },
     {
       "key": "file",
       "kind": "action",
-      "name": "Lấy từ form: file",
-      "partition": "page",
+      "name": "Chọn tệp CV",
+      "partition": "cand",
       "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:246"
     },
     {
-      "key": "valid",
+      "key": "dec_pdf",
       "kind": "decision",
-      "name": "Tệp PDF hợp lệ?",
-      "partition": "page",
+      "name": "Tệp PDF?",
+      "partition": "sys",
       "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:123"
     },
     {
-      "key": "bad",
+      "key": "s_bad",
       "kind": "action",
-      "name": "Thông báo Chỉ nhận file PDF",
-      "partition": "page",
+      "name": "Thông báo chỉ nhận tệp PDF",
+      "partition": "sys",
       "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:124"
     },
     {
-      "key": "upload",
+      "key": "s_read",
       "kind": "action",
-      "name": "Gọi hàm upload()",
-      "partition": "page",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:129"
-    },
-    {
-      "key": "uc",
-      "kind": "action",
-      "name": "api<T>() / fetch()",
-      "partition": "client",
-      "src": "source/recruit_system/frontend/src/api/client.ts:101"
-    },
-    {
-      "key": "ut",
-      "kind": "action",
-      "name": "upload()",
-      "partition": "controller",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:23"
-    },
-    {
-      "key": "us",
-      "kind": "action",
-      "name": "Gọi hàm upload()",
-      "partition": "service",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:53"
-    },
-    {
-      "key": "ex",
-      "kind": "action",
-      "name": "Gọi hàm extract()",
-      "partition": "extract",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:65"
-    },
-    {
-      "key": "pdf",
-      "kind": "action",
-      "name": "Gọi hàm extract()",
-      "partition": "pdf",
+      "name": "Đọc chữ trong tệp PDF",
+      "partition": "sys",
       "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:20"
     },
     {
-      "key": "post",
+      "key": "s_ai",
       "kind": "action",
-      "name": "Gọi hàm post()",
-      "partition": "http",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:24"
-    },
-    {
-      "key": "route",
-      "kind": "action",
-      "name": "extract_cv()",
-      "partition": "ai",
-      "src": "source/recruit_system/services/cv-extraction-ai/app/api/routes.py:64"
-    },
-    {
-      "key": "gen",
-      "kind": "action",
-      "name": "Gọi hàm generate_cv_result()",
-      "partition": "ai",
+      "name": "Gọi dịch vụ AI trích xuất thông tin CV",
+      "partition": "sys",
       "src": "source/recruit_system/services/cv-extraction-ai/app/api/routes.py:100"
     },
     {
-      "key": "map",
+      "key": "s_map",
       "kind": "action",
-      "name": "Gọi hàm fields()",
-      "partition": "mapper",
+      "name": "Ánh xạ kết quả thành các trường hồ sơ",
+      "partition": "sys",
       "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:76"
     },
     {
-      "key": "ur",
-      "kind": "action",
-      "name": "upload() — trả kết quả",
-      "partition": "controller",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:24"
-    },
-    {
-      "key": "ucr",
-      "kind": "action",
-      "name": "api<T>() — trả kết quả",
-      "partition": "client",
-      "src": "source/recruit_system/frontend/src/api/client.ts:49"
-    },
-    {
-      "key": "ud",
+      "key": "dec_up",
       "kind": "decision",
-      "name": "Tải lên thành công?",
-      "partition": "page",
+      "name": "Trích xuất thành công?",
+      "partition": "sys",
       "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:129"
     },
     {
-      "key": "save",
+      "key": "s_up_err",
       "kind": "action",
-      "name": "Lưu vào state: fields, values, fileName, step",
-      "partition": "page",
+      "name": "Thông báo tải lên thất bại",
+      "partition": "sys",
+      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:129"
+    },
+    {
+      "key": "s_fields",
+      "kind": "action",
+      "name": "Hiển thị các trường đã trích xuất",
+      "partition": "sys",
       "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:103"
     },
     {
       "key": "edit",
       "kind": "action",
-      "name": "Lấy từ form: các trường hồ sơ; lưu vào state: values",
-      "partition": "page",
+      "name": "Kiểm tra, sửa các trường hồ sơ",
+      "partition": "cand",
       "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:271"
-    },
-    {
-      "key": "state",
-      "kind": "action",
-      "name": "Lấy từ state: fileName, fields, values",
-      "partition": "page",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:139"
     },
     {
       "key": "confirm",
       "kind": "action",
-      "name": "Gọi hàm confirm()",
-      "partition": "page",
+      "name": "Bấm Xác nhận",
+      "partition": "cand",
       "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:146"
     },
     {
-      "key": "cc",
+      "key": "s_save",
       "kind": "action",
-      "name": "api<T>() / fetch()",
-      "partition": "client",
-      "src": "source/recruit_system/frontend/src/api/client.ts:106"
-    },
-    {
-      "key": "ct",
-      "kind": "action",
-      "name": "confirm()",
-      "partition": "controller",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:28"
-    },
-    {
-      "key": "cs",
-      "kind": "action",
-      "name": "Gọi hàm confirm()",
-      "partition": "service",
+      "name": "Lưu hồ sơ CV",
+      "partition": "sys",
       "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:86"
     },
     {
-      "key": "sync",
-      "kind": "action",
-      "name": "Gọi hàm syncProfile()",
-      "partition": "service",
+      "key": "dec_sync",
+      "kind": "decision",
+      "name": "Có họ tên, điện thoại?",
+      "partition": "sys",
       "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:105"
     },
     {
-      "key": "identity",
+      "key": "s_sync",
       "kind": "action",
-      "name": "Gọi hàm update()",
-      "partition": "identity",
+      "name": "Đồng bộ họ tên, điện thoại sang tài khoản",
+      "partition": "sys",
       "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:114"
     },
     {
-      "key": "cr",
-      "kind": "action",
-      "name": "confirm() — trả kết quả",
-      "partition": "controller",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:29"
+      "key": "merge_sync",
+      "kind": "merge",
+      "name": "",
+      "partition": "sys"
     },
     {
-      "key": "ccr",
-      "kind": "action",
-      "name": "api<T>() — trả kết quả",
-      "partition": "client",
-      "src": "source/recruit_system/frontend/src/api/client.ts:49"
-    },
-    {
-      "key": "cd",
+      "key": "dec_conf",
       "kind": "decision",
-      "name": "Xác nhận thành công?",
-      "partition": "page",
+      "name": "Lưu thành công?",
+      "partition": "sys",
       "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:146"
     },
     {
-      "key": "finish",
+      "key": "s_conf_err",
+      "kind": "action",
+      "name": "Thông báo xác nhận thất bại",
+      "partition": "sys",
+      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:146"
+    },
+    {
+      "key": "s_ok",
+      "kind": "action",
+      "name": "Thông báo đã lưu hồ sơ CV",
+      "partition": "sys",
+      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:146"
+    },
+    {
+      "key": "end",
       "kind": "final",
       "name": "Kết thúc",
-      "partition": "page",
+      "partition": "cand",
       "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:150"
     }
   ],
   "flows": [
     {
-      "to": "mine",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:114",
-      "from": "start"
+      "from": "start",
+      "to": "open"
     },
     {
-      "to": "mc",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:115",
-      "from": "mine"
+      "from": "open",
+      "to": "s_load"
     },
     {
-      "to": "mt",
-      "src": "source/recruit_system/frontend/src/api/client.ts:100",
-      "from": "mc"
+      "from": "s_load",
+      "to": "s_show"
     },
     {
-      "to": "ms",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:19",
-      "from": "mt"
+      "from": "s_show",
+      "to": "dec_mode"
     },
     {
-      "to": "mp",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:48",
-      "from": "ms"
-    },
-    {
-      "to": "md",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:49",
-      "from": "mp"
-    },
-    {
-      "to": "mr",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:49",
-      "from": "md"
-    },
-    {
-      "to": "mcr",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:19",
-      "from": "mr"
-    },
-    {
-      "to": "display",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:117",
-      "from": "mcr"
-    },
-    {
+      "from": "dec_mode",
       "to": "file",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:246",
-      "from": "display"
+      "guard": "Tải CV mới"
     },
     {
-      "to": "valid",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:123",
-      "from": "file"
-    },
-    {
-      "to": "display",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:125",
-      "from": "bad"
-    },
-    {
-      "to": "uc",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:129",
-      "from": "upload"
-    },
-    {
-      "to": "ut",
-      "src": "source/recruit_system/frontend/src/api/client.ts:101",
-      "from": "uc"
-    },
-    {
-      "to": "us",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:24",
-      "from": "ut"
-    },
-    {
-      "to": "ex",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:65",
-      "from": "us"
-    },
-    {
-      "to": "pdf",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:20",
-      "from": "ex"
-    },
-    {
-      "to": "post",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:24",
-      "from": "pdf"
-    },
-    {
-      "to": "route",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/cv/CvExtractionModule.java:24",
-      "from": "post"
-    },
-    {
-      "to": "gen",
-      "src": "source/recruit_system/services/cv-extraction-ai/app/api/routes.py:100",
-      "from": "route"
-    },
-    {
-      "to": "map",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:76",
-      "from": "gen"
-    },
-    {
-      "to": "ur",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:79",
-      "from": "map"
-    },
-    {
-      "to": "ucr",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:24",
-      "from": "ur"
-    },
-    {
-      "to": "ud",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:129",
-      "from": "ucr"
-    },
-    {
+      "from": "dec_mode",
       "to": "edit",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:271",
-      "from": "save"
+      "guard": "Sửa hồ sơ hiện có"
     },
     {
-      "to": "state",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:139",
-      "from": "edit"
+      "from": "file",
+      "to": "dec_pdf"
     },
     {
-      "to": "confirm",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:146",
-      "from": "state"
+      "from": "dec_pdf",
+      "to": "s_bad",
+      "guard": "Không phải PDF"
     },
     {
-      "to": "cc",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:146",
-      "from": "confirm"
+      "from": "s_bad",
+      "to": "file",
+      "guard": "Click OK"
     },
     {
-      "to": "ct",
-      "src": "source/recruit_system/frontend/src/api/client.ts:106",
-      "from": "cc"
+      "from": "dec_pdf",
+      "to": "s_read",
+      "guard": "PDF hợp lệ"
     },
     {
-      "to": "cs",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:29",
-      "from": "ct"
+      "from": "s_read",
+      "to": "s_ai"
     },
     {
-      "to": "sync",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:105",
-      "from": "cs"
+      "from": "s_ai",
+      "to": "s_map"
     },
     {
-      "to": "cr",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:108",
-      "from": "identity"
+      "from": "s_map",
+      "to": "dec_up"
     },
     {
-      "to": "ccr",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/controller/CvController.java:29",
-      "from": "cr"
+      "from": "dec_up",
+      "to": "s_up_err",
+      "guard": "Thất bại"
     },
     {
-      "to": "cd",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:146",
-      "from": "ccr"
+      "from": "s_up_err",
+      "to": "file",
+      "guard": "Click OK"
     },
     {
-      "to": "bad",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:123",
-      "from": "valid",
-      "guard": "[Thất bại]"
+      "from": "dec_up",
+      "to": "s_fields",
+      "guard": "Thành công"
     },
     {
-      "to": "upload",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:123",
-      "from": "valid",
-      "guard": "[Thành công]"
+      "from": "s_fields",
+      "to": "edit"
     },
     {
-      "to": "save",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:130",
-      "from": "ud",
-      "guard": "[Thành công]"
+      "from": "edit",
+      "to": "confirm"
     },
     {
-      "to": "display",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:132",
-      "from": "ud",
-      "guard": "[Thất bại]"
+      "from": "confirm",
+      "to": "s_save"
     },
     {
-      "to": "finish",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:149",
-      "from": "cd",
-      "guard": "[Thành công]"
+      "from": "s_save",
+      "to": "dec_sync"
     },
     {
+      "from": "dec_sync",
+      "to": "s_sync",
+      "guard": "Có họ tên hoặc điện thoại"
+    },
+    {
+      "from": "dec_sync",
+      "to": "merge_sync",
+      "guard": "Trường khác"
+    },
+    {
+      "from": "s_sync",
+      "to": "merge_sync"
+    },
+    {
+      "from": "merge_sync",
+      "to": "dec_conf"
+    },
+    {
+      "from": "dec_conf",
+      "to": "s_conf_err",
+      "guard": "Thất bại"
+    },
+    {
+      "from": "s_conf_err",
       "to": "edit",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:151",
-      "from": "cd",
-      "guard": "[Thất bại]"
+      "guard": "Click OK"
     },
     {
-      "to": "identity",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:113",
-      "from": "sync",
-      "guard": "[Họ tên không rỗng hoặc Điện thoại]"
+      "from": "dec_conf",
+      "to": "s_ok",
+      "guard": "Thành công"
     },
     {
-      "to": "cr",
-      "src": "source/recruit_system/backend/recruitment-service/src/main/java/recruit/demo/service/CvService.java:117",
-      "from": "sync",
-      "guard": "[Trường khác]"
-    },
-    {
-      "to": "display",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:118",
-      "from": "mcr",
-      "guard": "[Thất bại: bỏ qua lỗi]"
-    },
-    {
-      "to": "edit",
-      "src": "source/recruit_system/frontend/src/pages/candidate/CandidateCvPage.tsx:214",
-      "from": "display",
-      "guard": "[Cập nhật hồ sơ]"
+      "from": "s_ok",
+      "to": "end"
     }
   ],
   "notes": [
-    "Các action trả kết quả được tách theo từng request để tránh nhầm luồng; chi tiết nội bộ được rút gọn để không vượt 40 node.",
-    "Khi mine thất bại trang bỏ qua lỗi và hiện bước 1; upload đặt COMPLETED trước confirm.",
-    "Lời gọi AI và mapper được biểu diễn theo thứ tự điều phối, trả kết quả trung gian gộp vào luồng tiếp theo."
+    "Làn theo tác nhân (người dùng và System); System gộp giao diện, backend và dịch vụ AI. Trường src trỏ về mã nguồn của bước tương ứng.",
+    "Khi tải hồ sơ hiện có thất bại, giao diện bỏ qua lỗi và vẫn hiện bước tải tệp."
   ],
   "open_questions": [
     "[cần xác nhận] Đích điều hướng khi API trả 401/403, theo KB-M2.",

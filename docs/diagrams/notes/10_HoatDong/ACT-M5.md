@@ -1,3 +1,5 @@
+> **Lỗi thời (2026-12-03):** biểu đồ đã vẽ lại theo làn tác nhân (Candidate/HR/System) theo mẫu `template.pdf`; bảng đối chiếu dưới đây mô tả bản cũ theo lớp code. Spec hiện hành: `specs/10_HoatDong/ACT-M5.json` (trường `src` của từng node).
+
 # ACT-M5 — Biểu đồ hoạt động: Đăng tin tuyển dụng
 
 **Bước 1.** Xác định 4 làn (swimlane) cho chức năng đăng tin tuyển dụng: `Nhà tuyển dụng`, `RecruiterJobEditorPage.tsx`, `JobsController / JobServiceImpl`, và `cvmatch-ai`.

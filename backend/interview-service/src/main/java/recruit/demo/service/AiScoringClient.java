@@ -82,13 +82,15 @@ public class AiScoringClient {
                 .connectTimeout(Duration.ofMillis(ai.getConnectTimeoutMs()))
                 .build();
 
-        HttpRequest request = HttpRequest.newBuilder()
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create(trimSlash(ai.getBaseUrl()) + "/v1/interview/evaluate"))
                 .timeout(Duration.ofMillis(ai.getReadTimeoutMs()))
                 .header("Content-Type", "application/json; charset=UTF-8")
-                .header("Accept", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(json))
-                .build();
+                .header("Accept", "application/json");
+        if (ai.getServiceToken() != null && !ai.getServiceToken().isBlank()) {
+            builder.header("X-Service-Token", ai.getServiceToken());
+        }
+        HttpRequest request = builder.POST(HttpRequest.BodyPublishers.ofString(json)).build();
 
         try {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());

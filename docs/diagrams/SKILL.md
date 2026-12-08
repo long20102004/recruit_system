@@ -247,6 +247,8 @@ Các trang nối tới `HTTPClient`, `RestController` nối tới các DAO, DAO 
 
 ## 10. Thiết kế biểu đồ hoạt động (mỗi chức năng)
 
+> **Quy ước của báo cáo HireLens (người dùng chốt 2026-12-03):** mục 2.2.2 chỉ vẽ làn theo tác nhân — Candidate, HR, ADMIN, Super_Admin (chỉ những tác nhân có mặt) và System — theo mẫu biểu đồ hoạt động của `template.pdf`. Spec ghi `"layout": "swimlane"` để plugin `hirelens.tools` vẽ swimlane dọc gốc của VP; gọi sang làn khác cùng hàng, decision ghi câu hỏi. Các bước 1–2 dưới đây (làn theo trang `.ts`/controller/DAO) không còn dùng cho mục này.
+
 - **Bước 1: mỗi lớp giao diện đề xuất một activity.** Vẽ thành vùng chứa (Activity / Structured activity) mang tên file `Login.ts`.
 - **Bước 2: mỗi hoạt động trong giao diện là một action**, nối tuần tự. Các action chuẩn hóa:
   - "Hiện giao diện"

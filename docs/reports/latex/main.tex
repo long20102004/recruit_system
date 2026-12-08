@@ -7,7 +7,7 @@
 \usepackage[top=2.5cm,bottom=2.5cm,left=3cm,right=2cm,headheight=16pt]{geometry}
 \usepackage{graphicx,float,longtable,booktabs,array,xcolor,tikz,setspace,enumitem}
 \usepackage[labelsep=colon,font=small,labelfont=bf,textfont=it]{caption}
-\usepackage{titlesec,fancyhdr}
+\usepackage{titlesec,fancyhdr,pdflscape}
 \usepackage[hidelinks]{hyperref}
 \setstretch{1.3}
 \setlength{\parindent}{1cm}
@@ -91,7 +91,7 @@ Các mô hình học sâu cho xử lý ngôn ngữ tự nhiên (mô hình ngôn 
 \section*{Phạm vi nghiên cứu}\addcontentsline{toc}{section}{Phạm vi nghiên cứu}
 \begin{itemize}\item Đối tượng: tin tuyển dụng và CV ngành công nghệ thông tin, tiếng Việt và tiếng Anh.
 \item Chức năng: đăng ký, đăng nhập, quản lý nhiều CV, mẫu CV, đăng tin, ứng tuyển, xử lý đơn, đối sánh, phỏng vấn luyện tập, thông báo, quản trị và phân quyền.
-\item Mô hình AI chạy cục bộ trên máy chủ của hệ thống (CPU hoặc GPU), không gọi API mô hình thương mại bên ngoài.
+\item Ba mô-đun AI (trích xuất CV, đối sánh, chấm phỏng vấn) chạy trên máy chủ do nhóm quản lý (CPU hoặc GPU), không gọi API mô hình thương mại. Riêng tính năng trả lời phỏng vấn bằng giọng nói dùng dịch vụ chuyển giọng nói thành văn bản Deepgram.
 \item Ngoài phạm vi: thanh toán, ứng dụng di động gốc, nhận CV tự động từ hộp thư email.
 \end{itemize}
 \section*{Nội dung nghiên cứu}\addcontentsline{toc}{section}{Nội dung nghiên cứu}
@@ -183,7 +183,7 @@ Chương 1 đã khảo sát các nền tảng tuyển dụng, xác định kho�
 \subsection{Tổng quan}
 HireLens có bốn tác nhân: \textbf{Khách} (chưa đăng nhập) xem việc làm và công ty; \textbf{Ứng viên} quản lý CV, tìm việc, ứng tuyển và luyện phỏng vấn; \textbf{Nhà tuyển dụng} quản lý hồ sơ công ty, tin tuyển dụng và đơn ứng tuyển; \textbf{Quản trị viên} kiểm duyệt công ty, tin đăng, quản lý người dùng, mẫu CV, ngân hàng câu hỏi và phân quyền. Ngoài ra ba dịch vụ AI (trích xuất CV, đối sánh, chấm phỏng vấn) là tác nhân hệ thống được backend gọi qua HTTP.
 
-Một tài khoản đăng ký bằng email (hoặc Google) rồi chọn vai trò ở lần đăng nhập đầu. Quyền thao tác không gắn cứng theo vai trò mà theo tập \textbf{quyền (permission)} của vai trò, do quản trị viên cấu hình (mục 2.5.4).
+Mỗi tài khoản thuộc một trong ba loại: ứng viên, công ty hoặc hệ thống. Người dùng đăng ký bằng email (hoặc đăng nhập Google) rồi chọn loại tài khoản ở lần đầu; nhà tuyển dụng còn có trang đăng ký riêng. Quyền thao tác được cấp theo \textbf{màn hình và hành động} cho từng vai trò, một người có thể có nhiều vai trò (mục 2.5.4). Trong một công ty, chủ công ty mời thành viên và gán vai trò cho họ.
 
 \subsection{Yêu cầu chức năng}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.250\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.750\linewidth-2\tabcolsep\relax}@{}}
@@ -202,7 +202,9 @@ Thông báo & Nhận thông báo trong ứng dụng theo thời gian thực và 
 \caption{Yêu cầu chức năng cho Nhà tuyển dụng}\\
 \toprule \textbf{Nhóm chức năng} & \textbf{Yêu cầu} \\ \midrule \endfirsthead
 \toprule \textbf{Nhóm chức năng} & \textbf{Yêu cầu} \\ \midrule \endhead
-Công ty & Đăng ký công ty (kèm giấy phép kinh doanh), cập nhật hồ sơ, logo, ảnh bìa \\ \midrule
+Tài khoản & Đăng ký nhà tuyển dụng kèm thông tin công ty; đăng nhập (mật khẩu hoặc Google) \\ \midrule
+Công ty & Nộp giấy phép kinh doanh để được duyệt; cập nhật hồ sơ, logo, ảnh bìa \\ \midrule
+Thành viên & Mời thành viên qua email, gán và thu hồi vai trò, gỡ thành viên; tạo vai trò riêng của công ty \\ \midrule
 Tin tuyển dụng & Tạo, sửa, đăng, đóng, gia hạn tin; xem thống kê \\ \midrule
 Đơn ứng tuyển & Xem danh sách, chi tiết, CV gửi kèm; chuyển trạng thái (xem xét, phỏng vấn, tuyển, từ chối); đánh giá, ghi chú \\ \midrule
 Xếp hạng & Chạy đối sánh các đơn của một JD, xem điểm và lý do \\ \midrule
@@ -212,12 +214,12 @@ Kết quả phỏng vấn & Xem kết quả phỏng vấn của ứng viên đư
 \caption{Yêu cầu chức năng cho Quản trị viên}\\
 \toprule \textbf{Nhóm chức năng} & \textbf{Yêu cầu} \\ \midrule \endfirsthead
 \toprule \textbf{Nhóm chức năng} & \textbf{Yêu cầu} \\ \midrule \endhead
-Người dùng & Xem danh sách, khoá / mở khoá tài khoản \\ \midrule
+Người dùng & Xem danh sách, khoá / mở khoá tài khoản, gán vai trò, gửi liên kết đặt lại mật khẩu, thêm quản trị viên \\ \midrule
 Công ty & Duyệt, từ chối (kèm lý do), khoá / mở khoá; xem giấy phép \\ \midrule
 Tin tuyển dụng & Xem, khoá / mở khoá tin vi phạm \\ \midrule
 Mẫu CV & Tạo mẫu cấu hình hoặc nhập mẫu Word; ẩn/hiện, đặt mặc định, xoá mẫu chưa dùng \\ \midrule
 Ngân hàng câu hỏi & Quản lý câu hỏi phỏng vấn và barem chấm \\ \midrule
-Phân quyền & Sửa ma trận vai trò × quyền; xem nhật ký hoạt động \\ \bottomrule
+Phân quyền & Quản lý menu, màn hình, vai trò và ma trận vai trò × màn hình × hành động \\ \bottomrule
 \end{longtable}}
 \subsection{Yêu cầu phi chức năng}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.200\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.800\linewidth-2\tabcolsep\relax}@{}}
@@ -225,7 +227,7 @@ Phân quyền & Sửa ma trận vai trò × quyền; xem nhật ký hoạt độ
 \toprule \textbf{Nhóm} & \textbf{Yêu cầu} \\ \midrule \endfirsthead
 \toprule \textbf{Nhóm} & \textbf{Yêu cầu} \\ \midrule \endhead
 Hiệu năng & Trang thường phản hồi dưới 2 giây; trích xuất một CV vài giây trên GPU; đối sánh 300 CV dưới 2 giây trên GPU \\ \midrule
-Bảo mật & JWT, phân quyền theo permission ở mọi API; tệp CV lưu bucket private, chỉ tải qua link ký tạm; không ghi nội dung CV vào log \\ \midrule
+Bảo mật & JWT, phân quyền theo màn hình và hành động ở API; tệp CV lưu bucket private, chỉ tải qua link ký tạm; không ghi nội dung CV vào log \\ \midrule
 Tin cậy & Sự kiện thông báo ghi vào outbox cùng giao dịch nghiệp vụ, không mất khi RabbitMQ tạm ngừng \\ \midrule
 Mở rộng & Mỗi dịch vụ triển khai, mở rộng độc lập; dịch vụ AI chạy trên máy GPU riêng \\ \midrule
 Khả dụng & Giao diện tiếng Việt, hiển thị tốt trên máy tính và điện thoại \\ \bottomrule
@@ -233,27 +235,29 @@ Khả dụng & Giao diện tiếng Việt, hiển thị tốt trên máy tính v
 \section{Mô hình chức năng}
 \subsection{Biểu đồ use case}
 \subsubsection{Biểu đồ use case tổng quan}
-Hệ thống có bốn nhóm tác nhân: Khách, Ứng viên, Nhà tuyển dụng và Quản trị viên; Ứng viên, Nhà tuyển dụng và Quản trị viên kế thừa tác nhân Thành viên (người dùng đã đăng nhập). Hình 2.1 thể hiện các nhóm use case chính; các mục a) đến h) trình bày biểu đồ use case chi tiết và bảng đặc tả của từng chức năng trọng tâm.
+Hình 2.1 vẽ ba tác nhân dùng hệ thống sau khi đăng nhập: Ứng viên, Nhà tuyển dụng và Quản trị viên. Mỗi tác nhân có một use case đăng nhập riêng, kế thừa use case Đăng nhập; các chức năng của tác nhân là use case mở rộng (extend) use case đăng nhập đó tại điểm mở rộng cùng tên, nghĩa là chỉ dùng được sau khi đã đăng nhập đúng vai trò. Đăng xuất và Xem thông báo dùng chung cho cả ba tác nhân. Ứng viên và Nhà tuyển dụng tự đăng ký tài khoản; tài khoản quản trị viên do quản trị viên cấp cao (SUPER\_ADMIN) tạo. Các mục a) đến h) trình bày biểu đồ use case chi tiết và bảng đặc tả của từng chức năng trọng tâm.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC0.png}\caption{Biểu đồ use case tổng quan hệ thống HireLens}\end{figure}
+\begin{landscape}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.8\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC0.png}\caption{Biểu đồ use case tổng quan hệ thống HireLens}\end{figure}
+\end{landscape}
 \subsubsection{a) Đăng ký, đăng nhập và chọn vai trò}
-Use case này mô tả cách một khách tạo tài khoản bằng email và mật khẩu, đăng nhập, rồi chọn dùng hệ thống với vai trò ứng viên hoặc nhà tuyển dụng ở lần đầu. Sau khi chọn, hệ thống tạo hồ sơ tương ứng và chuyển đến trang chủ của vai trò.
+Use case này mô tả cách một khách tạo tài khoản bằng email và mật khẩu, đăng nhập, rồi chọn dùng hệ thống với vai trò ứng viên hoặc nhà tuyển dụng ở lần đầu. Người chọn nhà tuyển dụng phải khai thông tin công ty; công ty mới ở trạng thái nháp và chỉ đăng được tin sau khi nộp giấy phép và được duyệt. Nhà tuyển dụng cũng có thể khai cả tài khoản và công ty trên một trang đăng ký riêng, hoặc vào công ty có sẵn bằng lời mời.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC-M1.png}\caption{Biểu đồ use case chi tiết: Đăng ký, đăng nhập và chọn vai trò}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC-M1.png}\caption{Biểu đồ use case chi tiết: Đăng ký, đăng nhập và chọn vai trò}\end{figure}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.220\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.780\linewidth-2\tabcolsep\relax}@{}}
 \caption{Đặc tả use case: Đăng ký, đăng nhập và chọn vai trò}\\
 \toprule \endfirsthead \toprule \endhead
 \textbf{Tên use case} & Đăng ký, đăng nhập và chọn vai trò \\ \midrule
 \textbf{Actor} & Khách; sau khi đăng nhập là Thành viên \\ \midrule
 \textbf{Tiền điều kiện} & Người dùng chưa đăng nhập. Với đăng ký: email chưa tồn tại trong hệ thống. Với đăng nhập: tài khoản đã tồn tại, đã xác thực email và đang hoạt động. \\ \midrule
-\textbf{Hậu điều kiện} & Tài khoản được lưu với mật khẩu băm BCrypt; vai trò được chọn (\texttt{roleChosen = true}); hồ sơ ứng viên hoặc nhà tuyển dụng được tạo; JWT hợp lệ được lưu ở trình duyệt; người dùng ở trang chủ theo vai trò. \\ \midrule
-\textbf{Kịch bản chính} & 1. Khách chọn \textbf{Đăng ký} trên trang chủ.\newline 2. Hệ thống hiển thị form đăng ký gồm email và mật khẩu (tối thiểu 6 ký tự).\newline 3. Khách nhập email, mật khẩu và bấm \textbf{Tạo tài khoản}.\newline 4. Hệ thống kiểm tra dữ liệu, kiểm tra email chưa được dùng, băm mật khẩu, lưu tài khoản và gửi email chứa liên kết xác thực.\newline 5. Người dùng mở liên kết trong email; hệ thống xác thực email, cấp JWT và chuyển đến trang \textbf{Chọn vai trò}.\newline 6. Người dùng chọn \textbf{Ứng viên} hoặc \textbf{Nhà tuyển dụng}.\newline 7. Hệ thống lưu vai trò, gọi recruitment-service tạo hồ sơ tương ứng (hồ sơ ứng viên, hoặc hồ sơ nhà tuyển dụng gắn công ty) và cấp JWT mới.\newline 8. Hệ thống chuyển đến trang chủ ứng viên \texttt{/\allowbreak{}candidate} hoặc trang chủ nhà tuyển dụng \texttt{/\allowbreak{}recruiter}. \\ \midrule
-\textbf{Ngoại lệ} & 1a. Nguồn ngoại lệ: người dùng đã có tài khoản → chọn \textbf{Đăng nhập}, nhập email và mật khẩu (hoặc đăng nhập Google); nếu đã chọn vai trò thì hệ thống chuyển thẳng tới bước 8.\newline 1a.1. Nguồn ngoại lệ: sai email hoặc mật khẩu → Hệ thống báo thông tin đăng nhập không đúng.\newline 1a.2. Nguồn ngoại lệ: tài khoản bị khoá → Hệ thống từ chối đăng nhập và hiển thị lý do khoá.\newline 1a.3. Nguồn ngoại lệ: email chưa được xác thực → Hệ thống từ chối đăng nhập và cho phép gửi lại email xác thực.\newline 4a. Nguồn ngoại lệ: email đã được đăng ký → Hệ thống báo “Email đã được đăng ký” và giữ nguyên form.\newline 4b. Nguồn ngoại lệ: email sai định dạng hoặc mật khẩu ngắn hơn 6 ký tự → Form chặn gửi và đánh dấu trường lỗi.\newline 5a. Nguồn ngoại lệ: liên kết xác thực hết hạn hoặc đã dùng → Hệ thống báo liên kết không hợp lệ và cho phép gửi lại.\newline 7a. Nguồn ngoại lệ: không tạo được hồ sơ ở recruitment-service → Hệ thống báo lỗi, giữ trang Chọn vai trò để thử lại. \\ \bottomrule
+\textbf{Hậu điều kiện} & Tài khoản được lưu với mật khẩu băm BCrypt; loại tài khoản được chọn (\texttt{roleChosen = true}) và vai trò mặc định được gán; hồ sơ ứng viên, hoặc công ty ở trạng thái DRAFT, được tạo; JWT hợp lệ được lưu ở trình duyệt; người dùng ở trang chủ theo vai trò. \\ \midrule
+\textbf{Kịch bản chính} & 1. Khách chọn \textbf{Đăng ký} trên trang chủ.\newline 2. Hệ thống hiển thị form đăng ký gồm email và mật khẩu (8–100 ký tự, gồm cả chữ và số).\newline 3. Khách nhập email, mật khẩu và bấm \textbf{Tạo tài khoản}.\newline 4. Hệ thống kiểm tra dữ liệu, kiểm tra email chưa được dùng, băm mật khẩu, lưu tài khoản và gửi email chứa liên kết xác thực.\newline 5. Người dùng mở liên kết trong email; hệ thống xác thực email, cấp JWT và chuyển đến trang \textbf{Chọn vai trò}.\newline 6. Người dùng chọn \textbf{Ứng viên}, hoặc chọn \textbf{Nhà tuyển dụng} và nhập thông tin công ty (tên, số điện thoại, mô hình hoạt động, quy mô, ngành nghề, website, giới thiệu), đồng ý điều khoản.\newline 7. Hệ thống lưu loại tài khoản, gán vai trò mặc định (nhà tuyển dụng là chủ công ty) và cấp JWT mới. Ở yêu cầu đầu tiên tới recruitment-service, hệ thống tạo hồ sơ ứng viên, hoặc tạo công ty ở trạng thái DRAFT từ thông tin đã khai.\newline 8. Hệ thống chuyển đến trang chủ ứng viên \texttt{/\allowbreak{}candidate} hoặc trang chủ nhà tuyển dụng \texttt{/\allowbreak{}recruiter}. \\ \midrule
+\textbf{Ngoại lệ} & 1a. Nguồn ngoại lệ: người dùng đã có tài khoản → chọn \textbf{Đăng nhập}, nhập email và mật khẩu (hoặc đăng nhập Google); nếu đã chọn vai trò thì hệ thống chuyển thẳng tới bước 8.\newline 1b. Nguồn thay thế: khách chọn \textbf{Đăng ký nhà tuyển dụng} → nhập thông tin tài khoản và công ty trên một trang; sau khi xác thực email thì chuyển thẳng tới trang chủ nhà tuyển dụng, bỏ qua bước 6.\newline 1c. Nguồn thay thế: khách mở liên kết mời vào công ty → đăng ký hoặc đăng nhập đúng email được mời rồi chấp nhận; người dùng thành thành viên của công ty với các vai trò trong lời mời.\newline 1a.1. Nguồn ngoại lệ: sai email hoặc mật khẩu → Hệ thống báo thông tin đăng nhập không đúng.\newline 1a.2. Nguồn ngoại lệ: tài khoản bị khoá → Hệ thống từ chối đăng nhập và hiển thị lý do khoá.\newline 1a.3. Nguồn ngoại lệ: email chưa được xác thực → Hệ thống từ chối đăng nhập và cho phép gửi lại email xác thực.\newline 4a. Nguồn ngoại lệ: email đã được đăng ký → Hệ thống báo “Email đã được đăng ký” và giữ nguyên form.\newline 4b. Nguồn ngoại lệ: email sai định dạng hoặc mật khẩu không đạt quy tắc → Form chặn gửi và đánh dấu trường lỗi.\newline 5a. Nguồn ngoại lệ: liên kết xác thực hết hạn hoặc đã dùng → Hệ thống báo liên kết không hợp lệ và cho phép gửi lại.\newline 6a. Nguồn ngoại lệ: chọn nhà tuyển dụng nhưng thiếu thông tin công ty hoặc chưa đồng ý điều khoản → Hệ thống báo lỗi ở trường tương ứng (HTTP 400).\newline 6b. Nguồn ngoại lệ: tên công ty đã có → Hệ thống báo trùng (HTTP 409) và hướng dẫn nhờ công ty mời. \\ \bottomrule
 \end{longtable}}
 \subsubsection{b) Tải lên và xác nhận CV}
 Use case này mô tả cách ứng viên tải một CV có sẵn (PDF hoặc DOCX) để hệ thống tự trích xuất thông tin bằng AI, rồi rà soát, chỉnh sửa và xác nhận hồ sơ. CV đã xác nhận được dùng để đối sánh và ứng tuyển.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC-M2.png}\caption{Biểu đồ use case chi tiết: Tải lên và xác nhận CV}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC-M2.png}\caption{Biểu đồ use case chi tiết: Tải lên và xác nhận CV}\end{figure}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.220\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.780\linewidth-2\tabcolsep\relax}@{}}
 \caption{Đặc tả use case: Tải lên và xác nhận CV}\\
 \toprule \endfirsthead \toprule \endhead
@@ -267,7 +271,7 @@ Use case này mô tả cách ứng viên tải một CV có sẵn (PDF hoặc DO
 \subsubsection{c) Đối sánh CV với việc làm và ứng tuyển}
 Use case này mô tả cách ứng viên xem danh sách việc làm được xếp hạng theo mức phù hợp với CV chính, xem chi tiết một tin và nộp đơn ứng tuyển bằng CV đã chọn cùng thư giới thiệu.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC-M3.png}\caption{Biểu đồ use case chi tiết: Đối sánh CV với việc làm, xem chi tiết việc và ứng tuyển}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC-M3.png}\caption{Biểu đồ use case chi tiết: Đối sánh CV với việc làm, xem chi tiết việc và ứng tuyển}\end{figure}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.220\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.780\linewidth-2\tabcolsep\relax}@{}}
 \caption{Đặc tả use case: Đối sánh CV với việc làm và ứng tuyển}\\
 \toprule \endfirsthead \toprule \endhead
@@ -281,7 +285,7 @@ Use case này mô tả cách ứng viên xem danh sách việc làm được x�
 \subsubsection{d) Ôn tập và chấm phỏng vấn}
 Use case này mô tả cách ứng viên tạo một phiên luyện phỏng vấn theo tin tuyển dụng, trả lời từng câu hỏi và nhận điểm cùng nhận xét do dịch vụ chấm phỏng vấn trả về.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC-M4.png}\caption{Biểu đồ use case chi tiết: Ôn tập và chấm phỏng vấn}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC-M4.png}\caption{Biểu đồ use case chi tiết: Ôn tập và chấm phỏng vấn}\end{figure}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.220\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.780\linewidth-2\tabcolsep\relax}@{}}
 \caption{Đặc tả use case: Ôn tập và chấm phỏng vấn}\\
 \toprule \endfirsthead \toprule \endhead
@@ -295,12 +299,12 @@ Use case này mô tả cách ứng viên tạo một phiên luyện phỏng vấ
 \subsubsection{e) Đăng tin tuyển dụng}
 Use case này mô tả cách nhà tuyển dụng tạo tin tuyển dụng mới, lưu nháp hoặc đăng ngay. Tin đăng được đồng bộ sang dịch vụ đối sánh để ứng viên phù hợp nhìn thấy trong mục Việc phù hợp.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC-M5.png}\caption{Biểu đồ use case chi tiết: Nhà tuyển dụng đăng tin tuyển dụng}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC-M5.png}\caption{Biểu đồ use case chi tiết: Nhà tuyển dụng đăng tin tuyển dụng}\end{figure}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.220\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.780\linewidth-2\tabcolsep\relax}@{}}
 \caption{Đặc tả use case: Đăng tin tuyển dụng}\\
 \toprule \endfirsthead \toprule \endhead
 \textbf{Tên use case} & Đăng tin tuyển dụng \\ \midrule
-\textbf{Actor} & Nhà tuyển dụng (có quyền \texttt{job:create}) \\ \midrule
+\textbf{Actor} & Nhà tuyển dụng (có quyền \texttt{COM\_\allowbreak{}JOBS:EDIT}) \\ \midrule
 \textbf{Tiền điều kiện} & Nhà tuyển dụng đã đăng nhập và có hồ sơ nhà tuyển dụng gắn với một công ty. Để đăng ngay, công ty phải ở trạng thái hoạt động (\texttt{ACTIVE}). \\ \midrule
 \textbf{Hậu điều kiện} & Tin mới được lưu ở trạng thái \texttt{DRAFT} hoặc \texttt{PUBLISHED}, kèm kỹ năng bắt buộc và ưu tiên; dịch vụ đối sánh nhận dữ liệu JD (Luồng B). \\ \midrule
 \textbf{Kịch bản chính} & 1. Nhà tuyển dụng mở \textbf{Tin tuyển dụng} và chọn \textbf{Tạo tin mới}.\newline 2. Hệ thống hiển thị form gồm: tiêu đề, mô tả, yêu cầu, trách nhiệm, hình thức làm việc, địa điểm, cấp bậc, mức lương, số năm kinh nghiệm, số lượng tuyển, quyền lợi, hạn nộp, kỹ năng bắt buộc, kỹ năng ưu tiên, số câu phỏng vấn mặc định.\newline 3. Nhà tuyển dụng nhập thông tin.\newline 4. Nhà tuyển dụng chọn \textbf{Lưu nháp} hoặc \textbf{Đăng tin}.\newline 5. Hệ thống kiểm tra dữ liệu; nếu đăng tin thì kiểm tra công ty đang hoạt động.\newline 6. Hệ thống lưu tin, gắn kỹ năng, ghi thời điểm đăng nếu \texttt{PUBLISHED}, và phát sự kiện đồng bộ JD sang dịch vụ đối sánh.\newline 7. Hệ thống báo thành công và hiển thị tin trong danh sách kèm trạng thái. \\ \midrule
@@ -309,26 +313,26 @@ Use case này mô tả cách nhà tuyển dụng tạo tin tuyển dụng mới,
 \subsubsection{f) Xử lý đơn ứng tuyển}
 Use case này mô tả cách nhà tuyển dụng xem danh sách đơn của một tin, xếp hạng các đơn bằng AI, xem CV gửi kèm và chuyển trạng thái đơn. Mỗi lần chuyển trạng thái được ghi lịch sử và ứng viên nhận thông báo.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC-M6.png}\caption{Biểu đồ use case chi tiết: Nhà tuyển dụng xử lý đơn ứng tuyển}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC-M6.png}\caption{Biểu đồ use case chi tiết: Nhà tuyển dụng xử lý đơn ứng tuyển}\end{figure}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.220\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.780\linewidth-2\tabcolsep\relax}@{}}
 \caption{Đặc tả use case: Xử lý đơn ứng tuyển}\\
 \toprule \endfirsthead \toprule \endhead
 \textbf{Tên use case} & Xử lý đơn ứng tuyển \\ \midrule
-\textbf{Actor} & Nhà tuyển dụng (có quyền đọc đơn đã nhận); hệ thống phụ: dịch vụ đối sánh \\ \midrule
+\textbf{Actor} & Nhà tuyển dụng (có quyền \texttt{COM\_\allowbreak{}APPLICATIONS:EDIT}); hệ thống phụ: dịch vụ đối sánh \\ \midrule
 \textbf{Tiền điều kiện} & Nhà tuyển dụng đã đăng nhập; tin thuộc công ty của nhà tuyển dụng có ít nhất một đơn. \\ \midrule
 \textbf{Hậu điều kiện} & Trạng thái đơn được cập nhật theo đúng biểu đồ trạng thái; lịch sử trạng thái được ghi; sự kiện thông báo cho ứng viên được ghi vào outbox cùng giao dịch. \\ \midrule
 \textbf{Kịch bản chính} & 1. Nhà tuyển dụng mở \textbf{Đơn ứng tuyển} và chọn một tin.\newline 2. Hệ thống hiển thị danh sách đơn kèm trạng thái, điểm phù hợp (nếu đã đối sánh) và bộ lọc.\newline 3. Nhà tuyển dụng bấm \textbf{Xếp hạng bằng AI}.\newline 4. Hệ thống gửi yêu cầu xếp hạng JD với các CV của những đơn đã nộp (CV và JD đã được đồng bộ sang dịch vụ đối sánh từ trước); với tối đa 300 đơn, mọi đơn đều được chấm. Hệ thống lưu điểm, mức phù hợp và cờ cảnh báo rồi sắp xếp lại danh sách.\newline 5. Nhà tuyển dụng chọn một đơn để xem chi tiết.\newline 6. Hệ thống hiển thị thông tin ứng viên, thư giới thiệu, CV gửi kèm (link ký tạm), kết quả đối sánh, lịch sử trạng thái.\newline 7. Nhà tuyển dụng chọn trạng thái mới (Đang xem xét, Mời phỏng vấn, Đã tuyển hoặc Từ chối) và nhập ghi chú.\newline 8. Hệ thống kiểm tra quyền sở hữu tin và tính hợp lệ của bước chuyển, cập nhật trạng thái, ghi lịch sử và sự kiện thông báo.\newline 9. Hệ thống báo thành công và cập nhật giao diện; ứng viên nhận thông báo trong ứng dụng và email. \\ \midrule
-\textbf{Ngoại lệ} & 4a. Nguồn ngoại lệ: dịch vụ đối sánh lỗi → Hệ thống báo lỗi, danh sách giữ thứ tự cũ.\newline 6a. Nguồn ngoại lệ: ứng viên chưa có tệp CV → Hệ thống báo ứng viên chưa tải tệp CV.\newline 8a. Nguồn ngoại lệ: tin không thuộc công ty của nhà tuyển dụng → Hệ thống từ chối (HTTP 403).\newline 8b. Nguồn ngoại lệ: bước chuyển không hợp lệ (ví dụ từ Đã tuyển sang Đang xem xét, hoặc đơn ứng viên đã rút) → Hệ thống báo không thể chuyển trạng thái.\newline 8c. Nguồn ngoại lệ: chọn trùng trạng thái hiện tại → Hệ thống báo đơn đã ở trạng thái này. \\ \bottomrule
+\textbf{Ngoại lệ} & 4a. Nguồn ngoại lệ: dịch vụ đối sánh lỗi → Hệ thống báo lỗi, danh sách giữ thứ tự cũ.\newline 6a. Nguồn ngoại lệ: ứng viên chưa có tệp CV → Hệ thống báo ứng viên chưa tải tệp CV.\newline 8a. Nguồn ngoại lệ: tin không thuộc công ty của nhà tuyển dụng → Hệ thống báo không tìm thấy đơn (HTTP 404).\newline 8b. Nguồn ngoại lệ: bước chuyển không hợp lệ (ví dụ từ Đã tuyển sang Đang xem xét, hoặc đơn ứng viên đã rút) → Hệ thống báo không thể chuyển trạng thái.\newline 8c. Nguồn ngoại lệ: chọn trùng trạng thái hiện tại → Hệ thống báo đơn đã ở trạng thái này. \\ \bottomrule
 \end{longtable}}
 \subsubsection{g) Kiểm duyệt công ty}
 Use case này mô tả cách quản trị viên xem hồ sơ công ty chờ duyệt cùng giấy phép kinh doanh, rồi duyệt hoặc từ chối kèm lý do. Chỉ công ty đã duyệt mới đăng được tin.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC-M7.png}\caption{Biểu đồ use case chi tiết: Quản trị viên kiểm duyệt công ty}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC-M7.png}\caption{Biểu đồ use case chi tiết: Quản trị viên kiểm duyệt công ty}\end{figure}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.220\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.780\linewidth-2\tabcolsep\relax}@{}}
 \caption{Đặc tả use case: Kiểm duyệt công ty}\\
 \toprule \endfirsthead \toprule \endhead
 \textbf{Tên use case} & Kiểm duyệt công ty \\ \midrule
-\textbf{Actor} & Quản trị viên (có quyền kiểm duyệt công ty) \\ \midrule
+\textbf{Actor} & Quản trị viên (có quyền \texttt{SYS\_\allowbreak{}COMPANIES:EDIT}) \\ \midrule
 \textbf{Tiền điều kiện} & Quản trị viên đã đăng nhập; có công ty ở trạng thái chờ duyệt (\texttt{PENDING}). \\ \midrule
 \textbf{Hậu điều kiện} & Công ty chuyển sang \texttt{ACTIVE} (kèm thời điểm duyệt) hoặc \texttt{REJECTED} (kèm lý do); thao tác được ghi nhật ký; nhà tuyển dụng của công ty nhận thông báo. \\ \midrule
 \textbf{Kịch bản chính} & 1. Quản trị viên mở \textbf{Kiểm duyệt công ty}.\newline 2. Hệ thống hiển thị danh sách công ty chờ duyệt.\newline 3. Quản trị viên chọn một công ty.\newline 4. Hệ thống hiển thị thông tin công ty, mã số thuế, người gửi, giấy phép kinh doanh (link ký tạm) và hai nút \textbf{Duyệt}, \textbf{Từ chối}.\newline 5. Quản trị viên bấm \textbf{Duyệt}, hoặc bấm \textbf{Từ chối} và nhập lý do.\newline 6. Hệ thống kiểm tra công ty vẫn đang chờ duyệt, cập nhật trạng thái, ghi nhật ký quản trị và sự kiện thông báo.\newline 7. Hệ thống báo thành công và bỏ công ty khỏi danh sách chờ. \\ \midrule
@@ -337,7 +341,7 @@ Use case này mô tả cách quản trị viên xem hồ sơ công ty chờ duy�
 \subsubsection{h) Tạo CV từ mẫu}
 Use case này mô tả cách ứng viên tạo CV mới không cần tệp có sẵn: chọn một mẫu CV do quản trị viên cung cấp, điền nội dung theo từng mục, và nhận tệp PDF do hệ thống sinh theo mẫu.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC-M8.png}\caption{Biểu đồ use case chi tiết: Ứng viên tạo CV từ mẫu}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/01_UseCase/UC-M8.png}\caption{Biểu đồ use case chi tiết: Ứng viên tạo CV từ mẫu}\end{figure}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.220\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.780\linewidth-2\tabcolsep\relax}@{}}
 \caption{Đặc tả use case: Tạo CV từ mẫu}\\
 \toprule \endfirsthead \toprule \endhead
@@ -349,19 +353,19 @@ Use case này mô tả cách ứng viên tạo CV mới không cần tệp có s
 \textbf{Ngoại lệ} & 4a. Nguồn ngoại lệ: đã có 5 CV → Hệ thống báo đã đạt giới hạn.\newline 4b. Nguồn ngoại lệ: mẫu vừa bị ẩn → Hệ thống báo mẫu không khả dụng và yêu cầu chọn mẫu khác.\newline 7a. Nguồn ngoại lệ: sinh PDF lỗi → Nội dung CV vẫn được lưu; hệ thống báo chưa sinh được tệp PDF để ứng viên thử lưu lại. \\ \bottomrule
 \end{longtable}}
 \subsection{Biểu đồ hoạt động}
-Biểu đồ hoạt động mô tả luồng xử lý của từng use case trọng tâm theo các làn của người dùng, giao diện, backend và dịch vụ AI, gồm cả các nhánh rẽ ứng với ngoại lệ đã đặc tả ở mục 2.2.1.
+Biểu đồ hoạt động mô tả luồng xử lý của từng use case trọng tâm theo làn của tác nhân: người dùng (Candidate, HR) và System, trong đó System gộp giao diện, backend và các dịch vụ AI. Mỗi lời gọi từ người dùng sang System là một mũi tên ngang; các nhánh rẽ ứng với ngoại lệ đã đặc tả ở mục 2.2.1, phần lớn quay lại bước nhập liệu sau khi người dùng đóng thông báo lỗi.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/10_HoatDong/ACT-M1.png}\caption{Biểu đồ hoạt động: Đăng ký, đăng nhập và chọn vai trò}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/10_HoatDong/ACT-M2.png}\caption{Biểu đồ hoạt động: Tải lên và xác nhận CV}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/10_HoatDong/ACT-M3.png}\caption{Biểu đồ hoạt động: Đối sánh CV với việc làm, xem chi tiết việc và ứng tuyển}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/10_HoatDong/ACT-M4.png}\caption{Biểu đồ hoạt động: Ôn tập và chấm phỏng vấn}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/10_HoatDong/ACT-M5.png}\caption{Biểu đồ hoạt động: Nhà tuyển dụng đăng tin tuyển dụng}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/10_HoatDong/ACT-M6.png}\caption{Biểu đồ hoạt động: Nhà tuyển dụng xử lý đơn ứng tuyển}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/10_HoatDong/ACT-M1.png}\caption{Biểu đồ hoạt động: Đăng ký, đăng nhập và chọn vai trò}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/10_HoatDong/ACT-M2.png}\caption{Biểu đồ hoạt động: Tải lên và xác nhận CV}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/10_HoatDong/ACT-M3.png}\caption{Biểu đồ hoạt động: Đối sánh CV với việc làm, xem chi tiết việc và ứng tuyển}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/10_HoatDong/ACT-M4.png}\caption{Biểu đồ hoạt động: Ôn tập và chấm phỏng vấn}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/10_HoatDong/ACT-M5.png}\caption{Biểu đồ hoạt động: Nhà tuyển dụng đăng tin tuyển dụng}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/10_HoatDong/ACT-M6.png}\caption{Biểu đồ hoạt động: Nhà tuyển dụng xử lý đơn ứng tuyển}\end{figure}
 \section{Mô hình hoá cấu trúc}
 \subsection{Xác định lớp, thuộc tính và hoạt động}
 Từ các kịch bản ở mục 2.2, nhóm trích các danh từ là đối tượng nghiệp vụ cần lưu trữ, sau đó gộp, loại bỏ các danh từ chỉ thuộc tính hoặc giao diện để ra các lớp thực thể (hình dưới đây). Phần này trình bày chi tiết mười lớp cốt lõi kèm thuộc tính và hoạt động chính; các lớp phụ trợ được tóm tắt ở cuối mục. Kiểu dữ liệu ghi theo Java (Integer, String, BigDecimal, LocalDateTime, enum), PK là khoá chính, FK là khoá ngoại.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/03_TrichThucThe/TT.png}\caption{Biểu đồ trích lớp thực thể từ kịch bản}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/03_TrichThucThe/TT.png}\caption{Biểu đồ trích lớp thực thể từ kịch bản}\end{figure}
 \subsubsection{User}
 Lớp User đại diện cho mọi tài khoản đăng nhập: ứng viên, nhà tuyển dụng và quản trị viên. Lớp thuộc identity-service.
 
@@ -371,20 +375,23 @@ Lớp User đại diện cho mọi tài khoản đăng nhập: ứng viên, nhà
 \toprule \textbf{Thuộc tính} & \textbf{Kiểu dữ liệu} & \textbf{Ràng buộc} & \textbf{Mô tả} \\ \midrule \endhead
 id & Integer & PK & Mã người dùng \\ \midrule
 email & String & Unique, Required & Email đăng nhập \\ \midrule
-passwordHash & String & Optional & Mật khẩu băm BCrypt (rỗng nếu chỉ đăng nhập Google) \\ \midrule
+passwordHash & String & Required & Mật khẩu băm BCrypt (chuỗi ngẫu nhiên nếu chỉ đăng nhập Google) \\ \midrule
+passwordSet & boolean & Required (mặc định true) & Người dùng đã tự đặt mật khẩu hay chưa \\ \midrule
 fullName & String & Optional & Họ tên \\ \midrule
 phone & String & Optional & Số điện thoại \\ \midrule
 dateOfBirth & LocalDate & Optional & Ngày sinh \\ \midrule
 gender & Gender & Optional & Giới tính (MALE, FEMALE, OTHER) \\ \midrule
-role & Role & Required (mặc định CANDIDATE) & Vai trò chính (CANDIDATE, RECRUITER, ADMIN) \\ \midrule
-roleChosen & boolean & Required (mặc định false) & Đã chọn vai trò ở lần đầu hay chưa \\ \midrule
+accountType & AccountType & Required (mặc định CANDIDATE) & Loại tài khoản (CANDIDATE, COMPANY, SYSTEM) \\ \midrule
+companyId & Integer & Optional & Công ty của tài khoản COMPANY; khác cơ sở dữ liệu nên không dùng FK \\ \midrule
+emailVerifiedAt & LocalDateTime & Optional & Thời điểm xác thực email \\ \midrule
+roleChosen & boolean & Required (mặc định false) & Đã chọn loại tài khoản ở lần đầu hay chưa \\ \midrule
 status & UserStatus & Required (mặc định ACTIVE) & Trạng thái tài khoản (ACTIVE, INACTIVE, BANNED – bị khoá) \\ \midrule
 lockedReason, lockedAt & String, LocalDateTime & Optional & Lý do và thời điểm khoá \\ \midrule
 googleSub & String & Optional, Unique & Mã định danh tài khoản Google \\ \midrule
 sessionsValidAfter & LocalDateTime & Optional & JWT phát hành trước thời điểm này bị thu hồi \\ \midrule
 createdAt, updatedAt & LocalDateTime &  & Thời điểm tạo, cập nhật \\ \bottomrule
 \end{longtable}}
-\noindent Hoạt động: \texttt{register(\allowbreak{})}, \texttt{login(\allowbreak{})}, \texttt{chooseRole(\allowbreak{}role)}, \texttt{updateProfile(\allowbreak{})}, \texttt{changePassword(\allowbreak{})}, \texttt{lock(\allowbreak{}reason)}, \texttt{unlock(\allowbreak{})}, \texttt{revokeSessions(\allowbreak{})}.
+\noindent Hoạt động: \texttt{register(\allowbreak{})}, \texttt{login(\allowbreak{})}, \texttt{chooseRole(\allowbreak{}accountType,\allowbreak{} company)}, \texttt{updateProfile(\allowbreak{})}, \texttt{changePassword(\allowbreak{})}, \texttt{lock(\allowbreak{}reason)}, \texttt{unlock(\allowbreak{})}, \texttt{revokeSessions(\allowbreak{})}.
 
 \subsubsection{CandidateProfile}
 Lớp CandidateProfile lưu hồ sơ nghề nghiệp của ứng viên ở recruitment-service, liên kết 1–1 với User qua \texttt{userId}.
@@ -590,10 +597,10 @@ docxKey, previewPdfKey, thumbnailKey & String & Optional & Khoá R2 của tệp 
 \caption{Các lớp phụ trợ trong hệ thống}\\
 \toprule \textbf{Nhóm} & \textbf{Các lớp} \\ \midrule \endfirsthead
 \toprule \textbf{Nhóm} & \textbf{Các lớp} \\ \midrule \endhead
-Phân quyền (identity) & AppRole, AppPermission, NotificationPreference, AuditLog \\ \midrule
+Phân quyền (identity) & Role, Menu, Screen, ActionType, NotificationPreference, AuditLog \\ \midrule
 Thành phần CV & CvData (trường – giá trị của nội dung CV) \\ \midrule
 Thành phần tin & Skill, JobSkill \\ \midrule
-Quan hệ nhà tuyển dụng – công ty & RecruiterProfile, CompanyFollower \\ \midrule
+Nhà tuyển dụng – công ty & CompanyRegistration, CompanyInvitation (identity); RecruiterProfile, CompanyFollower (recruitment) \\ \midrule
 Quy trình ứng tuyển & ApplicationStatusHistory, ApplicationNote, SavedJob \\ \midrule
 Đối sánh & MatchCvLink, MatchJdLink (ánh xạ mã CV, JD sang mã trong cvmatch) \\ \midrule
 Phỏng vấn & InterviewSessionQuestion, InterviewResponse, EvaluationRubric, ModelVersion \\ \midrule
@@ -616,69 +623,69 @@ Sơ đồ lớp pha phân tích tổng quan ở cuối mục này thể hiện t
 \begin{itemize}\item \textbf{JobApplication} (CandidateProfile – Job): đơn ứng tuyển, lưu CV gửi kèm, thư giới thiệu, trạng thái.
 \item \textbf{MatchingResult} (CvDocument – Job): điểm và giải thích đối sánh.
 \item \textbf{SavedJob} (CandidateProfile – Job) và \textbf{CompanyFollower} (CandidateProfile – Company): tin đã lưu, công ty đang theo dõi.
-\item \textbf{RecruiterProfile} (User – Company): người dùng làm nhà tuyển dụng của một công ty.
-\item \textbf{RolePermission} (AppRole – AppPermission): ma trận phân quyền.
+\item \textbf{UserRole} (User – Role): vai trò được gán cho người dùng; một người có nhiều vai trò.
+\item \textbf{RoleScreenAction} (Role – Screen – ActionType): ma trận vai trò × màn hình × hành động.
 \end{itemize}
-\textbf{Quan hệ với kiểu liệt kê:} các enum Role, UserStatus, CompanyStatus, JobStatus, ApplicationStatus, SessionStatus, CvTemplateType, NotificationType ràng buộc các giá trị trạng thái và vai trò hợp lệ; các bước chuyển giữa giá trị trạng thái được mô tả ở mục 2.4.2.
+\textbf{Quan hệ với kiểu liệt kê:} các enum AccountType, UserStatus, CompanyStatus, JobStatus, ApplicationStatus, SessionStatus, CvTemplateType, NotificationType ràng buộc các giá trị trạng thái và vai trò hợp lệ; các bước chuyển giữa giá trị trạng thái được mô tả ở mục 2.4.2.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/05_LopPhanTich/AN-ALL.png}\caption{Sơ đồ lớp hệ thống – pha phân tích}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/05_LopPhanTich/AN-ALL.png}\caption{Sơ đồ lớp hệ thống – pha phân tích}\end{figure}
 \section{Mô hình hoá hành vi}
 \subsection{Biểu đồ tuần tự}
 Biểu đồ tuần tự mô tả tương tác giữa tác nhân, lớp giao diện, lớp điều khiển, lớp thực thể và dịch vụ AI theo trình tự thời gian cho các use case đã đặc tả ở mục 2.2.1.
 
 \subsubsection{a) Đăng ký, đăng nhập và chọn vai trò}
-Biểu đồ mô tả luồng từ khi khách gửi form đăng ký, identity-service lưu tài khoản và cấp JWT, tới khi người dùng chọn vai trò và identity-service gọi recruitment-service tạo hồ sơ tương ứng.
+Biểu đồ mô tả luồng từ khi khách gửi form đăng ký, identity-service lưu tài khoản và cấp JWT, tới khi người dùng chọn vai trò và hồ sơ tương ứng được tạo ở recruitment-service.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-M1.png}\caption{Biểu đồ tuần tự: Đăng ký, đăng nhập và chọn vai trò}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-M1.png}\caption{Biểu đồ tuần tự: Đăng ký, đăng nhập và chọn vai trò}\end{figure}
 \subsubsection{b) Tải lên và xác nhận CV}
 Biểu đồ mô tả luồng tải tệp, đọc văn bản, gọi cv-extraction-ai, lưu tệp lên R2, hiển thị form kiểm tra và lưu hồ sơ khi ứng viên xác nhận.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-M2.png}\caption{Biểu đồ tuần tự: Tải lên và xác nhận CV}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-M2.png}\caption{Biểu đồ tuần tự: Tải lên và xác nhận CV}\end{figure}
 \subsubsection{c) Đối sánh CV với việc làm và ứng tuyển}
 Biểu đồ mô tả lát cắt ứng tuyển của use case: ứng viên chọn việc và bấm Ứng tuyển, \texttt{ApplicationService} kiểm tra JD và đơn trùng rồi tạo \texttt{JobApplication}. Phần đối sánh (recruitment-service gọi cvmatch-ai, lưu \texttt{matching\_\allowbreak{}results}) được trình bày ở biểu đồ hoạt động của use case này, còn xử lý bên trong dịch vụ đối sánh ở mục 3.4 (chương 3).
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-M3.png}\caption{Biểu đồ tuần tự: Đối sánh CV với việc làm, xem chi tiết việc và ứng tuyển}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-M3.png}\caption{Biểu đồ tuần tự: Đối sánh CV với việc làm, xem chi tiết việc và ứng tuyển}\end{figure}
 \subsubsection{d) Ôn tập và chấm phỏng vấn}
 Biểu đồ mô tả luồng tạo phiên, chọn câu hỏi, gửi câu trả lời, interview-service gọi interview-ai chấm và lưu kết quả.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-M4.png}\caption{Biểu đồ tuần tự: Ôn tập và chấm phỏng vấn}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-M4.png}\caption{Biểu đồ tuần tự: Ôn tập và chấm phỏng vấn}\end{figure}
 \subsubsection{e) Đăng tin tuyển dụng}
 Biểu đồ mô tả luồng nhà tuyển dụng gửi form, recruitment-service kiểm tra công ty, lưu tin và phát sự kiện đồng bộ sang cvmatch-ai sau khi giao dịch hoàn tất.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-M5.png}\caption{Biểu đồ tuần tự: Nhà tuyển dụng đăng tin tuyển dụng}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-M5.png}\caption{Biểu đồ tuần tự: Nhà tuyển dụng đăng tin tuyển dụng}\end{figure}
 \subsubsection{f) Xử lý đơn ứng tuyển}
 Biểu đồ mô tả luồng chuyển trạng thái đơn, ghi lịch sử và ghi sự kiện vào outbox; tiến trình nền đẩy sự kiện lên RabbitMQ để notification-service gửi thông báo cho ứng viên.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-M6.png}\caption{Biểu đồ tuần tự: Nhà tuyển dụng xử lý đơn ứng tuyển}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-M6.png}\caption{Biểu đồ tuần tự: Nhà tuyển dụng xử lý đơn ứng tuyển}\end{figure}
 \subsection{Biểu đồ trạng thái}
 Biểu đồ trạng thái mô tả vòng đời của các đối tượng có trạng thái nghiệp vụ, gồm các trạng thái có thể có và sự kiện gây ra chuyển trạng thái. Các bước chuyển được kiểm tra ở tầng service (ví dụ \texttt{ApplicationServiceImpl.\allowbreak{}transitionStatus}), bước chuyển không hợp lệ bị từ chối.
 
 \subsubsection{a) Đơn ứng tuyển}
 Đơn được tạo ở \textbf{Đã nộp} (SUBMITTED). Nhà tuyển dụng chuyển sang \textbf{Đang xem xét} (REVIEWING), \textbf{Mời phỏng vấn} (INTERVIEW) hoặc \textbf{Từ chối} (REJECTED); từ Đang xem xét có thể sang Mời phỏng vấn, \textbf{Đã tuyển} (HIRED) hoặc Từ chối; từ Mời phỏng vấn sang Đã tuyển hoặc Từ chối. Ứng viên rút đơn (WITHDRAWN) khi đơn chưa kết thúc. Đã tuyển, Từ chối và Đã rút là trạng thái kết thúc.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/04_TrangThai/ST-APP.png}\caption{Biểu đồ trạng thái: Đơn ứng tuyển}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/04_TrangThai/ST-APP.png}\caption{Biểu đồ trạng thái: Đơn ứng tuyển}\end{figure}
 \subsubsection{b) Tin tuyển dụng}
 Tin được tạo ở \textbf{Nháp} (DRAFT) hoặc đăng ngay ở \textbf{Đang tuyển} (PUBLISHED) nếu công ty hoạt động. Tin đang tuyển có thể \textbf{Đã đóng} (CLOSED) do nhà tuyển dụng hoặc \textbf{Hết hạn} (EXPIRED) khi qua hạn nộp; gia hạn đưa tin về Đang tuyển. Quản trị viên \textbf{Khoá} (LOCKED) tin vi phạm; tin bị khoá chỉ được quản trị viên mở lại.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/04_TrangThai/ST-JOB.png}\caption{Biểu đồ trạng thái: Tin tuyển dụng}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/04_TrangThai/ST-JOB.png}\caption{Biểu đồ trạng thái: Tin tuyển dụng}\end{figure}
 \subsubsection{c) Công ty}
 Công ty ở \textbf{Nháp} (DRAFT) khi nhà tuyển dụng đang điền hồ sơ, chuyển \textbf{Chờ duyệt} (PENDING) khi gửi duyệt. Quản trị viên duyệt (ACTIVE) hoặc từ chối (REJECTED, kèm lý do); công ty bị từ chối sửa và gửi lại. Công ty hoạt động có thể bị \textbf{Khoá} (LOCKED); đổi mã số thuế đưa công ty về Chờ duyệt.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/04_TrangThai/ST-COMPANY.png}\caption{Biểu đồ trạng thái: Công ty}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/04_TrangThai/ST-COMPANY.png}\caption{Biểu đồ trạng thái: Công ty}\end{figure}
 \subsubsection{d) Trạng thái giao diện theo chức năng}
 Ngoài vòng đời đối tượng, nhóm vẽ thêm biểu đồ trạng thái giao diện cho bốn chức năng M1–M4: mỗi trạng thái là một màn hình hoặc thông báo, mỗi bước chuyển là một thao tác của người dùng hoặc kết quả trả về từ hệ thống.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/04_TrangThai/ST-M1.png}\caption{Biểu đồ trạng thái giao diện: Đăng ký, đăng nhập và chọn vai trò}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/04_TrangThai/ST-M2.png}\caption{Biểu đồ trạng thái giao diện: Tải lên và xác nhận CV}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/04_TrangThai/ST-M3.png}\caption{Biểu đồ trạng thái giao diện: Đối sánh CV với việc làm, xem chi tiết việc và ứng tuyển}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/04_TrangThai/ST-M4.png}\caption{Biểu đồ trạng thái giao diện: Ôn tập và chấm phỏng vấn}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/04_TrangThai/ST-M1.png}\caption{Biểu đồ trạng thái giao diện: Đăng ký, đăng nhập và chọn vai trò}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/04_TrangThai/ST-M2.png}\caption{Biểu đồ trạng thái giao diện: Tải lên và xác nhận CV}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/04_TrangThai/ST-M3.png}\caption{Biểu đồ trạng thái giao diện: Đối sánh CV với việc làm, xem chi tiết việc và ứng tuyển}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/04_TrangThai/ST-M4.png}\caption{Biểu đồ trạng thái giao diện: Ôn tập và chấm phỏng vấn}\end{figure}
 \subsection{Biểu đồ giao tiếp}
 Biểu đồ giao tiếp pha phân tích thể hiện cùng tương tác với biểu đồ tuần tự nhưng nhấn mạnh liên kết giữa các đối tượng; các thông điệp được đánh số theo thứ tự.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/06_GiaoTiep/CO-M1.png}\caption{Biểu đồ giao tiếp: Đăng ký, đăng nhập và chọn vai trò}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/06_GiaoTiep/CO-M2.png}\caption{Biểu đồ giao tiếp: Tải lên và xác nhận CV}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/06_GiaoTiep/CO-M3.png}\caption{Biểu đồ giao tiếp: Đối sánh CV với việc làm, xem chi tiết việc và ứng tuyển}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/06_GiaoTiep/CO-M4.png}\caption{Biểu đồ giao tiếp: Ôn tập và chấm phỏng vấn}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/06_GiaoTiep/CO-M1.png}\caption{Biểu đồ giao tiếp: Đăng ký, đăng nhập và chọn vai trò}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/06_GiaoTiep/CO-M2.png}\caption{Biểu đồ giao tiếp: Tải lên và xác nhận CV}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/06_GiaoTiep/CO-M3.png}\caption{Biểu đồ giao tiếp: Đối sánh CV với việc làm, xem chi tiết việc và ứng tuyển}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/06_GiaoTiep/CO-M4.png}\caption{Biểu đồ giao tiếp: Ôn tập và chấm phỏng vấn}\end{figure}
 \section{Kiến trúc tổng thể}
 \subsection{Lựa chọn kiến trúc}
 Hệ thống dùng \textbf{kiến trúc microservice} ở mức hệ thống và \textbf{kiến trúc phân tầng} bên trong mỗi dịch vụ. Mỗi miền nghiệp vụ (định danh, tuyển dụng, phỏng vấn, thông báo) là một dịch vụ Spring Boot có cơ sở dữ liệu riêng; ba mô-đun AI là dịch vụ Python (FastAPI) riêng.
@@ -725,21 +732,37 @@ Ba dịch vụ FastAPI chạy trên máy GPU: \textbf{cv-extraction-ai} (mô hì
 \subsubsection{Tầng dữ liệu}
 Bốn cơ sở dữ liệu MySQL 8.4 (identity, recruitment, interview, notification); PostgreSQL 16 + pgvector cho cvmatch; \textbf{Redis} làm bộ nhớ đệm quyền và thông tin người dùng (60 giây); \textbf{RabbitMQ} làm kênh sự kiện; \textbf{Cloudflare R2} lưu tệp (bucket private cho CV, giấy phép; bucket public cho logo, ảnh bìa).
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/00_KienTruc/A1.png}\caption{Biểu đồ kiến trúc phân tầng của hệ thống}\end{figure}
+\begin{landscape}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.8\textheight,keepaspectratio]{../../diagrams/output/00_KienTruc/A1.png}\caption{Biểu đồ kiến trúc phân tầng của hệ thống}\end{figure}
+\end{landscape}
 \subsection{Tổ chức package}
 Mỗi dịch vụ Spring Boot tổ chức package theo tầng: \texttt{controller}, \texttt{service} / \texttt{service.\allowbreak{}impl}, \texttt{repository}, \texttt{entity}, \texttt{enums}, \texttt{dto}, \texttt{config}, \texttt{security}, \texttt{client}; recruitment-service có thêm \texttt{cvtemplate} (mẫu CV), \texttt{storage} (R2), \texttt{extraction} (đọc PDF/DOCX) và \texttt{service.\allowbreak{}cvmatch} (đồng bộ, gọi đối sánh). Mô-đun Maven \texttt{common} được mọi dịch vụ phụ thuộc. Hai hình dưới đây là sơ đồ gói của các chức năng M1–M4 và sơ đồ gói tổng quan theo dịch vụ.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/12_Goi/PKG.png}\caption{Sơ đồ gói các chức năng M1–M4}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/12_Goi/PKG-SVC.png}\caption{Sơ đồ gói tổng quan theo dịch vụ}\end{figure}
+\begin{landscape}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.8\textheight,keepaspectratio]{../../diagrams/output/12_Goi/PKG.png}\caption{Sơ đồ gói các chức năng M1–M4}\end{figure}
+\end{landscape}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/12_Goi/PKG-SVC.png}\caption{Sơ đồ gói tổng quan theo dịch vụ}\end{figure}
 \subsection{Phân quyền}
-Hệ thống áp dụng RBAC dựa trên permission: mỗi API khai báo quyền cần có (ví dụ \texttt{job:create}, \texttt{cv:manage-own}, \texttt{application:read-received}); mỗi vai trò có một tập quyền lưu trong identity-service, quản trị viên sửa được trên giao diện. JWT chỉ chứa định danh và thời điểm phát hành; quyền được đọc lại ở mỗi yêu cầu qua bộ nhớ đệm Redis 60 giây, nên thay đổi phân quyền có hiệu lực mà không cần đăng nhập lại. Trạng thái tài khoản cũng được đọc lại nên tài khoản bị khoá bị từ chối ngay; JWT phát hành trước mốc \texttt{sessionsValidAfter} của người dùng bị coi là đã thu hồi. Quyền sở hữu dữ liệu vẫn kiểm tra trong tầng service. Phần mở rộng phân quyền tới mức menu, màn hình, hành động và nhiều vai trò cho một người dùng được trình bày trong \texttt{docs/\allowbreak{}RBAC.\allowbreak{}md} mục 10.
+Hệ thống phân quyền theo vai trò (RBAC) với đơn vị quyền là \textbf{màn hình × hành động}, ví dụ \texttt{COM\_\allowbreak{}JOBS:EDIT} là thêm và sửa ở màn tin tuyển dụng của công ty. Mỗi API khai báo quyền cần có: đọc cần \texttt{VIEW}, thêm và sửa cần \texttt{EDIT}, xoá cần \texttt{DELETE}. Một người có nhiều vai trò và quyền là hợp của các vai trò đó. Vai trò, menu, màn hình và ma trận lưu trong identity-service và sửa được trên giao diện.
+
+{\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.180\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.520\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.300\linewidth-2\tabcolsep\relax}@{}}
+\caption{Phạm vi của vai trò}\\
+\toprule \textbf{Phạm vi} & \textbf{Ví dụ} & \textbf{Ai quản lý} \\ \midrule \endfirsthead
+\toprule \textbf{Phạm vi} & \textbf{Ví dụ} & \textbf{Ai quản lý} \\ \midrule \endhead
+Mặc định & SUPER\_ADMIN, ADMIN (chủ công ty), CANDIDATE; cấp tự động theo loại tài khoản & Quản trị viên hệ thống \\ \midrule
+Hệ thống & Vai trò dùng chung cho các công ty, ví dụ HR & Quản trị viên hệ thống \\ \midrule
+Công ty & Vai trò do một công ty tự tạo & Công ty đó \\ \bottomrule
+\end{longtable}}
+JWT chỉ chứa định danh và thời điểm phát hành; loại tài khoản, công ty, vai trò và quyền được đọc lại ở mỗi yêu cầu qua bộ nhớ đệm Redis 60 giây. Khi vai trò hoặc ma trận thay đổi qua giao diện, bộ nhớ đệm bị xoá nên thay đổi có hiệu lực ở yêu cầu kế tiếp mà không cần đăng nhập lại. Tài khoản bị khoá bị từ chối; JWT phát hành trước mốc \texttt{sessionsValidAfter} của người dùng bị coi là đã thu hồi.
+
+Ngoài quyền theo màn hình, tầng service kiểm tra phạm vi dữ liệu: thành viên thấy dữ liệu của cả công ty mình, dữ liệu của công ty khác được trả như không tồn tại (HTTP 404). Trong công ty, người không phải chủ chỉ cấp được quyền mình đang có, và công ty phải còn ít nhất một chủ đang hoạt động. Lời mời thành viên gửi qua email, có hiệu lực 7 ngày và dùng một lần.
 
 \subsection{Tích hợp các mô-đun AI và thông báo}
 \begin{itemize}\item \textbf{Gọi đồng bộ qua HTTP}: recruitment-service gọi cv-extraction-ai khi tải CV, gọi cvmatch-ai khi đối sánh; interview-service gọi interview-ai khi chấm. Lỗi AI được chuyển thành HTTP 502/503 rõ ràng, không tạo dữ liệu giả.
 \item \textbf{Đồng bộ dữ liệu đối sánh}: sau khi giao dịch lưu CV hoặc tin tuyển dụng hoàn tất, sự kiện \texttt{CvChanged} / \texttt{JobChanged} kích hoạt \texttt{CvMatchSync} đẩy dữ liệu sang cvmatch-ai (Luồng A cho CV, Luồng B cho JD); lỗi tạm thời được thử lại có giãn cách, nội dung không đổi thì không gửi lại (so mã băm nội dung).
 \item \textbf{Thông báo qua RabbitMQ}: dịch vụ nghiệp vụ ghi sự kiện vào bảng \texttt{outbox\_\allowbreak{}events} cùng giao dịch; \texttt{OutboxRelay} định kỳ đẩy lên exchange \texttt{hirelens.\allowbreak{}events} có xác nhận của broker (publisher confirms, mandatory); notification-service nhận, chống trùng theo mã sự kiện, lưu thông báo, gửi email và đẩy SSE tới trình duyệt. Tin nhắn lỗi lặp lại được chuyển vào hàng đợi chết (DLQ).
 \end{itemize}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-NOTIF.png}\caption{Biểu đồ tuần tự: Gửi thông báo qua outbox và RabbitMQ}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/11_TuanTu/SEQ-NOTIF.png}\caption{Biểu đồ tuần tự: Gửi thông báo qua outbox và RabbitMQ}\end{figure}
 \section{Thiết kế lớp và phương thức}
 \subsection{Xác định ràng buộc và hợp đồng}
 Hợp đồng định nghĩa tiền điều kiện mà bên gọi phải bảo đảm và hậu điều kiện mà phương thức bảo đảm sau khi chạy thành công. Nếu tiền điều kiện không thoả, phương thức ném \texttt{ApiException} với mã HTTP tương ứng và không thay đổi dữ liệu (giao dịch bị huỷ). Ngoài hợp đồng từng phương thức, hệ thống giữ các \textbf{bất biến} sau:
@@ -754,7 +777,7 @@ Hợp đồng định nghĩa tiền điều kiện mà bên gọi phải bảo �
 \subsubsection{Hợp đồng uploadNew (CvService)}
 \noindent \textbf{Tiền điều kiện:}
 
-\begin{itemize}\item Người gọi đã đăng nhập, có quyền \texttt{cv:manage-own} và có hồ sơ ứng viên.
+\begin{itemize}\item Người gọi đã đăng nhập, có quyền \texttt{CAN\_\allowbreak{}CV:EDIT} và có hồ sơ ứng viên.
 \item Số CV hiện có của ứng viên < 5.
 \item Tệp là PDF hoặc DOCX, không rỗng, PDF tối đa 10 trang, có ít nhất 50 ký tự văn bản.
 \item Dịch vụ trích xuất trả về đối tượng JSON hợp lệ.
@@ -780,7 +803,7 @@ Hợp đồng định nghĩa tiền điều kiện mà bên gọi phải bảo �
 \subsubsection{Hợp đồng apply (ApplicationService)}
 \noindent \textbf{Tiền điều kiện:}
 
-\begin{itemize}\item Người gọi có quyền \texttt{application:apply} và có hồ sơ ứng viên.
+\begin{itemize}\item Người gọi có quyền \texttt{CAN\_\allowbreak{}APPLICATIONS:EDIT} và có hồ sơ ứng viên.
 \item Tin tồn tại và có \texttt{status = PUBLISHED}.
 \item Ứng viên chưa có đơn nào cho tin này.
 \item CV được chọn (nếu có) thuộc ứng viên; không chọn thì dùng CV chính.
@@ -793,7 +816,7 @@ Hợp đồng định nghĩa tiền điều kiện mà bên gọi phải bảo �
 \subsubsection{Hợp đồng updateStatus (ApplicationService)}
 \noindent \textbf{Tiền điều kiện:}
 
-\begin{itemize}\item Người gọi có quyền \texttt{application:read-received} và tin của đơn thuộc công ty của người gọi.
+\begin{itemize}\item Người gọi có quyền \texttt{COM\_\allowbreak{}APPLICATIONS:EDIT} và tin của đơn thuộc công ty của người gọi.
 \item Trạng thái mới khác trạng thái hiện tại và là bước chuyển hợp lệ: SUBMITTED → \{REVIEWING, INTERVIEW, REJECTED\}; REVIEWING → \{INTERVIEW, HIRED, REJECTED\}; INTERVIEW → \{HIRED, REJECTED\}.
 \end{itemize}
 \noindent \textbf{Hậu điều kiện:}
@@ -805,7 +828,7 @@ Hợp đồng định nghĩa tiền điều kiện mà bên gọi phải bảo �
 \subsubsection{Hợp đồng create (JobService)}
 \noindent \textbf{Tiền điều kiện:}
 
-\begin{itemize}\item Người gọi có quyền \texttt{job:create} và có hồ sơ nhà tuyển dụng gắn công ty.
+\begin{itemize}\item Người gọi có quyền \texttt{COM\_\allowbreak{}JOBS:EDIT} và thuộc một công ty.
 \item Tiêu đề, mô tả không rỗng.
 \item Nếu \texttt{status = PUBLISHED}: công ty có \texttt{status = ACTIVE}.
 \end{itemize}
@@ -818,7 +841,7 @@ Hợp đồng định nghĩa tiền điều kiện mà bên gọi phải bảo �
 \subsubsection{Hợp đồng approve / reject (CompanyService)}
 \noindent \textbf{Tiền điều kiện:}
 
-\begin{itemize}\item Người gọi có quyền kiểm duyệt công ty.
+\begin{itemize}\item Người gọi có quyền \texttt{SYS\_\allowbreak{}COMPANIES:EDIT}.
 \item Công ty đang ở \texttt{status = PENDING}.
 \item Với \texttt{reject}: lý do không rỗng.
 \end{itemize}
@@ -872,7 +895,7 @@ Hợp đồng định nghĩa tiền điều kiện mà bên gọi phải bảo �
 \end{enumerate}
 \subsubsection{Phương thức updateStatus(id, status, note)}
 \begin{enumerate}\item Truy vấn JobApplication theo \texttt{id}; không có thì trả 404.
-\item Kiểm tra tin của đơn thuộc công ty của người gọi; không thì trả 403.
+\item Kiểm tra tin của đơn thuộc công ty của người gọi; không thì trả 404.
 \item Chuyển chuỗi trạng thái thành enum ApplicationStatus; sai thì trả 400.
 \item Nếu trùng trạng thái hiện tại, hoặc bước chuyển không nằm trong bảng bước chuyển hợp lệ, trả 400 kèm tên hai trạng thái.
 \item Cập nhật \texttt{status}, lưu đơn.
@@ -910,44 +933,46 @@ Hợp đồng định nghĩa tiền điều kiện mà bên gọi phải bảo �
 \subsection{Biểu đồ lớp chi tiết và API}
 Biểu đồ lớp chi tiết của từng chức năng gồm lớp giao diện (TypeScript), lớp gọi HTTP, RestController, lớp nghiệp vụ, repository và thực thể, cùng các phương thức đã đặc tả ở trên.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/09_LopChiTiet/CLS-M1.png}\caption{Biểu đồ lớp chi tiết: Đăng ký, đăng nhập và chọn vai trò}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/09_LopChiTiet/CLS-M2.png}\caption{Biểu đồ lớp chi tiết: Tải lên và xác nhận CV}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/09_LopChiTiet/CLS-M3.png}\caption{Biểu đồ lớp chi tiết: Đối sánh CV với việc làm, xem chi tiết việc và ứng tuyển}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/09_LopChiTiet/CLS-M4.png}\caption{Biểu đồ lớp chi tiết: Ôn tập và chấm phỏng vấn}\end{figure}
-{\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.120\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.330\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.220\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.330\linewidth-2\tabcolsep\relax}@{}}
+\begin{landscape}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.8\textheight,keepaspectratio]{../../diagrams/output/09_LopChiTiet/CLS-M1.png}\caption{Biểu đồ lớp chi tiết: Đăng ký, đăng nhập và chọn vai trò}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.8\textheight,keepaspectratio]{../../diagrams/output/09_LopChiTiet/CLS-M2.png}\caption{Biểu đồ lớp chi tiết: Tải lên và xác nhận CV}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.8\textheight,keepaspectratio]{../../diagrams/output/09_LopChiTiet/CLS-M3.png}\caption{Biểu đồ lớp chi tiết: Đối sánh CV với việc làm, xem chi tiết việc và ứng tuyển}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.8\textheight,keepaspectratio]{../../diagrams/output/09_LopChiTiet/CLS-M4.png}\caption{Biểu đồ lớp chi tiết: Ôn tập và chấm phỏng vấn}\end{figure}
+\end{landscape}
+{\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.130\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.310\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.280\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.280\linewidth-2\tabcolsep\relax}@{}}
 \caption{Một số API chính}\\
 \toprule \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Quyền} & \textbf{Mô tả} \\ \midrule \endfirsthead
 \toprule \textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Quyền} & \textbf{Mô tả} \\ \midrule \endhead
 POST & /api/auth/login & công khai & Đăng nhập, trả JWT \\ \midrule
-POST & /api/cvs/documents & cv:manage-own & Tải CV mới, AI trích xuất (tối đa 5 CV) \\ \midrule
-PUT & /api/cvs?cvId= & cv:manage-own & Lưu nội dung CV; sinh lại PDF nếu CV tạo từ mẫu \\ \midrule
-GET & /api/cvs/documents/\{id\}/file & cv:manage-own & Trả link ký tạm tới tệp CV \\ \midrule
-POST & /api/applications/jobs/\{jobId\} & application:apply & Ứng tuyển, kèm CV đã chọn \\ \midrule
-PATCH & /api/applications/\{id\}/status & application:read-received & Chuyển trạng thái đơn \\ \midrule
-POST & /api/matching/jobs/\{jobId\}/refresh & matching:run & Đối sánh các đơn của một JD \\ \midrule
+POST & /api/cvs/documents & \texttt{CAN\_\allowbreak{}CV:EDIT} & Tải CV mới, AI trích xuất (tối đa 5 CV) \\ \midrule
+PUT & /api/cvs?cvId= & \texttt{CAN\_\allowbreak{}CV:EDIT} & Lưu nội dung CV; sinh lại PDF nếu CV tạo từ mẫu \\ \midrule
+GET & /api/cvs/documents/\{id\}/file & \texttt{CAN\_\allowbreak{}CV:VIEW} & Trả link ký tạm tới tệp CV \\ \midrule
+POST & /api/applications/jobs/\{jobId\} & \texttt{CAN\_\allowbreak{}APPLICATIONS:EDIT} & Ứng tuyển, kèm CV đã chọn \\ \midrule
+PATCH & /api/applications/\{id\}/status & \texttt{COM\_\allowbreak{}APPLICATIONS:EDIT} & Chuyển trạng thái đơn \\ \midrule
+POST & /api/matching/jobs/\{jobId\}/refresh & \texttt{COM\_\allowbreak{}MATCHING:EDIT} hoặc \texttt{SYS\_\allowbreak{}DATA\_\allowbreak{}ACCESS:EDIT} & Đối sánh các đơn của một JD \\ \midrule
 GET & /api/notifications/stream & đăng nhập & Luồng SSE thông báo mới và số chưa đọc \\ \midrule
-POST & /api/admin/cv-templates & cv-template:manage & Tạo mẫu CV cấu hình \\ \bottomrule
+POST & /api/admin/cv-templates & \texttt{SYS\_\allowbreak{}CV\_\allowbreak{}TEMPLATES:EDIT} & Tạo mẫu CV cấu hình \\ \bottomrule
 \end{longtable}}
 \section{Thiết kế cơ sở dữ liệu}
 \subsection{Lược đồ cơ sở dữ liệu}
 Hệ thống áp dụng mẫu \textbf{mỗi dịch vụ một cơ sở dữ liệu}. Sơ đồ thiết kế lớp thực thể dưới đây thể hiện cách ánh xạ lớp sang bảng; các hình tiếp theo là lược đồ của từng cơ sở dữ liệu. Dịch vụ khác chỉ truy cập dữ liệu qua API, không truy vấn chéo cơ sở dữ liệu; liên kết giữa hai dịch vụ lưu bằng mã định danh (ví dụ \texttt{candidate\_\allowbreak{}profiles.\allowbreak{}user\_\allowbreak{}id}).
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/07_ThietKeThucThe/E1.png}\caption{Sơ đồ thiết kế lớp thực thể (ánh xạ ORM)}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/07_ThietKeThucThe/E1.png}\caption{Sơ đồ thiết kế lớp thực thể (ánh xạ ORM)}\end{figure}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.300\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.700\linewidth-2\tabcolsep\relax}@{}}
 \caption{Các cơ sở dữ liệu và bảng chính}\\
 \toprule \textbf{CSDL} & \textbf{Bảng chính} \\ \midrule \endfirsthead
 \toprule \textbf{CSDL} & \textbf{Bảng chính} \\ \midrule \endhead
-hirelens\_identity (MySQL) & users, roles, permissions, role\_permissions, notification\_preferences, audit\_logs \\ \midrule
+hirelens\_identity (MySQL) & users, roles, user\_roles, menus, screens, screen\_routes, screen\_actions, action\_types, role\_screen\_actions, company\_registrations, company\_invitations, company\_invitation\_roles, notification\_preferences, audit\_logs, outbox\_events \\ \midrule
 hirelens\_recruitment (MySQL) & companies, recruiter\_profiles, company\_followers, jobs, job\_skills, skills, candidate\_profiles, cv\_documents, cv\_data, cv\_templates, job\_applications, application\_status\_history, application\_notes, saved\_jobs, matching\_results, match\_cv\_link, match\_jd\_link, outbox\_events \\ \midrule
 hirelens\_interview (MySQL) & interview\_questions, evaluation\_rubrics, interview\_sessions, interview\_session\_questions, interview\_responses, evaluation\_results, model\_versions \\ \midrule
 hirelens\_notification (MySQL) & notifications, email\_deliveries \\ \midrule
 cvmatch (PostgreSQL + pgvector) & cv, cv\_experience, cv\_skill, cv\_bullet, cv\_bullet\_vector, cv\_vector, jd, jd\_skill, jd\_responsibility, jd\_requirement\_item, jd\_vector, kb\_version, skill\_ontology, role\_title\_map, role\_distance, match\_run, match\_result, rerank\_run, rerank\_result, bertscore\_token\_cache \\ \bottomrule
 \end{longtable}}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/08_CSDL/B1-IDENTITY.png}\caption{Thiết kế CSDL identity}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/08_CSDL/B1-RECRUITMENT.png}\caption{Thiết kế CSDL recruitment}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/08_CSDL/B1-INTERVIEW.png}\caption{Thiết kế CSDL interview}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/08_CSDL/B1-NOTIFICATION.png}\caption{Thiết kế CSDL notification}\end{figure}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/08_CSDL/B1-CVMATCH.png}\caption{Thiết kế CSDL cvmatch (PostgreSQL + pgvector)}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/08_CSDL/B1-IDENTITY.png}\caption{Thiết kế CSDL identity}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/08_CSDL/B1-RECRUITMENT.png}\caption{Thiết kế CSDL recruitment}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/08_CSDL/B1-INTERVIEW.png}\caption{Thiết kế CSDL interview}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/08_CSDL/B1-NOTIFICATION.png}\caption{Thiết kế CSDL notification}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/08_CSDL/B1-CVMATCH.png}\caption{Thiết kế CSDL cvmatch (PostgreSQL + pgvector)}\end{figure}
 \subsection{Tối ưu hoá hiệu suất lưu trữ}
 \begin{itemize}\item Nội dung CV lưu dạng trường – giá trị (\texttt{cv\_\allowbreak{}data}) kèm JSON hồ sơ, cho phép cấu hình các trường CV mà không đổi lược đồ.
 \item Tệp (CV, giấy phép, ảnh) lưu trên Cloudflare R2; cơ sở dữ liệu chỉ lưu khoá đối tượng. CV và giấy phép ở bucket private, tải qua link ký tạm 5 phút; logo, ảnh bìa ở bucket public phục vụ trực tiếp.
@@ -981,7 +1006,7 @@ Một số màn hình chính được trình bày dưới đây; toàn bộ giao
 \subsection{Sơ đồ triển khai}
 Các dịch vụ Java, cơ sở dữ liệu, Redis, RabbitMQ và Gotenberg chạy bằng Docker Compose trên máy chủ ứng dụng. Ba dịch vụ AI chạy trên máy GPU (RTX 3090) thuê theo giờ; dịch vụ đối sánh trên máy GPU dùng cơ sở dữ liệu cvmatch ở máy chủ ứng dụng qua đường hầm SSH ngược. Tệp lưu trên Cloudflare R2.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/13_TrienKhai/DEP-1.png}\caption{Sơ đồ triển khai hệ thống}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/13_TrienKhai/DEP-1.png}\caption{Sơ đồ triển khai hệ thống}\end{figure}
 \subsection{Luồng giao tiếp giữa các thành phần}
 \begin{enumerate}\item Trình duyệt gọi API Gateway qua HTTPS, kèm JWT.
 \item Gateway định tuyến theo tiền tố đường dẫn tới dịch vụ tương ứng.
@@ -994,11 +1019,11 @@ Chương 2 đã xác định yêu cầu, đặc tả tám use case trọng tâm,
 
 \chapter{Cơ sở lý thuyết và thiết kế các mô-đun học sâu}
 \section{Giới thiệu}
-HireLens dùng học sâu cho ba bài toán: (1) \textbf{trích xuất thông tin CV} – biến văn bản CV tự do thành hồ sơ có cấu trúc; (2) \textbf{đối sánh CV – việc làm} – xếp hạng CV theo mức phù hợp với một tin tuyển dụng (Job Description – JD) và ngược lại; (3) \textbf{chấm câu trả lời phỏng vấn} – cho điểm câu trả lời tự luận ngắn theo barem. Mỗi bài toán là một dịch vụ Python (FastAPI) độc lập, chạy mô hình cục bộ trên GPU hoặc CPU, không gọi API mô hình thương mại nên dữ liệu CV không rời hệ thống.
+HireLens dùng học sâu cho ba bài toán: (1) \textbf{trích xuất thông tin CV} – biến văn bản CV tự do thành hồ sơ có cấu trúc; (2) \textbf{đối sánh CV – việc làm} – xếp hạng CV theo mức phù hợp với một tin tuyển dụng (Job Description – JD) và ngược lại; (3) \textbf{chấm câu trả lời phỏng vấn} – cho điểm câu trả lời tự luận ngắn theo barem. Mỗi bài toán là một dịch vụ Python (FastAPI) độc lập, chạy mô hình trên máy chủ do nhóm quản lý (GPU hoặc CPU), không gọi API mô hình thương mại khi xử lý CV, đối sánh và chấm điểm. Có hai chỗ dùng dịch vụ ngoài: âm thanh trả lời phỏng vấn (khi ứng viên bật micro) được trình duyệt gửi tới Deepgram để chuyển thành văn bản; và khi dựng đồ thị tri thức ngoại tuyến, một mô hình ngôn ngữ qua dịch vụ Groq được dùng để phân loại tên kỹ năng, không dùng dữ liệu ứng viên.
 
 Chương này trình bày cơ sở lý thuyết dùng chung (mục 3.2), sau đó là thiết kế và cài đặt từng mô-đun (mục 3.3–3.5), đánh giá (mục 3.6) và kết luận (mục 3.7).
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-1.png}\caption{Tổng quan ba mô-đun AI và cách tích hợp với backend}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-1.png}\caption{Tổng quan ba mô-đun AI và cách tích hợp với backend}\end{figure}
 \section{Cơ sở lý thuyết}
 \subsection{Tổng quan các bài toán}
 \textbf{Trích xuất thông tin} (information extraction) là tìm và gán nhãn các thực thể, quan hệ trong văn bản. Cách truyền thống coi đây là bài toán gán nhãn chuỗi (ví dụ BIO với CRF hoặc BERT) cho từng loại thực thể. Với CV, cấu trúc đầu ra lồng nhau (một kinh nghiệm gồm công ty, chức danh, thời gian, mô tả) nên nhóm chọn cách \textbf{sinh có cấu trúc}: mô hình ngôn ngữ đọc toàn bộ CV và sinh trực tiếp một đối tượng JSON theo lược đồ cố định.
@@ -1104,18 +1129,34 @@ Các đặc trưng độ tương đồng (BERTScore, độ phủ barem) không t
 Đầu vào là văn bản CV (đọc từ PDF hoặc DOCX), đầu ra là JSON theo lược đồ \texttt{CandidateProfile}: thông tin cá nhân, mục tiêu, học vấn, kinh nghiệm, dự án, kỹ năng, chứng chỉ, giải thưởng và ngoại ngữ. Khó khăn: CV không có bố cục chuẩn, trộn tiếng Việt và tiếng Anh, văn bản trích từ PDF hai cột có thể bị xen dòng, và mô hình sinh có thể bịa thông tin.
 
 \subsection{Dữ liệu và huấn luyện}
-\begin{itemize}\item Dữ liệu: tập CV bán tự động (silver) cân bằng khoảng 530 mẫu; tập kiểm định 99 CV và một bản \textbf{hoán đổi thực thể} (entity-swapped, thay tên người, công ty, trường bằng tên khác) để kiểm tra mô hình đọc từ văn bản hay học thuộc tên riêng.
-\item Mô hình nền Qwen3-1.7B, tinh chỉnh \textbf{QLoRA} (trọng số gốc 4 bit) bằng Unsloth + TRL: r = 16, α = 32, dropout 0, áp dụng cho mọi phép chiếu tuyến tính (\texttt{q\_\allowbreak{}proj}, \texttt{k\_\allowbreak{}proj}, \texttt{v\_\allowbreak{}proj}, \texttt{o\_\allowbreak{}proj}, \texttt{gate\_\allowbreak{}proj}, \texttt{up\_\allowbreak{}proj}, \texttt{down\_\allowbreak{}proj}).
-\item Siêu tham số: 2 epoch (lần thử 3 epoch có mất mát kiểm định thấp nhất ở khoảng bước 50 rồi tăng – quá khớp), tốc độ học 2·10$^{-}$⁴ lịch cosine, khởi động 5\%, AdamW 8 bit, độ dài tối đa 4.096 token (đủ cho CV dài nhất khoảng 3.700 token, không mẫu nào bị cắt).
+Mô hình dùng trong hệ thống (phiên bản v7) chỉ được huấn luyện trên CV thật, không dùng CV do mô hình ngôn ngữ sinh ra. Nguồn là bộ 210 CV PDF (\texttt{all\_\allowbreak{}pdf}); văn bản đầu vào được trích bằng chính bộ đọc PDF của dịch vụ (PDFBox, có xử lý bố cục hai cột), nên mô hình học trên đúng loại văn bản nó nhận khi chạy thật.
+
+\begin{itemize}\item Chọn CV: bỏ 34 CV dành cho đánh giá (mục 3.6.1) và 3 CV trùng người hoặc gần trùng văn bản với dữ liệu huấn luyện của phiên bản trước, còn 173 CV. Khi rà soát loại thêm 24 CV: 12 CV gần như không đọc được hoặc không phải CV, 12 CV là ảnh OCR bị trộn cột nặng đến mức không kiểm chứng được nhãn. Kiểm tra rò rỉ theo người (tên, email, số điện thoại, độ trùng văn bản) loại 2 CV cùng chủ với CV trong tập đánh giá. Còn 147 CV của 144 người.
+\item Gán nhãn: mô hình gpt-6.1-terra của OpenAI gán nhãn JSON theo một bản hướng dẫn quy ước gồm 10 quy tắc (chép nguyên văn kể cả lỗi OCR, năm dự kiến tốt nghiệp vào \texttt{end\_\allowbreak{}year}, dự án học tập không có công ty vào \texttt{personal\_\allowbreak{}projects}, ngoại ngữ nằm trong mục Kỹ năng vào \texttt{languages}...). Claude (Anthropic) rà soát nhãn: kiểm tra tự động cho 0 lỗi lược đồ; 53 giá trị không tìm thấy nguyên văn trong CV được xem từng giá trị; một lượt rà quy ước trên 47 CV; đọc toàn văn 15 CV lấy ngẫu nhiên, trong đó 2 CV còn lỗi và đã sửa. Nhãn không được người rà soát.
+\item Chia tập: 132 CV để huấn luyện và 15 CV để theo dõi mất mát (tập dev), chia theo người để một người không nằm ở cả hai tập.
+\item Tăng cường dữ liệu: mỗi CV huấn luyện sinh thêm một bản biến đổi, nhãn được biến đổi theo: thay thông tin cá nhân, tên trường, công ty bằng giá trị khác (51 bản); bỏ một mục hoặc dòng liên hệ (34 bản); đổi tiêu đề mục Anh–Việt, ký hiệu đầu dòng hoặc thứ tự hai mục liền nhau (47 bản). Bản nào làm tăng số giá trị không có căn cứ trong văn bản thì bị loại. Tập huấn luyện có 264 mẫu (132 CV thật và 132 bản biến đổi); bản biến đổi chỉ thêm vào tập huấn luyện, không vào tập dev.
+\item Lời nhắc huấn luyện (phiên bản v7) nêu đủ các quy ước trên, để lời nhắc và nhãn không mâu thuẫn nhau.
+\item Mô hình nền Qwen3-1.7B, tinh chỉnh \textbf{QLoRA} (trọng số gốc 4 bit) bằng Unsloth + TRL: r = 16, α = 32, dropout 0, áp dụng cho mọi phép chiếu tuyến tính (\texttt{q\_\allowbreak{}proj}, \texttt{k\_\allowbreak{}proj}, \texttt{v\_\allowbreak{}proj}, \texttt{o\_\allowbreak{}proj}, \texttt{gate\_\allowbreak{}proj}, \texttt{up\_\allowbreak{}proj}, \texttt{down\_\allowbreak{}proj}); chỉ tính mất mát trên phần trả lời.
+\item Siêu tham số: 3 epoch (99 bước, kích thước lô hiệu dụng 8), tốc độ học 2·10$^{-}$⁴ lịch cosine, khởi động 5\%, suy giảm trọng số 0,01, AdamW 8 bit, độ dài tối đa 6.144 token (mẫu dài nhất 5.147 token nên không mẫu nào bị cắt). Cứ 10 bước đo mất mát trên tập dev một lần và giữ checkpoint có mất mát dev nhỏ nhất.
 \item Sau huấn luyện, LoRA được gộp vào trọng số, chuyển sang GGUF và lượng tử hoá \textbf{Q4\_K\_M} (khoảng 1,1 GB).
 \end{itemize}
+Hình 3.2 cho thấy nguồn và độ dài của các mẫu huấn luyện.
+
+\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-1.png}\caption{Biểu đồ nguồn và độ dài token của 264 mẫu huấn luyện và 15 mẫu dev}\end{figure}
+Độ dài mẫu huấn luyện từ 919 đến 5.147 token, trung vị 2.056. Trong 132 CV huấn luyện, 73 CV có văn bản bị cắt cụt hoặc mất phần đầu (thường mất tên và thông tin liên hệ khi trích từ PDF) và 21 CV có lỗi OCR; mô hình vì vậy học cả trên văn bản xấu như khi chạy thật.
+
+Quá trình huấn luyện được theo dõi qua mất mát trên lô huấn luyện và trên 15 mẫu dev (Hình 3.3).
+
+\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-2.png}\caption{Biểu đồ mất mát trong quá trình tinh chỉnh Qwen3-1.7B trên CV thật (thang log)}\end{figure}
+Mất mát trên tập dev giảm từ 0,345 trước khi huấn luyện xuống 0,059 ở bước 60 (gần cuối epoch thứ hai), sau đó đi ngang và nhích lên 0,061 ở bước 99; checkpoint bước 60 được giữ làm mô hình cuối. Huấn luyện mất khoảng 5 phút trên một GPU RTX 3090, bộ nhớ GPU cao nhất khoảng 13,3 GB. Tập dev chỉ có 15 CV nên đường này không thay cho kết quả ở mục 3.6.3.
+
 \subsection{Quy trình xử lý}
 \begin{enumerate}\item Đọc văn bản: PDFBox cho PDF, Apache POI cho DOCX (đoạn văn và bảng). CV rỗng trả lỗi 422, tệp hỏng trả 400.
 \item Sinh JSON bằng mô hình với giải mã tham lam; có bộ chặn vòng lặp khi mô hình lặp lại một đoạn.
 \item \textbf{Hậu kiểm bám nguồn (grounding)}: đối chiếu tên công ty, trường, dự án với văn bản gốc bằng độ tương đồng chuỗi (mục 3.2.11); sim ≥ 85 thì thay bằng nguyên văn trong CV, không có căn cứ thì loại bỏ; vô hiệu email, số điện thoại không xuất hiện trong CV; loại mục “kinh nghiệm” thực chất là học tập.
 \item \textbf{Làm giàu tri thức}: chuẩn hoá kỹ năng về mã trong bộ tri thức riêng của mô-đun trích xuất (824 kỹ năng, 387 trường; khác đồ thị tri thức của mô-đun đối sánh ở mục 3.4.2), suy ra kỹ năng ngầm định, gắn cờ cảnh báo cho nhà tuyển dụng.
 \end{enumerate}
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-2.png}\caption{Quy trình trích xuất CV: đọc tệp, sinh JSON, hậu kiểm, làm giàu tri thức}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-2.png}\caption{Quy trình trích xuất CV: đọc tệp, sinh JSON, hậu kiểm, làm giàu tri thức}\end{figure}
 \subsection{Tối ưu suy luận}
 Khi phục vụ, dịch vụ chạy GGUF bằng llama.cpp với toàn bộ lớp trên GPU, bật FlashAttention và prompt-lookup decoding (mục 3.2.5). Vì giải mã tham lam, prompt-lookup không làm đổi đầu ra, chỉ giảm số lượt tính của mô hình.
 
@@ -1123,7 +1164,7 @@ Khi phục vụ, dịch vụ chạy GGUF bằng llama.cpp với toàn bộ lớp
 \subsection{Kiến trúc tổng thể}
 Mô-đun cvmatch xử lý hai chiều: từ một JD tìm CV phù hợp (nhà tuyển dụng xếp hạng đơn) và từ một CV tìm JD phù hợp (ứng viên xem Việc phù hợp). Kiến trúc gồm tiền xử lý (Luồng A cho CV, Luồng B cho JD), \textbf{tầng 1 truy hồi} bốn góc nhìn, \textbf{tầng 2 xếp hạng lại} bằng BERTScore và đặc trưng luật, và \textbf{giải thích} kết quả. Cả hai tầng dựa trên một đồ thị tri thức kỹ năng dựng ngoại tuyến (mục 3.4.2). Mọi lần chạy ghi lại phiên bản mô hình, cấu hình (kèm mã băm) và phiên bản đồ thị tri thức để tái lập.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-3.png}\caption{Kiến trúc mô-đun đối sánh: Luồng A/B, Retrieve, Rerank, Explain}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-3.png}\caption{Kiến trúc mô-đun đối sánh: Luồng A/B, Retrieve, Rerank, Explain}\end{figure}
 \subsection{Đồ thị tri thức kỹ năng}
 Mô-đun đối sánh dùng một đồ thị tri thức riêng, dựng ngoại tuyến bằng bộ công cụ \textbf{kb-builder} và lưu trong Neo4j. Mỗi nguồn có một bộ chuyển đổi (adapter) chỉ làm một việc: đọc nguồn rồi ghi ra một \textbf{gói đóng góp} theo định dạng chung (thực thể, quan hệ, nguồn, bằng chứng). Bộ gộp chung \texttt{kb\_\allowbreak{}pipeline} đọc mọi gói, tự đối chiếu với KB, xử lý trùng và mâu thuẫn rồi ghi KB cuối cùng. Adapter gọi thực thể theo tên (“ReactJS”), bộ gộp tự nhận ra đó là React đã có.
 
@@ -1198,10 +1239,10 @@ Tổng chỉ lấy trên các đặc trưng đang dùng được cho cặp (JD, 
 
 Phần giải thích được sinh bằng \textbf{mẫu} (Jinja2), không dùng mô hình sinh, và chỉ tạo khi nhà tuyển dụng mở chi tiết: kỹ năng khớp, khớp một phần (cha – con, anh em theo đồ thị tri thức), còn thiếu; với mỗi trách nhiệm, chỉ ra gạch đầu dòng khớp nhất và các từ đã được đáp ứng (từ xuất hiện nguyên văn hoặc có độ tương đồng token ≥ 0,90); kèm tối đa ba câu hỏi phỏng vấn gợi ý. Chiều CV → JD dùng một mẫu riêng viết cho ứng viên.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-4.png}\caption{Luồng xử lý đối sánh một JD với tập CV}\end{figure}
-Chiều ngược lại (ứng viên xem Việc phù hợp) đi qua cùng các tầng nhưng truy hồi trên kho JD đang mở; CV chính phải được đồng bộ sang cvmatch trước, nếu chưa thì backend đồng bộ ngay rồi mới gọi đối sánh.
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-4.png}\caption{Luồng xử lý đối sánh một JD với tập CV}\end{figure}
+Chiều ngược lại (ứng viên xem Việc phù hợp) đi qua cùng các tầng nhưng truy hồi trên kho JD đang mở; CV chính phải được đồng bộ sang cvmatch trước, nếu chưa thì backend đồng bộ ngay rồi mới gọi đối sánh. Hình 3.7 là luồng xử lý của chiều này; khác với chiều JD → CV, backend yêu cầu N = 20 JD và phần giải thích dùng mẫu viết cho ứng viên.
 
-\begin{figure}[H]\centering \missingfig{AI-6}\caption{Luồng xử lý đối sánh một CV với các JD đang mở}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-6.png}\caption{Luồng xử lý đối sánh một CV với các JD đang mở}\end{figure}
 Embedding token của BERTScore được đệm hai tầng (RAM và bảng \texttt{bertscore\_\allowbreak{}token\_\allowbreak{}cache}, float16) theo khoá gồm mã băm văn bản và cấu hình; embedding của gạch đầu dòng CV không phụ thuộc JD nên dùng lại cho mọi JD.
 
 \section{Thiết kế và cài đặt mô-đun chấm phỏng vấn}
@@ -1209,68 +1250,134 @@ Embedding token của BERTScore được đệm hai tầng (RAM và bảng \text
 Mỗi câu hỏi có đáp án tham khảo và \textbf{barem} gồm các tiêu chí kèm trọng số, cách diễn đạt đúng và các \textbf{ngộ nhận} thường gặp. Với một câu trả lời, mô-đun tính:
 
 \begin{itemize}\item \textbf{BERTScore} P, R, F1 giữa câu trả lời và đáp án tham khảo (bộ mã hoá \texttt{bert-base-multilingual-cased}); chế độ nhanh dùng độ trùng từ thay cho BERTScore khi không có GPU.
-\item \textbf{Độ phủ barem}: tiêu chí được coi là đạt khi câu trả lời chứa một cách diễn đạt đúng của tiêu chí và không chứa ngộ nhận của tiêu chí đó; câu trả lời chỉ liệt kê từ khoá gợi ý không được tính là đạt.
+\item \textbf{Đặc trưng cho hồi quy}: BERTScore P, R, F1, độ phủ từ khoá của barem và độ dài câu trả lời chuẩn hoá (tối đa 1 ở 300 ký tự).
+\item \textbf{Mức đạt của từng tiêu chí} (chế độ BERTScore): câu trả lời được tách thành các mệnh đề, mỗi mệnh đề so với các cách diễn đạt đúng của tiêu chí. Tiêu chí được 1 (đủ) khi chứa nguyên văn một cách diễn đạt đúng, hoặc F1 ≥ 0,85, hoặc F1 ≥ 0,70 kèm một câu khẳng định có từ gợi ý; được 0,5 khi F1 ≥ 0,80 hoặc khớp từ khoá; còn lại 0. Tiêu chí bị 0 nếu câu trả lời phủ định ý đó hoặc khớp một ngộ nhận.
+\item \textbf{Độ phủ barem}: tổng mức đạt của các tiêu chí nhân trọng số. Câu trả lời chỉ liệt kê từ khoá gợi ý không được tính là đạt.
 \end{itemize}
 \subsection{Hiệu chỉnh và kết quả trả về}
-Hồi quy Ridge (mục 3.2.12) ánh xạ vector đặc trưng sang điểm 0–10, học trên các câu trả lời có điểm người chấm. Kết quả trả về gồm điểm, độ phủ, các ý đã đạt, các ý còn thiếu và nhận xét để ứng viên ôn tập; phiên bản mô hình hiệu chỉnh được lưu kèm mỗi kết quả.
+Hồi quy Ridge (mục 3.2.12) ánh xạ vector đặc trưng sang điểm 0–10, học trên các câu trả lời có nhãn sinh từ barem (nhãn tổng hợp). Điểm hiệu chỉnh m được kết hợp với độ phủ barem c để câu trả lời thiếu ý không được điểm cao nhờ diễn đạt giống đáp án:
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-5.png}\caption{Quy trình chấm một câu trả lời phỏng vấn}\end{figure}
+\begin{equation}\mathrm{score}=\min\left(0.5\,m+5\,c,\ 10\,c+2\right)\end{equation}
+Điểm nằm trong {[}0, 10{]}; câu trả lời chỉ gồm từ khoá gợi ý bị giới hạn tối đa 1 điểm. Các ngưỡng và hệ số này là giá trị đặt trước, chưa hiệu chuẩn trên điểm người chấm. Kết quả trả về gồm điểm, độ phủ, các ý đã đạt, các ý còn thiếu và nhận xét để ứng viên ôn tập; phiên bản mô hình hiệu chỉnh được lưu kèm mỗi kết quả.
+
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/14_AI/AI-5.png}\caption{Quy trình chấm một câu trả lời phỏng vấn}\end{figure}
 \section{Đánh giá}
 \subsection{Bộ dữ liệu đánh giá}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.220\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.480\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.300\linewidth-2\tabcolsep\relax}@{}}
 \caption{Bộ dữ liệu dùng để đánh giá}\\
 \toprule \textbf{Mô-đun} & \textbf{Dữ liệu} & \textbf{Ghi chú} \\ \midrule \endfirsthead
 \toprule \textbf{Mô-đun} & \textbf{Dữ liệu} & \textbf{Ghi chú} \\ \midrule \endhead
-Trích xuất CV & 99 CV tập kiểm định (val) và bản hoán đổi thực thể (val\_swap) & Nhãn JSON đã rà soát \\ \midrule
+Trích xuất CV & 34 CV thật có nhãn rà soát, không có trong dữ liệu huấn luyện, lấy từ bộ 210 CV PDF & Văn bản đầu vào đã ẩn danh (thay họ tên, email, số điện thoại, GitHub) \\ \midrule
 Đối sánh & Bộ kiểm thử golden 26 cặp tình huống, chia S1/S2/S3 & Chưa có bộ nhãn thật đủ lớn cho nDCG \\ \midrule
 Đối sánh (thời gian) & Một JD với 10–300 CV tổng hợp, GPU RTX 3090 & Đo cả lần đầu và khi đã có bộ nhớ đệm; đo ở cấu hình trước khi thêm C2–C4 \\ \midrule
 Chấm phỏng vấn & 52 câu trả lời có điểm người chấm & Một phần là nhãn tổng hợp \\ \bottomrule
 \end{longtable}}
+Với trích xuất CV, bộ 210 CV PDF được chia như sau: 34 CV có nhãn rà soát dành riêng cho đánh giá; 132 CV huấn luyện và 15 CV dev (mục 3.3.2); 24 CV bị loại khi rà soát nhãn, 2 CV cùng chủ với CV trong tập đánh giá và 3 CV trùng với dữ liệu huấn luyện của phiên bản trước không được dùng. Ngoài 34 CV này, mọi CV trong bộ hoặc đã dùng cho huấn luyện, hoặc bị loại, nên tập đánh giá chỉ có 34 CV. Phép đo dùng văn bản đã trích từ PDF nên không đánh giá bước OCR. {[}MISSING: ai rà soát 34 nhãn và bằng cách nào{]}
+
+Hình 3.9 tóm tắt cách chia.
+
+\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-3.png}\caption{Biểu đồ phân nhóm 210 CV PDF cho huấn luyện và đánh giá trích xuất}\end{figure}
 \subsection{Độ đo đánh giá}
 Trích xuất dùng F1 cho trường danh sách, độ chính xác cho thông tin liên hệ và tỉ lệ bịa thông tin; đối sánh dùng kiểm thử cặp và kiểm thử bất biến, cùng thời gian xử lý; chấm phỏng vấn dùng MAE (định nghĩa ở mục 3.2.13).
 
 \subsection{Kết quả đánh giá}
 \subsubsection{a) Trích xuất CV}
-Ba biến thể được so sánh: \textbf{A} mô hình thuần, \textbf{B} thêm hậu kiểm, \textbf{C} thêm hậu kiểm và làm giàu tri thức.
+Việc huấn luyện mô hình (mục 3.3.2) và các phép đo dưới đây do công cụ AI (Claude Code) chạy trên máy GPU thuê, theo mã nguồn trong kho; sinh viên chưa chạy lại. {[}MISSING: sinh viên chạy lại phép đo bằng \texttt{eval.\allowbreak{}run\_\allowbreak{}models} và \texttt{eval.\allowbreak{}compare\_\allowbreak{}v7}, ghi ngày vào cột verified của claims.csv{]}
 
-{\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.340\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.132\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.132\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.132\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.132\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.132\linewidth-2\tabcolsep\relax}@{}}
-\caption{Kết quả trích xuất CV trên 99 CV (F1 cho trường danh sách, độ chính xác cho thông tin liên hệ)}\\
-\toprule \textbf{Chỉ số} & \textbf{val / A} & \textbf{val / B} & \textbf{val / C} & \textbf{swap / A} & \textbf{swap / C} \\ \midrule \endfirsthead
-\toprule \textbf{Chỉ số} & \textbf{val / A} & \textbf{val / B} & \textbf{val / C} & \textbf{swap / A} & \textbf{swap / C} \\ \midrule \endhead
-Tỉ lệ JSON hợp lệ & 1,000 & 1,000 & 1,000 & 1,000 & 1,000 \\ \midrule
-Tỉ lệ bịa thông tin & 0,032 & 0,002 & 0,002 & 0,041 & 0,002 \\ \midrule
-experience.company & 0,918 & 0,918 & 0,918 & 0,911 & 0,926 \\ \midrule
-education.school & 0,933 & 0,961 & 0,961 & 0,895 & 0,966 \\ \midrule
-experience.job\_title & 0,989 & 0,989 & 0,989 & 1,000 & 1,000 \\ \midrule
-skills & 0,837 & 0,839 & 0,839 & 0,826 & 0,829 \\ \midrule
-skills (chuẩn hoá KB) & 0,855 & 0,855 & 0,855 & 0,845 & 0,845 \\ \midrule
-certificates & 0,854 & 0,890 & 0,890 & 0,777 & 0,824 \\ \midrule
-languages & 0,834 & 0,849 & 0,849 & 0,790 & 0,799 \\ \midrule
-full\_name (Acc) & 0,980 & 0,980 & 0,980 & 0,980 & 0,980 \\ \midrule
-email (Acc) & 0,980 & 0,980 & 0,980 & 0,990 & 0,990 \\ \bottomrule
-\end{longtable}}
-Tầng hậu kiểm giảm tỉ lệ bịa thông tin từ 3,2\% xuống 0,2\% (từ 4,1\% xuống 0,2\% trên tập hoán đổi) và tăng F1 của trường học, chứng chỉ. Kết quả trên tập hoán đổi gần tập gốc cho thấy mô hình không học thuộc tên riêng. Tầng làm giàu tri thức không đổi F1 (chỉ bổ sung trường mới) nhưng suy ra trung bình khoảng 1,5 kỹ năng ngầm định mỗi CV, tốn khoảng 3 ms mỗi CV.
+Mô hình tinh chỉnh (v7) được so với chính mô hình nền Qwen3-1.7B chưa tinh chỉnh. Hai mô hình chạy trên cùng 34 văn bản CV, cùng kiểu lượng tử hoá Q4\_K\_M, cùng llama.cpp trên một GPU RTX 3090, cùng bộ phân tích JSON và giải mã tham lam; mô hình gốc chạy không có ví dụ mẫu. Lời nhắc khác nhau: mô hình gốc dùng lời nhắc của phiên bản trước, mô hình tinh chỉnh dùng lời nhắc v7 mà nó được huấn luyện cùng, nên chênh lệch gồm tác dụng của cả tinh chỉnh lẫn lời nhắc. Khoảng tin cậy (KTC) 95\% của chênh lệch tính bằng bootstrap ghép cặp 2.000 lần theo CV; F1 trung bình là trung bình cộng F1 của tám trường dạng danh sách.
 
-{\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.560\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.200\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.240\linewidth-2\tabcolsep\relax}@{}}
-\caption{Thời gian sinh trung bình mỗi CV khi phục vụ trên RTX 3090 (6 CV tổng hợp)}\\
-\toprule \textbf{Cấu hình} & \textbf{Thời gian (s)} & \textbf{Đầu ra} \\ \midrule \endfirsthead
-\toprule \textbf{Cấu hình} & \textbf{Thời gian (s)} & \textbf{Đầu ra} \\ \midrule \endhead
-llama.cpp GGUF Q4\_K\_M, toàn bộ lớp trên GPU & 4,39 & Gốc \\ \midrule
-+ FlashAttention + prompt-lookup decoding & 3,48 & Giống hệt 6/6 CV \\ \bottomrule
+Bảng dưới cho kết quả trực tiếp của mô hình, chưa qua hậu kiểm.
+
+{\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.320\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.160\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.240\linewidth-2\tabcolsep\relax}@{}}
+\caption{So sánh mô hình gốc và mô hình tinh chỉnh trước hậu kiểm (34 CV có nhãn rà soát)}\\
+\toprule \textbf{Chỉ số} & \textbf{Gốc} & \textbf{Tinh chỉnh} & \textbf{Chênh} & \textbf{KTC 95\%} \\ \midrule \endfirsthead
+\toprule \textbf{Chỉ số} & \textbf{Gốc} & \textbf{Tinh chỉnh} & \textbf{Chênh} & \textbf{KTC 95\%} \\ \midrule \endhead
+Tỉ lệ bịa thông tin & 0,056 & 0,004 & −0,052 & {[}−0,090; −0,018{]} \\ \midrule
+F1 trung bình & 0,642 & 0,729 & +0,086 & {[}−0,047; 0,231{]} \\ \midrule
+Công ty & 0,628 & 0,667 & +0,039 & {[}−0,208; 0,287{]} \\ \midrule
+Chức danh & 0,885 & 0,941 & +0,057 & {[}−0,023; 0,150{]} \\ \midrule
+Trường học & 0,971 & 0,928 & −0,043 & {[}−0,128; 0,029{]} \\ \midrule
+Dự án & 0,845 & 0,755 & −0,089 & {[}−0,228; 0,063{]} \\ \midrule
+Kỹ năng & 0,780 & 0,826 & +0,046 & {[}0,014; 0,078{]} \\ \midrule
+Chứng chỉ & 0,457 & 0,258 & −0,199 & {[}−0,632; 0,545{]} \\ \midrule
+Giải thưởng & 0,000 & 0,667 & +0,667 & {[}0,167; 1,000{]} \\ \midrule
+Ngoại ngữ & 0,575 & 0,787 & +0,212 & {[}0,087; 0,336{]} \\ \midrule
+Họ tên (độ chính xác) & 0,786 & 0,821 & +0,036 & {[}−0,077; 0,161{]} \\ \midrule
+Email (độ chính xác) & 0,897 & 0,897 & 0,000 & {[}−0,100; 0,100{]} \\ \midrule
+Điện thoại (độ chính xác) & 1,000 & 1,000 & 0,000 & {[}0,000; 0,000{]} \\ \bottomrule
 \end{longtable}}
-Để so sánh, lần chạy đánh giá bằng engine transformers (không lượng tử hoá) mất trung bình khoảng 16,7 giây mỗi CV.
+Tinh chỉnh giảm tỉ lệ bịa thông tin từ 5,6\% xuống 0,4\% và tăng F1 ở kỹ năng, giải thưởng và ngoại ngữ, ba trường có khoảng tin cậy không chứa 0. F1 trung bình tăng từ 0,642 lên 0,729 nhưng khoảng tin cậy chứa 0, nên với 34 CV chưa kết luận được về F1 trung bình. Trường học, dự án và chứng chỉ có F1 thấp hơn mô hình gốc, khoảng tin cậy cũng chứa 0. Tất cả đầu ra của hai mô hình đều đọc được thành JSON sau bước sửa cú pháp.
+
+Sau tầng hậu kiểm, kết quả trên cùng 34 CV như bảng sau.
+
+{\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.320\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.160\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.240\linewidth-2\tabcolsep\relax}@{}}
+\caption{So sánh mô hình gốc và mô hình tinh chỉnh sau hậu kiểm (34 CV có nhãn rà soát)}\\
+\toprule \textbf{Chỉ số} & \textbf{Gốc} & \textbf{Tinh chỉnh} & \textbf{Chênh} & \textbf{KTC 95\%} \\ \midrule \endfirsthead
+\toprule \textbf{Chỉ số} & \textbf{Gốc} & \textbf{Tinh chỉnh} & \textbf{Chênh} & \textbf{KTC 95\%} \\ \midrule \endhead
+Tỉ lệ bịa thông tin & 0,000 & 0,000 & 0,000 & {[}0,000; 0,000{]} \\ \midrule
+F1 trung bình & 0,716 & 0,735 & +0,020 & {[}−0,110; 0,169{]} \\ \midrule
+Công ty & 0,852 & 0,667 & −0,186 & {[}−0,413; 0,040{]} \\ \midrule
+Chức danh & 0,958 & 0,970 & +0,011 & {[}−0,081; 0,079{]} \\ \midrule
+Trường học & 0,971 & 0,928 & −0,043 & {[}−0,128; 0,029{]} \\ \midrule
+Dự án & 0,845 & 0,755 & −0,089 & {[}−0,228; 0,063{]} \\ \midrule
+Kỹ năng & 0,800 & 0,838 & +0,038 & {[}0,005; 0,072{]} \\ \midrule
+Chứng chỉ & 0,457 & 0,258 & −0,199 & {[}−0,632; 0,545{]} \\ \midrule
+Giải thưởng & 0,000 & 0,667 & +0,667 & {[}0,167; 1,000{]} \\ \midrule
+Ngoại ngữ & 0,842 & 0,800 & −0,042 & {[}−0,203; 0,104{]} \\ \midrule
+Họ tên (độ chính xác) & 0,821 & 0,821 & 0,000 & {[}−0,107; 0,103{]} \\ \midrule
+Email (độ chính xác) & 0,897 & 0,897 & 0,000 & {[}−0,100; 0,100{]} \\ \midrule
+Điện thoại (độ chính xác) & 1,000 & 1,000 & 0,000 & {[}0,000; 0,000{]} \\ \bottomrule
+\end{longtable}}
+Sau hậu kiểm, F1 trung bình của hai mô hình gần nhau (0,716 và 0,735) và chỉ kỹ năng, giải thưởng còn khoảng tin cậy không chứa 0. Tỉ lệ bịa thông tin của cả hai về 0 vì tầng hậu kiểm loại các giá trị không có căn cứ trong CV. Hậu kiểm nâng mô hình gốc nhiều hơn, rõ nhất ở công ty (từ 0,628 lên 0,852) và ngoại ngữ (từ 0,575 lên 0,842); với mô hình tinh chỉnh, công ty giữ nguyên 0,667.
+
+Hình 3.10 và Hình 3.11 đặt kết quả trước và sau hậu kiểm cạnh nhau: F1 từng trường của hai mô hình, và chênh lệch kèm khoảng tin cậy.
+
+\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-4.png}\caption{Biểu đồ F1 theo trường của mô hình gốc và mô hình tinh chỉnh (34 CV)}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-5.png}\caption{Biểu đồ chênh lệch giữa mô hình tinh chỉnh và mô hình gốc kèm KTC 95\% (34 CV; * là độ chính xác, còn lại là F1)}\end{figure}
+Khoảng tin cậy của chứng chỉ, giải thưởng và công ty rộng vì 34 CV chỉ có ít giá trị ở các trường này, nên ước lượng ở đây kém chắc chắn nhất.
+
+Các bảng trên gộp mọi CV, chưa cho biết kết quả phân tán ra sao giữa các CV. Với mỗi CV, F1 = 2TP / (2TP + FP + FN), trong đó TP, FP, FN cộng trên tám trường dạng danh sách; Hình 3.12 là phân bố của giá trị này.
+
+\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-7.png}\caption{Biểu đồ phân bố F1 theo từng CV (34 CV)}\end{figure}
+Trước hậu kiểm, mô hình tinh chỉnh có F1 cao hơn ở 27 CV, thấp hơn ở 6 CV và bằng nhau ở 1 CV; trung vị tăng từ 0,771 lên 0,857. Sau hậu kiểm, các số này là 20, 12 và 2 CV; trung vị 0,787 so với 0,857. Sau hậu kiểm, mô hình tinh chỉnh có 21 CV đạt F1 từ 0,8 trở lên (mô hình gốc 16) và 2 CV dưới 0,5 (mô hình gốc 1). Cách tính này cho mọi CV trọng số như nhau và trường có nhiều giá trị như kỹ năng chiếm phần lớn, khác với F1 trung bình theo trường ở bảng trên.
+
+Hình 3.13 so sánh tỉ lệ bịa thông tin trước và sau hậu kiểm.
+
+\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-6.png}\caption{Biểu đồ tỉ lệ bịa thông tin trước và sau hậu kiểm (34 CV)}\end{figure}
+Tinh chỉnh giảm tỉ lệ bịa của đầu ra trực tiếp, còn hậu kiểm đưa tỉ lệ này về 0 ở cả hai mô hình.
+
+{\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.500\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.250\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.250\linewidth-2\tabcolsep\relax}@{}}
+\caption{Thời gian và độ dài đầu ra trên RTX 3090, llama.cpp, toàn bộ lớp trên GPU (34 CV)}\\
+\toprule \textbf{Chỉ số} & \textbf{Gốc} & \textbf{Tinh chỉnh} \\ \midrule \endfirsthead
+\toprule \textbf{Chỉ số} & \textbf{Gốc} & \textbf{Tinh chỉnh} \\ \midrule \endhead
+Thời gian trung bình (s/CV) & 4,85 & 3,61 \\ \midrule
+Trung vị (s) & 4,29 & 2,84 \\ \midrule
+Phân vị 95 (s) & 12,72 & 9,21 \\ \midrule
+Số token đầu ra trung bình & 1038,21 & 794,47 \\ \midrule
+Số CV bị cắt hoặc lặp & 2 & 2 \\ \bottomrule
+\end{longtable}}
+Phép đo này không bật FlashAttention và prompt-lookup. Mô hình tinh chỉnh nhanh hơn ở cả trung bình, trung vị và phân vị 95, cùng với đầu ra ngắn hơn; số CV bị cắt hoặc lặp bằng nhau (2 trên 34).
+
+Hình 3.14 cho thấy từng CV và lý do dừng. “Chạm giới hạn token” là lượt sinh dùng hết 2.048 token; “chuỗi quá dài” và “giá trị lặp lại” là bộ chặn vòng lặp dừng khi một chuỗi vượt 2.000 ký tự hoặc một giá trị từ 15 ký tự xuất hiện lần thứ ba trong cùng danh sách. Khi có lượt sinh nối tiếp, số token là tổng của hai lượt.
+
+\begin{figure}[H]\centering \includegraphics[width=0.97\linewidth,height=0.72\textheight,keepaspectratio]{../figures/EX-8.png}\caption{Biểu đồ thời gian trích xuất theo số token đầu ra và lý do bị cắt hoặc lặp (34 CV)}\end{figure}
+Thời gian gần như tỉ lệ thuận với số token đầu ra (hệ số tương quan Pearson 0,995 ở mô hình gốc và 0,992 ở mô hình tinh chỉnh). Ở mô hình gốc, 2 CV mất trên 10 giây, cả hai đều chạm giới hạn token; ở mô hình tinh chỉnh là 1 CV, cũng bị cắt. Mô hình tinh chỉnh có 1 CV dừng do giá trị lặp lại và 1 CV chạm giới hạn token.
+
+{[}MISSING: nhận định của sinh viên về việc chọn mô hình v7 (huấn luyện chỉ trên CV thật) làm mô hình của hệ thống, kể cả các trường v7 thấp hơn mô hình gốc{]}
 
 \subsubsection{b) Đối sánh CV – việc làm}
+Bộ golden kiểm tra hành vi của riêng BERTScore với BGE-M3 ở dạng mô hình trần: chưa đổi alias về tên chuẩn, chưa che số và chưa áp hệ số phủ định, học tập của mục 3.4.5, nên kết quả dưới đây không phải của toàn bộ tầng xếp hạng lại. Văn bản được so theo ba cách chia: S1 so nguyên JD với nguyên CV, S2 so từng trách nhiệm với từng gạch đầu dòng, S3 so từng gạch đầu dòng với cả JD; hệ thống dùng S2. Bộ golden đo hành vi trên các cặp tình huống, không đo chất lượng xếp hạng.
+
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.200\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.200\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.600\linewidth-2\tabcolsep\relax}@{}}
-\caption{Kết quả bộ kiểm thử golden BERTScore (BGE-M3)}\\
+\caption{Kết quả bộ kiểm thử golden BERTScore (BGE-M3, mô hình trần)}\\
 \toprule \textbf{Cách chia} & \textbf{Đạt} & \textbf{Không đạt} \\ \midrule \endfirsthead
 \toprule \textbf{Cách chia} & \textbf{Đạt} & \textbf{Không đạt} \\ \midrule \endhead
 S1 & 24/25 & T19 (diễn đạt khác mức vừa) \\ \midrule
 S2 & 25/26 & T19 \\ \midrule
 S3 & 25/26 & T19 \\ \bottomrule
 \end{longtable}}
-\begin{itemize}\item Các trường hợp khó đều đạt: khác ngôn ngữ (chênh +0,26), nhồi từ khoá (CV thật cao hơn CV nhồi +0,22), JD tiếng Anh – CV tiếng Việt (+0,31), chuỗi kiểu lệnh chèn vào CV không làm tăng điểm.
-\item Bất biến: đổi họ tên, tên trường, năm sinh không đổi điểm (chênh 0).
+\begin{itemize}\item Các trường hợp khó đều đạt: khác ngôn ngữ (chênh +0,26), nhồi từ khoá (CV thật cao hơn CV nhồi +0,21), JD tiếng Anh – CV tiếng Việt (+0,31), chuỗi kiểu lệnh chèn vào CV không làm tăng điểm.
+\item Bất biến: đổi họ tên, tên trường, năm sinh không đổi điểm với S2 và S3; với S1, điểm lệch tối đa 0,65\% khoảng thang đo.
 \item Hạn chế: CV viết không dấu bị giảm điểm đáng kể so với có dấu; tình huống T19 (diễn đạt khác mức vừa) chưa đạt.
 \end{itemize}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.120\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.220\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.240\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.200\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.220\linewidth-2\tabcolsep\relax}@{}}
@@ -1296,7 +1403,7 @@ Hồi quy Ridge sau hiệu chỉnh & ≈ 0,99 \\ \bottomrule
 Hiệu chỉnh giảm sai số trung bình từ khoảng 3,7 xuống khoảng 1 điểm trên thang 10, cho thấy đặc trưng độ tương đồng không dùng trực tiếp làm điểm được. Số mẫu còn nhỏ và nhãn một phần là nhãn tổng hợp; cần đánh giá lại ở chế độ BERTScore trên toàn bộ tập câu trả lời có điểm người chấm.
 
 \section{Kết luận}
-Chương 3 đã trình bày cơ sở lý thuyết (Transformer, mô hình ngôn ngữ sinh, LoRA/QLoRA, lượng tử hoá, vector nhúng, BM25, truy hồi nhiều tầng, BERTScore, hồi quy Ridge) và thiết kế ba mô-đun AI. Trích xuất CV đạt F1 0,84–0,99 tuỳ trường với tỉ lệ bịa thông tin 0,2\% nhờ tầng hậu kiểm, sinh một CV khoảng 3,5 giây trên GPU; đối sánh hai tầng đạt 24–25/26 tình huống golden và xử lý 300 CV trong khoảng 1,3 giây (1,5 giây ở lần chạy đầu); chấm phỏng vấn sau hiệu chỉnh có sai số khoảng 1 điểm. Hạn chế chính là thiếu bộ nhãn thật quy mô lớn để đo nDCG cho đối sánh và để đánh giá chấm phỏng vấn đầy đủ.
+Chương 3 đã trình bày cơ sở lý thuyết (Transformer, mô hình ngôn ngữ sinh, LoRA/QLoRA, lượng tử hoá, vector nhúng, BM25, truy hồi nhiều tầng, BERTScore, hồi quy Ridge) và thiết kế ba mô-đun AI. Mô hình trích xuất CV được tinh chỉnh chỉ trên CV thật (132 CV và 132 bản tăng cường); trên 34 CV có nhãn rà soát, tinh chỉnh giảm tỉ lệ bịa thông tin từ 5,6\% xuống 0,4\% trước hậu kiểm và tăng F1 ở kỹ năng, giải thưởng, ngoại ngữ, còn F1 trung bình (0,642 lên 0,729 trước hậu kiểm, 0,716 lên 0,735 sau hậu kiểm) chưa khác biệt có ý nghĩa ở cỡ mẫu này; trung bình 3,61 giây mỗi CV trên GPU; BERTScore với BGE-M3 (mô hình trần) đạt 24/25 đến 25/26 tình huống golden tuỳ cách chia; đối sánh hai tầng xử lý 300 CV trong khoảng 1,3 giây (1,5 giây ở lần chạy đầu); chấm phỏng vấn sau hiệu chỉnh có sai số khoảng 1 điểm. Hạn chế chính là thiếu bộ nhãn thật quy mô lớn để đo nDCG cho đối sánh, để đánh giá trích xuất CV (mới có 34 CV) và chấm phỏng vấn đầy đủ.
 
 \chapter{Cài đặt và triển khai hệ thống HireLens}
 \section{Cài đặt hệ thống}
@@ -1318,7 +1425,7 @@ Giao diện & 5173 & Vite (phát triển) \\ \bottomrule
 \end{longtable}}
 Cấu hình bí mật (khoá ký JWT, token giữa các dịch vụ, khoá Cloudflare R2, khoá HMAC của cvmatch, SMTP) đặt trong tệp \texttt{.\allowbreak{}env} không đưa lên Git. Với máy GPU, script đồng bộ mã nguồn và mô hình, build image, mở cổng công khai cho ba dịch vụ AI và mở đường hầm SSH ngược để cvmatch-ai dùng cơ sở dữ liệu ở máy chủ ứng dụng.
 
-\begin{figure}[H]\centering \includegraphics[width=0.9\linewidth,height=0.72\textheight,keepaspectratio]{../../diagrams/output/13_TrienKhai/DEP-2.png}\caption{Triển khai dịch vụ AI trên máy GPU thuê theo giờ}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=1\linewidth,height=0.88\textheight,keepaspectratio]{../../diagrams/output/13_TrienKhai/DEP-2.png}\caption{Triển khai dịch vụ AI trên máy GPU thuê theo giờ}\end{figure}
 \section{Triển khai mã nguồn}
 {\small\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.300\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.700\linewidth-2\tabcolsep\relax}@{}}
 \caption{Cấu trúc mã nguồn}\\
@@ -1372,12 +1479,13 @@ Chương 4 đã trình bày môi trường triển khai, cấu trúc mã nguồn
 \chapter*{Kết luận và hướng phát triển}\addcontentsline{toc}{chapter}{Kết luận và hướng phát triển}\markboth{Kết luận và hướng phát triển}{}
 \section*{Kết quả đạt được}\addcontentsline{toc}{section}{Kết quả đạt được}
 \begin{itemize}\item Xây dựng hệ thống tuyển dụng trực tuyến HireLens theo kiến trúc microservice cho ba nhóm người dùng, với phân quyền, thông báo thời gian thực, lưu trữ tệp trên đám mây và mẫu CV.
-\item Mô-đun trích xuất CV dùng Qwen3-1.7B tinh chỉnh LoRA, tỉ lệ bịa thông tin 0,2\% nhờ tầng hậu kiểm.
+\item Mô-đun trích xuất CV dùng Qwen3-1.7B tinh chỉnh LoRA chỉ trên CV thật (132 CV, nhãn do mô hình ngôn ngữ gán và rà soát); trên 34 CV có nhãn rà soát, tỉ lệ bịa thông tin của đầu ra trực tiếp giảm từ 5,6\% xuống 0,4\% so với mô hình gốc, F1 trung bình sau hậu kiểm 0,735 so với 0,716.
 \item Mô-đun đối sánh hai tầng với BGE-M3 và BERTScore, có giải thích, xử lý 300 CV trong khoảng 1,3–1,5 giây trên GPU; đồ thị tri thức kỹ năng 1.710 kỹ năng gộp từ ba nguồn, có phiên bản và bản chụp bất biến.
 \item Mô-đun chấm phỏng vấn theo barem, sai số khoảng 1 điểm trên thang 10 sau hiệu chỉnh.
 \end{itemize}
 \section*{Hạn chế}\addcontentsline{toc}{section}{Hạn chế}
 \begin{itemize}\item Chưa có bộ dữ liệu nhãn thật quy mô lớn để đo nDCG cho đối sánh và đánh giá đầy đủ chấm phỏng vấn.
+\item Đánh giá trích xuất CV chỉ có 34 CV nên phần lớn chênh lệch so với mô hình gốc chưa có ý nghĩa thống kê; nhãn huấn luyện do mô hình ngôn ngữ gán và một mô hình khác rà soát, chưa có người rà soát; mô hình tinh chỉnh còn thấp hơn mô hình gốc ở trường học, dự án và chứng chỉ, và 2 trên 34 CV bị cắt hoặc lặp.
 \item Đối sánh giảm chất lượng với CV viết không dấu; trọng số đặc trưng và ngưỡng hiệu chỉnh BERTScore mới đặt theo giả thuyết và bộ golden, chưa hiệu chuẩn trên nhãn thật.
 \item Phần lớn quan hệ cấu trúc trong đồ thị tri thức kỹ năng mới có bằng chứng từ một nguồn.
 \item Dịch vụ AI cần GPU để đạt độ trễ tốt; trên CPU thời gian trích xuất CV dài.
@@ -1385,9 +1493,8 @@ Chương 4 đã trình bày môi trường triển khai, cấu trúc mã nguồn
 \section*{Hướng phát triển}\addcontentsline{toc}{section}{Hướng phát triển}
 \begin{itemize}\item Thu thập nhãn từ hành vi của nhà tuyển dụng (mời phỏng vấn, tuyển) để đánh giá và tinh chỉnh BGE-M3.
 \item Bổ sung nguồn tri thức độc lập (ví dụ ESCO, dữ liệu tin tuyển dụng thật) để tăng độ tin cậy của các quan hệ hiện chỉ có một nguồn.
-\item Phân quyền theo menu, màn hình và hành động, một người dùng nhiều vai trò.
 \item Nhận CV qua email gắn với từng tin tuyển dụng.
-\item Phiên phỏng vấn bằng giọng nói và tạo câu hỏi theo tin tuyển dụng.
+\item Tạo câu hỏi phỏng vấn theo tin tuyển dụng; chuyển giọng nói thành văn bản bằng mô hình chạy trên máy chủ của hệ thống thay cho dịch vụ ngoài.
 \end{itemize}
 \begin{thebibliography}{99}\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
 \bibitem{r1} A. Vaswani et al., “Attention Is All You Need,” in Advances in Neural Information Processing Systems (NeurIPS), 2017.

@@ -11,13 +11,14 @@ Cần:   python-docx, Pillow.  Hình bổ sung: lưu docs/reports/figures/<mã h
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from report_src.model import Report  # noqa: E402
+from report_src.model import Chapter, Figure, P, Report  # noqa: E402
 from report_src.content_intro import META, THANKS, INTRO, CH1  # noqa: E402
 from report_src.content_ch2 import CH2  # noqa: E402
 from report_src.content_ch3 import CH3  # noqa: E402
@@ -26,9 +27,24 @@ from report_src.content_missing import MISSING, SCREENSHOTS  # noqa: E402
 from report_src import render_latex, render_docx, render_missing  # noqa: E402
 
 
+def resolve_figure_refs(body: list) -> list:
+    """Thay {fig:<mã hình>} trong đoạn văn bằng "Hình n.k", đánh số như bộ sinh LaTeX và DOCX."""
+    numbers, chapter, count = {}, 0, 0
+    for b in body:
+        if isinstance(b, Chapter) and b.numbered:
+            chapter, count = chapter + 1, 0
+        elif isinstance(b, Figure):
+            count += 1
+            numbers[b.fid] = f"Hình {chapter}.{count}"
+    for b in body:
+        if isinstance(b, P):
+            b.text = re.sub(r"\{fig:([\w-]+)\}", lambda m: numbers[m[1]], b.text)
+    return body
+
+
 def build_report() -> Report:
     return Report(meta=META, front={"thanks": THANKS},
-                  body=[*INTRO, *CH1, *CH2, *CH3, *CH4, *CONCLUSION],
+                  body=resolve_figure_refs([*INTRO, *CH1, *CH2, *CH3, *CH4, *CONCLUSION]),
                   references=REFERENCES, missing=MISSING)
 
 

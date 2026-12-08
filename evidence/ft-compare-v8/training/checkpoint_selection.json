@@ -1,0 +1,26 @@
+{
+  "select_by": "f1",
+  "candidates": [
+    {
+      "checkpoint": "/root/v8/runs/v8_full/ckpt/checkpoint-70",
+      "eval_loss": 0.06747972965240479,
+      "f1": 0.7751332418551159
+    },
+    {
+      "checkpoint": "/root/v8/runs/v8_full/ckpt/checkpoint-40",
+      "eval_loss": 0.0746818333864212,
+      "f1": 0.7748238923949493
+    },
+    {
+      "checkpoint": "/root/v8/runs/v8_full/ckpt/checkpoint-80",
+      "eval_loss": 0.06821782141923904,
+      "f1": 0.8778734042051706
+    },
+    {
+      "checkpoint": "/root/v8/runs/v8_full/ckpt/checkpoint-123",
+      "eval_loss": 0.07163866609334946,
+      "f1": 0.8853980769097997
+    }
+  ],
+  "selected": "/root/v8/runs/v8_full/ckpt/checkpoint-123"
+}

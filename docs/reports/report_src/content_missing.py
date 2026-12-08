@@ -102,7 +102,7 @@ MISSING = [
             "infra/gpu-remote/setup.sh, db-tunnel.sh, docker-compose.remote.yml",
             ["Node máy local: setup.sh, db-tunnel.sh, cvmatch-db, các dịch vụ Java.",
              "Node máy GPU (RTX 3090): Docker, 3 container AI, cổng public 46000/46001/46003, đường hầm 15433.",
-             "Artifact: model-v4-q4_k_m.gguf, KB snapshot, image build từ ai-service/."]),
+             "Artifact: model-v7-q4_k_m.gguf, KB snapshot, image build từ ai-service/."]),
     # ---------------- Chương 3
     Missing("M-AI-1", "Tổng quan ba mô-đun AI và cách tích hợp với backend", "Thành phần (Component)", "3.1",
             "ai-service/, backend/recruitment-service/.../service/cv, service/cvmatch; interview-service",

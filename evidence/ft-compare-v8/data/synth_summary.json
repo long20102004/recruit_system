@@ -1,0 +1,117 @@
+{
+  "rendered": 110,
+  "ok": 110,
+  "rejected": 0,
+  "rejection_rate": 0.0,
+  "rejected_by_reason": {},
+  "ok_by_group": {
+    "multi_exp_interleaved": 35,
+    "languages": 59,
+    "header_links": 12,
+    "education_multi": 12,
+    "languages_programming_adjacent": 35,
+    "wrapped": 75
+  },
+  "ok_by_layout": {
+    "I1": 35,
+    "W1": 25,
+    "L2": 25,
+    "L6": 25
+  },
+  "dropped_values_by_field": {
+    "skills": 16,
+    "languages.note": 2,
+    "personal_projects.description": 2,
+    "experience.description": 3,
+    "experience.job_title": 1
+  },
+  "dropped_values_by_layout": {
+    "I1": {},
+    "W1": {
+      "personal_projects.description": 1
+    },
+    "L2": {
+      "skills": 5,
+      "languages.note": 2,
+      "personal_projects.description": 1,
+      "experience.description": 3,
+      "experience.job_title": 1
+    },
+    "L6": {
+      "skills": 11
+    }
+  },
+  "dropped_values_total": 24,
+  "seed": 20261206,
+  "targets": {
+    "multi_exp_interleaved": 35,
+    "wrapped": 25,
+    "languages": 35,
+    "languages_programming_adjacent": 15,
+    "header_links": 10,
+    "education_multi": 10
+  },
+  "source_audit": {
+    "eligible_train_docs": 113,
+    "excluded_train_docs": 1,
+    "split_sha256": "852681d19c65f87131973115860ddc130aa27164ecf8f0bf6e9a47c82c32065f",
+    "anchorless_items_not_selected": {
+      "education": 7,
+      "experience": 9,
+      "personal_projects": 5,
+      "languages": 0
+    }
+  },
+  "composition_audit": {
+    "personal_collisions": 0,
+    "ineligible_sources": 0,
+    "schema_errors": 0,
+    "source_count_errors": 0,
+    "language_mismatches": 0,
+    "untraceable_content": 0,
+    "near_duplicates": 0,
+    "overused_sources": 0,
+    "max_source_use": 4,
+    "used_sources": 104
+  },
+  "source_languages": {
+    "en": 92,
+    "vi": 21
+  },
+  "requested_languages": {
+    "en": 90,
+    "vi": 20
+  },
+  "multi_donor_capacity": {
+    "en": 32,
+    "vi": 16
+  },
+  "shortages": {
+    "multi_exp_interleaved": 0,
+    "wrapped": 0,
+    "languages": 0,
+    "languages_programming_adjacent": 0,
+    "header_links": 0,
+    "education_multi": 0
+  },
+  "composed_by_group": {
+    "multi_exp_interleaved": 35,
+    "languages": 59,
+    "header_links": 12,
+    "education_multi": 12,
+    "languages_programming_adjacent": 35,
+    "wrapped": 75
+  },
+  "extractor_mode": "default",
+  "human_pdf_review": "pending",
+  "source_language_note": "Exact rounded vi/en source proportions before rendering; rejection can change final ratio",
+  "final_label_check": {
+    "schema_errors": 0,
+    "ungrounded": 0
+  },
+  "success_criteria": {
+    "SC-001": true,
+    "SC-002": true,
+    "SC-003": true
+  }
+}

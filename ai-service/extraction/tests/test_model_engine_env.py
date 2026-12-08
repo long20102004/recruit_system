@@ -11,6 +11,7 @@ import pytest
 from app.core import config
 from app.core import logging as service_logging
 from app.services import model_loader
+from app.services import model_fetch
 
 
 SERVICE_DIR = Path(__file__).resolve().parents[1]
@@ -43,6 +44,7 @@ def make_env_project(tmp_path, env_text):
     shutil.copy(Path(config.__file__), core / "config.py")
     shutil.copy(Path(service_logging.__file__), core / "logging.py")
     shutil.copy(Path(model_loader.__file__), services / "model_loader.py")
+    shutil.copy(Path(model_fetch.__file__), services / "model_fetch.py")
     (project / ".env").write_text(env_text.strip() + "\n")
     return project
 
@@ -68,8 +70,11 @@ def config_subprocess(**overrides):
     for key in ("PROMPT_VERSION", "MODEL_ENGINE", "LORA_PATH", "GGUF_MODEL_PATH", "MAX_NEW_TOKENS"):
         env.pop(key, None)
     env.update(overrides)
+    # Ignore a developer's local .env so the test always sees the code defaults.
     code = (
-        "import json; from app.core import config as c; "
+        "import json, sys, types; "
+        "sys.modules['dotenv'] = types.SimpleNamespace(load_dotenv=lambda *a, **k: None); "
+        "from app.core import config as c; "
         "print(json.dumps([c.PROMPT_VERSION, c.MODEL_ENGINE, c.LORA_PATH, "
         "c.GGUF_MODEL_PATH, c.MAX_NEW_TOKENS]))"
     )
@@ -81,14 +86,14 @@ def test_config_defaults():
     result = config_subprocess()
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == ["v4", "transformers", "./checkpoint-v4",
-                                         "./merged_model/model-v4-q4_k_m.gguf", 2048]
+                                         "./merged_model/model-v4-q4_k_m.gguf", 4096]
 
 
 def test_config_override():
     result = config_subprocess(PROMPT_VERSION=" V4 ", MODEL_ENGINE=" LLAMA_CPP ",
                                LORA_PATH="custom/lora", GGUF_MODEL_PATH="custom/model.gguf")
     assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout) == ["v4", "llama_cpp", "custom/lora", "custom/model.gguf", 2048]
+    assert json.loads(result.stdout) == ["v4", "llama_cpp", "custom/lora", "custom/model.gguf", 4096]
 
 
 def test_invalid_prompt_version():

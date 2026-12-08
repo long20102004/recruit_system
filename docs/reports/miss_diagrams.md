@@ -12,14 +12,5 @@ Danh sách sinh tự động bởi `docs/reports/build_report.py`. Trong báo c�
 
 | Mã | Hình | Loại | Mục | Cách làm |
 |---|---|---|---|---|
-| `AI-6` | Luồng xử lý đối sánh một CV với các JD đang mở | Tuần tự | 3.4.5 | Vẽ bằng Visual Paradigm |
 
 ## Mô tả chi tiết các biểu đồ cần vẽ
-
-### `AI-6` — Luồng xử lý đối sánh một CV với các JD đang mở
-
-- **Loại biểu đồ:** Tuần tự
-- **Vị trí trong báo cáo:** mục 3.4.5
-- **Nguồn đối chiếu trong code:** docs/diagrams/specs/14_AI/AI-6.json (spec đã có, chỉ cần render)
-- **Nội dung cần vẽ:**
-  - Render từ spec AI-6.json bằng bộ render hirelens.tools, xuất docs/diagrams/output/14_AI/AI-6.png rồi chạy lại build_report.py.
