@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import recruit.demo.client.CvMatchApi;
 import recruit.demo.client.IdentityClient;
+import recruit.demo.cvimport.CvImportItemRepository;
 import recruit.demo.dto.MatchingDtos;
 import recruit.demo.entity.*;
 import recruit.demo.exception.ApiException;
@@ -47,6 +48,7 @@ public class CvMatchMatching {
     private final CandidateProfileRepository candidates;
     private final JobApplicationRepository applications;
     private final IdentityClient identity;
+    private final CvImportItemRepository importItems;
     private final int candidateN;
     private final int recruiterN;
     private volatile String modelVersion;
@@ -55,7 +57,7 @@ public class CvMatchMatching {
     public CvMatchMatching(CvMatchApi api, CvMatchSync sync, ObjectMapper mapper, MatchingResultRepository results,
                            MatchCvLinkRepository cvLinks, MatchJdLinkRepository jdLinks, JobRepository jobs,
                            CandidateProfileRepository candidates, JobApplicationRepository applications,
-                           IdentityClient identity,
+                            IdentityClient identity, CvImportItemRepository importItems,
                            @Value("${app.cvmatch.candidate-n:20}") int candidateN,
                            @Value("${app.cvmatch.recruiter-n:50}") int recruiterN) {
         this.api = api;
@@ -68,6 +70,7 @@ public class CvMatchMatching {
         this.candidates = candidates;
         this.applications = applications;
         this.identity = identity;
+        this.importItems = importItems;
         this.candidateN = candidateN;
         this.recruiterN = recruiterN;
     }
@@ -130,6 +133,9 @@ public class CvMatchMatching {
             }
             if (cvIds.isEmpty()) return List.of();
             body.put("include_cv_ids", cvIds);
+        } else {
+            List<String> excluded = importItems.findAllCvmatchCvIds();
+            if (!excluded.isEmpty()) body.put("exclude_cv_ids", excluded);
         }
         JsonNode out = call(() -> api.matchJd(jdId, body), "match JD");
         List<MatchingResult> saved = saveItems(out, TO_CV, null, job, null);
@@ -215,7 +221,7 @@ public class CvMatchMatching {
         throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "CV đang được xử lý cho việc ghép hồ sơ, hãy thử lại sau ít phút");
     }
 
-    String requireJd(Job job) {
+    public String requireJd(Job job) {
         if (!job.isOpenForApplications()) {
             throw new ApiException(HttpStatus.CONFLICT, "Tin tuyển dụng đã đóng hoặc hết hạn");
         }

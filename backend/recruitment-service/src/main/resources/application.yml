@@ -48,6 +48,20 @@ spring:
       # Message không route được bị trả về (OutboxRelay coi là lỗi, gửi lại sau)
       mandatory: true
 app:
+  cv-import:
+    max-items-per-batch: 50
+    max-pages: 10
+    retention-days: 90
+    extract:
+      poll-ms: 3000
+      max-attempts: 3
+      backoff-base-seconds: 30
+      stale-lock-minutes: 10
+      candidate-wait-max-seconds: 120
+    match:
+      chunk-size: 25
+    cleanup:
+      interval-ms: 3600000
   outbox:
     enabled: true
   identity:

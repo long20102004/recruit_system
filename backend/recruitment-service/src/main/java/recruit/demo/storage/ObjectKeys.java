@@ -7,10 +7,15 @@ import java.util.UUID;
 public final class ObjectKeys {
 
     public static final String CV_PREFIX = "cvs/";
+    public static final String CV_IMPORT_PREFIX = "cv-imports/";
     public static final String COMPANY_PREFIX = "companies/";
     public static final String CV_TEMPLATE_PREFIX = "cv-templates/";
 
     private ObjectKeys() {
+    }
+
+    public static String cvImportPdf(Integer companyId, Integer batchId) {
+        return CV_IMPORT_PREFIX + companyId + "/" + batchId + "/" + UUID.randomUUID() + ".pdf";
     }
 
     /** cvs/{candidateId}/{cvId}/{uuid}.pdf */
@@ -62,6 +67,7 @@ public final class ObjectKeys {
     /** Giá trị DB là object key do hệ thống mới sinh (không phải đường dẫn local cũ). */
     public static boolean isObjectKey(String value) {
         return value != null && (value.startsWith(CV_PREFIX)
+                || value.startsWith(CV_IMPORT_PREFIX)
                 || value.startsWith(COMPANY_PREFIX)
                 || value.startsWith(CV_TEMPLATE_PREFIX));
     }

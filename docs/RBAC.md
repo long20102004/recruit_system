@@ -72,7 +72,7 @@ khoản của email được mời. Ứng viên, quản trị nền tảng hoặ
 2. Gắn `@PreAuthorize` lên endpoint; nhiều màn cùng dùng thì `hasAnyAuthority('COM_JOBS:VIEW','COM_HOME:VIEW')`.
 3. Cấp ô cho vai trò trong migration hoặc trên màn **Vai trò & ma trận**. Màn mới không tự cấp cho ai.
 4. FE: `RequireAuth perm` trong `App.tsx`, `KNOWN_PATHS` trong `useMenus.ts`, bọc nút bằng `<Can>`.
-5. Chạy `RbacCoverageTest`; API thiếu khai báo làm test thất bại. Màn mới nằm ngoài `V10` thì cập nhật danh sách ô trong test.
+5. Chạy `RbacCoverageTest`; API thiếu khai báo làm test thất bại. Test tự đọc ô quyền từ các migration `V*.sql`; khi thêm ô mới, cập nhật số đếm tổng trong test.
 
 | Vai trò | File |
 |---|---|
@@ -80,6 +80,14 @@ khoản của email được mời. Ứng viên, quản trị nền tảng hoặ
 | Menu, màn hình, vai trò hệ thống | `RbacAdminServiceImpl.java`, controller `Rbac*Controller` (`/api/admin/rbac/**`) |
 | Vai trò, thành viên, lời mời của công ty | `CompanyRoleController`, `CompanyMemberController`, `InvitationController` |
 | Principal, cache | `common/.../security/UserPrincipal.java`, `UserSnapshotCache.java` |
+
+### Màn nhập CV hàng loạt
+
+| Mã màn | Ô quyền | Route | Menu | Vai trò mặc định |
+|---|---|---|---|---|
+| `COM_CV_IMPORT` — Nhập CV hàng loạt (`COMPANY`) | `VIEW`, `EDIT`, `DELETE` | `/recruiter/cv-imports`, `/recruiter/cv-imports/:id` (`VIEW`) | `COM_M_CV_IMPORT` — Nhập CV hàng loạt, dưới `COM_G_RECRUIT` | `ADMIN` (`COMPANY`): cả 3 ô |
+
+Khi AI/model bận, API tải CV ứng viên trả **503** (`AI service busy`) thay vì **502**.
 
 ## 6. Frontend
 

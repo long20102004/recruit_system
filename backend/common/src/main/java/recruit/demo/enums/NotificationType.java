@@ -9,7 +9,8 @@ public enum NotificationType {
     COMPANY_INVITE(true, false, "company"),
     COMPANY_STATUS(true, true, "company"),
     JOB_MODERATION(true, true, "company"),
-    CV_PROCESSED(true, false, "cv");
+    CV_PROCESSED(true, false, "cv"),
+    CV_IMPORT_MATCHED(true, false, "company");
 
     private final boolean defaultInApp;
     private final boolean defaultEmail;

@@ -1,6 +1,11 @@
 package recruit.demo.storage;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
+import software.amazon.awssdk.awscore.exception.AwsErrorDetails;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -8,8 +13,9 @@ import java.time.Duration;
 import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
-/** Presign chạy offline (không gọi mạng), dùng key giả. */
+/** Test offline (không gọi mạng), dùng key giả. */
 class R2StorageServiceTest {
 
     private R2Properties props() {
@@ -38,6 +44,27 @@ class R2StorageServiceTest {
         assertTrue(url.contains("filename*=UTF-8''CV%20Nguy%E1%BB%85n%20A.pdf"), url);
         assertFalse(url.contains("secret-test"));
         assertTrue(link.getExpiresAt().isAfter(before.plusSeconds(290)));
+    }
+
+    @Test
+    void deletePrivateIgnoresMissingKeyButPropagatesOtherErrors() {
+        var service = new R2StorageService(props());
+        ((S3Client) ReflectionTestUtils.getField(service, "client")).close();
+        var client = mock(S3Client.class);
+        ReflectionTestUtils.setField(service, "client", client);
+        String key = "cvs/7/2/abc.pdf";
+        var request = DeleteObjectRequest.builder().bucket("hl-private").key(key).build();
+        var missingKey = S3Exception.builder().statusCode(404)
+                .awsErrorDetails(AwsErrorDetails.builder().errorCode("NoSuchKey").build()).build();
+        var missingBucket = S3Exception.builder().statusCode(404)
+                .awsErrorDetails(AwsErrorDetails.builder().errorCode("NoSuchBucket").build()).build();
+        when(client.deleteObject(request)).thenThrow(missingKey, missingBucket);
+        try {
+            assertDoesNotThrow(() -> service.deletePrivate(key));
+            assertSame(missingBucket, assertThrows(S3Exception.class, () -> service.deletePrivate(key)));
+        } finally {
+            service.close();
+        }
     }
 
     @Test
