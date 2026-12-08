@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 import time
 from pathlib import Path
@@ -30,12 +29,12 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args(argv)
 
-    # config reads the prompt version at import time
-    os.environ["PROMPT_VERSION"] = args.prompt_version
     from llama_cpp import Llama
 
     from app.services import model_loader
-    from app.services.generator import generate_cv_result
+    from app.services import generator, prompt
+    from training import legacy_prompt_v3
+    from unittest.mock import patch
     from app.utils.json_parse import extract_json
     from app.utils.text import clean_cv_text
 
@@ -61,7 +60,9 @@ def main(argv: list[str] | None = None) -> None:
                 t0 = time.time()
                 status, data, tokens, reason = 200, None, None, None
                 try:
-                    gen = generate_cv_result(clean_cv_text(row["input"]))
+                    renderer = legacy_prompt_v3 if args.prompt_version == "v4" else prompt
+                    with patch.object(generator, "build_prompt", renderer.render_prompt):
+                        gen = generator.generate_cv_result(clean_cv_text(row["input"]))
                     tokens, reason = gen.output_tokens, gen.reason
                     data = extract_json(gen.text)
                     if not isinstance(data, dict):

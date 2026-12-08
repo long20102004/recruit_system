@@ -29,7 +29,7 @@ from pathlib import Path
 from rapidfuzz import fuzz
 
 from app.postprocess.schema import normalize_profile
-from app.services.prompt_v3 import render_prompt, render_target
+from training.legacy_prompt_v3 import render_prompt, render_target
 from eval.dataset import Sample
 from eval.swap import build_swap
 from training.real_align import align_label, is_programming_language

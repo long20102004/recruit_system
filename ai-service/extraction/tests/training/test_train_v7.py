@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.services.prompt_v7 import render_prompt, render_target
+from app.services.prompt import render_prompt, render_target
 from training import train_v7 as cli
 
 

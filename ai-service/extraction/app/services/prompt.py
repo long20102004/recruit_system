@@ -1,17 +1,20 @@
-"""Prompt v7: training prompt for the model retrained on real PDF CVs only (data/labels_v7).
-
-Same chat format and target as prompt v3 (non-thinking Qwen3 turn, compact JSON + <|im_end|>);
-only the system prompt changes: it states every convention the v7 labels follow
-(data/labels_v7/GUIDE.md), so the instruction and the targets never disagree.
-Serving still uses prompt v3 until a v7 model is wired into PROMPT_VERSION.
-Any change here requires rebuilding the v7 dataset and retraining.
-"""
+"""Single finetune prompt. Changes require rebuilding the dataset and retraining."""
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
-from app.services.prompt_v3 import ASSISTANT_PREFIX, END_OF_TURN, TOP_KEYS, render_target
+ASSISTANT_PREFIX = "<|im_start|>assistant\n<think>\n\n</think>\n\n"
+END_OF_TURN = "<|im_end|>"
+TOP_KEYS = ("personal_info", "objective", "education", "experience", "personal_projects",
+            "skills", "certificates", "honours", "languages")
+
+
+def render_target(profile: dict[str, Any]) -> str:
+    """Compact JSON target in schema key order."""
+    ordered = {k: profile[k] for k in TOP_KEYS if k in profile}
+    return json.dumps(ordered, ensure_ascii=False, separators=(",", ":")) + END_OF_TURN
 
 __all__ = ["ASSISTANT_PREFIX", "END_OF_TURN", "TOP_KEYS", "SCHEMA", "SYSTEM_PROMPT",
            "render_prompt", "render_target", "render_example"]

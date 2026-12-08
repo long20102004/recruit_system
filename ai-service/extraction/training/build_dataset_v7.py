@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Callable
 
 from app.postprocess.schema import ITEM_KEYS, PERSONAL_INFO_KEYS
-from app.services import prompt_v7
+from app.services import prompt as prompt_v7
 from eval.allpdf_dataset import bag, contacts, read_jsonl, similarity
 
 ROOT = Path(__file__).resolve().parents[1]

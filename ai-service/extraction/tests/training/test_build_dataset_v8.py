@@ -1,7 +1,7 @@
 from copy import deepcopy
 import json
 import pytest
-from app.services.prompt_v7 import SCHEMA, render_prompt
+from app.services.prompt import SCHEMA, render_prompt
 from training.build_dataset_v8 import build_rows
 from training.synth.compose_v7c import fictional_info, personal_values
 from training.synth.prepare_v8 import v8_html

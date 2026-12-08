@@ -8,7 +8,7 @@ import types
 
 import pytest
 
-from app.services import prompt_v7
+from app.services import prompt as prompt_v7
 from app.postprocess.text_match import find_span, normalize
 from training import augment_v7b as aug
 from training import build_dataset_v7b as cli

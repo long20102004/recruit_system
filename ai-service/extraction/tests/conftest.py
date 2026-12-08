@@ -68,8 +68,6 @@ def fake_engine():
     # Reset từng thuộc tính về None để tests độc lập nhau
     model_loader.state.engine = None
     model_loader.state.llm = None
-    model_loader.state.tokenizer = None
-    model_loader.state.model = None
     model_loader.state.gguf_path_used = None
     model_loader.state.context_tokens = None
     model_loader.state.fallback_reason = None

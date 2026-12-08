@@ -406,8 +406,7 @@ services:
     build:
       context: ./ai-service/extraction
     environment:
-      PROMPT_VERSION: ${CV_MODEL_VERSION:-v8}
-      GGUF_MODEL_PATH: /app/merged_model/model-${CV_MODEL_VERSION:-v8}-q4_k_m.gguf
+      GGUF_MODEL_PATH: /app/merged_model/model-finetune-q4_k_m.gguf
       KG_ENABLED: "true"
       HF_READ_TOKEN: ${HF_READ_TOKEN:-}
       HF_MODEL_REPO: ${HF_MODEL_REPO:-hocnguyen1102/hirelens-cv-extraction}

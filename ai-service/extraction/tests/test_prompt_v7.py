@@ -2,7 +2,8 @@
 
 import json
 
-from app.services import prompt_v3, prompt_v7
+from training import legacy_prompt_v3 as prompt_v3
+from app.services import prompt as prompt_v7
 
 
 def test_schema_is_valid_json_in_target_key_order():
