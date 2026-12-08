@@ -360,8 +360,20 @@ services:
       retries: 30
       start_period: 20s
 
+  # Frontend (Vite build + nginx). http://localhost:5173; /api được nginx chuyển tới api-gateway.
+  # Khi chạy compose, không chạy song song `npm run dev` (cùng cổng 5173).
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+    ports:
+      - "5173:80"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+
   interview-ai:
-    profiles: [ai]
     build:
       context: ./ai-service/interview/service
     environment:
@@ -391,22 +403,23 @@ services:
       - "127.0.0.1:8000:8000"
 
   cv-extraction-ai:
-    profiles: [cv-ai]
     build:
       context: ./ai-service/extraction
     environment:
-      PROMPT_VERSION: ${CV_MODEL_VERSION:-v4}
-      GGUF_MODEL_PATH: /app/merged_model/model-${CV_MODEL_VERSION:-v4}-q4_k_m.gguf
+      PROMPT_VERSION: ${CV_MODEL_VERSION:-v8}
+      GGUF_MODEL_PATH: /app/merged_model/model-${CV_MODEL_VERSION:-v8}-q4_k_m.gguf
       KG_ENABLED: "true"
+      HF_READ_TOKEN: ${HF_READ_TOKEN:-}
+      HF_MODEL_REPO: ${HF_MODEL_REPO:-hocnguyen1102/hirelens-cv-extraction}
+      MODEL_AUTO_DOWNLOAD: ${MODEL_AUTO_DOWNLOAD:-true}
     volumes:
-      - ./ai-service/models/cv-extraction:/app/merged_model:ro
+      - ./ai-service/models/cv-extraction:/app/merged_model
     ports:
       - "127.0.0.1:8001:8000"
 
 
   # Module match CV <-> JD (ai-service/matching/service) + KB snapshot (ai-service/matching/kb-builder). Bat: --profile match.
   cvmatch-db:
-    profiles: [match]
     image: pgvector/pgvector:pg16
     environment:
       POSTGRES_DB: cvmatch
@@ -423,7 +436,6 @@ services:
       retries: 30
 
   cvmatch-ai:
-    profiles: [match]
     build:
       context: ./ai-service/matching/service
       args:
@@ -468,50 +480,10 @@ volumes:
   rabbitmq_data:
   notification_data:
   identity_data:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: ${STORAGE_ROOT:-/run/media/long/DATA/project/DO_AN/recruit_system/data/runtime}/mysql/identity
   recruitment_data:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: ${STORAGE_ROOT:-/run/media/long/DATA/project/DO_AN/recruit_system/data/runtime}/mysql/recruitment
   interview_data:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: ${STORAGE_ROOT:-/run/media/long/DATA/project/DO_AN/recruit_system/data/runtime}/mysql/interview
   recruitment_uploads:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: ${STORAGE_ROOT:-/run/media/long/DATA/project/DO_AN/recruit_system/data/runtime}/uploads
   interview_model_cache:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: ${STORAGE_ROOT:-/run/media/long/DATA/project/DO_AN/recruit_system/data/runtime}/interview-huggingface
   interview_ai_output:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: ${STORAGE_ROOT:-/run/media/long/DATA/project/DO_AN/recruit_system/data/runtime}/interview-output
   cvmatch_pg_data:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: ${STORAGE_ROOT:-/run/media/long/DATA/project/DO_AN/recruit_system/data/runtime}/postgres/cvmatch
   cvmatch_model_cache:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: ${STORAGE_ROOT:-/run/media/long/DATA/project/DO_AN/recruit_system/data/runtime}/cvmatch-huggingface

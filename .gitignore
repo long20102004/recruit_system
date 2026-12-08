@@ -57,3 +57,6 @@ plan/
 
 # Claude Code personal settings
 .claude/settings.local.json
+
+# Local docker compose overrides (per-machine storage paths)
+docker-compose.override.yml
