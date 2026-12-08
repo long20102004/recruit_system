@@ -11,7 +11,7 @@ import type { PermissionRequirement } from "../../utils/permissions";
 
 /** Khung trang nhà tuyển dụng (design canvas: SideNav + app-main). */
 export type RecruiterNavKey =
-  | "home" | "jobs" | "candidates" | "matching" | "interviews" | "users" | "notifications"
+  | "home" | "jobs" | "candidates" | "matching" | "cvImport" | "interviews" | "users" | "notifications"
   // Màn dùng dữ liệu mẫu (src/api/mock), chờ nối API.
   | "interviewResults" | "cvSearch" | "company" | "team" | "companyRoles"
   | "adminHome" | "companies" | "adminJobs" | "templates" | "questions" | "roles" | "menus" | "screens" | "actions";
@@ -25,6 +25,7 @@ const ENTRIES: Entry[] = [
   { key: "jobs", label: "Tin tuyển dụng", to: "/recruiter/jobs", perm: "COM_JOBS:VIEW" },
   { key: "candidates", label: "Đơn ứng tuyển", to: "/recruiter/candidates", perm: "COM_APPLICATIONS:VIEW" },
   { key: "matching", label: "Xếp hạng matching", to: "/recruiter/matching", perm: "COM_MATCHING:VIEW" },
+  { key: "cvImport", label: "Nhập CV hàng loạt", to: "/recruiter/cv-imports", perm: "COM_CV_IMPORT:VIEW" },
   { key: "interviewResults", label: "Kết quả phỏng vấn", to: "/recruiter/interview-results", perm: "COM_INTERVIEW_RESULTS:VIEW" },
   { key: "interviews", label: "Ngân hàng câu hỏi", to: "/recruiter/interviews", perm: "COM_QUESTIONS:VIEW" },
   { key: "cvSearch", label: "Tìm & lưu CV", to: "/recruiter/cv-search", perm: "COM_CV_SEARCH:VIEW" },

@@ -23,10 +23,11 @@ interface MatchExplainProps {
   matchId?: number;
   /** false: kết quả của engine cũ, không có giải thích chi tiết. */
   available?: boolean;
+  load?: (matchId: number) => Promise<ExplanationDto>;
 }
 
 /** Nút "Vì sao?" + nội dung giải thích (lấy lười một lần, server lưu lại). */
-export function MatchExplain({ matchId, available = true }: MatchExplainProps) {
+export function MatchExplain({ matchId, available = true, load }: MatchExplainProps) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<ExplanationDto | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +42,7 @@ export function MatchExplain({ matchId, available = true }: MatchExplainProps) {
     setLoading(true);
     setError(null);
     try {
-      setData(await matchingApi.explanation(matchId as number));
+      setData(await (load ?? matchingApi.explanation)(matchId as number));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không tải được giải thích");
     } finally {
