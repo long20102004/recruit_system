@@ -29,6 +29,11 @@ public final class ObjectKeys {
         return CV_PREFIX + candidateId + "/" + cvId + "/generated-" + UUID.randomUUID() + ".pdf";
     }
 
+    /** cvs/{candidateId}/{cvId}/preview-{uuid}.png */
+    public static String cvPreviewPng(Integer candidateId, Integer cvId) {
+        return CV_PREFIX + candidateId + "/" + cvId + "/preview-" + UUID.randomUUID() + ".png";
+    }
+
     /** cvs/{candidateId}/preview/{uuid}.pdf */
     public static String cvPreviewTempPdf(Integer candidateId) {
         return CV_PREFIX + candidateId + "/preview/" + UUID.randomUUID() + ".pdf";

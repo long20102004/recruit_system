@@ -13,12 +13,14 @@ import recruit.demo.cvtemplate.CvTemplate;
 import recruit.demo.cvtemplate.CvTemplateRepository;
 import recruit.demo.cvtemplate.CvTemplateStatus;
 import recruit.demo.cvtemplate.CvTemplateType;
+import recruit.demo.cvtemplate.HtmlPdfRenderer;
 import recruit.demo.dto.CandidateProfileDto;
 import recruit.demo.dto.ConfirmCvRequest;
 import recruit.demo.dto.CvDocumentDtos.CvDocumentDto;
 import recruit.demo.dto.CvDocumentDtos.CvUploadResponse;
 import recruit.demo.dto.CvFieldValue;
 import recruit.demo.dto.CvFormResponse;
+import recruit.demo.dto.CvPreviewDto;
 import recruit.demo.dto.CvTemplateSelectionDtos.CvPreviewRequest;
 import recruit.demo.dto.CvTemplateSelectionDtos.CvPreviewResult;
 import recruit.demo.dto.FileLinkDto;
@@ -72,6 +74,7 @@ public class CvServiceImpl implements CvService {
     private final ObjectProvider<OutboxWriter> outboxWriter;
     private final CvTemplateRepository cvTemplateRepository;
     private final CvRenderService cvRenderService;
+    private final HtmlPdfRenderer htmlPdfRenderer;
 
     @Transactional(readOnly = true)
     public CvFormResponse mine(Integer cvId) {
@@ -412,10 +415,55 @@ public class CvServiceImpl implements CvService {
         if (generatedPdfKey != null && !generatedPdfKey.isBlank()) {
             storageService.deletePrivateQuietly(generatedPdfKey);
         }
+        if (doc.getPreviewKey() != null && !doc.getPreviewKey().isBlank()) {
+            storageService.deletePrivateQuietly(doc.getPreviewKey());
+        }
+    }
+
+    @Override
+    @Transactional
+    public CvPreviewDto preview(Integer cvId) {
+        CandidateProfile candidate = requireCandidate();
+        CvDocument doc = requireOwned(candidate, cvId);
+        String uploaded = value(doc.getId(), FILE_URL);
+        String source = ObjectKeys.isObjectKey(uploaded) && uploaded.toLowerCase(Locale.ROOT).endsWith(".pdf")
+                ? uploaded : doc.getGeneratedPdfKey();
+        if (!ObjectKeys.isObjectKey(source)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "CV chưa có PDF để xem trước");
+        }
+        if (!Objects.equals(source, doc.getPreviewSourceKey())
+                || doc.getPreviewKey() == null || doc.getPreviewKey().isBlank()) {
+            byte[] pdf = storageService.getPrivate(source);
+            byte[] png;
+            int pageCount;
+            try {
+                pageCount = htmlPdfRenderer.countPages(pdf);
+                png = htmlPdfRenderer.renderFirstPagePng(pdf, 60f);
+            } catch (RuntimeException ex) {
+                log.warn("Không thể đọc PDF để xem trước cvId={}", cvId);
+                throw new ApiException(HttpStatus.NOT_FOUND, "Không thể xem trước PDF của CV");
+            }
+            String oldKey = doc.getPreviewKey();
+            String newKey = ObjectKeys.cvPreviewPng(candidate.getId(), doc.getId());
+            storageService.putPrivate(newKey, png, "image/png");
+            doc.setPreviewKey(newKey);
+            doc.setPreviewSourceKey(source);
+            doc.setPreviewPageCount(pageCount);
+            cvDocumentRepository.save(doc);
+            if (oldKey != null && !oldKey.isBlank()) storageService.deletePrivateQuietly(oldKey);
+        }
+        FileLinkDto link = storageService.presignGet(doc.getPreviewKey(), "cv-preview.png", true);
+        return CvPreviewDto.builder().url(link.getUrl()).expiresAt(link.getExpiresAt())
+                .pageCount(doc.getPreviewPageCount()).build();
     }
 
     @Transactional(readOnly = true)
     public FileLinkDto file(Integer cvId) {
+        return file(cvId, false);
+    }
+
+    @Transactional(readOnly = true)
+    public FileLinkDto file(Integer cvId, boolean inline) {
         CandidateProfile candidate = requireCandidate();
         CvDocument doc = requireOwned(candidate, cvId);
         String key = value(doc.getId(), FILE_URL);
@@ -424,11 +472,11 @@ public class CvServiceImpl implements CvService {
                 throw new ApiException(HttpStatus.NOT_FOUND, "Tệp CV chưa được chuyển lên kho lưu trữ, vui lòng tải lại CV.");
             }
             String fileName = value(doc.getId(), FILE_NAME);
-            return storageService.presignGet(key, fileName.isBlank() ? "cv.pdf" : fileName, false);
+            return storageService.presignGet(key, fileName.isBlank() ? "cv.pdf" : fileName, inline);
         }
         String generatedKey = doc.getGeneratedPdfKey();
         if (generatedKey != null && !generatedKey.isBlank() && ObjectKeys.isObjectKey(generatedKey)) {
-            return storageService.presignGet(generatedKey, generatedDownloadName(doc), false);
+            return storageService.presignGet(generatedKey, generatedDownloadName(doc), inline);
         }
         throw new ApiException(HttpStatus.NOT_FOUND, "CV chưa có tệp đính kèm.");
     }

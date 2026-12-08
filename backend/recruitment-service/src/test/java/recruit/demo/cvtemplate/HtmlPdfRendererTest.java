@@ -2,12 +2,16 @@ package recruit.demo.cvtemplate;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 import recruit.demo.dto.CandidateProfileDto;
 import recruit.demo.dto.CandidateProfileDto.Experience;
 
 import java.io.IOException;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import javax.imageio.ImageIO;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,6 +21,22 @@ class HtmlPdfRendererTest {
 
     private final CvHtmlRenderer htmlRenderer = new CvHtmlRenderer();
     private final HtmlPdfRenderer pdfRenderer = new HtmlPdfRenderer();
+
+    @Test
+    void countsPagesAndRendersAtRequestedDpi() throws IOException {
+        byte[] pdf;
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            doc.addPage(new PDPage());
+            doc.addPage(new PDPage());
+            doc.save(out);
+            pdf = out.toByteArray();
+        }
+        assertEquals(2, pdfRenderer.countPages(pdf));
+        var thumbnail = ImageIO.read(new ByteArrayInputStream(pdfRenderer.renderFirstPagePng(pdf, 60f)));
+        var original = ImageIO.read(new ByteArrayInputStream(pdfRenderer.renderFirstPagePng(pdf)));
+        assertEquals(original.getWidth() / 2, thumbnail.getWidth(), 1);
+        assertEquals(original.getHeight() / 2, thumbnail.getHeight(), 1);
+    }
 
     private CvTemplateConfig harvardConfig() {
         return CvTemplateConfig.builder()

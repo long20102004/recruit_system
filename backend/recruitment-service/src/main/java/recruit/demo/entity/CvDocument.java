@@ -35,6 +35,15 @@ public class CvDocument {
     @Column(name = "generated_pdf_key", length = 512)
     private String generatedPdfKey;
 
+    @Column(name = "preview_key", length = 512)
+    private String previewKey;
+
+    @Column(name = "preview_source_key", length = 512)
+    private String previewSourceKey;
+
+    @Column(name = "preview_page_count")
+    private Integer previewPageCount;
+
     @Column(name = "generated_at")
     private LocalDateTime generatedAt;
 

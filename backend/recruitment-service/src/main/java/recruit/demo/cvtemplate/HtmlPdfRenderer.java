@@ -72,6 +72,10 @@ public class HtmlPdfRenderer {
     }
 
     public byte[] renderFirstPagePng(byte[] pdfBytes) {
+        return renderFirstPagePng(pdfBytes, THUMBNAIL_DPI);
+    }
+
+    public byte[] renderFirstPagePng(byte[] pdfBytes, float dpi) {
         if (pdfBytes == null || pdfBytes.length == 0) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "PDF rỗng, không thể tạo ảnh thu nhỏ");
         }
@@ -81,7 +85,7 @@ public class HtmlPdfRenderer {
                 throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "PDF không có trang nào");
             }
             PDFRenderer pdfRenderer = new PDFRenderer(doc);
-            BufferedImage image = pdfRenderer.renderImageWithDPI(0, THUMBNAIL_DPI);
+            BufferedImage image = pdfRenderer.renderImageWithDPI(0, dpi);
             ImageIO.write(image, "PNG", out);
             return out.toByteArray();
         } catch (ApiException ex) {
@@ -89,6 +93,17 @@ public class HtmlPdfRenderer {
         } catch (IOException ex) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "Không thể tạo ảnh thu nhỏ từ PDF: " + ex.getMessage());
+        }
+    }
+
+    public int countPages(byte[] pdfBytes) {
+        if (pdfBytes == null || pdfBytes.length == 0) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "PDF rỗng, không thể đếm trang");
+        }
+        try (PDDocument doc = Loader.loadPDF(pdfBytes)) {
+            return doc.getNumberOfPages();
+        } catch (IOException ex) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Không thể đọc PDF");
         }
     }
 
