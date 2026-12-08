@@ -1,193 +1,300 @@
 # HireLens
 
-Hệ thống hỗ trợ tuyển dụng: ứng viên tải CV, hệ thống tự trích xuất hồ sơ (Module 1), đối sánh CV ↔ việc làm (Module 2) và luyện phỏng vấn có chấm điểm (Module 3).
+Hệ thống hỗ trợ tuyển dụng cho ngành CNTT, kết hợp 3 module AI:
 
-Tài liệu này hướng dẫn **chạy toàn bộ hệ thống trên máy local**, từ phần lõi (backend, database, frontend) đến các service AI.
+- **Module 1 · Trích xuất CV:** ứng viên tải CV (PDF/DOCX), mô hình Qwen3-1.7B đã fine-tune trích xuất hồ sơ có cấu trúc (thông tin liên hệ, học vấn, kinh nghiệm, kỹ năng…), sau đó Knowledge Base/Knowledge Graph chuẩn hoá và suy ra kỹ năng liên quan.
+- **Module 2 · Matching CV ↔ JD:** xếp hạng ứng viên theo tin tuyển dụng và gợi ý việc làm phù hợp cho ứng viên (bge-m3 + pgvector + KB kỹ năng).
+- **Module 3 · Luyện phỏng vấn:** ứng viên trả lời câu hỏi, hệ thống chấm điểm theo barem (BERTScore + hiệu chỉnh) và chỉ ra ý đạt, ý thiếu.
+
+Hệ thống có 3 vai trò: **ứng viên**, **nhà tuyển dụng** và **quản trị viên**.
 
 ---
 
-## 1. Kiến trúc và cổng
+## Mục lục
+
+1. [Ảnh demo](#1-ảnh-demo)
+2. [Kiến trúc](#2-kiến-trúc)
+3. [Cấu trúc thư mục](#3-cấu-trúc-thư-mục)
+4. [Yêu cầu](#4-yêu-cầu)
+5. [Chạy nhanh bằng Docker (một lệnh)](#5-chạy-nhanh-bằng-docker-một-lệnh)
+6. [Chạy AI trên Google Colab GPU](#6-chạy-ai-trên-google-colab-gpu)
+7. [Chạy khi phát triển (backend, frontend trên máy)](#7-chạy-khi-phát-triển-backend-frontend-trên-máy)
+8. [Kiểm tra hệ thống](#8-kiểm-tra-hệ-thống)
+9. [Sự cố thường gặp](#9-sự-cố-thường-gặp)
+10. [Tài liệu chi tiết](#10-tài-liệu-chi-tiết)
+
+---
+
+## 1. Ảnh demo
+
+Ảnh chụp từ ứng dụng đang chạy với dữ liệu mẫu (không có dữ liệu cá nhân thật).
+
+### Ứng viên
+
+| | |
+|---|---|
+| ![Trang chủ ứng viên](docs/reports/figures/M-UI-01.png) **Trang chủ ứng viên** | ![Chi tiết việc làm và ứng tuyển](docs/reports/figures/M-UI-02.png) **Chi tiết việc làm và ứng tuyển** |
+| ![Quản lý CV](docs/reports/figures/M-UI-03.png) **Quản lý CV** (tối đa 5 CV, chọn CV chính) | ![Tải CV và kiểm tra kết quả AI](docs/reports/figures/M-UI-04.png) **Tải CV, kiểm tra thông tin AI trích xuất** (Module 1) |
+| ![Tạo, sửa CV theo mẫu](docs/reports/figures/M-UI-05.png) **Tạo, sửa CV theo mẫu** | ![Việc làm phù hợp với CV](docs/reports/figures/M-UI-06.png) **Việc làm phù hợp với CV** (Module 2) |
+| ![Luyện phỏng vấn](docs/reports/figures/M-UI-07.png) **Luyện phỏng vấn và kết quả chấm** (Module 3) | ![Trung tâm thông báo](docs/reports/figures/M-UI-08.png) **Trung tâm thông báo** |
+
+### Nhà tuyển dụng
+
+| | |
+|---|---|
+| ![Quản lý đơn ứng tuyển](docs/reports/figures/M-UI-09.png) **Quản lý đơn ứng tuyển** | ![Xếp hạng ứng viên theo JD](docs/reports/figures/M-UI-10.png) **Xếp hạng ứng viên theo JD** (Module 2) |
+| ![Quản lý tin tuyển dụng](docs/reports/figures/M-UI-11.png) **Quản lý tin tuyển dụng** | |
+
+### Quản trị viên và giao diện điện thoại
+
+| | | |
+|---|---|---|
+| ![Duyệt công ty](docs/reports/figures/M-UI-12.png) **Duyệt công ty** | ![Quản lý mẫu CV](docs/reports/figures/M-UI-13.png) **Quản lý mẫu CV** | ![Phân quyền](docs/reports/figures/M-UI-14.png) **Phân quyền** |
+
+<p align="center"><img src="docs/reports/figures/M-UI-15.png" width="260" alt="Giao diện trên điện thoại"><br><b>Giao diện trên điện thoại</b></p>
+
+---
+
+## 2. Kiến trúc
 
 ```mermaid
 flowchart LR
-    FE[Frontend React :5173] -->|/api| GW[API Gateway Spring Cloud :8080]
-    GW --> ID[Identity :8081]
-    GW --> RC[Recruitment :8082]
-    GW --> IV[Interview :8083]
-    ID --> IDDB[(MySQL identity :3307)]
-    RC --> RCDB[(MySQL recruitment :3308)]
-    IV --> IVDB[(MySQL interview :3309)]
-    RC -->|text CV| M1[M1 · Trích xuất CV :8001]
-    RC -->|CV/JD| M2[M2 · Matching :8003]
+    FE["Frontend React<br/>(nginx) :5173"] -->|/api| GW["API Gateway :8080"]
+    GW --> ID["Identity :8081<br/>tài khoản, JWT, phân quyền"]
+    GW --> RC["Recruitment :8082<br/>CV, việc làm, ứng tuyển"]
+    GW --> IV["Interview :8083<br/>phiên phỏng vấn"]
+    GW --> NT["Notification :8084<br/>thông báo, email"]
+    ID --> IDDB[(MySQL :3307)]
+    RC --> RCDB[(MySQL :3308)]
+    IV --> IVDB[(MySQL :3309)]
+    NT --> NTDB[(MySQL :3310)]
+    RC -->|text CV| M1["M1 · Trích xuất CV :8001<br/>Qwen3-1.7B finetune, llama.cpp"]
+    RC -->|CV / JD| M2["M2 · Matching :8003<br/>bge-m3"]
     M2 --> M2DB[(Postgres pgvector :5433)]
-    IV -->|câu trả lời| M3[M3 · Chấm phỏng vấn :8000]
-    ID & RC & IV --> RD[(Redis: khoá đăng nhập, token, cache user)]
-    ID -->|SMTP| MP[Mailpit :8025]
+    IV -->|câu trả lời| M3["M3 · Chấm phỏng vấn :8000"]
+    RC -->|file CV, ảnh| R2[(Cloudflare R2)]
+    RC -->|mẫu Word → PDF| GT[Gotenberg :3100]
+    ID & RC & IV -->|sự kiện| MQ[RabbitMQ :5672] --> NT
+    NT -->|SMTP| MP[Mailpit :8025]
+    ID & RC & IV --> RD[(Redis :6380)]
 ```
 
-| Thành phần | Thư mục | Cổng local | Chạy khi |
+| Thành phần | Thư mục | Cổng | Vai trò |
 |---|---|---|---|
-| Frontend (React, Vite) | `frontend/` | 5173 | luôn |
-| API Gateway (Spring Cloud Gateway): định tuyến `/api` tới 3 service | `backend/api-gateway/` | 8080 | luôn |
-| Identity Service: tài khoản, JWT | `backend/identity-service/` | 8081 | luôn |
-| Recruitment Service: CV, việc làm, ứng tuyển, gọi M1/M2 | `backend/recruitment-service/` | 8082 | luôn |
-| Interview Service: phiên phỏng vấn, chấm | `backend/interview-service/` | 8083 | luôn |
-| 3 MySQL (mỗi service một database) | – | 3307 / 3308 / 3309 | luôn |
-| Redis: khoá tạm đăng nhập, token xác thực / đặt lại mật khẩu, cache user cho cả 3 service | – | 6380 | luôn |
-| Mailpit: hộp thư dev nhận mail xác thực và quên mật khẩu | – | 8025 (giao diện), 1025 (SMTP) | luôn |
-| **M1 · Trích xuất CV** (Qwen3-1.7B v4, llama.cpp) | `ai-service/extraction/` | 8001 | profile `cv-ai` |
-| **M2 · Matching CV ↔ JD** (bge-m3) + Postgres | `ai-service/matching/service/` | 8003, 5433 | profile `match` |
-| **M3 · Chấm câu trả lời phỏng vấn** | `ai-service/interview/service/` | 8000 | profile `ai` |
+| Frontend (React, Vite, nginx) | `frontend/` | 5173 | Giao diện 3 vai trò; `/api` chuyển tới gateway |
+| API Gateway (Spring Cloud Gateway) | `backend/api-gateway/` | 8080 | Định tuyến `/api/*` tới các service |
+| Identity Service | `backend/identity-service/` | 8081 | Tài khoản, JWT, đăng nhập Google, RBAC |
+| Recruitment Service | `backend/recruitment-service/` | 8082 | CV, việc làm, công ty, ứng tuyển; gọi M1, M2 |
+| Interview Service | `backend/interview-service/` | 8083 | Phiên phỏng vấn; gọi M3 |
+| Notification Service | `backend/notification-service/` | 8084 | Thông báo realtime và email (qua RabbitMQ) |
+| **M1 · Trích xuất CV** | `ai-service/extraction/` | 8001 | Model `model-finetune` (GGUF Q4_K_M, ~1,1 GB), tự tải từ Hugging Face |
+| **M2 · Matching CV ↔ JD** | `ai-service/matching/service/` | 8003 | bge-m3 + Postgres pgvector (5433) |
+| **M3 · Chấm phỏng vấn** | `ai-service/interview/service/` | 8000 | BERTScore + hiệu chỉnh |
+| Hạ tầng | – | 3307–3310, 6380, 5672/15672, 8025/1025, 3100 | 4 MySQL, Redis, RabbitMQ, Mailpit, Gotenberg |
 
-Các cổng service và database chỉ mở trên `127.0.0.1`. Frontend gọi `/api` qua proxy của Vite tới gateway `:8080`.
+Mọi cổng chỉ mở trên `127.0.0.1`. File CV và ảnh lưu trên **Cloudflare R2** (bucket private dùng link ký tạm).
 
 ---
 
-## 2. Yêu cầu
+## 3. Cấu trúc thư mục
+
+```
+recruit_system/
+├── frontend/                 React + TypeScript + Vite (Dockerfile build ra nginx)
+├── backend/                  Maven multi-module (Java 17, Spring Boot)
+│   ├── common/               DTO, lỗi, bảo mật dùng chung
+│   ├── api-gateway/  identity-service/  recruitment-service/
+│   ├── interview-service/  notification-service/
+│   └── scripts/              smoke test toàn hệ thống
+├── ai-service/
+│   ├── extraction/           M1: pipeline trích xuất, KB/KG, train và đánh giá
+│   ├── matching/             M2: service matching, KB kỹ năng
+│   └── interview/            M3: service chấm phỏng vấn
+├── infra/colab/              Notebook chạy M1 + M3 trên Colab GPU
+├── specs/                    Đặc tả từng tính năng (Spec Kit)
+├── docs/                     Tài liệu, sơ đồ, báo cáo
+├── docker-compose.yml        Toàn bộ hệ thống
+└── docker-compose.gpu.yml    Bản GPU cho M1, M2 (tuỳ chọn)
+```
+
+---
+
+## 4. Yêu cầu
 
 | Công cụ | Phiên bản | Dùng cho |
 |---|---|---|
-| Docker Engine + Docker Compose v2 | mới | chạy toàn bộ backend, database và AI |
-| Node.js + npm | 20+ | frontend |
-| Python | 3.11+ | tải model (`gdown`), script kiểm tra; chạy AI ngoài Docker |
-| JDK | 17 hoặc 21 | chỉ khi chạy backend Java ngoài Docker (JDK 25 chưa build được module `common`) |
+| Docker Engine + Docker Compose v2 | mới | chạy toàn bộ hệ thống |
+| Node.js + npm | 20+ | chỉ khi chạy frontend ngoài Docker |
+| JDK | 17 trở lên | chỉ khi chạy backend ngoài Docker (JDK 25: thêm `-Dmaven.compiler.proc=full` khi build) |
+| Python | 3.11+ | chỉ khi chạy AI ngoài Docker |
 
-Dung lượng trống nên có **≥ 15 GB**: image Docker, model M1 (~1,1 GB), model bge-m3 của M2 (~2,3 GB), cache Hugging Face của M3.
+Cần thêm:
+
+- **Tài khoản Cloudflare R2** (bắt buộc: Recruitment Service không khởi động nếu thiếu), xem [docs/R2_STORAGE.md](docs/R2_STORAGE.md).
+- **Token đọc Hugging Face** của repo model M1 (`HF_READ_TOKEN`).
+- Dung lượng trống **≥ 15 GB** (image Docker, model M1 ~1,1 GB, bge-m3 ~2,3 GB, model BERT của M3).
 
 ---
 
-## 3. Chuẩn bị (làm một lần)
+## 5. Chạy nhanh bằng Docker (một lệnh)
 
-### 3.1. File cấu hình `.env`
+### 5.1. Tạo file `.env`
 
 ```bash
 cp .env.microservices.example .env
 ```
 
-Sửa trong `.env`:
+Điền các giá trị bắt buộc trong `.env`:
 
-```bash
-# Thư mục lưu database, file upload, cache model. Giá trị mẫu trỏ tới máy khác: ĐỔI về máy bạn.
-STORAGE_ROOT=/đường/dẫn/tới/recruit_system/data/runtime
+| Biến | Ý nghĩa |
+|---|---|
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PRIVATE_BUCKET`, `R2_PUBLIC_BUCKET`, `R2_PUBLIC_BASE_URL` | Kho file Cloudflare R2 |
+| `HF_READ_TOKEN` | Để M1 tự tải `model-finetune-q4_k_m.gguf` từ Hugging Face ở lần chạy đầu |
+| `CVMATCH_HMAC_KEY` | Khoá HMAC của M2, tạo bằng `openssl rand -hex 32` |
 
-# Khoá HMAC cho Module 2 (bắt buộc khi bật profile match). Tạo ngẫu nhiên, không commit:
-CVMATCH_HMAC_KEY=<kết quả của: openssl rand -hex 32>
-```
+Các biến còn lại (`DB_PASSWORD`, `JWT_SECRET`, `SERVICE_TOKEN`…) để mặc định khi chạy local; đổi trước khi triển khai thật. Không commit `.env`.
 
-Các giá trị khác (`DB_PASSWORD`, `JWT_SECRET`, `SERVICE_TOKEN`…) để mặc định khi chạy local; đổi trước khi triển khai ra ngoài.
-
-### 3.2. Tạo thư mục lưu trữ
-
-Docker Compose gắn dữ liệu vào các thư mục con của `STORAGE_ROOT`; các thư mục này phải tồn tại trước:
-
-```bash
-source .env   # hoặc export STORAGE_ROOT=... thủ công
-mkdir -p "$STORAGE_ROOT"/{mysql/identity,mysql/recruitment,mysql/interview,uploads,interview-huggingface,interview-output,postgres/cvmatch,cvmatch-huggingface}
-```
-
-> `backend/scripts/setup-storage.sh` chỉ dành cho máy có ổ `/run/media/long/DATA`: script này di chuyển thư mục dữ liệu của Docker/containerd toàn hệ thống. **Không cần và không nên chạy** trên máy khác.
-
-### 3.3. Model cho Module 1 (trích xuất CV)
-
-Trọng số không có trong Git. Tải file GGUF v4 (~1,1 GB) về đúng chỗ Docker Compose mount:
-
-```bash
-python3 -m pip install --user gdown
-mkdir -p ai-service/models/cv-extraction
-python3 -m gdown 1mKd0SmhnUKpJTXkH3xQs0puEwYgqFQWn -O ai-service/models/cv-extraction/model-v4-q4_k_m.gguf
-```
-
-Tên file phải đúng `model-v4-q4_k_m.gguf` (khớp `CV_MODEL_VERSION=v4` trong `.env`).
-
-Module 2 và Module 3 tự tải model từ Hugging Face ở lần chạy đầu; KB snapshot của Module 2 đã có sẵn trong `ai-service/matching/kb-builder/out/snapshot/`.
-
----
-
-## 4. Chạy phần lõi (chưa có AI)
+### 5.2. Chạy
 
 ```bash
 docker compose up -d --build
-docker compose ps        # chờ identity/recruitment/interview chuyển sang healthy (~1–2 phút)
+docker compose ps        # chờ các service chuyển sang healthy
 ```
 
-Frontend:
+Lần đầu mất khoảng 10–20 phút: build image, M1 tải model (~1,1 GB), M2 tải bge-m3 (~2,3 GB), M3 tải BERT. Dữ liệu lưu trong Docker named volume nên vẫn còn sau `docker compose down`.
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+Có NVIDIA GPU: thêm `-f docker-compose.yml -f docker-compose.gpu.yml` (M1 build cho sm_75, GPU khác đặt `CV_CUDA_ARCH`; thiếu VRAM thì giảm `CV_N_GPU_LAYERS`). Không có GPU: M1 chạy CPU mất khoảng 30–60 giây mỗi CV, nên dùng Colab (mục 6).
 
-Mở `http://localhost:5173`. Tài khoản có sẵn (mật khẩu `demo1234`):
+### 5.3. Đăng nhập
+
+Mở **http://localhost:5173**. Tài khoản có sẵn, mật khẩu `demo1234`:
 
 | Vai trò | Email |
 |---|---|
 | Ứng viên | `candidate@hirelens.local` |
 | Nhà tuyển dụng | `recruiter@hirelens.local` |
-| Quản trị | `admin@hirelens.local` |
+| Quản trị viên | `admin@hirelens.local` |
 
-Tài khoản mới phải **xác thực email** trước khi đăng nhập: mở hộp thư dev tại `http://localhost:8025` và bấm link. Mail quên mật khẩu cũng vào đây. Đăng nhập sai 5 lần liên tiếp thì email đó bị khoá 15 phút. Admin khoá / mở khoá tài khoản ở trang Quản trị → Người dùng. Đăng nhập bằng Google: đặt `GOOGLE_CLIENT_ID` và `VITE_GOOGLE_CLIENT_ID` trong `.env`, xem `docs/GOOGLE_LOGIN.md`. Phân quyền: `docs/RBAC.md`.
+- Tài khoản mới phải xác thực email: mở hộp thư dev **http://localhost:8025** (Mailpit) và bấm link. Mail quên mật khẩu cũng vào đây.
+- Đăng nhập Google: đặt `GOOGLE_CLIENT_ID` và `VITE_GOOGLE_CLIENT_ID`, xem [docs/GOOGLE_LOGIN.md](docs/GOOGLE_LOGIN.md).
+- Giao diện RabbitMQ: http://localhost:15672 (`guest` / `guest`).
 
-Ở bước này đăng nhập, tạo việc làm, quản lý tài khoản đã dùng được. Tải CV, matching và chấm phỏng vấn sẽ báo lỗi **"AI chưa sẵn sàng"** cho đến khi bật các service AI ở bước 5 (hệ thống không trả dữ liệu mẫu).
-
----
-
-## 5. Bật các service AI
-
-Mỗi module AI là một profile của Docker Compose, bật riêng hoặc cùng lúc:
-
-```bash
-# cả 3 module
-docker compose --profile cv-ai --profile match --profile ai up -d --build
-```
-
-| Profile | Module | Lưu ý |
-|---|---|---|
-| `cv-ai` | M1 · Trích xuất CV | Cần file GGUF ở bước 3.3. Image mặc định chạy llama.cpp trên **CPU**: mỗi CV ~30–60 s. Có NVIDIA GPU: thêm `-f docker-compose.yml -f docker-compose.gpu.yml` (image CUDA, mặc định build cho sm_75 = GTX 16xx/RTX 20xx; GPU khác đặt `CV_CUDA_ARCH`, thiếu VRAM giảm `CV_N_GPU_LAYERS`). Không có GPU: Colab (mục 5.1) |
-| `match` | M2 · Matching | Cần `CVMATCH_HMAC_KEY`. Lần đầu tải bge-m3 (~2,3 GB), service có thể mất tới ~10 phút mới healthy. Có NVIDIA GPU: thêm `-f docker-compose.yml -f docker-compose.gpu.yml` |
-| `ai` | M3 · Chấm phỏng vấn | Lần đầu tải model BERT từ Hugging Face |
-
-**Lần đầu bật `match`** (hoặc sau khi đổi `CVMATCH_HMAC_KEY`, đổi KB, mất volume): nạp lại CV/JD đang có sang Module 2:
+**Lần đầu chạy M2** (hoặc sau khi đổi `CVMATCH_HMAC_KEY`, đổi KB, mất volume): nạp CV/JD đang có sang M2:
 
 ```bash
 source .env
 curl -X POST -H "X-Service-Token: $SERVICE_TOKEN" "http://127.0.0.1:8082/internal/cvmatch/backfill?scope=all"
 ```
 
-### 5.1. Module 1 trên Google Colab GPU (tuỳ chọn, nhanh hơn CPU ~10 lần)
+### 5.4. Dừng
 
-1. Mở [`ai-service/extraction/serve_on_colab_gpu.ipynb`](https://colab.research.google.com/github/long20102004/recruit_system/blob/dev_hocnv/ai-service/extraction/serve_on_colab_gpu.ipynb) trên Colab → Runtime → **T4 GPU** → **Run all**.
-2. Cell [6] in ra URL dạng `https://….trycloudflare.com`.
-3. Trong `.env` đặt `CV_EXTRACTION_URL=<URL đó>` rồi tạo lại Recruitment Service (không cần bật profile `cv-ai`):
+```bash
+docker compose down        # giữ dữ liệu
+```
 
-   ```bash
-   docker compose up -d --force-recreate recruitment-service
-   ```
-
-Tương tự, `CVMATCH_URL` trỏ Module 2 sang máy khác (cần cùng `SERVICE_TOKEN` ở hai phía).
+Không dùng `docker compose down -v` nếu không muốn xoá database.
 
 ---
 
-## 6. Kiểm tra hệ thống
+## 6. Chạy AI trên Google Colab GPU
+
+M1 (trích xuất CV) và M3 (chấm phỏng vấn) chạy trên GPU T4 miễn phí của Colab, nhanh hơn CPU khoảng 10 lần. M2 vẫn chạy trên máy.
+
+1. Mở [infra/colab/hirelens_ai_colab.ipynb](infra/colab/hirelens_ai_colab.ipynb) trên Colab, chọn Runtime → **T4 GPU**.
+2. Thêm 2 Colab Secret: `SERVICE_TOKEN` (giống `.env`) và `HF_READ_TOKEN`.
+3. **Run all**. Ô cuối in ra 2 dòng `AI_URL=…/interview` và `CV_EXTRACTION_URL=…/extraction` (Cloudflare Quick Tunnel, URL đổi mỗi phiên).
+4. Chép 2 dòng đó vào `.env` trên máy rồi chạy hệ thống mà không bật 2 container AI tương ứng:
+
+   ```bash
+   docker compose up -d --build --scale interview-ai=0 --scale cv-extraction-ai=0
+   ```
+
+Chi tiết và giới hạn của Colab: [infra/colab/README.md](infra/colab/README.md).
+
+---
+
+## 7. Chạy khi phát triển (backend, frontend trên máy)
+
+### 7.1. Hạ tầng trong Docker
+
+Chạy database, Redis, RabbitMQ, Mailpit, Gotenberg và M2 trong Docker:
+
+```bash
+docker compose up -d identity-db recruitment-db interview-db notification-db cvmatch-db redis rabbitmq mailpit gotenberg cvmatch-ai
+```
+
+Nếu cả hệ thống đang chạy trong Docker, dừng bản Docker của backend và frontend trước để trả lại cổng:
+
+```bash
+docker compose stop api-gateway identity-service recruitment-service interview-service notification-service frontend
+```
+
+M1 và M3: chạy trên Colab (mục 6, đặt `AI_URL` và `CV_EXTRACTION_URL` trong `.env`), thêm `interview-ai cv-extraction-ai` vào lệnh trên để chạy trong Docker, hoặc chạy trên máy (mục 7.4).
+
+### 7.2. Backend Java
+
+```bash
+cd backend
+./mvnw -q -DskipTests package          # JDK 25: thêm -Dmaven.compiler.proc=full
+cd ..
+# Chạy từ gốc repo để service đọc được file .env. Mỗi lệnh một terminal:
+java -jar backend/identity-service/target/identity-service-0.0.1-SNAPSHOT.jar          # :8081
+java -jar backend/recruitment-service/target/recruitment-service-0.0.1-SNAPSHOT.jar    # :8082
+java -jar backend/interview-service/target/interview-service-0.0.1-SNAPSHOT.jar        # :8083
+java -jar backend/notification-service/target/notification-service-0.0.1-SNAPSHOT.jar  # :8084
+java -jar backend/api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar                    # :8080
+```
+
+- Cấu hình mặc định trỏ tới các cổng hạ tầng ở mục 7.1 (MySQL 3307–3310, Redis 6380, RabbitMQ 5672, Mailpit 1025, Gotenberg 3100, M2 `localhost:8003`), nên không cần đặt thêm biến.
+- Các service đọc `.env` ở gốc repo qua `spring.config.import`; biến môi trường thật được ưu tiên hơn.
+- Gateway chuyển tới `localhost:8081–8084`. Bảng định tuyến nằm trong `backend/api-gateway/src/main/resources/application.yml`; API có tiền tố mới phải thêm route ở đây.
+- Test: `cd backend && ./mvnw test`.
+
+### 7.3. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173, proxy /api -> http://localhost:8080
+npm run build      # kiểm tra build (gồm tsc)
+npm run lint
+```
+
+### 7.4. Các module AI trên máy
+
+```bash
+# M1 · Trích xuất CV (thiếu file GGUF thì tự tải từ Hugging Face nếu có HF_READ_TOKEN)
+cd ai-service/extraction
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+GGUF_MODEL_PATH=../models/cv-extraction/model-finetune-q4_k_m.gguf \
+  .venv/bin/python -m uvicorn main:app --port 8001
+```
+
+M2 và M3: xem [ai-service/matching/service/README.md](ai-service/matching/service/README.md) và [ai-service/interview/service/README.md](ai-service/interview/service/README.md).
+
+---
+
+## 8. Kiểm tra hệ thống
 
 ```bash
 curl -s http://127.0.0.1:8081/health      # identity
 curl -s http://127.0.0.1:8082/health      # recruitment
 curl -s http://127.0.0.1:8083/health      # interview
-curl -s http://127.0.0.1:8001/health      # M1: "engine":"llama_cpp", "prompt_version":"v4" khi model đã nạp
+curl -s http://127.0.0.1:8084/health      # notification
+curl -s http://127.0.0.1:8001/health      # M1: "model": ".../model-finetune-q4_k_m.gguf"
 curl -s http://127.0.0.1:8003/health      # M2
 curl -s http://127.0.0.1:8000/health      # M3
 ```
 
-Kiểm tra đầu cuối qua gateway (đăng nhập, upload CV, xác nhận hồ sơ, matching, xếp hạng):
+Kiểm tra đầu cuối qua gateway (đăng nhập, tải CV, xác nhận hồ sơ, matching, xếp hạng):
 
 ```bash
 python3 backend/scripts/smoke-stack.py                         # dùng CV có sẵn của ứng viên demo
-python3 backend/scripts/smoke-stack.py --cv /abs/path/CV.pdf   # chạy cả Module 1 với một CV cụ thể
-python3 backend/scripts/smoke-stack.py --no-matching           # khi chưa bật profile match
+python3 backend/scripts/smoke-stack.py --cv /abs/path/CV.pdf   # chạy cả M1 với một CV cụ thể
+python3 backend/scripts/smoke-stack.py --no-matching           # khi chưa chạy M2
 ```
 
-Gọi trực tiếp Module 1 với text CV:
+Gọi trực tiếp M1 với text CV:
 
 ```bash
 curl -s -X POST http://127.0.0.1:8001/api/v1/extract-cv \
@@ -197,78 +304,35 @@ curl -s -X POST http://127.0.0.1:8001/api/v1/extract-cv \
 
 ---
 
-## 7. Chạy từng phần ngoài Docker (khi phát triển)
-
-### Backend Java
-
-```bash
-# DB, Redis, Mailpit chạy trong Docker
-docker compose up -d identity-db recruitment-db interview-db redis mailpit
-cd backend
-JAVA_HOME=<JDK 17 hoặc 21> ./mvnw clean package
-java -jar identity-service/target/identity-service-0.0.1-SNAPSHOT.jar        # terminal 1, :8081
-java -jar recruitment-service/target/recruitment-service-0.0.1-SNAPSHOT.jar  # terminal 2, :8082
-java -jar interview-service/target/interview-service-0.0.1-SNAPSHOT.jar      # terminal 3, :8083
-java -jar api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar                  # terminal 4, :8080
-```
-
-Cấu hình mặc định trỏ tới MySQL local 3307/3308/3309, Redis 6380, Mailpit SMTP 1025, nên không cần đặt biến môi trường. Muốn đổi (ví dụ gửi mail thật qua Gmail) thì ghi vào file `.env` ở gốc repo, mẫu trong `.env.microservices.example`: các service Java tự đọc file này (`spring.config.import`), biến môi trường thật vẫn được ưu tiên hơn. Gateway mặc định chuyển tới `localhost:8081/8082/8083` (đổi bằng `IDENTITY_URL`, `RECRUITMENT_URL`, `INTERVIEW_URL`), nên frontend `npm run dev` gọi `:8080` như bình thường. Bảng định tuyến nằm trong `backend/api-gateway/src/main/resources/application.yml`; thêm API mới với tiền tố mới thì phải thêm route ở đây. Cần JDK 17 hoặc 21; JDK 25 làm Lombok lỗi khi build sạch. Recruitment Service đọc `CV_EXTRACTION_URL` (mặc định trong code: `http://localhost:8001`) và `CVMATCH_URL` để gọi AI.
-
-### Module 1 · Trích xuất CV
-
-```bash
-cd ai-service/extraction
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt            # llama-cpp-python bản CPU
-MODEL_ENGINE=llama_cpp GGUF_MODEL_PATH=../models/cv-extraction/model-v4-q4_k_m.gguf \
-  .venv/bin/python -m uvicorn main:app --port 8001
-```
-
-- **Bắt buộc đặt `MODEL_ENGINE=llama_cpp`**: giá trị mặc định là `transformers` (LoRA, cần PyTorch).
-- Biến môi trường và file `ai-service/extraction/.env` (nếu có) được đọc khi khởi động; biến môi trường của shell được ưu tiên.
-- Test: `.venv/bin/python -m pytest -q`. Chi tiết pipeline, KB/KG, train lại model: [ai-service/extraction/README.md](ai-service/extraction/README.md).
-
-### Module 2 · Matching và Module 3 · Phỏng vấn
-
-Xem [ai-service/matching/service/README.md](ai-service/matching/service/README.md) và [ai-service/interview/service/README.md](ai-service/interview/service/README.md) (cài `requirements.txt`, chạy `uvicorn`, test).
-
-### Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev        # proxy /api -> http://localhost:8080
-npm run build      # kiểm tra build
-npm run lint
-```
-
----
-
-## 8. Sự cố thường gặp
+## 9. Sự cố thường gặp
 
 | Triệu chứng | Nguyên nhân / cách xử lý |
 |---|---|
-| `docker compose up` báo lỗi mount `no such file or directory` | Chưa đổi `STORAGE_ROOT` hoặc chưa tạo thư mục con (mục 3.1–3.2) |
-| Upload CV báo "AI chưa sẵn sàng" | Chưa bật profile `cv-ai` và chưa đặt `CV_EXTRACTION_URL`; hoặc M1 chưa nạp xong model (`/health` của :8001) |
-| M1 không healthy, log báo không tìm thấy GGUF | Sai tên/đường dẫn file: phải là `ai-service/models/cv-extraction/model-v4-q4_k_m.gguf` |
-| Mỗi CV mất > 1 phút | M1 đang chạy CPU (image mặc định). Có NVIDIA GPU: bật kèm `docker-compose.gpu.yml`; không có: Colab GPU (mục 5.1) |
-| M1 bản GPU lỗi `out of memory` khi nạp model | GPU thiếu VRAM: đặt `CV_N_GPU_LAYERS` nhỏ hơn trong `.env` (vd 20; llama.cpp báo 29 layer) rồi tạo lại container |
-| `cvmatch-ai` dừng ngay khi khởi động | `CVMATCH_HMAC_KEY` trống trong `.env` |
+| `recruitment-service` không khởi động, log báo thiếu cấu hình R2 | Điền đủ các biến `R2_*` trong `.env` |
+| `cv-extraction-ai` không healthy, log báo lỗi tải model | Thiếu hoặc sai `HF_READ_TOKEN` |
+| Tải CV báo "AI chưa sẵn sàng" | M1 chưa nạp xong model (xem `/health` của :8001), hoặc URL Colab trong `.env` đã hết hạn |
+| Mỗi CV mất hơn 1 phút | M1 đang chạy CPU: dùng `docker-compose.gpu.yml` hoặc Colab (mục 6) |
+| M1 bản GPU lỗi `out of memory` | Đặt `CV_N_GPU_LAYERS` nhỏ hơn (ví dụ 20) rồi tạo lại container |
+| `cvmatch-ai` dừng ngay khi khởi động | `CVMATCH_HMAC_KEY` trống |
 | `cvmatch-ai` lâu chưa healthy | Lần đầu đang tải bge-m3 (~2,3 GB), chờ tối đa ~10 phút |
-| Matching không thấy CV/JD cũ | Chạy lệnh backfill ở mục 5 |
-| Cổng 8080/3307/… đã bị dùng | Dừng tiến trình đang giữ cổng (`ss -ltnp`) hoặc đổi cổng trong `docker-compose.yml` |
-| Build backend lỗi `cannot find symbol` ở module `common` | Đang dùng JDK 25; chuyển sang JDK 17 hoặc 21 |
-
-Dừng hệ thống: `docker compose --profile cv-ai --profile match --profile ai down` (giữ dữ liệu). **Không** dùng `down -v` nếu không muốn xoá database.
+| Matching không thấy CV/JD cũ | Chạy lệnh backfill ở mục 5.3 |
+| Gọi Colab bị 401 | `SERVICE_TOKEN` trong `.env` khác với Colab Secret |
+| Cổng 8080, 3307… đã bị dùng | Dừng tiến trình đang giữ cổng (`ss -ltnp`), hoặc dừng bản Docker trùng (mục 7.1) |
+| Build backend lỗi `cannot find symbol` (Lombok) | JDK 25: build kèm `-Dmaven.compiler.proc=full` |
+| Mọi container lỗi `mount dev/mqueue` | Docker CLI đang trỏ sang engine khác: `docker context use default` |
 
 ---
 
-## 9. Tài liệu chi tiết
+## 10. Tài liệu chi tiết
 
 | Chủ đề | Tài liệu |
 |---|---|
-| Backend: kiến trúc, API, xác thực giữa service, chuyển dữ liệu cũ | [backend/README.md](backend/README.md) |
+| Backend: kiến trúc, API, xác thực giữa service | [backend/README.md](backend/README.md) |
+| Phân quyền | [docs/RBAC.md](docs/RBAC.md) |
+| Lưu trữ R2 | [docs/R2_STORAGE.md](docs/R2_STORAGE.md) |
+| Kịch bản chạy thử toàn bộ luồng | [docs/KICH_BAN_CHAY_FULL_LUONG.md](docs/KICH_BAN_CHAY_FULL_LUONG.md) |
 | Tổng quan các module AI | [ai-service/README.md](ai-service/README.md) |
-| Module 1: pipeline trích xuất, KB/KG, đánh giá, train lại | [ai-service/extraction/README.md](ai-service/extraction/README.md) |
-| Module 2: matching, KB kỹ năng | [ai-service/matching/service/README.md](ai-service/matching/service/README.md), [ai-service/matching/kb-builder/README.md](ai-service/matching/kb-builder/README.md) |
-| Module 3: luồng phỏng vấn | [docs/Module3_Interview_Flow.md](docs/Module3_Interview_Flow.md) |
+| M1: pipeline trích xuất, KB/KG, đánh giá, train lại | [ai-service/extraction/README.md](ai-service/extraction/README.md) |
+| M2: matching, KB kỹ năng | [ai-service/matching/service/README.md](ai-service/matching/service/README.md), [ai-service/matching/kb-builder/README.md](ai-service/matching/kb-builder/README.md) |
+| M3: luồng phỏng vấn | [docs/Module3_Interview_Flow.md](docs/Module3_Interview_Flow.md) |
+| Chạy AI trên Colab | [infra/colab/README.md](infra/colab/README.md) |
