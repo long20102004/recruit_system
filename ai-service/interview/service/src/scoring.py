@@ -8,14 +8,16 @@ from typing import Any
 
 import numpy as np
 
+from .calibration import calibration_path
 from .features import FEATURE_COLUMNS, bertscore_prf, build_feature_row, lexical_prf
-from .io_utils import OUTPUT, questions_by_id
+from .io_utils import questions_by_id
+from .localization import answer_language, localize_question
 from .rubric import evaluate_rubric
 
 
 @lru_cache(maxsize=4)
 def load_calibration(mode: str) -> dict[str, Any]:
-    path = OUTPUT / f"calibration_{mode}.json"
+    path = calibration_path(mode)
     if not path.exists():
         raise FileNotFoundError(
             f"Chưa có {path}. Chạy: python -m src.train_calibration --mode {mode}"
@@ -30,20 +32,62 @@ def clear_calibration_cache() -> None:
 def predict_score(feat: dict[str, Any], calib: dict[str, Any]) -> float:
     coefs = calib["coefficients"]
     intercept = float(calib["intercept"])
-    raw = intercept + sum(float(coefs[c]) * float(feat[c]) for c in FEATURE_COLUMNS)
+    columns = calib.get("feature_columns", FEATURE_COLUMNS)
+    raw = intercept + sum(float(coefs[c]) * float(feat[c]) for c in columns)
     return float(np.clip(raw, 0, 10))
 
 
-def combine_model_and_rubric(model_score: float, rubric: dict[str, Any]) -> float:
+def combine_model_and_rubric(
+    model_score: float,
+    rubric: dict[str, Any],
+    *,
+    model_weight: float = 0.5,
+    coverage_margin: float = 0.0,
+    reference_match: bool = False,
+) -> float:
     """Blend a global score with criterion coverage and cap keyword stuffing."""
     coverage = float(rubric["coverage_score"])
-    score = min(0.5 * float(model_score) + 5 * coverage, 10 * coverage + 2)
+    rubric_score = 10 * coverage
+    score = min(model_weight * model_score + (1 - model_weight) * rubric_score,
+                rubric_score + 2 + coverage_margin * coverage)
     if rubric.get("keyword_only"):
         score = min(score, 1.0)
+    elif reference_match and coverage >= 1 - 1e-6:
+        score = 10.0
     return float(np.clip(score, 0, 10))
 
 
-def build_comment(covered: list[str], missing: list[str], score: float) -> str:
+def rubric_feature_row(rubric: dict, language: str) -> dict[str, float]:
+    criteria = rubric["criterion_results"]
+    return {
+        "rubric_coverage": rubric["coverage_score"],
+        "semantic_evidence": sum(r["weight"] * (r["semantic_f1"] or 0) for r in criteria),
+        "contradiction_weight": sum(r["weight"] for r in criteria if r["status"] == "contradicted"),
+        "english_answer": float(language == "en"),
+    }
+
+
+RUBRIC_FEATURE_COLUMNS = ("rubric_coverage", "semantic_evidence", "contradiction_weight", "english_answer")
+
+
+def score_with_calibration(
+    features: dict, rubric: dict, calib: dict, language: str, *, reference_match: bool
+) -> float:
+    if "rubric_coverage" in calib.get("feature_columns", ()):
+        features = features | rubric_feature_row(rubric, language)
+    calibrated = predict_score(features, calib)
+    blend = calib.get("score_blend", {}).get(language, {})
+    return combine_model_and_rubric(calibrated, rubric, **blend,
+                                   reference_match=bool(blend) and reference_match)
+
+
+def build_comment(covered: list[str], missing: list[str], score: float, language: str = "vi") -> str:
+    if language == "en":
+        if missing:
+            return "Clarify the following points. " + " ".join(missing)
+        if score >= 8.5:
+            return "The answer covers the required points."
+        return "An example would help make the answer more concrete."
     if score >= 8.5 and not missing:
         return "Câu trả lời đầy đủ các ý theo tiêu chí."
     if missing and covered:
@@ -67,6 +111,7 @@ def evaluate_question(
     model_type: str | None = None,
     device: str | None = None,
     include_debug: bool = False,
+    language: str | None = None,
 ) -> dict[str, Any]:
     """Chấm 1 câu với object câu hỏi đầy đủ (reference + criteria)."""
     answer = (answer or "").strip()
@@ -78,6 +123,8 @@ def evaluate_question(
     if mode not in {"fast", "bertscore", "finetune"}: raise ValueError("Unsupported scoring mode")
     if mode == "finetune":
         return _evaluate_finetune(answer, question, include_debug=include_debug)
+    language = language or answer_language(answer)
+    question = localize_question(question, language)
     calib = load_calibration(mode)
     ref = question["reference_answer"]
 
@@ -90,9 +137,9 @@ def evaluate_question(
 
     feat = build_feature_row(answer, question, p, r, f1)
     rubric = evaluate_rubric(answer, question["criteria"], mode,
-        model_type or calib.get("bert_model_type") or "bert-base-multilingual-cased", device)
-    calibrated = predict_score(feat, calib)
-    score = combine_model_and_rubric(calibrated, rubric)
+        model_type or calib.get("bert_model_type") or "bert-base-multilingual-cased", device,
+        language=language)
+    score = score_with_calibration(feat, rubric, calib, language, reference_match=answer == ref.strip())
     covered = rubric["covered_labels"]
     missing = rubric["missing_labels"]
 
@@ -102,8 +149,9 @@ def evaluate_question(
         "score_scale": "0-10",
         "covered_points": covered,
         "missing_points": missing,
-        "comment": build_comment(covered, missing, score),
-        "model_version": str(calib.get("model_version", "unknown")) + "+evidence-v3",
+        "comment": build_comment(covered, missing, score, language),
+        "language": language,
+        "model_version": str(calib.get("model_version", "unknown")) + "+evidence-v4",
         "mode": mode,
         "bertscore_precision": round(p,4) if mode == "bertscore" else None,
         "bertscore_recall": round(r,4) if mode == "bertscore" else None,
@@ -145,7 +193,7 @@ def _evaluate_finetune(answer: str, question: dict[str, Any], include_debug: boo
         "covered_points": rubric["covered_labels"],
         "missing_points": rubric["missing_labels"],
         "comment": build_comment(rubric["covered_labels"], rubric["missing_labels"], score),
-        "model_version": model_version() + "+evidence-v3",
+        "model_version": model_version() + "+evidence-v4",
         "mode": "finetune",
         "bertscore_precision": None,
         "bertscore_recall": None,

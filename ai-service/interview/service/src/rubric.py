@@ -5,7 +5,7 @@ from __future__ import annotations
 import os,re
 from .coverage import criterion_covered, has_conflict, keyword_only, contains_phrase
 from .features import bertscore_prf
-from .evidence import evidence_units,local_evidence
+from .evidence import clauses_by_criterion, evidence_units, local_evidence
 from .meaning import credit_from_similarity, criterion_similarities
 
 def _finetune_credit(answer, criterion, exact_reference, lexical):
@@ -25,19 +25,21 @@ def _finetune_credit(answer, criterion, exact_reference, lexical):
     return 0.0, 'missing'
 
 
-def evaluate_rubric(answer, criteria, mode, model_type, device=None):
+def evaluate_rubric(answer, criteria, mode, model_type, device=None, *, language="vi"):
     if not criteria: raise ValueError('Rubric must have at least one criterion')
     total=sum(float(c.get('weight',0)) for c in criteria)
     if total <= 0: raise ValueError('Rubric weights must have positive total')
     threshold=float(os.getenv('HIRELENS_CRITERION_THRESHOLD','0.85'))
     positive={};negative={}
+    clauses = evidence_units(answer)
+    scoped_clauses = clauses_by_criterion(clauses, criteria, language)
     if mode=='bertscore':
-        clauses=evidence_units(answer)
         candidates=[];references=[];locations=[]
         for index,c in enumerate(criteria):
             for kind,refs in [('positive',c.get('reference_answers') or [c['label']]),('negative',c.get('misconceptions',[]))]:
+                relevant_clauses = clauses if kind == 'positive' else scoped_clauses[index]
                 for ref in refs:
-                    for clause in clauses:
+                    for clause in relevant_clauses:
                         candidates.append(clause);references.append(ref);locations.append((index,kind))
         _,_,scores=bertscore_prf(candidates,references,model_type=model_type,device=device)
         for (index,kind),score in zip(locations,scores):
@@ -48,7 +50,9 @@ def evaluate_rubric(answer, criteria, mode, model_type, device=None):
     for index,c in enumerate(criteria):
         semantic=positive.get(index)
         lexical=criterion_covered(answer,c)
-        evidence=local_evidence(answer,c)
+        evidence = local_evidence(scoped_clauses[index], c, [
+            other['label'] for other in criteria if other is not c
+        ])
         exact_reference=any(contains_phrase(answer,ref.rstrip('.!?')) for ref in c.get('reference_answers',[]) if ref)
         conflict=has_conflict(answer,c) or evidence["negated"] or (negative.get(index,0)>=threshold and negative.get(index,0)>(semantic or 0)+.03)
         if conflict or stuffing: credit=0.0;status='contradicted' if conflict else 'missing'
@@ -62,12 +66,20 @@ def evaluate_rubric(answer, criteria, mode, model_type, device=None):
             credit,status=_finetune_credit(answer,c,exact_reference,lexical)
         else: credit=1.0 if lexical else 0.0;status='covered' if credit else 'missing'
         weight=float(c.get('weight',0))/total
+        feedback = ('Có dấu hiệu mâu thuẫn với tiêu chí.' if status=='contradicted' else
+            'Đã thể hiện ý chính.' if credit>=1 else 'Đúng một phần ý này.' if credit>=0.5 else
+            'Có phần gần nghĩa, cần nói rõ hơn.' if credit else 'Chưa tìm thấy bằng chứng rõ cho ý này.')
+        if language == "en":
+            feedback = {
+                "contradicted": "The answer appears to contradict this criterion.",
+                "covered": "The main point is present.",
+                "partial": "The point is partially addressed.",
+                "missing": "There is no clear evidence for this point.",
+            }[status]
         results.append({'key':c['key'],'label':c['label'],'weight':round(weight,6),
             'status':status,'credit':credit,'points':round(10*weight*credit,3),
             'max_points':round(10*weight,3),'evidence':evidence['evidence'],'semantic_f1':round(semantic,4) if semantic is not None else None,
-            'feedback':'Có dấu hiệu mâu thuẫn với tiêu chí.' if status=='contradicted' else 'Đã thể hiện ý chính.' if credit>=1 else
-                'Đúng một phần ý này.' if credit>=0.5 else 'Có phần gần nghĩa, cần nói rõ hơn.' if credit else
-                'Chưa tìm thấy bằng chứng rõ cho ý này.'})
+            'feedback':feedback})
     coverage=sum(r['weight']*r['credit'] for r in results)
     return {'coverage_score':min(1.0,coverage),'criterion_results':results,'keyword_only':stuffing,
         'covered_labels':[r['label'] for r in results if r['status']=='covered'],

@@ -1,0 +1,68 @@
+{
+  "mode": "bertscore",
+  "model_version": "module3-bertscore-mohler-bilingual-v1",
+  "bert_model_type": "bert-base-multilingual-cased",
+  "feature_columns": [
+    "bert_P",
+    "bert_R",
+    "bert_F1",
+    "coverage_score",
+    "length_norm"
+  ],
+  "coefficients": {
+    "bert_P": -3.0589408391632564,
+    "bert_R": 6.329766245759227,
+    "bert_F1": 0.5211115926716245,
+    "coverage_score": 4.875644920471154,
+    "length_norm": 6.95184812418634
+  },
+  "intercept": -2.8722866967334038,
+  "label_source": "mohler_human+synthetic_rubric+assistant_graded+assistant_authored",
+  "score_blend": {
+    "en": {
+      "model_weight": 0.75,
+      "coverage_margin": 4.0
+    },
+    "vi": {
+      "model_weight": 0.75,
+      "coverage_margin": 4.0
+    }
+  },
+  "split_strategy": "held_out_question_id",
+  "training": {
+    "mohler": {
+      "url": "https://huggingface.co/datasets/nkazi/MohlerASAG/resolve/main/data/raw-oe-00001.parquet",
+      "sha256": "6b120a31aac6eb69e5922b954f8dfc27846177394b8d8e6a7590b5741b19cc7c",
+      "train": 1695,
+      "test": 578
+    },
+    "rubrics": {
+      "interview_bank_v2.json": "ab7445d33aaf42ab6191d8ee758bafa0e0a6eac0f52b28684df6a4bf3b8cc717",
+      "interview_bank_en.json": "98dabcec07bc577ccbb37d174c7c306f4b2e70f09decd6e65a5a45f8aae1a765"
+    },
+    "interview": {
+      "synthetic_rubric": {
+        "sha256": "7e86898da43f80b177f01ea8989f09566eb427b0d5c36998840cd9ad8ddb0b44",
+        "train": 286,
+        "test": 104
+      },
+      "assistant_graded": {
+        "sha256": "f4e08917d2f9f8542e31c969a88a3ca6618e50e969f472bec804e7bf8ebe3200",
+        "train": 66,
+        "test": 24
+      },
+      "assistant_authored": {
+        "sha256": "d5cc4932d0780651ff09cd0c73b804711ede1cbcc7423c14f0b91eb075399886",
+        "train": 132,
+        "test": 48
+      }
+    }
+  },
+  "shared_mohler_coefficients": {
+    "bert_P": -1.0561712840045563,
+    "bert_R": 9.897426616365285,
+    "bert_F1": 3.449913925664925,
+    "length_norm": 0.9297620397251168
+  },
+  "shared_mohler_intercept": -1.182604508510444
+}

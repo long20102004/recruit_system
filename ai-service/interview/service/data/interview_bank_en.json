@@ -1,0 +1,1473 @@
+{
+  "m3-v2-001": {
+    "reference_answer": "For objects, == tests whether both operands refer to the same instance. String.equals compares textual contents, and classes can override equals to define value equality. Objects.equals(a,b) is safe when either argument is null.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "For objects, == tests whether both operands refer to the same instance.",
+        "weight": 0.4,
+        "hints": [
+          "same instance",
+          "reference",
+          "identity"
+        ],
+        "reference_answers": [
+          "For objects, == tests whether both operands refer to the same instance."
+        ],
+        "misconceptions": [
+          "Double equals compares character content."
+        ]
+      },
+      {
+        "key": "c2",
+        "label": "String.equals compares textual contents, and classes can override equals to define value equality.",
+        "weight": 0.35,
+        "hints": [
+          "String.equals",
+          "content",
+          "value equality"
+        ],
+        "reference_answers": [
+          "String.equals compares textual contents, and classes can override equals to define value equality."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "Objects.equals(a,b) is safe when either argument is null.",
+        "weight": 0.25,
+        "hints": [
+          "Objects.equals",
+          "nullable",
+          "null-safe"
+        ],
+        "reference_answers": [
+          "Objects.equals(a,b) is safe when either argument is null."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-002": {
+    "reference_answer": "Equal keys must produce the same hash code. HashMap uses the hash to locate a bucket, then tests key equality to distinguish entries. Fields that participate in key equality or hashing should stay stable while the key is stored.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Equal keys must produce the same hash code.",
+        "weight": 0.4,
+        "hints": [
+          "equal keys",
+          "same hash",
+          "hash code"
+        ],
+        "reference_answers": [
+          "Equal keys must produce the same hash code."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "HashMap uses the hash to locate a bucket, then tests key equality to distinguish entries.",
+        "weight": 0.35,
+        "hints": [
+          "bucket",
+          "collision",
+          "equals"
+        ],
+        "reference_answers": [
+          "HashMap uses the hash to locate a bucket, then tests key equality to distinguish entries."
+        ],
+        "misconceptions": [
+          "Keys with the same hash code are necessarily equal."
+        ]
+      },
+      {
+        "key": "c3",
+        "label": "Fields that participate in key equality or hashing should stay stable while the key is stored.",
+        "weight": 0.25,
+        "hints": [
+          "stable",
+          "immutable",
+          "stored key"
+        ],
+        "reference_answers": [
+          "Fields that participate in key equality or hashing should stay stable while the key is stored."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-003": {
+    "reference_answer": "Incrementing a shared counter with ++ is a read-modify-write race. An atomic counter or synchronization can protect each increment. Use concurrent tests and load measurements, and consider LongAdder under heavy contention.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Incrementing a shared counter with ++ is a read-modify-write race.",
+        "weight": 0.4,
+        "hints": [
+          "read-modify-write",
+          "race",
+          "lost update"
+        ],
+        "reference_answers": [
+          "Incrementing a shared counter with ++ is a read-modify-write race."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "An atomic counter or synchronization can protect each increment.",
+        "weight": 0.35,
+        "hints": [
+          "atomic increment",
+          "AtomicInteger",
+          "synchronized"
+        ],
+        "reference_answers": [
+          "An atomic counter or synchronization can protect each increment."
+        ],
+        "misconceptions": [
+          "Volatile makes increment atomic."
+        ]
+      },
+      {
+        "key": "c3",
+        "label": "Use concurrent tests and load measurements, and consider LongAdder under heavy contention.",
+        "weight": 0.25,
+        "hints": [
+          "load test",
+          "contention",
+          "LongAdder"
+        ],
+        "reference_answers": [
+          "Use concurrent tests and load measurements, and consider LongAdder under heavy contention."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-004": {
+    "reference_answer": "Spring Boot builds on the Spring Framework and still uses its IoC container. Conditional auto-configuration uses classpath and settings, and user configuration can override defaults. Starters collect related dependencies, and an embedded server lets an application run on its own.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Spring Boot builds on the Spring Framework and still uses its IoC container.",
+        "weight": 0.4,
+        "hints": [
+          "IoC container",
+          "Spring context",
+          "Spring Framework"
+        ],
+        "reference_answers": [
+          "Spring Boot builds on the Spring Framework and still uses its IoC container."
+        ],
+        "misconceptions": [
+          "Spring Boot removes the Spring application context."
+        ]
+      },
+      {
+        "key": "c2",
+        "label": "Conditional auto-configuration uses classpath and settings, and user configuration can override defaults.",
+        "weight": 0.35,
+        "hints": [
+          "auto-configuration",
+          "classpath",
+          "conditional"
+        ],
+        "reference_answers": [
+          "Conditional auto-configuration uses classpath and settings, and user configuration can override defaults."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "Starters collect related dependencies, and an embedded server lets an application run on its own.",
+        "weight": 0.25,
+        "hints": [
+          "starter",
+          "embedded server",
+          "runnable jar"
+        ],
+        "reference_answers": [
+          "Starters collect related dependencies, and an embedded server lets an application run on its own."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-005": {
+    "reference_answer": "Constructor injection makes required dependencies explicit and allows final fields. Tests can pass mocks straight into the constructor without a Spring context. A constructor dependency cycle should prompt a design review and refactoring.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Constructor injection makes required dependencies explicit and allows final fields.",
+        "weight": 0.4,
+        "hints": [
+          "constructor",
+          "final field",
+          "mandatory"
+        ],
+        "reference_answers": [
+          "Constructor injection makes required dependencies explicit and allows final fields."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "Tests can pass mocks straight into the constructor without a Spring context.",
+        "weight": 0.35,
+        "hints": [
+          "mock",
+          "unit test",
+          "without a context"
+        ],
+        "reference_answers": [
+          "Tests can pass mocks straight into the constructor without a Spring context."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "A constructor dependency cycle should prompt a design review and refactoring.",
+        "weight": 0.25,
+        "hints": [
+          "cycle",
+          "circular dependency",
+          "refactor"
+        ],
+        "reference_answers": [
+          "A constructor dependency cycle should prompt a design review and refactoring."
+        ],
+        "misconceptions": [
+          "Mutual constructor dependencies are resolved automatically."
+        ]
+      }
+    ]
+  },
+  "m3-v2-006": {
+    "reference_answer": "A direct self-invocation bypasses the Spring AOP proxy, so an inner transaction annotation may not run. Checked exceptions do not normally trigger rollback unless rollback rules are configured. Inspect actual database state in an integration test and consider moving the inner method to a separate bean.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "A direct self-invocation bypasses the Spring AOP proxy, so an inner transaction annotation may not run.",
+        "weight": 0.4,
+        "hints": [
+          "self-invocation",
+          "proxy",
+          "this"
+        ],
+        "reference_answers": [
+          "A direct self-invocation bypasses the Spring AOP proxy, so an inner transaction annotation may not run."
+        ],
+        "misconceptions": [
+          "Self-invocation always passes through the proxy."
+        ]
+      },
+      {
+        "key": "c2",
+        "label": "Checked exceptions do not normally trigger rollback unless rollback rules are configured.",
+        "weight": 0.35,
+        "hints": [
+          "checked exception",
+          "rollbackFor",
+          "rollback"
+        ],
+        "reference_answers": [
+          "Checked exceptions do not normally trigger rollback unless rollback rules are configured."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "Inspect actual database state in an integration test and consider moving the inner method to a separate bean.",
+        "weight": 0.25,
+        "hints": [
+          "integration test",
+          "database state",
+          "separate bean"
+        ],
+        "reference_answers": [
+          "Inspect actual database state in an integration test and consider moving the inner method to a separate bean."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-007": {
+    "reference_answer": "An INNER JOIN keeps only pairs that satisfy the join condition. A LEFT JOIN keeps every left row and fills unmatched right columns with NULL. A rejecting WHERE predicate on the right side can remove unmatched rows from a LEFT JOIN.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "An INNER JOIN keeps only pairs that satisfy the join condition.",
+        "weight": 0.4,
+        "hints": [
+          "INNER JOIN",
+          "matched rows",
+          "join condition"
+        ],
+        "reference_answers": [
+          "An INNER JOIN keeps only pairs that satisfy the join condition."
+        ],
+        "misconceptions": [
+          "An inner join returns all left rows."
+        ]
+      },
+      {
+        "key": "c2",
+        "label": "A LEFT JOIN keeps every left row and fills unmatched right columns with NULL.",
+        "weight": 0.35,
+        "hints": [
+          "LEFT JOIN",
+          "unmatched",
+          "NULL"
+        ],
+        "reference_answers": [
+          "A LEFT JOIN keeps every left row and fills unmatched right columns with NULL."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "A rejecting WHERE predicate on the right side can remove unmatched rows from a LEFT JOIN.",
+        "weight": 0.25,
+        "hints": [
+          "WHERE",
+          "right table",
+          "right-side filter"
+        ],
+        "reference_answers": [
+          "A rejecting WHERE predicate on the right side can remove unmatched rows from a LEFT JOIN."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-008": {
+    "reference_answer": "Useful index candidates include columns used for filters, joins, and ordering. Indexes consume storage and increase the cost of writes. Verify with EXPLAIN and before-and-after timings on representative data.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Useful index candidates include columns used for filters, joins, and ordering.",
+        "weight": 0.4,
+        "hints": [
+          "filter",
+          "join",
+          "sort"
+        ],
+        "reference_answers": [
+          "Useful index candidates include columns used for filters, joins, and ordering."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "Indexes consume storage and increase the cost of writes.",
+        "weight": 0.35,
+        "hints": [
+          "storage",
+          "write overhead",
+          "insert"
+        ],
+        "reference_answers": [
+          "Indexes consume storage and increase the cost of writes."
+        ],
+        "misconceptions": [
+          "Indexes have no cost when writing rows."
+        ]
+      },
+      {
+        "key": "c3",
+        "label": "Verify with EXPLAIN and before-and-after timings on representative data.",
+        "weight": 0.25,
+        "hints": [
+          "EXPLAIN",
+          "query plan",
+          "timing"
+        ],
+        "reference_answers": [
+          "Verify with EXPLAIN and before-and-after timings on representative data."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-009": {
+    "reference_answer": "Stock validation and deduction must be coordinated in the same transaction. Use an atomic conditional update and inspect its affected-row count, or lock the relevant row. Bound deadlock retries and protect repeat requests with idempotency.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Stock validation and deduction must be coordinated in the same transaction.",
+        "weight": 0.4,
+        "hints": [
+          "transaction",
+          "deduction",
+          "stock"
+        ],
+        "reference_answers": [
+          "Stock validation and deduction must be coordinated in the same transaction."
+        ],
+        "misconceptions": [
+          "Checking and deducting in separate requests eliminates the race."
+        ]
+      },
+      {
+        "key": "c2",
+        "label": "Use an atomic conditional update and inspect its affected-row count, or lock the relevant row.",
+        "weight": 0.35,
+        "hints": [
+          "conditional update",
+          "affected rows",
+          "row lock"
+        ],
+        "reference_answers": [
+          "Use an atomic conditional update and inspect its affected-row count, or lock the relevant row."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "Bound deadlock retries and protect repeat requests with idempotency.",
+        "weight": 0.25,
+        "hints": [
+          "retry",
+          "deadlock",
+          "idempotency"
+        ],
+        "reference_answers": [
+          "Bound deadlock retries and protect repeat requests with idempotency."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-010": {
+    "reference_answer": "GET retrieves a resource and is intended to be safe. POST commonly creates resources or submits work, while PUT replaces state at a known URI. PUT and DELETE are idempotent in effect even when status codes differ on repeat calls.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "GET retrieves a resource and is intended to be safe.",
+        "weight": 0.4,
+        "hints": [
+          "GET",
+          "safe",
+          "read"
+        ],
+        "reference_answers": [
+          "GET retrieves a resource and is intended to be safe."
+        ],
+        "misconceptions": [
+          "GET is intended to delete resources."
+        ]
+      },
+      {
+        "key": "c2",
+        "label": "POST commonly creates resources or submits work, while PUT replaces state at a known URI.",
+        "weight": 0.35,
+        "hints": [
+          "POST",
+          "PUT",
+          "replace"
+        ],
+        "reference_answers": [
+          "POST commonly creates resources or submits work, while PUT replaces state at a known URI."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "PUT and DELETE are idempotent in effect even when status codes differ on repeat calls.",
+        "weight": 0.25,
+        "hints": [
+          "DELETE",
+          "idempotent",
+          "status"
+        ],
+        "reference_answers": [
+          "PUT and DELETE are idempotent in effect even when status codes differ on repeat calls."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-011": {
+    "reference_answer": "Validate data types, quantities, and business constraints on the server. Return appropriate HTTP status codes and a consistent field-error structure. Prevent duplicate order creation with an idempotency key or unique business constraint.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Validate data types, quantities, and business constraints on the server.",
+        "weight": 0.4,
+        "hints": [
+          "server validation",
+          "quantity",
+          "business rules"
+        ],
+        "reference_answers": [
+          "Validate data types, quantities, and business constraints on the server."
+        ],
+        "misconceptions": [
+          "Client-side validation is sufficient by itself."
+        ]
+      },
+      {
+        "key": "c2",
+        "label": "Return appropriate HTTP status codes and a consistent field-error structure.",
+        "weight": 0.35,
+        "hints": [
+          "status code",
+          "field error",
+          "4xx"
+        ],
+        "reference_answers": [
+          "Return appropriate HTTP status codes and a consistent field-error structure."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "Prevent duplicate order creation with an idempotency key or unique business constraint.",
+        "weight": 0.25,
+        "hints": [
+          "idempotency key",
+          "unique constraint",
+          "duplicate"
+        ],
+        "reference_answers": [
+          "Prevent duplicate order creation with an idempotency key or unique business constraint."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-012": {
+    "reference_answer": "Set finite connection and read timeouts for outbound calls. Retry only transient failures with bounded backoff and attention to idempotency. Use a circuit breaker or bulkhead, monitor metrics, and surface dependency failures clearly.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Set finite connection and read timeouts for outbound calls.",
+        "weight": 0.4,
+        "hints": [
+          "connect timeout",
+          "read timeout",
+          "time limit"
+        ],
+        "reference_answers": [
+          "Set finite connection and read timeouts for outbound calls."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "Retry only transient failures with bounded backoff and attention to idempotency.",
+        "weight": 0.35,
+        "hints": [
+          "backoff",
+          "transient",
+          "bounded retries"
+        ],
+        "reference_answers": [
+          "Retry only transient failures with bounded backoff and attention to idempotency."
+        ],
+        "misconceptions": [
+          "Retry indefinitely for every kind of failure."
+        ]
+      },
+      {
+        "key": "c3",
+        "label": "Use a circuit breaker or bulkhead, monitor metrics, and surface dependency failures clearly.",
+        "weight": 0.25,
+        "hints": [
+          "circuit breaker",
+          "bulkhead",
+          "metrics"
+        ],
+        "reference_answers": [
+          "Use a circuit breaker or bulkhead, monitor metrics, and surface dependency failures clearly."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-013": {
+    "reference_answer": "Python lists are mutable and can be resized. A tuple does not permit assigning a different value to one of its slots. A tuple is hashable only when all its elements are hashable.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Python lists are mutable and can be resized.",
+        "weight": 0.4,
+        "hints": [
+          "list",
+          "mutable",
+          "append"
+        ],
+        "reference_answers": [
+          "Python lists are mutable and can be resized."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "A tuple does not permit assigning a different value to one of its slots.",
+        "weight": 0.35,
+        "hints": [
+          "tuple",
+          "immutable",
+          "assign"
+        ],
+        "reference_answers": [
+          "A tuple does not permit assigning a different value to one of its slots."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "A tuple is hashable only when all its elements are hashable.",
+        "weight": 0.25,
+        "hints": [
+          "hashable",
+          "dictionary key",
+          "unhashable"
+        ],
+        "reference_answers": [
+          "A tuple is hashable only when all its elements are hashable."
+        ],
+        "misconceptions": [
+          "Tuples with unhashable elements are hashable."
+        ]
+      }
+    ]
+  },
+  "m3-v2-014": {
+    "reference_answer": "A default value is evaluated when the function is defined and can be shared across calls. Use None as the default and allocate a new list inside the function. Test repeated calls to verify no state leaks between them.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "A default value is evaluated when the function is defined and can be shared across calls.",
+        "weight": 0.4,
+        "hints": [
+          "definition time",
+          "shared list",
+          "repeated calls"
+        ],
+        "reference_answers": [
+          "A default value is evaluated when the function is defined and can be shared across calls."
+        ],
+        "misconceptions": [
+          "Mutable defaults are evaluated anew on every call."
+        ]
+      },
+      {
+        "key": "c2",
+        "label": "Use None as the default and allocate a new list inside the function.",
+        "weight": 0.35,
+        "hints": [
+          "None",
+          "new list",
+          "inside the function"
+        ],
+        "reference_answers": [
+          "Use None as the default and allocate a new list inside the function."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "Test repeated calls to verify no state leaks between them.",
+        "weight": 0.25,
+        "hints": [
+          "test",
+          "state leak",
+          "repeated calls"
+        ],
+        "reference_answers": [
+          "Test repeated calls to verify no state leaks between them."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-015": {
+    "reference_answer": "Under the usual CPython GIL, Python threads do not speed up pure Python CPU-bound work by executing bytecode in parallel. Consider processes or native libraries that release the GIL for heavy computation. Profile first and measure transfer and memory overhead before choosing.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Under the usual CPython GIL, Python threads do not speed up pure Python CPU-bound work by executing bytecode in parallel.",
+        "weight": 0.4,
+        "hints": [
+          "CPython",
+          "GIL",
+          "CPU-bound"
+        ],
+        "reference_answers": [
+          "Under the usual CPython GIL, Python threads do not speed up pure Python CPU-bound work by executing bytecode in parallel."
+        ],
+        "misconceptions": [
+          "Pure Python threads bypass the GIL as CPU load rises."
+        ]
+      },
+      {
+        "key": "c2",
+        "label": "Consider processes or native libraries that release the GIL for heavy computation.",
+        "weight": 0.35,
+        "hints": [
+          "process",
+          "native extension",
+          "release the GIL"
+        ],
+        "reference_answers": [
+          "Consider processes or native libraries that release the GIL for heavy computation."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "Profile first and measure transfer and memory overhead before choosing.",
+        "weight": 0.25,
+        "hints": [
+          "profile",
+          "copying",
+          "memory overhead"
+        ],
+        "reference_answers": [
+          "Profile first and measure transfer and memory overhead before choosing."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-016": {
+    "reference_answer": "Props are inputs received from a parent and are read-only to the receiving component. State is managed by the component and updated via a setter or reducer. Changes to props or state can cause React to render again.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Props are inputs received from a parent and are read-only to the receiving component.",
+        "weight": 0.4,
+        "hints": [
+          "props",
+          "parent",
+          "read-only"
+        ],
+        "reference_answers": [
+          "Props are inputs received from a parent and are read-only to the receiving component."
+        ],
+        "misconceptions": [
+          "Props can be mutated directly by the child."
+        ]
+      },
+      {
+        "key": "c2",
+        "label": "State is managed by the component and updated via a setter or reducer.",
+        "weight": 0.35,
+        "hints": [
+          "state",
+          "setter",
+          "reducer"
+        ],
+        "reference_answers": [
+          "State is managed by the component and updated via a setter or reducer."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "Changes to props or state can cause React to render again.",
+        "weight": 0.25,
+        "hints": [
+          "render",
+          "updates",
+          "changed inputs"
+        ],
+        "reference_answers": [
+          "Changes to props or state can cause React to render again."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-017": {
+    "reference_answer": "Effect dependencies should include the reactive values used for the fetch. Abort the fetch on cleanup or disregard stale responses. Manage loading and error state so the UI reflects the current request.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Effect dependencies should include the reactive values used for the fetch.",
+        "weight": 0.4,
+        "hints": [
+          "dependency",
+          "reactive values",
+          "query"
+        ],
+        "reference_answers": [
+          "Effect dependencies should include the reactive values used for the fetch."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "Abort the fetch on cleanup or disregard stale responses.",
+        "weight": 0.35,
+        "hints": [
+          "AbortController",
+          "cleanup",
+          "stale response"
+        ],
+        "reference_answers": [
+          "Abort the fetch on cleanup or disregard stale responses."
+        ],
+        "misconceptions": [
+          "An outdated response should always overwrite the current data."
+        ]
+      },
+      {
+        "key": "c3",
+        "label": "Manage loading and error state so the UI reflects the current request.",
+        "weight": 0.25,
+        "hints": [
+          "loading",
+          "pending",
+          "error"
+        ],
+        "reference_answers": [
+          "Manage loading and error state so the UI reflects the current request."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-018": {
+    "reference_answer": "Use the React Profiler to find expensive rendering work. Use stable keys and consider virtualizing a long list. Memoize selectively and verify dependencies and measured correctness.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Use the React Profiler to find expensive rendering work.",
+        "weight": 0.4,
+        "hints": [
+          "React Profiler",
+          "measure",
+          "render cost"
+        ],
+        "reference_answers": [
+          "Use the React Profiler to find expensive rendering work."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "Use stable keys and consider virtualizing a long list.",
+        "weight": 0.35,
+        "hints": [
+          "stable key",
+          "virtualization",
+          "windowing"
+        ],
+        "reference_answers": [
+          "Use stable keys and consider virtualizing a long list."
+        ],
+        "misconceptions": [
+          "Random keys are the right way to preserve row identity."
+        ]
+      },
+      {
+        "key": "c3",
+        "label": "Memoize selectively and verify dependencies and measured correctness.",
+        "weight": 0.25,
+        "hints": [
+          "memoization",
+          "dependencies",
+          "measure benefit"
+        ],
+        "reference_answers": [
+          "Memoize selectively and verify dependencies and measured correctness."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-019": {
+    "reference_answer": "An image contains the filesystem template used to start a container. A container is a running or stopped instance of an image and has a writable layer. A volume persists separately from a container's writable layer.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "An image contains the filesystem template used to start a container.",
+        "weight": 0.4,
+        "hints": [
+          "image",
+          "template",
+          "filesystem"
+        ],
+        "reference_answers": [
+          "An image contains the filesystem template used to start a container."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "A container is a running or stopped instance of an image and has a writable layer.",
+        "weight": 0.35,
+        "hints": [
+          "container",
+          "instance",
+          "writable layer"
+        ],
+        "reference_answers": [
+          "A container is a running or stopped instance of an image and has a writable layer."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "A volume persists separately from a container's writable layer.",
+        "weight": 0.25,
+        "hints": [
+          "volume",
+          "persist",
+          "storage"
+        ],
+        "reference_answers": [
+          "A volume persists separately from a container's writable layer."
+        ],
+        "misconceptions": [
+          "Removing a container deletes every volume it uses."
+        ]
+      }
+    ]
+  },
+  "m3-v2-020": {
+    "reference_answer": "Other containers on the same Compose network can connect using the service name and internal port. The host-published port differs from the port the service listens on inside the network. Check readiness and handle connection errors because startup order alone does not ensure readiness.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Other containers on the same Compose network can connect using the service name and internal port.",
+        "weight": 0.4,
+        "hints": [
+          "service name",
+          "internal port",
+          "Compose network"
+        ],
+        "reference_answers": [
+          "Other containers on the same Compose network can connect using the service name and internal port."
+        ],
+        "misconceptions": [
+          "Localhost inside an application container refers to the database container."
+        ]
+      },
+      {
+        "key": "c2",
+        "label": "The host-published port differs from the port the service listens on inside the network.",
+        "weight": 0.35,
+        "hints": [
+          "host port",
+          "published port",
+          "port mapping"
+        ],
+        "reference_answers": [
+          "The host-published port differs from the port the service listens on inside the network."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "Check readiness and handle connection errors because startup order alone does not ensure readiness.",
+        "weight": 0.25,
+        "hints": [
+          "readiness",
+          "healthcheck",
+          "connection failure"
+        ],
+        "reference_answers": [
+          "Check readiness and handle connection errors because startup order alone does not ensure readiness."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-021": {
+    "reference_answer": "Measure CPU, memory, swap, and disk I/O to identify the bottleneck. Limit concurrent builds, worker counts, and inference threads to fit resources. Reuse images and caches and rebuild only when required.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Measure CPU, memory, swap, and disk I/O to identify the bottleneck.",
+        "weight": 0.4,
+        "hints": [
+          "measure",
+          "CPU",
+          "memory",
+          "swap"
+        ],
+        "reference_answers": [
+          "Measure CPU, memory, swap, and disk I/O to identify the bottleneck."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "Limit concurrent builds, worker counts, and inference threads to fit resources.",
+        "weight": 0.35,
+        "hints": [
+          "concurrency",
+          "workers",
+          "threads"
+        ],
+        "reference_answers": [
+          "Limit concurrent builds, worker counts, and inference threads to fit resources."
+        ],
+        "misconceptions": [
+          "Raising the worker count always reduces resource pressure."
+        ]
+      },
+      {
+        "key": "c3",
+        "label": "Reuse images and caches and rebuild only when required.",
+        "weight": 0.25,
+        "hints": [
+          "reuse",
+          "cache",
+          "rebuild"
+        ],
+        "reference_answers": [
+          "Reuse images and caches and rebuild only when required."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-022": {
+    "reference_answer": "The working tree contains the files currently checked out and edited. The staging area holds the changes selected for the next commit. A commit records the staged snapshot in repository history.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "The working tree contains the files currently checked out and edited.",
+        "weight": 0.4,
+        "hints": [
+          "working tree",
+          "checked out",
+          "edited files"
+        ],
+        "reference_answers": [
+          "The working tree contains the files currently checked out and edited."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "The staging area holds the changes selected for the next commit.",
+        "weight": 0.35,
+        "hints": [
+          "staging area",
+          "index",
+          "git add"
+        ],
+        "reference_answers": [
+          "The staging area holds the changes selected for the next commit."
+        ],
+        "misconceptions": [
+          "Committing automatically records every unstaged file."
+        ]
+      },
+      {
+        "key": "c3",
+        "label": "A commit records the staged snapshot in repository history.",
+        "weight": 0.25,
+        "hints": [
+          "commit",
+          "snapshot",
+          "history"
+        ],
+        "reference_answers": [
+          "A commit records the staged snapshot in repository history."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-023": {
+    "reference_answer": "Inspect both versions and understand their intended behavior before resolving a conflict. Edit the merged files, remove conflict markers, stage the resolution, and complete the merge. Run relevant tests and inspect the resulting diff before sharing.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Inspect both versions and understand their intended behavior before resolving a conflict.",
+        "weight": 0.4,
+        "hints": [
+          "inspect",
+          "intent",
+          "both sides"
+        ],
+        "reference_answers": [
+          "Inspect both versions and understand their intended behavior before resolving a conflict."
+        ],
+        "misconceptions": [
+          "Always keep one side without examining the other change."
+        ]
+      },
+      {
+        "key": "c2",
+        "label": "Edit the merged files, remove conflict markers, stage the resolution, and complete the merge.",
+        "weight": 0.35,
+        "hints": [
+          "conflict markers",
+          "stage",
+          "merge"
+        ],
+        "reference_answers": [
+          "Edit the merged files, remove conflict markers, stage the resolution, and complete the merge."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "Run relevant tests and inspect the resulting diff before sharing.",
+        "weight": 0.25,
+        "hints": [
+          "test",
+          "diff",
+          "verify"
+        ],
+        "reference_answers": [
+          "Run relevant tests and inspect the resulting diff before sharing."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-024": {
+    "reference_answer": "Use git revert to create a compensating commit without rewriting shared history. Inspect dependencies and scope and test the rollback. Coordinate with the team and monitor the rollout after reverting.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Use git revert to create a compensating commit without rewriting shared history.",
+        "weight": 0.4,
+        "hints": [
+          "git revert",
+          "compensating commit",
+          "shared history"
+        ],
+        "reference_answers": [
+          "Use git revert to create a compensating commit without rewriting shared history."
+        ],
+        "misconceptions": [
+          "Rewriting shared history is required to revert a published commit."
+        ]
+      },
+      {
+        "key": "c2",
+        "label": "Inspect dependencies and scope and test the rollback.",
+        "weight": 0.35,
+        "hints": [
+          "dependencies",
+          "scope",
+          "test"
+        ],
+        "reference_answers": [
+          "Inspect dependencies and scope and test the rollback."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "Coordinate with the team and monitor the rollout after reverting.",
+        "weight": 0.25,
+        "hints": [
+          "coordinate",
+          "monitor",
+          "rollout"
+        ],
+        "reference_answers": [
+          "Coordinate with the team and monitor the rollout after reverting."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-025": {
+    "reference_answer": "Authentication establishes who the user or service is. Authorization determines what actions the authenticated identity may perform. Enforce authorization on the server for each operation and for the owned resource.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Authentication establishes who the user or service is.",
+        "weight": 0.4,
+        "hints": [
+          "authentication",
+          "identity",
+          "caller"
+        ],
+        "reference_answers": [
+          "Authentication establishes who the user or service is."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "Authorization determines what actions the authenticated identity may perform.",
+        "weight": 0.35,
+        "hints": [
+          "authorization",
+          "permissions",
+          "access"
+        ],
+        "reference_answers": [
+          "Authorization determines what actions the authenticated identity may perform."
+        ],
+        "misconceptions": [
+          "Authentication grants access to every resource."
+        ]
+      },
+      {
+        "key": "c3",
+        "label": "Enforce authorization on the server for each operation and for the owned resource.",
+        "weight": 0.25,
+        "hints": [
+          "server",
+          "resource",
+          "ownership"
+        ],
+        "reference_answers": [
+          "Enforce authorization on the server for each operation and for the owned resource."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-026": {
+    "reference_answer": "Validate the token and the caller's active account status. Check ownership or the recruiting relationship for the specific requested record. Return only necessary profile data and keep sensitive CV content out of logs.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Validate the token and the caller's active account status.",
+        "weight": 0.4,
+        "hints": [
+          "token",
+          "active account",
+          "validate"
+        ],
+        "reference_answers": [
+          "Validate the token and the caller's active account status."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "Check ownership or the recruiting relationship for the specific requested record.",
+        "weight": 0.35,
+        "hints": [
+          "ownership",
+          "recruiting relationship",
+          "record"
+        ],
+        "reference_answers": [
+          "Check ownership or the recruiting relationship for the specific requested record."
+        ],
+        "misconceptions": [
+          "Access control on the frontend protects the API by itself."
+        ]
+      },
+      {
+        "key": "c3",
+        "label": "Return only necessary profile data and keep sensitive CV content out of logs.",
+        "weight": 0.25,
+        "hints": [
+          "minimum data",
+          "CV",
+          "logs"
+        ],
+        "reference_answers": [
+          "Return only necessary profile data and keep sensitive CV content out of logs."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-027": {
+    "reference_answer": "Revoke the affected session or token where supported and inspect activity for misuse. Use short-lived access tokens and a controlled refresh mechanism. Review token storage, transport over HTTPS, logs, and incident procedures.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Revoke the affected session or token where supported and inspect activity for misuse.",
+        "weight": 0.4,
+        "hints": [
+          "revoke",
+          "session",
+          "misuse"
+        ],
+        "reference_answers": [
+          "Revoke the affected session or token where supported and inspect activity for misuse."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "Use short-lived access tokens and a controlled refresh mechanism.",
+        "weight": 0.35,
+        "hints": [
+          "short-lived",
+          "expiration",
+          "refresh"
+        ],
+        "reference_answers": [
+          "Use short-lived access tokens and a controlled refresh mechanism."
+        ],
+        "misconceptions": [
+          "Longer token lifetimes reduce damage after a leak."
+        ]
+      },
+      {
+        "key": "c3",
+        "label": "Review token storage, transport over HTTPS, logs, and incident procedures.",
+        "weight": 0.25,
+        "hints": [
+          "HTTPS",
+          "storage",
+          "audit logs"
+        ],
+        "reference_answers": [
+          "Review token storage, transport over HTTPS, logs, and incident procedures."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-028": {
+    "reference_answer": "The training set is used to fit model parameters. The validation set is used to select hyperparameters or checkpoints. Keep test data independent and group related examples to avoid leakage.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "The training set is used to fit model parameters.",
+        "weight": 0.4,
+        "hints": [
+          "training set",
+          "fit",
+          "weights"
+        ],
+        "reference_answers": [
+          "The training set is used to fit model parameters."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "The validation set is used to select hyperparameters or checkpoints.",
+        "weight": 0.35,
+        "hints": [
+          "validation",
+          "checkpoint",
+          "hyperparameter"
+        ],
+        "reference_answers": [
+          "The validation set is used to select hyperparameters or checkpoints."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c3",
+        "label": "Keep test data independent and group related examples to avoid leakage.",
+        "weight": 0.25,
+        "hints": [
+          "test",
+          "held-out",
+          "leakage"
+        ],
+        "reference_answers": [
+          "Keep test data independent and group related examples to avoid leakage."
+        ],
+        "misconceptions": [
+          "Tuning parameters on the final test set keeps it independent."
+        ]
+      }
+    ]
+  },
+  "m3-v2-029": {
+    "reference_answer": "Compare scores against independently assigned human scores using metrics such as MAE. Hold out whole questions to keep paraphrases and answer variants together. Analyze paraphrases, negation, factual errors, and out-of-domain responses separately.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Compare scores against independently assigned human scores using metrics such as MAE.",
+        "weight": 0.4,
+        "hints": [
+          "human score",
+          "independent grade",
+          "MAE"
+        ],
+        "reference_answers": [
+          "Compare scores against independently assigned human scores using metrics such as MAE."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "Hold out whole questions to keep paraphrases and answer variants together.",
+        "weight": 0.35,
+        "hints": [
+          "hold out",
+          "question",
+          "answer variants"
+        ],
+        "reference_answers": [
+          "Hold out whole questions to keep paraphrases and answer variants together."
+        ],
+        "misconceptions": [
+          "Reusing training answers makes the test representative of unseen questions."
+        ]
+      },
+      {
+        "key": "c3",
+        "label": "Analyze paraphrases, negation, factual errors, and out-of-domain responses separately.",
+        "weight": 0.25,
+        "hints": [
+          "paraphrase",
+          "negation",
+          "incorrect facts"
+        ],
+        "reference_answers": [
+          "Analyze paraphrases, negation, factual errors, and out-of-domain responses separately."
+        ],
+        "misconceptions": []
+      }
+    ]
+  },
+  "m3-v2-030": {
+    "reference_answer": "Check for a domain shift and data leakage between training and test sets. Collect representative real examples with independent labels and audit errors by subgroup. Compare to baselines, tune on validation, and keep a separate final test.",
+    "criteria": [
+      {
+        "key": "c1",
+        "label": "Check for a domain shift and data leakage between training and test sets.",
+        "weight": 0.4,
+        "hints": [
+          "domain shift",
+          "distribution",
+          "leakage"
+        ],
+        "reference_answers": [
+          "Check for a domain shift and data leakage between training and test sets."
+        ],
+        "misconceptions": []
+      },
+      {
+        "key": "c2",
+        "label": "Collect representative real examples with independent labels and audit errors by subgroup.",
+        "weight": 0.35,
+        "hints": [
+          "real answers",
+          "independent labels",
+          "error analysis"
+        ],
+        "reference_answers": [
+          "Collect representative real examples with independent labels and audit errors by subgroup."
+        ],
+        "misconceptions": [
+          "Synthetic results alone are enough to assess real interviews."
+        ]
+      },
+      {
+        "key": "c3",
+        "label": "Compare to baselines, tune on validation, and keep a separate final test.",
+        "weight": 0.25,
+        "hints": [
+          "baseline",
+          "validation",
+          "separate test"
+        ],
+        "reference_answers": [
+          "Compare to baselines, tune on validation, and keep a separate final test."
+        ],
+        "misconceptions": []
+      }
+    ]
+  }
+}

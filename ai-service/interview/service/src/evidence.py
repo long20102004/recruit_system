@@ -8,7 +8,9 @@ from .coverage import normalize,contains_phrase
 # Split coordinated statements as well as sentences, preserving dots inside API identifiers.
 _SPLIT = re.compile(r'(?<=[.!?])\s+|[,;\n]+|\s+(?:và|nhưng|and|but)\s+', re.I)
 _ASSERTION = re.compile(r'(?<!\w)(?:hỗ trợ|cung cấp|xây trên|xây dựng trên|dựa trên|được xây|sử dụng|dùng|là|có|giúp|cho phép|supports?|provides?|uses?|built on|based on|is|are)(?!\w)',re.I)
-_NEGATION = re.compile(r'(?<!\w)(?:không|chẳng|chưa|not|never|does not|doesn\x27t|isn\x27t)(?!\w)',re.I)
+_NEGATION = re.compile(r"(?<!\w)(?:không|chẳng|chưa|not|never|cannot|can't|do(?:es)?n't|isn't|aren't)(?!\w)", re.I)
+_ADDITIVE_NEGATION = re.compile(r'\bkhông\s+(?:chỉ|những)\b|\bnot\s+only\b')
+_LEADING_SUBJECT = re.compile(r'^[-–—*•\s]*(?:(?:a|an|the)\s+)?(?:python\s+)?')
 
 
 def evidence_units(answer: str) -> list[str]:
@@ -25,18 +27,57 @@ def evidence_units(answer: str) -> list[str]:
     return units[:24] or [answer]
 
 
-def _negated_before(unit: str, anchor_start: int) -> bool:
-    prefix=normalize(unit[:anchor_start])
+def _has_negation(text: str) -> bool:
     # "not only ..." is not a denial of the following proposition.
-    prefix=re.sub(r'\bkhông\s+(?:chỉ|những)\b|\bnot\s+only\b','',prefix)
-    return bool(_NEGATION.search(' '.join(prefix.split()[-8:])))
+    return bool(_NEGATION.search(_ADDITIVE_NEGATION.sub('', text)))
 
 
-def local_evidence(answer: str, criterion: dict) -> dict:
+def clauses_by_criterion(clauses: list[str], criteria: list[dict], language: str) -> list[list[str]]:
+    """Scope explicitly named subjects to criteria that describe the same subject."""
+    hints = {normalize(hint) for criterion in criteria for hint in criterion.get('hints', []) if hint}
+    patterns = [
+        (hint, re.compile(re.escape(hint) + ('s?' if language == 'en' and hint[-1:].isalpha()
+                                             and not hint.endswith('s') else '') + r'(?!\w)'))
+        for hint in sorted(hints - {''}, key=lambda value: (-len(value), value))
+    ]
+
+    def subject(start: str, candidates: list[tuple[str, re.Pattern[str]]]) -> str | None:
+        return next((hint for hint, pattern in candidates if pattern.match(start)), None)
+
+    subjects = [subject(_LEADING_SUBJECT.sub('', normalize(criterion['label'])), patterns)
+                for criterion in criteria]
+    known = set(subjects) - {None}
+    if len(known) < 2:
+        return [clauses] * len(criteria)
+
+    known_patterns = [(hint, pattern) for hint, pattern in patterns if hint in known]
+    tagged = []
+    previous_bare_subject = None
+    for clause in clauses:
+        start = _LEADING_SUBJECT.sub('', normalize(clause))
+        owner = subject(start, known_patterns)
+        # The conjunction splitter can leave "List" on its own before
+        # "tuple ...". Keep the shared predicate available to both criteria.
+        owners = {owner, previous_bare_subject} - {None} if owner else set()
+        tagged.append((clause, owners))
+        previous_bare_subject = next(
+            (hint for hint, pattern in known_patterns if pattern.fullmatch(start)), None
+        )
+    return [
+        [clause for clause, owners in tagged if not owners or target in owners] if target else clauses
+        for target in subjects
+    ]
+
+
+def local_evidence(clauses: list[str], criterion: dict, other_labels: list[str]) -> dict:
     anchors=[criterion.get('label',''), *criterion.get('hints',[])]
+    # Common terms such as "phần tử" don't tell us which property is being denied.
+    shared_hints = {normalize(hint) for hint in criterion.get('hints', [])
+                    if any(contains_phrase(label, hint) for label in other_labels)}
     affirmative=[];negated=[]
     references=criterion.get('reference_answers') or []
-    for raw in evidence_units(answer):
+    expects_negation = _has_negation(normalize(evidence_units(criterion.get('label', ''))[0]))
+    for raw in clauses:
         unit=normalize(raw)
         for anchor in anchors:
             anchor=normalize(anchor).rstrip('.!?')
@@ -45,8 +86,11 @@ def local_evidence(answer: str, criterion: dict) -> dict:
             if match is None: continue
             # A full rubric reference can itself correctly describe a prohibition.
             full_reference=any(contains_phrase(unit,ref.rstrip('.!?')) for ref in references if ref)
-            if _negated_before(unit,match.start()) and not full_reference:
-                negated.append(raw);continue
+            prefix = ' '.join(unit[:match.start()].split()[-8:])
+            if not expects_negation and not full_reference and _has_negation(prefix):
+                if anchor not in shared_hints:
+                    negated.append(raw)
+                continue
             # A list or a question mentioning a term is not affirmative evidence.
             if '?' in raw or not _ASSERTION.search(unit) or len(unit.split())<4: continue
             affirmative.append(raw)
