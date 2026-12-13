@@ -3,6 +3,8 @@ import copy,unittest
 from unittest.mock import patch
 import numpy as np
 from src.evidence import evidence_units
+from src.io_utils import questions_by_id
+from src.localization import localize_question
 from src.rubric import evaluate_rubric
 from src.scoring import evaluate_question
 
@@ -54,6 +56,69 @@ class LiveRubricRegressionTest(unittest.TestCase):
         self.assertEqual(result['coverage_score'],result['debug']['coverage_score'])
         self.assertIn('keyword_coverage_score',result['debug'])
         self.assertEqual(result['missing_points'],[])
-        self.assertTrue(result['model_version'].endswith('+evidence-v3'))
+        self.assertTrue(result['model_version'].endswith('+evidence-v4'))
+
+    def test_tuple_negation_does_not_zero_the_list_criterion(self):
+        question = questions_by_id()['m3-v2-013']
+        answer = ('- List: Có thể thay đổi sau khi khởi tạo (mutable), dùng dấu []. '
+                  '- Tuple: Không thể thay đổi sau khi khởi tạo (immutable), dùng dấu (). '
+                  'Tuple có thể làm key nếu tất cả phần tử đều hashable.')
+        def scores(candidates, references, **kwargs):
+            values = []
+            for candidate, reference in zip(candidates, references, strict=True):
+                if reference in question['criteria'][0]['misconceptions']:
+                    self.assertFalse(candidate.startswith('- Tuple:'))
+                values.append(.70 if reference in question['criteria'][0]['misconceptions'] else .79)
+            values = np.array(values)
+            return values, values, values
+
+        with patch('src.rubric.bertscore_prf', side_effect=scores):
+            result = evaluate_rubric(answer, question['criteria'], 'bertscore', 'stub')
+        self.assertEqual(result['criterion_results'][0]['points'], 4)
+
+    def test_negation_stays_with_its_own_subject_in_both_languages(self):
+        question = questions_by_id()['m3-v2-013']
+        samples = {
+            'vi': 'List không thể thay đổi sau khi tạo. Tuple không thể gán lại phần tử sau khi tạo.',
+            'en': 'Python lists cannot be mutable or resized. A tuple does not permit assigning to its slots.',
+        }
+        for language, answer in samples.items():
+            with self.subTest(language=language):
+                criteria = localize_question(question, language)['criteria']
+
+                def scores(candidates, references, **kwargs):
+                    misconceptions = {item for criterion in criteria for item in criterion['misconceptions']}
+                    values = np.array([.70 if ref in misconceptions else .90 for ref in references])
+                    return values, values, values
+
+                with patch('src.rubric.bertscore_prf', side_effect=scores):
+                    result = evaluate_rubric(answer, criteria, 'bertscore', 'stub', language=language)
+                self.assertEqual(result['criterion_results'][0]['status'], 'contradicted')
+                self.assertEqual(result['criterion_results'][1]['status'], 'covered')
+                self.assertNotEqual(result['criterion_results'][2]['status'], 'contradicted')
+
+    def test_negation_does_not_cross_sql_join_subjects(self):
+        question = localize_question(questions_by_id()['m3-v2-007'], 'en')
+        answer = "INNER JOIN keeps matched rows. LEFT JOIN doesn't restrict output to matched rows."
+
+        def scores(candidates, references, **kwargs):
+            values = np.full(len(candidates), .90)
+            return values, values, values
+
+        with patch('src.rubric.bertscore_prf', side_effect=scores):
+            result = evaluate_rubric(answer, question['criteria'], 'bertscore', 'stub', language='en')
+        self.assertEqual(result['criterion_results'][0]['status'], 'covered')
+
+    def test_negation_on_joined_subjects_still_applies_to_the_first_subject(self):
+        question = questions_by_id()['m3-v2-013']
+
+        def scores(candidates, references, **kwargs):
+            values = np.full(len(candidates), .90)
+            return values, values, values
+
+        with patch('src.rubric.bertscore_prf', side_effect=scores):
+            result = evaluate_rubric('List và tuple không thể thay đổi sau khi tạo.',
+                                     question['criteria'], 'bertscore', 'stub')
+        self.assertEqual(result['criterion_results'][0]['status'], 'contradicted')
 
 if __name__=='__main__':unittest.main()

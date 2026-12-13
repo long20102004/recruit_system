@@ -20,6 +20,7 @@ def main() -> None:
     parser.add_argument("--interactive", action="store_true")
     parser.add_argument("--model-type", default=None)
     parser.add_argument("--device", default=None)
+    parser.add_argument("--language", choices=["vi", "en"])
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args()
 
@@ -45,6 +46,7 @@ def main() -> None:
         model_type=args.model_type,
         device=args.device,
         include_debug=args.debug,
+        language=args.language,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

@@ -1,12 +1,14 @@
 """Train a version-matched calibration once, then start API; cache lives on DATA."""
 from __future__ import annotations
 import fcntl,hashlib,json,os,subprocess,sys
+from .calibration import bundled_calibration_path
 from .io_utils import DATA,OUTPUT
 
 def signature(mode, model):
     h=hashlib.sha256((mode+'|'+model).encode())
     from pathlib import Path
-    files=[DATA/'interview_bank_v2.json',DATA/'interview_answers_v2.csv']
+    files=[Path(os.getenv('HIRELENS_QUESTIONS', DATA/'interview_bank_v2.json')),
+           Path(os.getenv('HIRELENS_ANSWERS', DATA/'interview_answers_v2.csv'))]
     files.extend(Path(__file__).with_name(name) for name in ['features.py','coverage.py','train_calibration.py'])
     for path in files:h.update(path.read_bytes())
     return h.hexdigest()
@@ -20,6 +22,11 @@ def prepare():
         path=model_dir()
         if not (path/'config.json').exists():
             raise SystemExit(f'Missing fine-tuned model at {path}. Train with: python -m src.finetune_bert --scenario self')
+        return
+    bundled = bundled_calibration_path(mode)
+    if bundled is not None:
+        if not bundled.is_file():
+            raise SystemExit(f'Missing bundled bilingual calibration: {bundled}')
         return
     OUTPUT.mkdir(parents=True,exist_ok=True)
     with (OUTPUT/'.prepare.lock').open('w') as lock:

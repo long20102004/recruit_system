@@ -74,6 +74,7 @@ class EvaluateRequest(BaseModel):
     reference_answer: str | None = None
     criteria: list[CriterionIn] | None = Field(default=None, max_length=12)
     mode: Literal["fast", "bertscore", "finetune"] | None = None
+    language: Literal["vi", "en"] | None = None
     include_debug: bool = False
 
     @model_validator(mode="after")
@@ -123,6 +124,7 @@ class EvaluateResponse(BaseModel):
     comment: str
     model_version: str | None = None
     mode: str
+    language: str | None = None
     bertscore_precision: float | None = None
     bertscore_recall: float | None = None
     bertscore_f1: float | None = None
@@ -225,6 +227,7 @@ def evaluate(req: EvaluateRequest) -> EvaluateResponse:
                 mode=mode,
                 device=DEFAULT_DEVICE,
                 include_debug=req.include_debug,
+                language=req.language,
             )
         else:
             assert req.question_id
@@ -234,6 +237,7 @@ def evaluate(req: EvaluateRequest) -> EvaluateResponse:
                 mode=mode,
                 device=DEFAULT_DEVICE,
                 include_debug=req.include_debug,
+                language=req.language,
             )
     except FileNotFoundError as e:
         raise HTTPException(

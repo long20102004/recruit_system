@@ -1,4 +1,19 @@
-> Module 3 v2: luồng chính hiện dùng BERTScore + rubric và calibration có nhãn tổng hợp. Xem `docs/Module3_Interview_Flow.md` để chạy, xem provenance và giới hạn xác minh. Các file `questions.json`/`answers.csv` cũ được giữ nguyên; bộ mới là `interview_bank_v2.json`/`interview_answers_v2.csv`.
+> Luồng mặc định dùng BERTScore, barem Việt–Anh và hệ số Ridge đã huấn luyện với Mohler ASAG cùng dữ liệu phỏng vấn. Dùng `python -m src.bootstrap` để khởi động với artifact đóng gói. Các lệnh `src.train_calibration` bên dưới huấn luyện calibration cục bộ theo quy trình cũ.
+
+Bản thử nghiệm v2 bổ sung dữ liệu diễn đạt lại và dùng thêm đặc trưng từ barem. Bật bằng `HIRELENS_BILINGUAL_CALIBRATION=v2`. Docker Compose đọc `INTERVIEW_BILINGUAL_CALIBRATION=v2`.
+
+## Tái lập huấn luyện song ngữ
+
+Trong thư mục `ai-service/interview/service`, cài `requirements-interview.txt` cùng `torch`, `pyarrow` và `matplotlib`. Hai script kiểm tra SHA-256 của file Mohler trước khi nạp dữ liệu và ghi chỉ số theo tập kiểm thử vào `metrics.json`.
+
+```bash
+curl -fL https://huggingface.co/datasets/nkazi/MohlerASAG/resolve/main/data/raw-oe-00001.parquet \
+  -o /tmp/mohler-open-ended.parquet
+python -m src.train_bilingual --mohler-parquet /tmp/mohler-open-ended.parquet --output output/bilingual-run
+python -m src.train_stability --mohler-parquet /tmp/mohler-open-ended.parquet --output output/stability-run
+python scripts/plot_bilingual_results.py output/bilingual-run
+python scripts/plot_stability.py output/stability-run
+```
 
 # HireLens AI — Đánh giá phỏng vấn Spring Boot (Intern / Fresher)
 
