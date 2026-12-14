@@ -27,7 +27,7 @@ def test_obsolete_environment_ignored(version):
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == [
-        "./merged_model/model-finetune-q4_k_m.gguf", 4096, [False] * 6,
+        "./merged_model/model-v9-q4_k_m.gguf", 4096, [False] * 6,
     ]
 
 

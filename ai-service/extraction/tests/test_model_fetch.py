@@ -246,8 +246,9 @@ def test_loader_fetch_error_never_selects_other_file(monkeypatch, tmp_path):
         model_loader._load_llama_cpp()
 
 
-def test_only_finetune_and_base_checksums_are_pinned():
+def test_only_v9_finetune_and_base_checksums_are_pinned():
     assert model_fetch.KNOWN_SHA256 == {
         "model-base-q4_k_m.gguf": "9819664322b0979f9fbea3a70873cf4ae09769c2b483280c772b5a7b275b5234",
         "model-finetune-q4_k_m.gguf": "ab3cea6aaabdcf78cd2f9d3dec02f394de31881a88d872c073360a3ae825afb2",
+        "model-v9-q4_k_m.gguf": "c6d411119f061e6878c9b380f0d0e8d1c6b4a543fe91af28056886f2a494b980",
     }

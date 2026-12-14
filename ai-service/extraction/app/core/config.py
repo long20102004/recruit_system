@@ -10,7 +10,7 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 # override=False keeps real OS environment variables taking precedence.
 load_dotenv(BASE_DIR / ".env", override=False)
 
-GGUF_MODEL_PATH = os.getenv("GGUF_MODEL_PATH", "./merged_model/model-finetune-q4_k_m.gguf")
+GGUF_MODEL_PATH = os.getenv("GGUF_MODEL_PATH", "./merged_model/model-v9-q4_k_m.gguf")
 MODEL_AUTO_DOWNLOAD: bool = (
     os.getenv("MODEL_AUTO_DOWNLOAD", "true").strip().lower() not in {"0", "false", "no", "off"}
 )

@@ -8,7 +8,7 @@ Dịch vụ trích xuất CV dùng duy nhất mô hình **finetune Qwen3-1.7B**,
 
 - `main.py`: entry point `uvicorn main:app`.
 - `app/`: FastAPI, cấu hình, nạp GGUF, sinh JSON, continuation, hậu kiểm và KB/KG.
-- `merged_model/model-finetune-q4_k_m.gguf`: mô hình mặc định (không kèm trong image).
+- `merged_model/model-v9-q4_k_m.gguf`: mô hình mặc định (không kèm trong image).
 - `training/`: công cụ tái lập huấn luyện, gồm `legacy_prompt_v3.py`.
 - `eval/`: công cụ đánh giá ngoại tuyến và ablation.
 - `kb/`: seed và công cụ xây dựng/nạp Knowledge Base.
@@ -35,7 +35,7 @@ Nếu `.env` cũ đặt `GGUF_MODEL_PATH`, phải cập nhật đường dẫn �
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `GGUF_MODEL_PATH` | `./merged_model/model-finetune-q4_k_m.gguf` | Đúng file GGUF cần nạp |
+| `GGUF_MODEL_PATH` | `./merged_model/model-v9-q4_k_m.gguf` | Đúng file GGUF cần nạp |
 | `CONTEXT_TOKENS` | `12288` | Context; fallback sang `MAX_INPUT_TOKENS` nếu chưa đặt |
 | `MAX_INPUT_TOKENS` | `12288` | Giá trị context dự phòng |
 | `MAX_NEW_TOKENS` | `4096` | Ngân sách output |
@@ -70,8 +70,8 @@ trong cùng thư mục và không fallback sang LoRA.
 
 File khoảng 1,1 GB, tải vào `.part`, kiểm SHA256 rồi đổi tên atomically. Lỗi mạng
 tạm thời được thử lại tối đa 3 lần. File có sẵn được dùng trực tiếp, không băm lại.
-Chỉ ghim checksum cho `model-finetune-q4_k_m.gguf` và `model-base-q4_k_m.gguf`;
-checksum finetune là `ab3cea6aaabdcf78cd2f9d3dec02f394de31881a88d872c073360a3ae825afb2`.
+Chỉ ghim checksum cho `model-v9-q4_k_m.gguf`, `model-finetune-q4_k_m.gguf` (v8) và `model-base-q4_k_m.gguf`;
+checksum v9 là `c6d411119f061e6878c9b380f0d0e8d1c6b4a543fe91af28056886f2a494b980`.
 Tên khác cần `GGUF_SHA256`. Không đưa token vào Git hoặc log.
 
 ## Docker và GPU
@@ -84,7 +84,7 @@ docker compose up -d --build cv-extraction-ai
 
 Compose dùng cổng host `127.0.0.1:8001`, mount
 `ai-service/models/cv-extraction/` vào `/app/merged_model/`, nạp
-`model-finetune-q4_k_m.gguf`. Đặt `HF_READ_TOKEN` trong `.env` gốc nếu cần tải.
+`model-v9-q4_k_m.gguf`. Đặt `HF_READ_TOKEN` trong `.env` gốc nếu cần tải.
 
 `docker-compose.gpu.yml` dùng `Dockerfile.gpu`, build llama-cpp-python với
 `GGML_CUDA=on`; chọn `CV_CUDA_ARCH` phù hợp GPU. Cài binding CUDA local:
@@ -106,7 +106,7 @@ Triển khai GPU thuê: `infra/gpu-remote/setup.sh`; máy không Docker:
 {
   "status": "ok",
   "engine": "llama_cpp",
-  "model": "/app/merged_model/model-finetune-q4_k_m.gguf",
+  "model": "/app/merged_model/model-v9-q4_k_m.gguf",
   "context_tokens": 12288,
   "kb": null
 }
