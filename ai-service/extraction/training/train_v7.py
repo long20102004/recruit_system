@@ -112,8 +112,8 @@ def load_data(data, split, variant, *, eval_fixed=True):
     test = fixed if split == "full" else load_jsonl(data / split / "test.jsonl")
     if not train or not dev or not test:
         raise DataValidationError("train, dev and test must be nonempty")
-    if fixed and len(fixed) != 34:
-        raise DataValidationError("fixed_test must contain exactly 34 rows")
+    if fixed and len(fixed) not in (34, 60):  # 34 = v7/v8 reviewed_unseen, 60 = v9 human test
+        raise DataValidationError("fixed_test must contain 34 (v7/v8) or 60 (v9) rows")
     # Notebook also requires the builder's summary artifact.
     with (data / "summary.json").open(encoding="utf-8") as stream:
         json.load(stream)
@@ -126,7 +126,9 @@ def validate_data(groups, split, *, tokenizer=None, max_len=6144):
     for name, rows in groups.items():
         validate_rows(
             rows, name, require_prompt=name != "fixed" and not (split == "full" and name == "test"),
-            require_completion=name in ("train", "dev"), tokenizer=tokenizer, max_len=max_len,
+            require_completion=name in ("train", "dev"),
+            tokenizer=tokenizer if name in ("train", "dev") else None,  # test/fixed are inference-only
+            max_len=max_len,
         )
 
 

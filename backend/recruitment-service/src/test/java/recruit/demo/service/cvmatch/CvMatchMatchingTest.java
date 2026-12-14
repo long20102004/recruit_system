@@ -7,6 +7,7 @@ import recruit.demo.enums.UserStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import recruit.demo.client.IdentityClient;
+import recruit.demo.cvimport.CvImportItemRepository;
 import recruit.demo.dto.ServiceDtos;
 import recruit.demo.entity.*;
 import recruit.demo.exception.ApiException;
@@ -30,6 +31,7 @@ class CvMatchMatchingTest {
     JobApplicationRepository applications;
     List<MatchingResult> store;
     CvMatchMatching matching;
+    CvImportItemRepository importItems;
     Job java, closed;
     CandidateProfile cand, other;
 
@@ -91,8 +93,9 @@ class CvMatchMatchingTest {
         when(identity.get(anyInt())).thenAnswer(i -> new ServiceDtos.UserSnapshot(i.getArgument(0), "U" + i.getArgument(0),
                 null, null, AccountType.CANDIDATE, UserStatus.ACTIVE));
 
+        importItems = mock(CvImportItemRepository.class);
         matching = new CvMatchMatching(api, sync, mapper, results, cvLinks, jdLinks, jobs, candidates, applications,
-                identity, 20, 50);
+                identity, importItems, 20, 50);
     }
 
     @Test
@@ -159,9 +162,23 @@ class CvMatchMatchingTest {
         api.reply(200, HEALTH);
         var out = matching.refreshForJob(java, false);
         assertEquals(List.of("cv-6"), api.lastBody.get("include_cv_ids"));
+        assertFalse(api.lastBody.containsKey("exclude_cv_ids"));
+        verifyNoInteractions(importItems);
         assertEquals(6, out.get(0).candidateId());
         assertEquals("U60", out.get(0).candidateName());
         assertEquals("jd_to_cv", store.get(0).getDirection());
+    }
+
+    @Test
+    void poolExcludesImportedCvsOnlyWhenPresent() {
+        when(importItems.findAllCvmatchCvIds()).thenReturn(List.of("import-1", "import-2"), List.of());
+        api.reply(200, "{\"run_id\":\"r\",\"items\":[]}");
+        api.reply(200, HEALTH);
+        matching.refreshForJob(java, true);
+        assertEquals(List.of("import-1", "import-2"), api.lastBody.get("exclude_cv_ids"));
+        api.reply(200, "{\"run_id\":\"r\",\"items\":[]}");
+        matching.refreshForJob(java, true);
+        assertFalse(api.lastBody.containsKey("exclude_cv_ids"));
     }
 
     @Test

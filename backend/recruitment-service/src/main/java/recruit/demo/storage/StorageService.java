@@ -25,6 +25,9 @@ public interface StorageService {
     /** URL công khai của object trong bucket public; key rỗng trả null. */
     String publicUrl(String key);
 
+    /** Xoá object private; key không tồn tại coi là thành công, các lỗi lưu trữ khác được ném ra. */
+    void deletePrivate(String key);
+
     /** Xoá object private; lỗi chỉ ghi log. */
     void deletePrivateQuietly(String key);
 

@@ -84,7 +84,7 @@ CVMATCH_DB_PASSWORD=$(getenv CVMATCH_DB_PASSWORD)
 [[ -n $SERVICE_TOKEN ]] || die "SERVICE_TOKEN trong .env dang trong."
 [[ -n $CVMATCH_HMAC_KEY ]] || die "CVMATCH_HMAC_KEY trong .env dang trong (tao: openssl rand -hex 32)."
 
-GGUF_NAME="model-finetune-q4_k_m.gguf"
+GGUF_NAME="model-v9-q4_k_m.gguf"
 GGUF=""
 for c in "$REPO/ai-service/models/cv-extraction/$GGUF_NAME" "$REPO/ai-service/extraction/merged_model/$GGUF_NAME"; do
   [[ -f $c ]] && { GGUF=$c; break; }

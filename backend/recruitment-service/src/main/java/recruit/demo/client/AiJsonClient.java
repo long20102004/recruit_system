@@ -27,6 +27,7 @@ public class AiJsonClient {
             var request = builder.POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body))).build();
             var response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() == 413) throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "CV exceeds model context");
+            if (response.statusCode() == 503) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "AI service busy");
             if (response.statusCode() >= 400) throw new ApiException(HttpStatus.BAD_GATEWAY, "AI service failed (HTTP " + response.statusCode() + ")");
             return mapper.readTree(response.body());
         } catch (ApiException ex) { throw ex;

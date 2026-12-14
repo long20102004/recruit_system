@@ -97,8 +97,8 @@ Token đọc HF nằm ở `~/.config/hirelens/hf-read.env`. Token chỉ đi qua 
 
 ```bash
 T=$(sed -n 's/^HF_READ_TOKEN=//p' ~/.config/hirelens/hf-read.env | tail -1)
-D=/root/recruit_system/ai-service/models/cv-extraction; N=model-finetune-q4_k_m.gguf
-SHA=ab3cea6aaabdcf78cd2f9d3dec02f394de31881a88d872c073360a3ae825afb2
+D=/root/recruit_system/ai-service/models/cv-extraction; N=model-v9-q4_k_m.gguf
+SHA=c6d411119f061e6878c9b380f0d0e8d1c6b4a543fe91af28056886f2a494b980
 printf 'Authorization: Bearer %s\n' "$T" | ssh -p $P $H "cd $D && curl -fL --retry 3 -sS -H @- -o $N.part \
   https://huggingface.co/hocnguyen1102/hirelens-cv-extraction/resolve/main/$N \
   && echo '$SHA  $N.part' | sha256sum -c --status && chmod 644 $N.part && mv -f $N.part $N && echo SHA_OK && ls -la $D"
@@ -107,7 +107,7 @@ printf 'Authorization: Bearer %s\n' "$T" | ssh -p $P $H "cd $D && curl -fL --ret
 Nếu HF lỗi, đẩy từ laptop thay thế:
 
 ```bash
-rsync -az --partial --chmod=F644 -e "ssh -p $P" ai-service/extraction/merged_model/model-finetune-q4_k_m.gguf $H:$D/
+rsync -az --partial --chmod=F644 -e "ssh -p $P" ai-service/extraction/merged_model/model-v9-q4_k_m.gguf $H:$D/
 ```
 
 Bảng SHA của các model khác nằm trong [hf-model.sh](hf-model.sh).
@@ -310,7 +310,7 @@ start_interview() {
 start_extraction() {
   cd $A/extraction
   LD_LIBRARY_PATH=/usr/local/cuda-12.8/lib64:${LD_LIBRARY_PATH:-} N_GPU_LAYERS=99 \
-  GGUF_MODEL_PATH=$A/models/cv-extraction/model-finetune-q4_k_m.gguf KG_ENABLED=true \
+  GGUF_MODEL_PATH=$A/models/cv-extraction/model-v9-q4_k_m.gguf KG_ENABLED=true \
   LLAMA_FLASH_ATTN=1 PROMPT_LOOKUP_TOKENS=${PLT:-4} \
     nohup .venv/bin/uvicorn main:app --host 127.0.0.1 --port 8001 > $LOG/extraction.log 2>&1 &
   echo $! > $LOG/extraction.pid

@@ -1,3 +1,12 @@
+import type {
+  CvImportBatchDetailDto,
+  CvImportBatchDto,
+  CvImportItemDto,
+  CvImportJobSummaryDto,
+  CvImportMatchDto,
+  CvImportRunDto,
+} from "../types";
+
 const API_BASE = import.meta.env.VITE_API_URL ?? "/api";
 
 const TOKEN_KEY = "hirelens_token";
@@ -202,7 +211,8 @@ export type NotificationType =
   | "COMPANY_INVITE"
   | "CV_PROCESSED"
   | "COMPANY_STATUS"
-  | "JOB_MODERATION";
+  | "JOB_MODERATION"
+  | "CV_IMPORT_MATCHED";
 
 export type NotificationCategory = "application" | "interview" | "alert" | "company" | "cv";
 
@@ -507,6 +517,40 @@ export const matchingApi = {
   /** cvmatch: giải thích của một kết quả (lấy lười, lưu lại phía server). */
   explanation: (matchId: number) =>
     api<ExplanationDto>(`/matching/${matchId}/explanation`),
+};
+
+export const cvImportsApi = {
+  create: (name: string, consent: boolean) =>
+    apiData<CvImportBatchDto>("/cv-imports", {
+      method: "POST",
+      body: JSON.stringify({ name, consent }),
+    }),
+  list: (params?: PageParams) => apiData<PageDto<CvImportBatchDto>>(`/cv-imports${pageQuery(params)}`),
+  detail: (id: number) => apiData<CvImportBatchDetailDto>(`/cv-imports/${id}`),
+  upload: (id: number, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return apiData<CvImportItemDto>(`/cv-imports/${id}/files`, { method: "POST", body: form });
+  },
+  retry: (id: number, itemId: number) =>
+    apiData<CvImportItemDto>(`/cv-imports/${id}/items/${itemId}/retry`, { method: "POST" }),
+  match: (id: number) => apiData<CvImportRunDto>(`/cv-imports/${id}/match`, { method: "POST" }),
+  matchSummary: (id: number) => apiData<CvImportJobSummaryDto[]>(`/cv-imports/${id}/matches/summary`),
+  matches: (id: number, params?: PageParams & { jobId?: number; itemId?: number; band?: MatchBand[] }) => {
+    const query = new URLSearchParams();
+    if (params?.jobId !== undefined) query.append("jobId", String(params.jobId));
+    if (params?.itemId !== undefined) query.append("itemId", String(params.itemId));
+    params?.band?.forEach((band) => query.append("band", band));
+    query.set("page", String(params?.page ?? 0));
+    query.set("size", String(params?.size ?? 20));
+    return apiData<PageDto<CvImportMatchDto>>(`/cv-imports/${id}/matches?${query}`);
+  },
+  explanation: (matchId: number) =>
+    apiData<ExplanationDto>(`/cv-imports/matches/${matchId}/explanation`),
+  fileLink: (itemId: number) => apiData<FileLinkDto>(`/cv-imports/items/${itemId}/file`),
+  remove: (id: number) => api<void>(`/cv-imports/${id}`, { method: "DELETE" }),
+  removeItem: (id: number, itemId: number) =>
+    api<void>(`/cv-imports/${id}/items/${itemId}`, { method: "DELETE" }),
 };
 
 export const interviewsApi = {
@@ -1280,4 +1324,3 @@ export const adminApi = {
   assignRoles: (id: number, roleIds: number[]) =>
     apiData<UserRolesDto>(`/admin/users/${id}/roles`, { method: "PUT", body: JSON.stringify({ roleIds }) }),
 };
-

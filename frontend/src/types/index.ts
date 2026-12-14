@@ -1,3 +1,5 @@
+import type { MatchBand } from "../api/client";
+
 export type UserRole = "candidate" | "recruiter";
 
 export type HeaderMode = "public" | "candidate" | "recruiter";
@@ -142,3 +144,81 @@ export interface ButtonVariant {
 }
 
 export type ChipTone = "default" | "ok" | "warn" | "hot" | "near" | "accent" | "brand";
+
+export type CvImportItemStatus = "QUEUED" | "EXTRACTING" | "READY" | "FAILED" | "DELETING";
+export type CvImportErrorCode =
+  | "NOT_PDF" | "TOO_LARGE" | "TOO_MANY_PAGES" | "NO_TEXT" | "TOO_LONG"
+  | "AI_BUSY" | "AI_ERROR" | "STORAGE_ERROR";
+export type CvImportRunStatus = "RUNNING" | "DONE" | "PARTIAL" | "FAILED";
+
+export interface CvImportRunDto {
+  id: number;
+  status: CvImportRunStatus;
+  totalJobs: number;
+  doneJobs: number;
+  skippedItems: number;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+export interface CvImportBatchDto {
+  id: number;
+  name: string;
+  createdById: number;
+  createdByName: string | null;
+  createdAt: string;
+  itemCount: number;
+  readyCount: number;
+  failedCount: number;
+  processingCount: number;
+  unmatchedReadyCount: number;
+  latestRun: CvImportRunDto | null;
+}
+
+export interface CvImportItemDto {
+  id: number;
+  batchId: number;
+  fileName: string;
+  fileSize: number;
+  status: CvImportItemStatus;
+  errorCode: CvImportErrorCode | null;
+  attempts: number;
+  fullName: string | null;
+  email: string | null;
+  phone: string | null;
+  createdAt: string;
+  expiresAt: string;
+  inLatestRun: boolean;
+  duplicateOfBatchId: number | null;
+  duplicateOfBatchName: string | null;
+}
+
+export interface CvImportBatchDetailDto extends CvImportBatchDto {
+  items: CvImportItemDto[];
+}
+
+export interface CvImportJobSummaryDto {
+  jobId: number;
+  jobTitle: string;
+  high: number;
+  mid: number;
+  low: number;
+  total: number;
+  stale: boolean;
+}
+
+export interface CvImportMatchDto {
+  id: number;
+  itemId: number;
+  fileName: string;
+  fullName: string | null;
+  jobId: number;
+  jobTitle: string;
+  score: number;
+  band: MatchBand;
+  capApplied: boolean;
+  met: string[];
+  partial: string[];
+  missing: string[];
+  stale: boolean;
+}

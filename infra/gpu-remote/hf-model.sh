@@ -13,6 +13,7 @@ hf_model_sha() {
     model-v7aug-q4_k_m.gguf) echo b729b58dab7810a15bc3a15fcc8f83077f4d3c0722b5bbee9ef1d8ba1ad91627 ;;
     model-v7aug2-q4_k_m.gguf) echo 3b1de06e868fd8a22f54d99ac6b70c46ef0a9f29341a07407ecf9c5233b19ca3 ;;
     model-v8-q4_k_m.gguf) echo ab3cea6aaabdcf78cd2f9d3dec02f394de31881a88d872c073360a3ae825afb2 ;;
+    model-v9-q4_k_m.gguf) echo c6d411119f061e6878c9b380f0d0e8d1c6b4a543fe91af28056886f2a494b980 ;;
   esac
 }
 

@@ -87,7 +87,7 @@ flowchart LR
 | Recruitment Service | `backend/recruitment-service/` | 8082 | CV, việc làm, công ty, ứng tuyển; gọi M1, M2 |
 | Interview Service | `backend/interview-service/` | 8083 | Phiên phỏng vấn; gọi M3 |
 | Notification Service | `backend/notification-service/` | 8084 | Thông báo realtime và email (qua RabbitMQ) |
-| **M1 · Trích xuất CV** | `ai-service/extraction/` | 8001 | Model `model-finetune` (GGUF Q4_K_M, ~1,1 GB), tự tải từ Hugging Face |
+| **M1 · Trích xuất CV** | `ai-service/extraction/` | 8001 | Model `model-v9` (GGUF Q4_K_M, ~1,1 GB), tự tải từ Hugging Face |
 | **M2 · Matching CV ↔ JD** | `ai-service/matching/service/` | 8003 | bge-m3 + Postgres pgvector (5433) |
 | **M3 · Chấm phỏng vấn** | `ai-service/interview/service/` | 8000 | BERTScore + hiệu chỉnh |
 | Hạ tầng | – | 3307–3310, 6380, 5672/15672, 8025/1025, 3100 | 4 MySQL, Redis, RabbitMQ, Mailpit, Gotenberg |
@@ -149,7 +149,7 @@ cp .env.microservices.example .env
 | Biến | Ý nghĩa |
 |---|---|
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PRIVATE_BUCKET`, `R2_PUBLIC_BUCKET`, `R2_PUBLIC_BASE_URL` | Kho file Cloudflare R2 |
-| `HF_READ_TOKEN` | Để M1 tự tải `model-finetune-q4_k_m.gguf` từ Hugging Face ở lần chạy đầu |
+| `HF_READ_TOKEN` | Để M1 tự tải `model-v9-q4_k_m.gguf` từ Hugging Face ở lần chạy đầu |
 | `CVMATCH_HMAC_KEY` | Khoá HMAC của M2, tạo bằng `openssl rand -hex 32` |
 
 Các biến còn lại (`DB_PASSWORD`, `JWT_SECRET`, `SERVICE_TOKEN`…) để mặc định khi chạy local; đổi trước khi triển khai thật. Không commit `.env`.
@@ -266,7 +266,7 @@ npm run lint
 # M1 · Trích xuất CV (thiếu file GGUF thì tự tải từ Hugging Face nếu có HF_READ_TOKEN)
 cd ai-service/extraction
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-GGUF_MODEL_PATH=../models/cv-extraction/model-finetune-q4_k_m.gguf \
+GGUF_MODEL_PATH=../models/cv-extraction/model-v9-q4_k_m.gguf \
   .venv/bin/python -m uvicorn main:app --port 8001
 ```
 
@@ -281,7 +281,7 @@ curl -s http://127.0.0.1:8081/health      # identity
 curl -s http://127.0.0.1:8082/health      # recruitment
 curl -s http://127.0.0.1:8083/health      # interview
 curl -s http://127.0.0.1:8084/health      # notification
-curl -s http://127.0.0.1:8001/health      # M1: "model": ".../model-finetune-q4_k_m.gguf"
+curl -s http://127.0.0.1:8001/health      # M1: "model": ".../model-v9-q4_k_m.gguf"
 curl -s http://127.0.0.1:8003/health      # M2
 curl -s http://127.0.0.1:8000/health      # M3
 ```

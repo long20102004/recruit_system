@@ -107,6 +107,14 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
             """)
     Page<Job> companyJobs(@Param("companyId") int companyId, @Param("status") JobStatus status, Pageable pageable);
 
+    @Query("""
+            SELECT j FROM Job j WHERE j.company.id = :companyId
+              AND j.status = recruit.demo.enums.JobStatus.PUBLISHED AND j.lockedAt IS NULL
+              AND (j.deadline IS NULL OR j.deadline > CURRENT_TIMESTAMP)
+            ORDER BY j.postedAt DESC, j.id DESC
+            """)
+    List<Job> openJobsOfCompany(@Param("companyId") Integer companyId);
+
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT j FROM Job j WHERE j.id = :id")
     java.util.Optional<Job> findForUpdate(@Param("id") Integer id);

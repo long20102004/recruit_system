@@ -1,0 +1,480 @@
+{
+ "gemma3-1b": {
+  "n": 50,
+  "gguf_gb": 0.81,
+  "vram_mib": 1048,
+  "latency_mean_s": 6.98,
+  "latency_p95_s": 15.74,
+  "out_tokens_mean": 1144,
+  "prompt_tokens_mean": 1555,
+  "json_ok": 50,
+  "cut_or_looped": 2,
+  "A": {
+   "macro_f1": 0.422,
+   "fields_f1": {
+    "education.school": 0.634,
+    "experience.company": 0.265,
+    "experience.job_title": 0.867,
+    "personal_projects.name": 0.395,
+    "skills": 0.494,
+    "certificates": 0.171,
+    "honours": 0.0,
+    "languages.language": 0.364,
+    "skills_canonical": 0.612
+   },
+   "hallucination_rate": 0.2693726937269373
+  },
+  "B": {
+   "macro_f1": 0.467,
+   "fields_f1": {
+    "education.school": 0.667,
+    "experience.company": 0.508,
+    "experience.job_title": 0.815,
+    "personal_projects.name": 0.4,
+    "skills": 0.604,
+    "certificates": 0.2,
+    "honours": 0.0,
+    "languages.language": 0.4,
+    "skills_canonical": 0.612
+   },
+   "hallucination_rate": 0.0
+  }
+ },
+ "gemma3-4b": {
+  "n": 50,
+  "gguf_gb": 2.49,
+  "vram_mib": 3028,
+  "latency_mean_s": 15.23,
+  "latency_p95_s": 28.92,
+  "out_tokens_mean": 1208,
+  "prompt_tokens_mean": 1555,
+  "json_ok": 50,
+  "cut_or_looped": 0,
+  "A": {
+   "macro_f1": 0.679,
+   "fields_f1": {
+    "education.school": 0.978,
+    "experience.company": 0.667,
+    "experience.job_title": 1.0,
+    "personal_projects.name": 0.882,
+    "skills": 0.805,
+    "certificates": 0.0,
+    "honours": 0.2,
+    "languages.language": 0.741,
+    "skills_canonical": 0.835
+   },
+   "hallucination_rate": 0.07712765957446809
+  },
+  "B": {
+   "macro_f1": 0.7,
+   "fields_f1": {
+    "education.school": 0.989,
+    "experience.company": 0.745,
+    "experience.job_title": 0.952,
+    "personal_projects.name": 0.883,
+    "skills": 0.81,
+    "certificates": 0.0,
+    "honours": 0.2,
+    "languages.language": 0.887,
+    "skills_canonical": 0.835
+   },
+   "hallucination_rate": 0.0029585798816568047
+  }
+ },
+ "granite3.3-2b": {
+  "n": 50,
+  "gguf_gb": 1.55,
+  "vram_mib": 2668,
+  "latency_mean_s": 8.72,
+  "latency_p95_s": 13.59,
+  "out_tokens_mean": 1075,
+  "prompt_tokens_mean": 2141,
+  "json_ok": 50,
+  "cut_or_looped": 0,
+  "A": {
+   "macro_f1": 0.621,
+   "fields_f1": {
+    "education.school": 0.905,
+    "experience.company": 0.496,
+    "experience.job_title": 0.918,
+    "personal_projects.name": 0.778,
+    "skills": 0.72,
+    "certificates": 0.089,
+    "honours": 0.278,
+    "languages.language": 0.553,
+    "skills_canonical": 0.855
+   },
+   "hallucination_rate": 0.17422434367541767
+  },
+  "B": {
+   "macro_f1": 0.672,
+   "fields_f1": {
+    "education.school": 0.925,
+    "experience.company": 0.741,
+    "experience.job_title": 0.857,
+    "personal_projects.name": 0.813,
+    "skills": 0.838,
+    "certificates": 0.103,
+    "honours": 0.323,
+    "languages.language": 0.591,
+    "skills_canonical": 0.853
+   },
+   "hallucination_rate": 0.003003003003003003
+  }
+ },
+ "lfm2-1.2b": {
+  "n": 50,
+  "gguf_gb": 0.73,
+  "vram_mib": 1058,
+  "latency_mean_s": 3.49,
+  "latency_p95_s": 8.43,
+  "out_tokens_mean": 966,
+  "prompt_tokens_mean": 2429,
+  "json_ok": 50,
+  "cut_or_looped": 1,
+  "A": {
+   "macro_f1": 0.234,
+   "fields_f1": {
+    "education.school": 0.31,
+    "experience.company": 0.349,
+    "experience.job_title": 0.0,
+    "personal_projects.name": 0.382,
+    "skills": 0.319,
+    "certificates": 0.041,
+    "languages.language": 0.078,
+    "skills_canonical": 0.396
+   },
+   "hallucination_rate": 0.3194444444444444
+  },
+  "B": {
+   "macro_f1": 0.298,
+   "fields_f1": {
+    "education.school": 0.327,
+    "experience.company": 0.415,
+    "personal_projects.name": 0.431,
+    "skills": 0.374,
+    "certificates": 0.077,
+    "languages.language": 0.083,
+    "skills_canonical": 0.378
+   },
+   "hallucination_rate": 0.01020408163265306
+  }
+ },
+ "llama3.2-1b": {
+  "n": 50,
+  "gguf_gb": 0.81,
+  "vram_mib": 1364,
+  "latency_mean_s": 7.3,
+  "latency_p95_s": 17.98,
+  "out_tokens_mean": 1690,
+  "prompt_tokens_mean": 1506,
+  "json_ok": 32,
+  "cut_or_looped": 15,
+  "A": {
+   "macro_f1": 0.038,
+   "fields_f1": {
+    "skills": 0.066,
+    "certificates": 0.0,
+    "honours": 0.0,
+    "skills_canonical": 0.085
+   },
+   "hallucination_rate": 0.28
+  },
+  "B": {
+   "macro_f1": 0.041,
+   "fields_f1": {
+    "skills": 0.082,
+    "certificates": 0.0,
+    "honours": 0.0,
+    "skills_canonical": 0.083
+   },
+   "hallucination_rate": 0.0
+  }
+ },
+ "llama3.2-3b": {
+  "n": 50,
+  "gguf_gb": 2.02,
+  "vram_mib": 3494,
+  "latency_mean_s": 17.77,
+  "latency_p95_s": 40.93,
+  "out_tokens_mean": 1824,
+  "prompt_tokens_mean": 1506,
+  "json_ok": 49,
+  "cut_or_looped": 16,
+  "A": {
+   "macro_f1": 0.453,
+   "fields_f1": {
+    "education.school": 0.878,
+    "experience.company": 0.196,
+    "experience.job_title": 0.72,
+    "personal_projects.name": 0.61,
+    "skills": 0.463,
+    "certificates": 0.0,
+    "honours": 0.0,
+    "languages.language": 0.658,
+    "skills_canonical": 0.556
+   },
+   "hallucination_rate": 0.06984667802385008
+  },
+  "B": {
+   "macro_f1": 0.545,
+   "fields_f1": {
+    "education.school": 0.905,
+    "experience.company": 0.738,
+    "experience.job_title": 0.75,
+    "personal_projects.name": 0.713,
+    "skills": 0.527,
+    "certificates": 0.0,
+    "honours": 0.0,
+    "languages.language": 0.712,
+    "skills_canonical": 0.558
+   },
+   "hallucination_rate": 0.003436426116838488
+  }
+ },
+ "phi4-mini": {
+  "n": 50,
+  "gguf_gb": 2.49,
+  "vram_mib": 4138,
+  "latency_mean_s": 16.44,
+  "latency_p95_s": 47.0,
+  "out_tokens_mean": 1451,
+  "prompt_tokens_mean": 1499,
+  "json_ok": 50,
+  "cut_or_looped": 8,
+  "A": {
+   "macro_f1": 0.649,
+   "fields_f1": {
+    "education.school": 0.872,
+    "experience.company": 0.523,
+    "experience.job_title": 0.808,
+    "personal_projects.name": 0.738,
+    "skills": 0.639,
+    "certificates": 0.462,
+    "honours": 0.312,
+    "languages.language": 0.691,
+    "skills_canonical": 0.799
+   },
+   "hallucination_rate": 0.046153846153846156
+  },
+  "B": {
+   "macro_f1": 0.712,
+   "fields_f1": {
+    "education.school": 0.882,
+    "experience.company": 0.675,
+    "experience.job_title": 0.898,
+    "personal_projects.name": 0.772,
+    "skills": 0.776,
+    "certificates": 0.462,
+    "honours": 0.333,
+    "languages.language": 0.809,
+    "skills_canonical": 0.805
+   },
+   "hallucination_rate": 0.0
+  }
+ },
+ "qwen2.5-1.5b": {
+  "n": 50,
+  "gguf_gb": 0.99,
+  "vram_mib": 1498,
+  "latency_mean_s": 9.43,
+  "latency_p95_s": 34.04,
+  "out_tokens_mean": 1118,
+  "prompt_tokens_mean": 1523,
+  "json_ok": 50,
+  "cut_or_looped": 9,
+  "A": {
+   "macro_f1": 0.348,
+   "fields_f1": {
+    "education.school": 0.79,
+    "experience.company": 0.186,
+    "experience.job_title": 1.0,
+    "personal_projects.name": 0.288,
+    "skills": 0.108,
+    "certificates": 0.0,
+    "honours": 0.0,
+    "languages.language": 0.633,
+    "skills_canonical": 0.127
+   },
+   "hallucination_rate": 0.10948905109489052
+  },
+  "B": {
+   "macro_f1": 0.404,
+   "fields_f1": {
+    "education.school": 0.8,
+    "experience.company": 0.195,
+    "experience.job_title": 1.0,
+    "personal_projects.name": 0.288,
+    "skills": 0.122,
+    "honours": 0.0,
+    "languages.language": 0.704,
+    "skills_canonical": 0.125
+   },
+   "hallucination_rate": 0.03225806451612903
+  }
+ },
+ "qwen3-0.6b": {
+  "n": 50,
+  "gguf_gb": 0.4,
+  "vram_mib": 1904,
+  "latency_mean_s": 4.04,
+  "latency_p95_s": 7.1,
+  "out_tokens_mean": 892,
+  "prompt_tokens_mean": 1527,
+  "json_ok": 50,
+  "cut_or_looped": 0,
+  "A": {
+   "macro_f1": 0.489,
+   "fields_f1": {
+    "education.school": 0.932,
+    "experience.company": 0.554,
+    "experience.job_title": 0.833,
+    "personal_projects.name": 0.807,
+    "skills": 0.232,
+    "certificates": 0.107,
+    "honours": 0.0,
+    "languages.language": 0.641,
+    "skills_canonical": 0.296
+   },
+   "hallucination_rate": 0.034759358288770054
+  },
+  "B": {
+   "macro_f1": 0.539,
+   "fields_f1": {
+    "education.school": 0.932,
+    "experience.company": 0.706,
+    "experience.job_title": 0.852,
+    "personal_projects.name": 0.8,
+    "skills": 0.372,
+    "certificates": 0.114,
+    "honours": 0.0,
+    "languages.language": 0.695,
+    "skills_canonical": 0.378
+   },
+   "hallucination_rate": 0.0
+  }
+ },
+ "qwen3-1.7b": {
+  "n": 50,
+  "gguf_gb": 1.11,
+  "vram_mib": 2608,
+  "latency_mean_s": 7.33,
+  "latency_p95_s": 13.02,
+  "out_tokens_mean": 1113,
+  "prompt_tokens_mean": 1527,
+  "json_ok": 50,
+  "cut_or_looped": 0,
+  "A": {
+   "macro_f1": 0.635,
+   "fields_f1": {
+    "education.school": 0.898,
+    "experience.company": 0.538,
+    "experience.job_title": 0.928,
+    "personal_projects.name": 0.835,
+    "skills": 0.751,
+    "certificates": 0.139,
+    "honours": 0.136,
+    "languages.language": 0.677,
+    "skills_canonical": 0.813
+   },
+   "hallucination_rate": 0.06952965235173825
+  },
+  "B": {
+   "macro_f1": 0.684,
+   "fields_f1": {
+    "education.school": 0.926,
+    "experience.company": 0.75,
+    "experience.job_title": 0.933,
+    "personal_projects.name": 0.838,
+    "skills": 0.786,
+    "certificates": 0.146,
+    "honours": 0.143,
+    "languages.language": 0.822,
+    "skills_canonical": 0.815
+   },
+   "hallucination_rate": 0.0
+  }
+ },
+ "qwen3-4b": {
+  "n": 50,
+  "gguf_gb": 2.5,
+  "vram_mib": 4348,
+  "latency_mean_s": 12.29,
+  "latency_p95_s": 24.92,
+  "out_tokens_mean": 1000,
+  "prompt_tokens_mean": 1527,
+  "json_ok": 50,
+  "cut_or_looped": 0,
+  "A": {
+   "macro_f1": 0.706,
+   "fields_f1": {
+    "education.school": 0.968,
+    "experience.company": 0.814,
+    "experience.job_title": 1.0,
+    "personal_projects.name": 0.847,
+    "skills": 0.855,
+    "certificates": 0.1,
+    "honours": 0.194,
+    "languages.language": 0.682,
+    "skills_canonical": 0.891
+   },
+   "hallucination_rate": 0.008823529411764706
+  },
+  "B": {
+   "macro_f1": 0.72,
+   "fields_f1": {
+    "education.school": 0.968,
+    "experience.company": 0.872,
+    "experience.job_title": 0.984,
+    "personal_projects.name": 0.853,
+    "skills": 0.882,
+    "certificates": 0.105,
+    "honours": 0.194,
+    "languages.language": 0.726,
+    "skills_canonical": 0.894
+   },
+   "hallucination_rate": 0.0
+  }
+ },
+ "smollm3-3b": {
+  "n": 50,
+  "gguf_gb": 1.92,
+  "vram_mib": 2928,
+  "latency_mean_s": 12.52,
+  "latency_p95_s": 37.64,
+  "out_tokens_mean": 1369,
+  "prompt_tokens_mean": 1538,
+  "json_ok": 50,
+  "cut_or_looped": 5,
+  "A": {
+   "macro_f1": 0.552,
+   "fields_f1": {
+    "education.school": 0.917,
+    "experience.company": 0.627,
+    "experience.job_title": 0.952,
+    "personal_projects.name": 0.853,
+    "skills": 0.464,
+    "certificates": 0.0,
+    "honours": 0.174,
+    "languages.language": 0.41,
+    "skills_canonical": 0.572
+   },
+   "hallucination_rate": 0.0449438202247191
+  },
+  "B": {
+   "macro_f1": 0.589,
+   "fields_f1": {
+    "education.school": 0.957,
+    "experience.company": 0.707,
+    "experience.job_title": 0.982,
+    "personal_projects.name": 0.86,
+    "skills": 0.569,
+    "certificates": 0.0,
+    "honours": 0.2,
+    "languages.language": 0.451,
+    "skills_canonical": 0.578
+   },
+   "hallucination_rate": 0.0
+  }
+ }
+}

@@ -18,6 +18,7 @@ import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 
@@ -118,6 +119,15 @@ public class R2StorageService implements StorageService {
         if (key == null || key.isBlank()) return null;
         String base = props.getPublicBaseUrl();
         return (base.endsWith("/") ? base : base + "/") + key;
+    }
+
+    @Override
+    public void deletePrivate(String key) {
+        try {
+            client.deleteObject(DeleteObjectRequest.builder().bucket(props.getPrivateBucket()).key(key).build());
+        } catch (S3Exception ex) {
+            if (ex.awsErrorDetails() == null || !"NoSuchKey".equals(ex.awsErrorDetails().errorCode())) throw ex;
+        }
     }
 
     @Override

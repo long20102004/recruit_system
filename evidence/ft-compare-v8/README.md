@@ -116,3 +116,16 @@ In đậm: khoảng tin cậy không chứa 0.
 | `data/` | Tóm tắt tập train, CV tổng hợp và cách chia (chỉ doc id, không có thông tin cá nhân) |
 
 Dự đoán từng CV có chứa thông tin cá nhân nên **không** để ở đây. Chúng nằm trong `ai-service/extraction/data/ft_compare/run_v8/` (gitignore).
+
+## 8. Chấm lại với nhãn tác giả đối chiếu (2026-12-12)
+
+Tác giả đối chiếu 50 CV của tập test với PDF gốc bằng `ai-service/extraction/tools/label_review` (giao diện không hiện dự đoán của mô hình) và sửa nhãn ở 23 CV. Sáu giá trị không có trong văn bản đầu vào được trả về nhãn cũ theo quyết định của người đối chiếu, sau lần chấm đầu. Dự đoán của hai mô hình giữ nguyên. Kết quả ở `human/report.md` và `human/results.json`, là số liệu dùng trong báo cáo; các mục 4–5 ở trên là số liệu với nhãn cũ.
+
+| Macro F1 | base | v8 | v8 − base [CI95] |
+|---|---:|---:|---|
+| A | 0,618 | 0,800 | +0,181 [0,130; 0,241] |
+| B | 0,683 | 0,804 | +0,121 [0,075; 0,177] |
+
+## 9. Đo lại trên RTX 3090 (2026-12-12)
+
+Báo cáo dùng số liệu suy luận đo lại trên RTX 3090, xem `evidence/rtx3090`. Các mục trên là số liệu đo trên RTX 5060 Ti, giữ để đối chiếu.

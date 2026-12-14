@@ -36,7 +36,7 @@ class RbacCoverageTest {
     @Test
     void everyEndpointDeclaresKnownScreenAction() throws IOException {
         Set<String> seeded = seededCells();
-        assertEquals(58, seeded.size());
+        assertEquals(61, seeded.size());
         List<String> problems = new ArrayList<>();
         int guarded = 0;
         for (Path file : sources("Controller.java")) {
@@ -99,12 +99,18 @@ class RbacCoverageTest {
     }
 
     private static Set<String> seededCells() throws IOException {
-        String sql = Files.readString(Path.of("src/main/resources/db/migration/V10__rbac_menu_screen.sql"));
-        int start = sql.indexOf("INSERT INTO screen_actions");
-        Matcher m = Pattern.compile("SELECT '([A-Z_]+)' AS c, '([A-Z]+)' AS a")
-                .matcher(sql.substring(start, sql.indexOf("INSERT INTO screen_routes")));
         Set<String> out = new HashSet<>();
-        while (m.find()) out.add(m.group(1) + ":" + m.group(2));
+        Pattern block = Pattern.compile("INSERT\\s+(?:IGNORE\\s+)?INTO\\s+screen_actions\\b([^;]*);", Pattern.CASE_INSENSITIVE);
+        Pattern cell = Pattern.compile("SELECT '([A-Z_]+)' AS c, '([A-Z]+)' AS a");
+        try (Stream<Path> migrations = Files.list(Path.of("src/main/resources/db/migration"))) {
+            for (Path file : migrations.filter(p -> p.getFileName().toString().matches("V\\d+__.*\\.sql")).toList()) {
+                Matcher bm = block.matcher(Files.readString(file));
+                while (bm.find()) {
+                    Matcher m = cell.matcher(bm.group(1));
+                    while (m.find()) out.add(m.group(1) + ":" + m.group(2));
+                }
+            }
+        }
         return out;
     }
 

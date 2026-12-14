@@ -25,6 +25,8 @@ import { RecruiterJobsPage } from "./pages/recruiter/RecruiterJobsPage";
 import { RecruiterJobEditorPage } from "./pages/recruiter/RecruiterJobEditorPage";
 import { RecruiterCandidatesPage } from "./pages/recruiter/RecruiterCandidatesPage";
 import { RecruiterMatchingPage } from "./pages/recruiter/RecruiterMatchingPage";
+import { RecruiterCvImportPage } from "./pages/recruiter/RecruiterCvImportPage";
+import { RecruiterCvImportDetailPage } from "./pages/recruiter/RecruiterCvImportDetailPage";
 import { RecruiterInterviewsPage } from "./pages/recruiter/RecruiterInterviewsPage";
 import type { PermissionRequirement } from "./utils/permissions";
 import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
@@ -220,6 +222,22 @@ function AppRoutes() {
         element={
           <RequireAuth perm="COM_MATCHING:VIEW">
             <RecruiterMatchingPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/recruiter/cv-imports"
+        element={
+          <RequireAuth perm="COM_CV_IMPORT:VIEW">
+            <RecruiterCvImportPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/recruiter/cv-imports/:id"
+        element={
+          <RequireAuth perm="COM_CV_IMPORT:VIEW">
+            <RecruiterCvImportDetailPage />
           </RequireAuth>
         }
       />

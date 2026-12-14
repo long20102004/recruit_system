@@ -1,0 +1,15 @@
+[
+ {"key":"qwen3-0.6b","repo":"unsloth/Qwen3-0.6B","family":"qwen3","no_think":true},
+ {"key":"qwen3-1.7b","repo":"unsloth/Qwen3-1.7B","family":"qwen3","no_think":true},
+ {"key":"qwen3-4b","repo":"unsloth/Qwen3-4B","family":"qwen3","no_think":true},
+ {"key":"gemma3-1b","repo":"unsloth/gemma-3-1b-it","family":"gemma3"},
+ {"key":"gemma3-4b","repo":"unsloth/gemma-3-4b-it","family":"gemma3"},
+ {"key":"llama3.2-1b","repo":"unsloth/Llama-3.2-1B-Instruct","family":"llama"},
+ {"key":"llama3.2-3b","repo":"unsloth/Llama-3.2-3B-Instruct","family":"llama"},
+ {"key":"phi4-mini","repo":"unsloth/Phi-4-mini-instruct","family":"phi"},
+ {"key":"smollm3-3b","repo":"HuggingFaceTB/SmolLM3-3B","family":"smollm3","no_think":true},
+ {"key":"granite3.3-2b","repo":"ibm-granite/granite-3.3-2b-instruct","family":"granite"},
+ {"key":"lfm2-1.2b","repo":"LiquidAI/LFM2-1.2B","family":"lfm2"},
+ {"key":"qwen2.5-1.5b","repo":"Qwen/Qwen2.5-1.5B-Instruct","family":"qwen2.5"},
+ {"key":"qwen3-8b","repo":"unsloth/Qwen3-8B-GGUF","family":"qwen3","no_think":true,"prebuilt_gguf":"Qwen3-8B-Q4_K_M.gguf"}
+]

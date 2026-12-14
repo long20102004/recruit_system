@@ -148,7 +148,7 @@ def test_optional_fixed_not_required_for_fold(data):
 def test_fixed_count(data):
     (data / "fixed_test/gold_reviewed_unseen.jsonl").write_text(
         json.dumps(row(prompt=False)) + "\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="exactly 34"):
+    with pytest.raises(ValueError, match="34 .* or 60"):
         cli.load_data(data, "full", "train")
 
 
