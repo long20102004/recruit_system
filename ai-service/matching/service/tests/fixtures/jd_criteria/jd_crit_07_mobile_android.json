@@ -1,0 +1,47 @@
+{
+  "jd_id": "jd-crit-07",
+  "title": "Junior Android Developer",
+  "company_intro": "Nhóm phát triển ứng dụng ghi nhận dữ liệu tại hiện trường.\nỨng dụng cần hoạt động khi kết nối yếu hoặc gián đoạn.\nĐội có thiết bị thật để thử nghiệm tại văn phòng.\nVị trí đặt tại Hà Nội.",
+  "skills": [
+    {
+      "name": "Kotlin",
+      "required": true
+    },
+    {
+      "name": "Git",
+      "required": true
+    },
+    {
+      "name": "REST API",
+      "required": true
+    },
+    {
+      "name": "Java",
+      "required": false
+    }
+  ],
+  "requirements": [
+    "Hiểu biết về Android SDK.",
+    "Có kinh nghiệm dùng Room.",
+    "Kinh nghiệm với Gradle.",
+    "Tốt nghiệp Cao đẳng ngành CNTT."
+  ],
+  "preferred": [
+    "Quen với Jetpack Compose.",
+    "Biết dùng Firebase.",
+    "Quen với Espresso.",
+    "Kinh nghiệm với Crashlytics."
+  ],
+  "responsibilities": [
+    "Phát triển luồng lưu biểu mẫu ngoại tuyến.",
+    "Thiết kế cơ chế đồng bộ theo lô.",
+    "Kiểm thử luồng khôi phục khi mất kết nối.",
+    "Theo dõi hệ thống ghi nhận lỗi trên thiết bị thật."
+  ],
+  "benefits": [
+    "Hỗ trợ ăn trưa",
+    "Máy thử do công ty cấp",
+    "Bảo hiểm sức khỏe",
+    "Nghỉ phép năm"
+  ]
+}

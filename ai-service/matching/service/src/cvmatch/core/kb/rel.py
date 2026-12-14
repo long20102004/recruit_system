@@ -54,3 +54,37 @@ class RoleDistance:
         if g1 == g2:
             return 1.0
         return self.m.get(frozenset((g1, g2)), 0.0)
+
+
+class RoleRelV2:
+    """rel(g*, g) cua matching v2 (thiet ke retrieval muc 6.1): 1,0 cung nhom · `adjacent` (0,6) khi hai nhom ke truc
+    tiep trong KB · 0 con lai. "Ke truc tiep" = role_distance.m >= `adjacent_min_m` (plan Q-2: 0,5)."""
+
+    def __init__(self, snapshot: KBSnapshot, *, same: float = 1.0, adjacent: float = 0.6,
+                 adjacent_min_m: float = 0.5, method: str = "hypothesis"):
+        self.same, self.adjacent = same, adjacent
+        self.groups = sorted(snapshot.role_groups())
+        dist = RoleDistance(snapshot, method)
+        self.adj: dict[str, set[str]] = {g: set() for g in self.groups}
+        for pair, m in dist.m.items():
+            if m >= adjacent_min_m and len(pair) == 2:
+                a, b = sorted(pair)
+                self.adj.setdefault(a, set()).add(b)
+                self.adj.setdefault(b, set()).add(a)
+
+    @classmethod
+    def from_config(cls, snapshot: KBSnapshot, role_cfg) -> "RoleRelV2":
+        """`role_cfg`: `retrieve.role`."""
+        return cls(snapshot, same=role_cfg.rel.same, adjacent=role_cfg.rel.adjacent,
+                   adjacent_min_m=role_cfg.adjacent_min_m)
+
+    def __call__(self, target: str | None, group: str | None) -> float:
+        if not target or not group:
+            return 0.0
+        if target == group:
+            return self.same
+        return self.adjacent if group in self.adj.get(target, ()) else 0.0
+
+    def related(self, group: str) -> list[str]:
+        """Moi nhom dich g* co rel(g*, group) > 0 (gom chinh no)."""
+        return sorted({group, *self.adj.get(group, ())})

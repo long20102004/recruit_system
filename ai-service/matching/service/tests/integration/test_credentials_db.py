@@ -69,27 +69,3 @@ def test_stored_without_school_name(svc):
     assert all("school" not in e for r in anon for e in r["anon_json"]["education"])
     assert meta["school_tags"] == ["bach_khoa"] and meta["gpa_min"] == pytest.approx(0.75)
     assert meta["lang_req"] == [{"lang": "en", "cefr": 3.0, "text": "TOEIC 550"}]
-
-
-def test_requirements_change_ranking_and_explain(svc):
-    ids = _ids(svc)
-    m = svc.match_jd("CRED-1", N=10, ref_ym="2026-11")
-    by = {it.cv_id: it for it in m.final_items}
-    bk, x = by[ids["bk"]], by[ids["x"]]
-    assert (bk.features.C2, bk.features.C3, bk.features.C4) == (1.0, 1.0, 1.0)
-    assert x.features.C2 == 0.0 and x.features.C3 == pytest.approx(0.2) and x.features.C4 == pytest.approx(0.5385, abs=1e-4)   # TOEIC 400 ~ A2+ (2,54) so voi B1
-    assert bk.rank == 1 and bk.score > x.score
-    assert "check_language" not in bk.flags                       # yeu cau doc duoc diem -> da cham
-    assert bk.credential_facts.languages[0].cv == "IELTS 6.0" and bk.credential_facts.languages[0].met
-
-    ex = svc.explain(m.run_id, ids["bk"])["text"]
-    assert "Tiếng Anh: IELTS 6.0 (JD cần TOEIC 550; quy đổi theo khung CEFR)." in ex
-    assert "Trường: Đại học Bách khoa Hà Nội" in ex
-    gap = svc.explain(m.run_id, ids["x"])["text"]
-    assert "JD cần TOEIC 550; CV ghi TOEIC 400" in gap
-
-    # JD khong nhac truong / GPA / ngoai ngu -> hai CV bang diem (C2-C4 bi bo)
-    plain = svc.match_jd("CRED-0", N=10, ref_ym="2026-11")
-    s = {it.cv_id: it for it in plain.final_items}
-    assert s[ids["bk"]].score == s[ids["x"]].score
-    assert all(s[i].features.C2 is None and s[i].missing.get("C2") == "jd_side" for i in ids.values())

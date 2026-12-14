@@ -46,6 +46,23 @@ class JdIngestResult(_Out):
     detail: dict[str, Any] = Field(default_factory=dict)
 
 
+class CriterionOut(BaseModel):
+    criterion_id: str
+    type: str
+    required: bool
+    critical: bool
+    group_no: int | None
+    text_raw: str
+    object_concepts: list[str]
+    fields: dict[str, Any]
+
+
+class JdCriteriaOut(BaseModel):
+    jd_id: str
+    jd_version: int
+    criteria: list[CriterionOut]
+
+
 class JdStatusIn(BaseModel):
     status: JdStatus
 
@@ -63,18 +80,19 @@ class HardFilters(BaseModel):
 
 
 class MatchIn(BaseModel):
-    K: int | None = Field(None, ge=1, le=5000, description="so CV Retrieve giu lai (mac dinh retrieve.K)")
+    K: int | None = Field(None, ge=1, le=5000, description="so CV Retrieve giu lai (mac dinh retrieve.modes.sourcing.K)")
     N: int | None = Field(None, ge=1, le=500, description="so CV tra ve sau Rerank (mac dinh rerank.N)")
     hard_filters: HardFilters | None = None
     exclude_cv_ids: list[str] = Field(default_factory=list, description="vd CV da phong van")
     include_cv_ids: list[str] | None = Field(
         None, description="chi xet cac CV nay (vd ung vien da nop don); null = ca kho. Pool <= "
-                          "retrieve.pool_rerank_all_max -> cham va tra TOAN BO pool (bo qua K, N nho hon). "
-                          "rr-1.2: diem mot cap khong phu thuoc pool")
-    views: list[View] | None = Field(None, description="mac dinh retrieve.views_enabled")
+                          "retrieve.modes.applicant.bypass_max -> cham va tra TOAN BO pool (bo qua K, N nho hon). "
+                          "Nguong mac dinh: 300.")
+    views: list[View] | None = Field(None, description="bo qua va tra canh bao views_ignored")
     ref_ym: str | None = Field(None, pattern=r"^\d{4}-\d{2}$", description="thang tham chieu B1 (mac dinh thang nay)")
     only_recommendable: bool = Field(False, description="chi CV cua ung vien dong y nhan goi y (PATCH /cv/{id})")
     min_score: int | None = Field(None, ge=0, le=100, description="chi tra CV co diem >= nguong (goi y tin moi)")
+    critical_criteria: list[str] = Field(default_factory=list, description="criterion_id quan trong cho lan match nay")
     background: bool = False
 
 
@@ -97,7 +115,7 @@ class SkillSummary(BaseModel):
 class ItemDetail(BaseModel):
     features: dict[str, float | None] = Field(
         default_factory=dict,
-        description="A1, A2, B1-B5, C1-C4 trong [0,1] (C2 truong, C3 GPA, C4 ngoai ngu); null = tat hoac thieu du lieu")
+        description="Feature cua rerank-12 va rerank-L8, kem DM; null khi thieu du lieu")
     skills: SkillSummary = Field(default_factory=SkillSummary)
 
 
@@ -107,6 +125,7 @@ class MatchItem(ItemDetail):
     score: int = Field(..., ge=0, le=100)
     band: Literal["high", "mid", "low"]
     cap_applied: bool
+    gated: bool = False
     flags: list[str]
 
 
@@ -119,6 +138,7 @@ class MatchOut(BaseModel):
     items: list[MatchItem]
     warnings: list[dict[str, Any]]
     timings: dict[str, float]
+    degraded: str | None = None
 
 
 class ReverseFilters(BaseModel):
@@ -127,7 +147,7 @@ class ReverseFilters(BaseModel):
 
 
 class MatchCvIn(BaseModel):
-    K: int | None = Field(None, ge=1, le=500, description="mac dinh min(reverse.K_max, so JD mo)")
+    K: int | None = Field(None, ge=1, le=500, description="mac dinh retrieve.modes.cv_to_jd.K")
     N: int | None = Field(None, ge=1, le=100, description="mac dinh rerank.reverse_N (10)")
     hard_filters: ReverseFilters | None = None
     exclude_jd_ids: list[str] = Field(default_factory=list)
@@ -144,6 +164,7 @@ class MatchCvItem(ItemDetail):
     score: int = Field(..., ge=0, le=100)
     band: Literal["high", "mid", "low"]
     cap_applied: bool
+    gated: bool = False
     flags: list[str]
 
 
@@ -155,6 +176,7 @@ class MatchCvOut(BaseModel):
     items: list[MatchCvItem]
     warnings: list[dict[str, Any]]
     timings: dict[str, float]
+    degraded: str | None = None
 
 
 class PreviewIn(BaseModel):
@@ -178,6 +200,7 @@ class PreviewOut(BaseModel):
     explanations: list[PreviewExplain] = Field(default_factory=list)
     warnings: list[dict[str, Any]] = Field(default_factory=list)
     detail: dict[str, Any] = Field(default_factory=dict)
+    degraded: str | None = None
 
 
 class ExplainOut(_Out):
@@ -188,9 +211,13 @@ class ExplainOut(_Out):
     band: str
     band_label: str
     cap_applied: bool
+    gated: bool = False
     text: str
     sections: dict[str, Any]
     cache_key: str
+    degraded: str | None = None
+    criteria: list[dict[str, Any]] = Field(default_factory=list)
+    contributions: dict[str, Any] = Field(default_factory=dict)
 
 
 class JobOut(BaseModel):
@@ -203,6 +230,11 @@ class JobOut(BaseModel):
     error: str | None = None
 
 
+class TokenStoreStatus(BaseModel):
+    status: Literal["ok", "missing_tables", "unavailable"]
+    model_rev: str
+
+
 class HealthOut(_Out):
     status: str = Field(..., description="ok | degraded (DB loi -> HTTP 503)")
     db: str = "ok"
@@ -213,6 +245,8 @@ class HealthOut(_Out):
     n_cv: int
     n_jd_open: int = 0
     index_memory_mb: dict[str, float]
+    model_rev: str
+    token_store: TokenStoreStatus
 
 
 class ErrorOut(BaseModel):

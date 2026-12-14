@@ -3,8 +3,7 @@ import numpy as np
 from cvmatch.core.config import load_config
 from cvmatch.core.models import FakeEncoder
 from cvmatch.rerank.bertscore.align import align_words
-from cvmatch.rerank.bertscore.cache import TokenCache
-from cvmatch.rerank.bertscore.engine import BertScorer
+from cvmatch.evaluation.golden.reference import ReferenceBertScorer
 from cvmatch.rerank.bertscore.prepare import prepare
 
 
@@ -28,18 +27,15 @@ def test_prepare_keeps_case_and_tech_digits(matcher):
 
 
 def scorer(matcher=None):
-    return BertScorer(FakeEncoder(), load_config().bertscore, matcher)
+    return ReferenceBertScorer(FakeEncoder(), load_config().bertscore, matcher)
 
 
-def test_recall_matrix_shape_identity_and_cache():
+def test_recall_matrix_shape_and_identity():
     s = scorer()
     R = s.recall_matrix(["Xây dựng API backend", "Tối ưu truy vấn"],
                         ["Xây dựng API backend", "Thiết kế banner", ""])
     assert R.shape == (2, 3)
     assert np.isclose(R[0, 0], 1.0) and R[0, 1] < 1.0 and R[0, 2] == 0.0
-    h0 = s.cache.hits
-    s.recall_matrix(["Xây dựng API backend"], ["Thiết kế banner"])
-    assert s.cache.hits > h0                                       # lan hai trung cache
 
 
 def test_recall_vs_precision_asymmetry():
@@ -67,13 +63,3 @@ def test_align_words(matcher):
     assert {"API", "thanh", "toán", "hệ", "thống"} <= set(matched)
     assert {"Thiết", "kế", "phát", "triển"} <= set(missing)
     assert "và" not in matched + missing and "cho" not in matched + missing
-
-
-def test_cache_lru_limit_and_purge():
-    from cvmatch.core.models.base import TokenEmb
-    c = TokenCache("cfg", max_bytes=3 * 4 * 1024)
-    for k in "abcd":
-        c.put_many({k: TokenEmb(["x"], [(0, 1)], np.ones((1, 1024), np.float32))})
-    assert list(c._mem) == ["b", "c", "d"]
-    c.purge(["c"])
-    assert list(c._mem) == ["b", "d"]

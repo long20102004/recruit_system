@@ -1,0 +1,47 @@
+{
+  "jd_id": "jd-crit-13",
+  "title": "Fresher Data Analyst",
+  "company_intro": "Nhóm phân tích hỗ trợ các phòng khám theo dõi lịch hẹn.\nDữ liệu phục vụ báo cáo đã được tổng hợp theo cơ sở.\nNhân viên mới có người hướng dẫn trong tháng đầu tiên.\nVị trí làm việc tại Hà Nội.",
+  "skills": [
+    {
+      "name": "SQL",
+      "required": true
+    },
+    {
+      "name": "Python",
+      "required": true
+    },
+    {
+      "name": "R",
+      "required": false
+    },
+    {
+      "name": "Git",
+      "required": false
+    }
+  ],
+  "requirements": [
+    "Tốt nghiệp Đại học ngành CNTT hoặc ngành liên quan.",
+    "Sử dụng được Excel.",
+    "Thành thạo Power BI.",
+    "Cẩn thận, ham học hỏi."
+  ],
+  "preferred": [
+    "Kinh nghiệm trong lĩnh vực y tế.",
+    "Kinh nghiệm với Tableau.",
+    "Quen với PostgreSQL.",
+    "Biết dùng pandas."
+  ],
+  "responsibilities": [
+    "Phân tích tỷ lệ bỏ hẹn theo từng cơ sở.",
+    "Xây dựng bảng theo dõi thời gian chờ theo tuần.",
+    "Kiểm thử quy tắc tính số lượt hẹn bị hủy.",
+    "Hỗ trợ nhóm vận hành đối chiếu số liệu trước khi công bố."
+  ],
+  "benefits": [
+    "Hỗ trợ ăn trưa",
+    "Phụ cấp đi lại",
+    "Bảo hiểm sức khỏe",
+    "Nghỉ phép năm"
+  ]
+}

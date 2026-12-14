@@ -1,0 +1,49 @@
+{
+  "jd_id": "jd-crit-04",
+  "title": "Mid Backend Developer",
+  "company_intro": "Nhóm xây dựng dịch vụ cho đối tác tại Việt Nam và Singapore.\nTài liệu tích hợp sử dụng tiếng Anh.\nĐội phụ trách dịch vụ từ lúc phát triển đến khi bàn giao.\nLàm việc kết hợp tại văn phòng Hà Nội.",
+  "level": "Mid",
+  "skills": [
+    {
+      "name": "Java",
+      "required": true
+    },
+    {
+      "name": "REST API",
+      "required": true
+    },
+    {
+      "name": "Git",
+      "required": true
+    },
+    {
+      "name": "Redis",
+      "required": false
+    }
+  ],
+  "requirements": [
+    "2+ years with Spring Boot",
+    "Ưu tiên ứng viên có kinh nghiệm fintech",
+    "Biết Docker là một lợi thế",
+    "Nice to have: Kubernetes",
+    "Chịu được áp lực"
+  ],
+  "preferred": [
+    "Có thể đọc truy vấn SQL.",
+    "Hands-on experience with Kafka.",
+    "IELTS 6.0 or higher.",
+    "Quen với CI/CD."
+  ],
+  "responsibilities": [
+    "Design a migration plan for client integrations.",
+    "Triển khai cơ chế retry cho webhook đối tác.",
+    "Monitor error budgets for partner endpoints.",
+    "Hỗ trợ nhóm tích hợp tái hiện lỗi xác thực."
+  ],
+  "benefits": [
+    "Bảo hiểm sức khỏe",
+    "Flexible hours",
+    "Ngân sách học ngoại ngữ",
+    "Phụ cấp ăn trưa"
+  ]
+}

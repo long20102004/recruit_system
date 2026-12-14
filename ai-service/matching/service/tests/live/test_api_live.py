@@ -21,7 +21,7 @@ API = os.environ.get("CVMATCH_API_URL", "http://127.0.0.1:8090")
 @pytest.fixture(scope="module")
 def runner():
     try:
-        state = load_state()
+        state = load_state(os.environ.get("CVMATCH_DEMO_STATE"))
     except FileNotFoundError as e:
         pytest.skip(str(e))
     try:

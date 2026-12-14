@@ -1,0 +1,61 @@
+# Matching v2 (rr-2.0): the boi canh cua mot kinh nghiem (G1, G2) va cua tieu chi context_duration JD.
+# So khop tren tieu de + mo ta + bullet cua kinh nghiem (chu thuong, co dau / bo dau).
+# kind cua kinh nghiem: project_personal -> personal; bullet hoc tap (is_coursework) -> course.
+# Can nguoi duy tri.
+tags:
+  production:
+    - production
+    - môi trường thật
+    - môi trường sản xuất
+    - hệ thống thật
+    - go-live
+    - golive
+    - live system
+    - người dùng thật
+    - real users
+  enterprise:
+    - enterprise
+    - doanh nghiệp lớn
+    - tập đoàn
+    - ngân hàng
+    - corporate
+    - bank
+    - erp
+    - hệ thống nội bộ doanh nghiệp
+  outsourcing:
+    - outsourcing
+    - outsource
+    - gia công
+    - offshore
+    - khách hàng nước ngoài
+    - khách hàng nhật
+    - onsite khách hàng
+    - client project
+  product:
+    - sản phẩm
+    - product company
+    - in-house
+    - công ty sản phẩm
+    - saas
+  startup:
+    - startup
+    - khởi nghiệp
+    - start-up
+  lab:
+    - phòng thí nghiệm
+    - lab
+    - nghiên cứu khoa học
+    - research project
+  personal:
+    - dự án cá nhân
+    - personal project
+    - side project
+  course:
+    - đồ án
+    - bài tập lớn
+    - môn học
+    - khóa học
+    - khoá học
+    - capstone
+    - coursework
+    - course project

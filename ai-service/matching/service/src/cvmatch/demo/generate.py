@@ -220,7 +220,7 @@ def make_jd(j: int, rng: random.Random, role: str, level_idx: int) -> tuple[dict
           "skills": skills, "requirements": reqs, "benefits": ["Lương tháng 13", "Bảo hiểm sức khoẻ"],
           "status": "open"}
     if rng.random() > 0.08:
-        jd["responsibilities"] = resp                       # vai JD thieu trach nhiem (B4 null phia JD)
+        jd["responsibilities"] = resp                       # vai JD thieu trach nhiem (B1 thieu phia JD)
     if min_years is not None:
         jd["min_years"] = min_years
     if lvl_rank in (2, 3) and rng.random() < 0.3:

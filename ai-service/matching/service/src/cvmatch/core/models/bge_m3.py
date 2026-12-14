@@ -104,11 +104,11 @@ class BgeM3:
             chunks.append(cur)
         return chunks
 
-    def _encode_raw(self, texts: list[str], batch_size: int) -> EncodeResult:
+    def _encode_raw(self, texts: list[str], batch_size: int, max_len: int | None = None) -> EncodeResult:
         dense = np.zeros((len(texts), self.dim), dtype=np.float32)
         sparse: list[dict[str, float]] = [{} for _ in texts]
         for idx, batch in self._batches(texts, batch_size):
-            enc, out, _ = self._forward(batch, self.max_len, hidden_states=False)
+            enc, out, _ = self._forward(batch, max_len or self.max_len, hidden_states=False)
             last = out.last_hidden_state
             with self.torch.inference_mode():
                 cls = self.torch.nn.functional.normalize(last[:, 0].float(), dim=-1).cpu().numpy()
@@ -127,8 +127,15 @@ class BgeM3:
                 sparse[i] = weights
         return EncodeResult(dense=dense, sparse=sparse)
 
-    def encode(self, texts: list[str], batch_size: int | None = None) -> EncodeResult:
+    def encode(self, texts: list[str], batch_size: int | None = None, *,
+               max_tokens: int | None = None) -> EncodeResult:
+        """`max_tokens`: cat van ban o so token nay (giu phan dau) thay vi chia doan + trung binh (matching v2:
+        vector tai lieu cat o 2.048 token, kinh nghiem gan nhat luon duoc giu)."""
         bs = batch_size or self.batch_size
+        if max_tokens is not None:
+            with _LOCK:
+                return self._run_with_oom_retry(lambda t, b: self._encode_raw(t, b, max_tokens),
+                                                [t or "" for t in texts], bs)
         pieces, owner = [], []
         for i, t in enumerate(texts):
             for c in self._chunks(t or ""):

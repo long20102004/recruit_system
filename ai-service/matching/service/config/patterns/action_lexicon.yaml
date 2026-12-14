@@ -1,0 +1,773 @@
+# Matching v2 (rr-2.0): lop hanh dong cua span CV va tieu chi trach nhiem JD (thiet ke rerank muc 7).
+# So khop tren van ban chu thuong co dau (va ban bo dau), theo ranh gioi tu, trong `window_words` tu dau tien cua cau.
+# Uu tien vi tri som, sau do cum dai hon o cung vi tri, roi `priority`.
+# Khong khop -> "none". Can nguoi duy tri.
+window_words: 8
+# Lop chi bo nghia: khi trong cua so con dau hieu cua lop khac thi lay lop do ("Hỗ trợ kiểm thử" -> TEST, muc so huu
+# co dong tu theo sau). Chi dung mot minh ("Tham gia các buổi họp") moi la SUPPORT. (plan M02)
+modifier: SUPPORT
+standalone:
+  - tìm hiểu
+  - học cách
+  - quan sát
+  - observe
+  - observed
+  - observing
+  - theo dõi quá trình
+  - xem kết quả
+  - xem báo cáo
+  - đọc ghi chú
+  - góp ý
+  - learned how
+  - reviewed how
+  - review how
+head_classes:
+  BUILD: [author, authored, authoring, deliver, delivered, prototype, prototyped, package, add, added, apply, applied, replace, replaced, train, trained, setup, connect, version, di trú, tách gói, xây luồng, gắn liên kết, gắn mã, hoàn thiện hồ sơ]
+  OPERATE: [enforce, enforced, track expiring, track incidents, tracked, triage, triaged, provision, provisioned, symbolicate, reduced, cắt giảm, quản lý lịch gửi duyệt]
+  ANALYZE: [compare, compared, comparing, review, reviewed, reviewing, investigate, investigated, document, documented, profile, profiled, conduct interviews, conduct contextual interviews, bóc tách văn bản]
+  TEST: [run pre-release checks, run packet-level diagnostics, conduct benchmark, viết kiểm thử, write evaluation scripts]
+priority: [LEAD, DESIGN, OPERATE, BUILD, TEST, ANALYZE, SUPPORT]
+classes:
+  LEAD:
+    - dẫn dắt
+    - quản lý nhóm
+    - quản lý đội
+    - phụ trách nhóm
+    - trưởng nhóm
+    - lãnh đạo
+    - điều phối nhóm
+    - hướng dẫn thành viên
+    - kèm cặp
+    - đào tạo thành viên
+    - chủ trì
+    - điều phối
+    - hướng dẫn đội
+    - hướng dẫn nhóm
+    - hướng dẫn kỹ sư
+    - tổ chức họp
+    - tổ chức các buổi
+    - tổ chức đào tạo
+    - tổ chức workshop
+    - tổ chức đánh giá
+    - tổ chức diễn tập
+    - quản lý tiến độ
+    - quản lý lịch phát hành
+    - quản lý change requests
+    - quản lý technical change requests
+    - lead
+    - led
+    - leading
+    - managed
+    - manage
+    - mentored
+    - mentor
+    - supervised
+    - headed
+    # "coordinate" dung rieng cung co nghia toa do.
+    - coordinate with
+    - coordinate directly
+    - coordinate trực tiếp
+    - coordinate với
+    - coordinate annotation
+    - coordinate bug triage
+    - coordinate change requests
+    - coordinate closed-beta
+    - coordinate cloud cost
+    - coordinate cross-team
+    - coordinate design system
+    - coordinate external auditors
+    - coordinate fix
+    - coordinate integration
+    - coordinate int8 calibration
+    - coordinate operational readiness
+    - coordinate pagerduty
+    - coordinate phased
+    - coordinate regular feedback
+    - coordinate remediation
+    - coordinate schema
+    - coordinate staged
+    - coordinate technical
+    - coordinate time-boxed
+    - coordinate uat
+    - coordinate user acceptance
+    - coordinate zero-downtime
+    - coordinated
+    - coordinating
+    - facilitate
+    - facilitated
+    - facilitating
+    - manage a team
+    - managing a team
+    - managing teams
+    - managing engineers
+    - mentoring
+    - supervise
+    - supervising
+    - run weekly standups
+    - run weekly refinement
+    - run weekly cross-squad
+    - run quarterly planning
+    - run quarterly tabletop
+    - establish bi-weekly release trains
+    - established weekly bias reviews
+    - establishing a review cadence
+    - train support specialists
+    - trained support specialists
+    - training support specialists
+  DESIGN:
+    - thiết kế
+    - kiến trúc
+    - đề xuất giải pháp
+    - đề xuất kiến trúc
+    - lên kiến trúc
+    - hoạch định
+    - lập kế hoạch
+    - lập sơ đồ
+    - lập bảng ánh xạ
+    - định nghĩa đặc tả
+    - định nghĩa payload
+    - định nghĩa business glossary
+    - xác định yêu cầu
+    - xác định quy tắc
+    - soạn tiêu chuẩn
+    - chuẩn hóa tiêu chí
+    - hoàn thành bộ chuẩn
+    - thu thập yêu cầu
+    - thu thập và đặc tả
+    - đề xuất phương án
+    - đề xuất lộ trình
+    - đề xuất quy trình
+    - đề xuất cách
+    - phác thảo
+    - soạn thảo quy trình
+    - designed
+    - design
+    - architected
+    - architect
+    - proposed
+    - modeled
+    - planned
+    - designing
+    - architecting
+    - propose
+    - proposing
+    - define requirements
+    - defined requirements
+    - defining requirements
+    - draft a specification
+    - draft clear functional specifications
+    - draft clear rbac role matrices
+    - draft technical specifications
+    - drafted functional specifications
+    - drafting functional specifications
+    - drafted technical specifications
+    - drafting technical specifications
+  BUILD:
+    - xây dựng
+    - phát triển
+    - triển khai
+    - lập trình
+    - hiện thực
+    - cài đặt
+    - tích hợp
+    - chuyển đổi
+    - di chuyển
+    - nâng cấp
+    - thiết lập
+    # "cau hinh" cung la danh tu, nen ghep voi doi tuong duoc thiet lap.
+    - cấu hình adc
+    - cấu hình alertmanager
+    - cấu hình aws
+    - cấu hình bfd
+    - cấu hình cấp máy
+    - cấu hình cảnh báo
+    - cấu hình ci
+    - cấu hình docker
+    - cấu hình dockerfiles
+    - cấu hình đồng bộ
+    - cấu hình fastlane
+    - cấu hình github actions
+    - cấu hình luồng
+    - cấu hình mạng
+    - cấu hình phân quyền
+    - cấu hình prometheus
+    - cấu hình radius
+    - cấu hình sso
+    - cấu hình tải phông
+    - cấu hình thử nghiệm
+    - cấu hình timer
+    - cấu hình ví dụ
+    - cấu hình workmanager
+    - đóng gói
+    - tự động hóa
+    - chuẩn hóa
+    - bổ sung cơ chế
+    - bổ sung chỉ mục
+    - bổ sung kiểm tra
+    - bổ sung điều kiện
+    - bổ sung tính năng
+    - bổ sung lớp
+    - bổ sung bộ
+    - bổ sung contract tests
+    - bổ sung kịch bản
+    - kết nối api
+    - kết nối cổng
+    - kết nối nguồn
+    - huấn luyện mô hình
+    - huấn luyện lại mô hình
+    - huấn luyện các mô hình
+    - hoàn thiện công cụ
+    - hoàn thiện bảng
+    - hoàn thiện hiển thị
+    - hoàn thiện bộ
+    - hoàn thiện trình
+    - hoàn thiện tài liệu
+    - soạn tài liệu
+    - soạn thảo tài liệu
+    - biên soạn mẫu
+    - biên soạn hướng dẫn
+    - ghi chép quy trình
+    - cập nhật bản đồ lineage
+    - cập nhật driver
+    - cập nhật kịch bản
+    - cập nhật giao diện
+    - cập nhật contract mock
+    - cập nhật release notes
+    - cập nhật changelog
+    - cập nhật onboarding guide
+    - cập nhật sổ tay
+    - cập nhật tài liệu
+    - cập nhật lớp ngữ nghĩa
+    - làm sạch dữ liệu
+    - làm sạch tập dữ liệu
+    - làm sạch tệp
+    - clean và validate master data
+    - clean and validate master data
+    - cleaned and validated master data
+    - cleaning and validating master data
+    - kết hợp tìm kiếm
+    - kết hợp tìm từ khóa
+    - kết hợp bm25
+    - kết hợp terraform
+    - kết hợp từ khóa
+    - áp dụng transaction
+    - áp dụng bộ đệm
+    - áp dụng bộ lọc
+    - áp dụng cơ chế
+    - áp dụng css
+    - áp dụng tải lười
+    - áp dụng frustum culling
+    - áp dụng gộp lưới
+    - áp dụng nén
+    - áp dụng semantic caching
+    - áp dụng layout-aware chunking
+    - áp dụng immutable data
+    - xây bộ
+    - chuẩn bị kịch bản
+    - chuẩn bị máy mới
+    - cấp phát máy ảo
+    - cấp phát tài khoản
+    - cấp phát chứng chỉ
+    - thực hiện feature engineering
+    - tự động tải
+    - tự động hạ
+    - tự động lấy mẫu
+    - viết
+    - tạo
+    - code
+    - migrate
+    - migrated
+    - built
+    - build
+    - developed
+    - develop
+    - implemented
+    - implement
+    - integrated
+    - created
+    - wrote
+    - delivered
+    - deployed
+    - refactored
+    - building
+    - developing
+    - implementing
+    - integrate
+    - integrating
+    - writing
+    - write scripts
+    - write code
+    - write python
+    - write sql
+    - write tools
+    - write hardware-in-the-loop scripts
+    - write concise release notes
+    - write concise diagnostic checklists
+    - write unit tests
+    - write regression tests
+    - create
+    - creating
+    - deploy
+    - deploying
+    - refactor
+    - refactoring
+    - automate
+    - automated
+    - automating
+    - set up
+    - setting up
+    - establish
+    - established
+    - establishing
+    - configure
+    - configured
+    - configuring
+    - containerize
+    - containerized
+    - containerizing
+    - author scripts
+    - authored
+    - authoring scripts
+    - engineer scripts
+    - engineered
+    - engineering scripts
+    - add a
+    - add an
+    - add new
+    - add index
+    - added a
+    - added an
+    - added new
+    - added structured
+    - added smoke tests
+    - added regression
+    - added paragraph-level
+    - added standardized
+    - added node.js
+    - added indexes
+    - adding a
+    - adding an
+    - adding new
+    - adding indexes
+    - standardize
+    - standardized
+    - standardizing
+    - package services
+    - packaged services
+    - packaging services
+    - deliver a
+    - delivering a
+    - train a model
+    - trained a lightweight
+    - trained a compact
+    - trained classification
+    - training a model
+    - replace manual
+    - replaced manual
+    - replacing manual
+    - prepared standard laptop builds
+    - consolidate scheduled jobs
+    - consolidated scheduled jobs
+    - consolidating scheduled jobs
+  OPERATE:
+    - vận hành
+    - giám sát
+    - theo dõi hệ thống
+    - trực
+    - on-call
+    - xử lý sự cố
+    - khắc phục sự cố
+    - bảo trì
+    - duy trì
+    - tối ưu hiệu năng
+    - tối ưu hệ thống
+    - quản trị hệ thống
+    - quản trị
+    - theo dõi
+    - tối ưu
+    - tinh chỉnh
+    - sửa lỗi
+    - khắc phục lỗi
+    - khắc phục treo
+    - khắc phục tình trạng
+    - xử lý lỗi
+    - xử lý nhanh
+    - xử lý production
+    - xử lý cảnh báo
+    - xử lý ticket
+    - xử lý sự kiện
+    - xử lý các sự cố
+    - xử lý ca lỗi
+    - xử lý phiếu lỗi
+    - xử lý daily access
+    - xử lý hàng đợi ngoại lệ
+    - xử lý l1 tickets
+    - xử lý mất đồng bộ
+    - xử lý rò rỉ bộ nhớ
+    - xử lý tình huống pod
+    - xử lý yêu cầu cấp
+    - xử lý yêu cầu leo thang
+    - giải quyết lỗi
+    - giải quyết sự cố
+    - quản lý bộ nhớ
+    - quản lý throughput
+    - quản lý metadata
+    - quản lý phiên bản
+    - quản lý vòng đời
+    - quản lý truy cập
+    - quản lý tài khoản
+    - quản lý chứng chỉ
+    - quản lý cấu hình
+    - quản lý log
+    - quản lý lịch chạy
+    - quản lý queue
+    - quản lý cảnh báo
+    - quản lý cụm
+    # "quan ly" can doi tuong ro rang de phan biet van hanh voi quan ly nhom.
+    - quản lý artifact retention
+    - quản lý cấp phát
+    - quản lý cấp quyền
+    - quản lý gitlab ci
+    - quản lý group policy
+    - quản lý hạ tầng
+    - quản lý hạn mức
+    - quản lý hàng đợi
+    - quản lý kho lưu trữ
+    - quản lý luồng cập nhật
+    - quản lý máy chủ
+    - quản lý máy tính
+    - quản lý môi trường
+    - quản lý multi-provider fallback
+    - quản lý observability stack
+    - quản lý phân bổ iops
+    - quản lý phân quyền
+    - quản lý quyền truy cập
+    - quản lý release checklist
+    - quản lý routing policies
+    - quản lý saas access
+    - quản lý sao lưu
+    - quản lý staging environments
+    - quản lý đường ống
+    - điều chỉnh ngưỡng cảnh báo
+    - điều chỉnh cấu hình
+    - điều chỉnh tham số checkpoint
+    - điều chỉnh chính sách vòng đời
+    - cập nhật cấu hình
+    - cập nhật rule
+    - cập nhật danh mục
+    - cập nhật bộ lọc quyền
+    - cập nhật bảng cảnh báo
+    - cập nhật quy tắc cảnh báo
+    - cập nhật bản vá
+    - cập nhật trọng số mô hình định kỳ
+    - tiếp nhận sự cố
+    - tiếp nhận và xử lý
+    - tiếp nhận cảnh báo
+    - tiếp nhận phiếu lỗi
+    - tiếp nhận và giải quyết
+    - dọn dẹp tệp
+    - dọn dẹp cột cũ
+    - loại bỏ cảnh báo trùng
+    - thực hiện phát hành
+    - execute canary rollouts
+    - executed canary rollouts
+    - executing canary rollouts
+    - thực hiện incident triage
+    - thực hiện initial triage
+    - thực hiện safe backfills
+    - thực hiện quay lui
+    - thực hiện drift remediation
+    - thực hiện các bước khôi phục
+    - thực hiện daily alert triage
+    - thực hiện cô lập
+    - thực hiện thu hồi tài khoản
+    - periodic table compaction
+    - operated
+    - operate
+    - monitored
+    - monitor
+    - maintained
+    - maintain
+    - troubleshot
+    - troubleshooting
+    - administered
+    - optimized
+    - tuned
+    - operating
+    - monitoring
+    - maintaining
+    - troubleshoot
+    - administer
+    - administering
+    - diagnose
+    - diagnosed
+    - diagnosing
+    - debug
+    - debugged
+    - debugging
+    - optimize
+    - optimizing
+    - optimise
+    - optimised
+    - optimising
+    - tune
+    - tuning
+    - triage incidents
+    - triaged incidents
+    - triaging incidents
+    - triage alerts
+    - triaged alerts
+    - triaging alerts
+    - managing gpu operators
+    - managing self-hosted runner pools
+    - managing detection rules
+    - managing hybrid macos
+    - managing production
+    - managing infrastructure
+    - managing servers
+    - managing deployments
+    - run scheduled jobs
+    - ran scheduled jobs
+    - running scheduled jobs
+    - reviewed daily alerts
+    - reviewed daily alert logs
+    - reviewing daily alerts
+  TEST:
+    - kiểm thử
+    - kiểm tra chất lượng
+    - kiểm tra
+    - thử nghiệm
+    - chạy thử
+    - đối soát
+    - đối chiếu
+    - tái hiện lỗi
+    - tái hiện sự cố
+    - xác minh
+    - xác thực kết quả
+    - nghiệm thu
+    - thực hiện uat
+    - thực thi uat
+    - kiểm định chất lượng
+    - kiểm định thiết bị
+    - kiểm chứng
+    - kiểm soát chất lượng
+    - thực hiện quy trình hiệu chuẩn
+    - chạy nạp thử
+    - thực hiện đo kiểm
+    - thực hiện quarterly backtesting
+    - thực hiện diễn tập quay lui
+    - thực hiện các đợt nạp thử
+    - thực hiện ba vòng nạp thử
+    - thực hiện bài đo
+    - viết test case
+    - viết kịch bản kiểm thử
+    - test
+    - tested
+    - testing
+    - qa
+    - verified
+    - validated
+    - verify
+    - verifying
+    - validate
+    - validating
+    - check quality
+    - checked quality
+    - checking quality
+    - check for regressions
+    - checked for regressions
+    - checking for regressions
+    - regression checks
+    - verification checks
+    - executed manual regression
+    - run smoke tests
+    - ran smoke tests
+    - running smoke tests
+    - run load tests
+    - ran load tests
+    - running load tests
+    - run uat
+    - ran uat
+    - running uat
+    - execute cross-browser
+    - executed cross-browser
+    - executing cross-browser
+    - execute standardized pre-shipment calibration
+    - execute calibration routines
+    - executed calibration routines
+    - executing calibration routines
+    - audit pull requests using axe-core
+    - audit luồng tạo đơn bằng voiceover
+    - benchmark performance
+    - benchmarked
+    - benchmarking performance
+  ANALYZE:
+    # M13 D-3 (ra tren T-train2, split train/dev): viet tai lieu / dao tao / luu tru khong phai xay dung
+    - viết tài liệu
+    - soạn tài liệu
+    - viết hướng dẫn
+    - soạn hướng dẫn
+    - biên soạn tài liệu
+    - đào tạo người dùng
+    - wrote documentation
+    - write documentation
+    - documentation for
+    - led training
+    - trained users
+    - archived
+    - proofread
+    - proofreading
+    - phân tích
+    - báo cáo
+    - đánh giá số liệu
+    - thống kê
+    - nghiên cứu
+    - khảo sát
+    - rà soát
+    - đánh giá
+    - tổng hợp
+    - phân loại lỗi
+    - phân loại nguyên nhân
+    - phân loại sự kiện
+    - phân loại ca
+    - phân loại cảnh báo
+    - phân loại sự cố
+    - phân loại phản hồi
+    - phân loại user incidents
+    - ghi nhận lỗi
+    - ghi nhận sai lệch
+    - ghi nhận các hạn chế
+    - ghi nhận kết quả
+    - ghi nhận tỷ lệ
+    - ghi nhận giới hạn
+    - ghi nhận phản hồi
+    - ghi nhận log lỗi
+    - ghi nhận các lỗi
+    - ghi nhận nguyên nhân
+    - ghi chép incident
+    - ghi chép chính xác
+    - ghi chép đầy đủ
+    - thu thập dữ liệu
+    - thu thập chỉ số
+    - thu thập feedback
+    - thu thập log lỗi
+    - đo đạc
+    - đo lường
+    - so sánh thực nghiệm
+    - so sánh tốc độ
+    - so sánh hồi quy
+    - so sánh hiệu năng
+    - so sánh kết quả
+    - so sánh các mô hình
+    - so sánh đầu ra
+    - so sánh baseline
+    - trình bày kết quả
+    - trình bày tóm tắt
+    - phỏng vấn
+    - truy vấn dữ liệu
+    - chuẩn bị bằng chứng kỹ thuật
+    - thực hiện rca
+    - thực hiện error analysis
+    - thực hiện chọn mẫu
+    - kiểm định phi tham số
+    - kiểm toán
+    - áp dụng hồi quy
+    - áp dụng factor analysis
+    - áp dụng extreme value theory
+    - áp dụng offline ranking metrics
+    - analyzed
+    - analysed
+    - analyze
+    - reported
+    - researched
+    - investigated
+    - evaluated
+    - analyse
+    - analyzing
+    - analysing
+    - evaluate
+    - evaluating
+    - assess
+    - assessed
+    - assessing
+    # "audit logs", "audit trails" thuong la danh tu.
+    - audit api access
+    - audit client-side
+    - audit client staging
+    - audit contractor accounts
+    - audit customer kubernetes
+    - audit data tables
+    - audit duplicate
+    - audit existing
+    - audit fragment shaders
+    - audit client image
+    - audit manually created
+    - audit memory leaks
+    - audit onboarding
+    - audit sandbox
+    - audit schema
+    - audit table and column lineage
+    - audit third-party
+    - audit tracking events
+    - audited
+    - auditing
+    - run weekly audit cycles
+    - ran weekly audit cycles
+    - running weekly audit cycles
+    - compile findings
+    - compiled findings
+    - compiling findings
+    - compile reports
+    - compiled reports
+    - compiling reports
+    - compile experiment results
+    - compiled experiment results
+    - compiling experiment results
+    - draft clear experiment summary
+    - draft findings
+    - drafted findings
+    - drafting findings
+    - review data
+    - reviewed data
+    - reviewing data
+    - report findings
+    - reporting findings
+    - flag discrepancies
+    - flagged discrepancies
+    - flagging discrepancies
+    - document investigation
+    - document root-cause
+  SUPPORT:
+    - hỗ trợ
+    - tham gia
+    - tìm hiểu
+    - học
+    - phối hợp
+    - assisted
+    - assist
+    - assisting
+    - supported
+    - support
+    - participated
+    - involved in
+    - contributed
+    - learned
+    - helped
+    - partner with
+    - partnered with
+    - partnering with
+    - collaborate with
+    - collaborated with
+    - collaborating with
+    - work with
+    - worked with
+    - working with
+    - work closely with
+    - worked closely with
+    - working closely with
+    - work alongside
+    - worked alongside
+    - working alongside
+    - làm việc với
+    - làm việc cùng
+    - làm việc sát với

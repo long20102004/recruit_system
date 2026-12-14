@@ -1,0 +1,47 @@
+{
+  "jd_id": "jd-crit-16",
+  "title": "Junior Fullstack Developer",
+  "company_intro": "Nhóm xây dựng công cụ quản lý lớp học cho các trung tâm đào tạo.\nGiảng viên dùng cổng web để theo dõi tiến độ học viên.\nMỗi thay đổi được thử với một nhóm lớp trước khi mở rộng.\nVị trí làm việc tại Thành phố Hồ Chí Minh.",
+  "skills": [
+    {
+      "name": "Python",
+      "required": true
+    },
+    {
+      "name": "Django",
+      "required": true
+    },
+    {
+      "name": "PostgreSQL",
+      "required": true
+    },
+    {
+      "name": "Vue.js",
+      "required": false
+    }
+  ],
+  "requirements": [
+    "Tốt nghiệp Đại học ngành CNTT.",
+    "Kinh nghiệm với REST API.",
+    "Hiểu biết về Git.",
+    "Preferred: kinh nghiệm trong lĩnh vực edtech."
+  ],
+  "preferred": [
+    "Quen với Redis.",
+    "Hiểu biết về Docker.",
+    "Kinh nghiệm với Celery.",
+    "Kinh nghiệm với pytest."
+  ],
+  "responsibilities": [
+    "Thiết kế luồng nhập danh sách học viên từ bảng tính.",
+    "Phát triển chức năng phân quyền cho trợ giảng.",
+    "Kiểm thử quyền truy cập khi chuyển học viên sang lớp khác.",
+    "Hỗ trợ đội đào tạo xử lý lỗi khi nhập điểm."
+  ],
+  "benefits": [
+    "Hỗ trợ ăn trưa",
+    "Ngân sách học tập",
+    "Bảo hiểm sức khỏe",
+    "Nghỉ phép năm"
+  ]
+}

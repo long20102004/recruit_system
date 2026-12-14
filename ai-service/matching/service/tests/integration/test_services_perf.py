@@ -28,44 +28,6 @@ def _svc(url, **kw):
     return Services(cfg, url=url, encoder=enc, hmac_key="k", **kw)
 
 
-def _n_cache(url) -> int:
-    with connect(url) as conn:
-        return conn.execute("SELECT count(*) AS n FROM bertscore_token_cache").fetchone()["n"]
-
-
-def test_precompute_on_ingest(fresh_db_url):
-    with _svc(fresh_db_url) as svc:
-        svc.ingest_cvs([(f"cv{i}", cv) for i, cv in enumerate(_load(E2E / "cv")[:5])])
-        n_cv = _n_cache(fresh_db_url)
-        assert n_cv > 0
-        jd = _load(E2E / "jd")[0]
-        assert svc.ingest_jd(jd).status == "ok"
-        assert _n_cache(fresh_db_url) > n_cv
-        # match ngay sau nap: moi van ban da co trong cache -> khong tinh them
-        miss0 = svc.scorer.cache.misses
-        svc.match_jd(jd["jd_id"])
-        assert svc.scorer.cache.misses == miss0
-
-
-def test_no_precompute_when_disabled(fresh_db_url):
-    with _svc(fresh_db_url, precompute_tokens=False) as svc:
-        svc.ingest_cvs([("cv0", _load(E2E / "cv")[0])])
-        assert _n_cache(fresh_db_url) == 0
-        st = svc.warm_cache(max_s=60)                  # luc khoi dong: lam nong bu
-        assert st["state"] == "done" and st["texts"] > 0 and _n_cache(fresh_db_url) > 0
-
-
-def test_bm25_rebuilt_after_many_deletes(fresh_db_url):
-    with _svc(fresh_db_url) as svc:
-        out = svc.ingest_cvs([(f"cv{i}", cv) for i, cv in enumerate(_load(E2E / "cv")[:20])])
-        t0 = svc._bm25_built_at
-        svc.delete_cv(out[0].cv_id)                     # 1/20 = 5 % < 10 %: chua dung lai
-        assert svc._bm25_built_at == t0
-        for o in out[1:5]:                              # 25 % kho bi xoa -> dung lai IDF
-            svc.delete_cv(o.cv_id)
-        assert svc._bm25_built_at > t0 and svc._bm25_active_at_build <= 18
-
-
 # ------------------------------------------------------------------ khoa doc - ghi
 
 
@@ -127,7 +89,7 @@ def test_applicant_pool_fully_scored_and_pool_independent(fresh_db_url):
         ids = [o.cv_id for o in out if o.status == "ok"]
         jd = _load(E2E / "jd")[0]
         svc.ingest_jd(jd)
-        assert svc.cfg.retrieve.pool_rerank_all_max >= len(ids) > svc.cfg.rerank.N
+        assert svc.cfg.retrieve.modes.applicant.bypass_max >= len(ids) > svc.cfg.rerank.N
         m = svc.match_jd(jd["jd_id"], N=svc.cfg.rerank.N, include_cv_ids=ids)
         assert len(m.items) == len(ids)
         by = {it["cv_id"]: it["score"] for it in m.items}
@@ -179,7 +141,7 @@ def test_recommendable_flag_filter_and_min_score(fresh_db_url):
         newer = dict(cvs[0])
         newer["summary"] = (newer.get("summary") or "") + " Cap nhat CV."
         (o,) = svc.ingest_cvs([("cv0-v2", newer)])
-        assert o.status == "ok" and svc.index.recommendable[svc.index.row_of[o.cv_id]]
+        assert o.status == "ok"
         c.patch(f"/cv/{o.cv_id}", json={"recommendable": False})
         r3 = c.post(f"/match/jd/{jd['jd_id']}", json={"only_recommendable": True}).json()
         assert o.cv_id not in {it["cv_id"] for it in r3["items"]} and r3["n_pool"] == 5

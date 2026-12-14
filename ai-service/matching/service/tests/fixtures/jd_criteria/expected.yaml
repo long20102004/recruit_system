@@ -1,0 +1,1818 @@
+jd_crit_01_noisy_018.json:
+  - type: title_level
+    required: true
+    text: "IT System Engineer"
+    fields:
+      title: "IT System Engineer"
+      level: null
+      target_groups: [{"group": "DevOps", "conf": 1.0}]
+    note: "The title is unmapped. The responsibility keyword monitoring maps to DevOps."
+  - type: skill_group
+    required: true
+    text: "Windows Server"
+    fields:
+      options: [{"raw_term":"windows server"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Active Directory"
+    fields:
+      options: [{"raw_term":"active directory"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Microsoft 365"
+    fields:
+      options: [{"raw_term":"microsoft 365"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "VMware"
+    fields:
+      options: [{"raw_term":"vmware"}]
+      source: "skills"
+  - type: education
+    required: true
+    text: "Bachelor's degree in Computer Science, Information Technology, or a related field. Equivalent practical experience is also acceptable."
+    fields:
+      level: "bachelor"
+      majors: ["it","related"]
+      equivalent_months: 36
+    note: "The contract illustrates 36 months for an unquantified bachelor's equivalence."
+  - type: skill_group
+    required: true
+    text: "DNS"
+    fields:
+      options: [{"raw_term":"dns"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "DHCP"
+    fields:
+      options: [{"raw_term":"dhcp"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "Linux"
+    fields:
+      options: [{"raw_term":"linux"}]
+      source: "requirements"
+  - type: experience_total
+    required: true
+    text: "At least 2 years of professional experience."
+    fields:
+      min_months: 24
+      max_months: null
+  - type: skill_group
+    required: false
+    text: "ServiceNow"
+    fields:
+      options: [{"raw_term":"servicenow"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Microsoft Entra ID"
+    fields:
+      options: [{"raw_term":"microsoft entra id"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Veeam"
+    fields:
+      options: [{"raw_term":"veeam"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "PowerShell"
+    fields:
+      options: [{"raw_term":"powershell"}]
+      source: "preferred"
+  - type: responsibility
+    required: true
+    text: "Support physical and virtual servers, VMware, storage, backup, and disaster recovery systems."
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Provide basic support for Linux servers, including system monitoring and troubleshooting."
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Monitor Veeam backup activities"
+    fields:
+      source: "responsibilities"
+      line: 5
+      part: 0
+  - type: responsibility
+    required: true
+    text: "follow up on backup failures."
+    fields:
+      source: "responsibilities"
+      line: 5
+      part: 1
+    note: "Incident follow-up is a separate task. The action taxonomy has no explicit cue for this clause."
+  - type: responsibility
+    required: true
+    text: "Build basic PowerShell scripts to automate daily IT tasks."
+    fields:
+      source: "responsibilities"
+      line: 6
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Maintain system documentation and IT asset/configuration records."
+    fields:
+      source: "responsibilities"
+      line: 7
+      part: 0
+
+jd_crit_02_payment_backend.json:
+  - type: title_level
+    required: true
+    text: "Senior Backend Engineer"
+    fields:
+      title: "Senior Backend Engineer"
+      level: 4
+      target_groups: [{"group": "Backend", "conf": 1.0}]
+  - type: skill_group
+    required: true
+    text: "Git"
+    fields:
+      options: [{"concept_id":"S0027"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Redis"
+    fields:
+      options: [{"concept_id":"S0028"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "AWS"
+    fields:
+      options: [{"concept_id":"S0029"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "Jenkins"
+    fields:
+      options: [{"concept_id":"S0026"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Java hoặc Kotlin"
+    fields:
+      options: [{"concept_id":"S0001"},{"concept_id":"S0030"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "Kafka"
+    fields:
+      options: [{"concept_id":"S0021"}]
+      source: "requirements"
+  - type: responsibility
+    required: true
+    text: "Bắt buộc có kinh nghiệm thực tế thiết kế khóa chống trùng lặp giao dịch"
+    fields:
+      source: "requirements"
+      line: 1
+      part: 0
+    note: "The two-word cue “thiết kế” starts at word 8."
+  - type: domain
+    required: false
+    text: "Ưu tiên ứng viên có kinh nghiệm trong lĩnh vực fintech / ngân hàng"
+    fields:
+      domain: "fintech"
+    note: "Both domain aliases map to a single fintech criterion."
+  - type: skill_group
+    required: false
+    text: "Microservices"
+    fields:
+      options: [{"concept_id":"S0023"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "PostgreSQL"
+    fields:
+      options: [{"concept_id":"S0015"}]
+      source: "preferred"
+  - type: language
+    required: false
+    text: "Tiếng Anh CEFR B2."
+    fields:
+      lang: "en"
+      cefr: 4
+      text: "B2"
+  - type: skill_group
+    required: false
+    text: "CI/CD"
+    fields:
+      options: [{"concept_id":"S0025"}]
+      source: "preferred"
+  - type: responsibility
+    required: true
+    text: "Thiết kế kiến trúc dịch vụ thanh toán"
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 0
+  - type: responsibility
+    required: true
+    text: "vận hành cụm Kafka trên production"
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 1
+  - type: responsibility
+    required: true
+    text: "Thiết kế và phát triển API cho hệ thống thanh toán"
+    fields:
+      source: "responsibilities"
+      line: 1
+      part: 0
+    note: "Both verbs share the API object."
+  - type: responsibility
+    required: true
+    text: "Phân tích chênh lệch trong báo cáo đối soát cuối ngày."
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 0
+
+jd_crit_03_java_baseline.json:
+  - type: title_level
+    required: true
+    text: "Java Developer"
+    fields:
+      title: "Java Developer"
+      level: null
+      target_groups: [{"group": "Backend", "conf": 1.0}]
+  - type: skill_group
+    required: true
+    text: "Git"
+    fields:
+      options: [{"concept_id":"S0027"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "REST API"
+    fields:
+      options: [{"concept_id":"S0024"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "Redis"
+    fields:
+      options: [{"concept_id":"S0028"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "Jenkins"
+    fields:
+      options: [{"concept_id":"S0026"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Java"
+    fields:
+      options: [{"concept_id":"S0001"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "Spring Boot"
+    fields:
+      options: [{"concept_id":"S0002"}]
+      source: "requirements"
+  - type: experience_total
+    required: true
+    text: "Tối thiểu 3 năm kinh nghiệm"
+    fields:
+      min_months: 36
+      max_months: null
+  - type: experience_relevant
+    required: true
+    text: "Ít nhất 2 năm kinh nghiệm backend"
+    fields:
+      role_groups: ["Backend"]
+      min_months: 24
+      max_months: null
+  - type: education
+    required: true
+    text: "Tốt nghiệp Đại học CNTT hoặc kinh nghiệm tương đương"
+    fields:
+      level: "bachelor"
+      majors: ["it"]
+      equivalent_months: 36
+    note: "Use the contract's 36-month example for unquantified bachelor's equivalence."
+  - type: language
+    required: true
+    text: "TOEIC 650 trở lên"
+    fields:
+      lang: "en"
+      cefr: 3.4255
+      text: "TOEIC 650"
+    note: "Interpolate S09's B1 at 550 and B2 at 785, using four decimals."
+  - type: skill_group
+    required: false
+    text: "MySQL/PostgreSQL"
+    fields:
+      options: [{"concept_id":"S0016"},{"concept_id":"S0015"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "RabbitMQ"
+    fields:
+      options: [{"concept_id":"S0022"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Docker"
+    fields:
+      options: [{"concept_id":"S0019"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "CI/CD"
+    fields:
+      options: [{"concept_id":"S0025"}]
+      source: "preferred"
+  - type: responsibility
+    required: true
+    text: "Phát triển bộ điều hợp cho hệ thống quản lý tài khoản."
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Kiểm thử các luồng phân quyền theo ma trận nghiệp vụ."
+    fields:
+      source: "responsibilities"
+      line: 1
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Xử lý sự cố đồng bộ dữ liệu người dùng."
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Duy trì nhật ký thay đổi phiên bản."
+    fields:
+      source: "responsibilities"
+      line: 3
+      part: 0
+
+jd_crit_04_mixed_services.json:
+  - type: title_level
+    required: true
+    text: "Mid Backend Developer"
+    fields:
+      title: "Mid Backend Developer"
+      level: 3
+      target_groups: [{"group": "Backend", "conf": 1.0}]
+  - type: skill_group
+    required: true
+    text: "Java"
+    fields:
+      options: [{"concept_id":"S0001"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "REST API"
+    fields:
+      options: [{"concept_id":"S0024"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Git"
+    fields:
+      options: [{"concept_id":"S0027"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "Redis"
+    fields:
+      options: [{"concept_id":"S0028"}]
+      source: "skills"
+  - type: skill_duration
+    required: true
+    text: "2+ years with Spring Boot"
+    fields:
+      concept_id: "S0002"
+      raw_term: null
+      min_months: 24
+      max_months: null
+  - type: domain
+    required: false
+    text: "Ưu tiên ứng viên có kinh nghiệm fintech"
+    fields:
+      domain: "fintech"
+  - type: skill_group
+    required: false
+    text: "Docker"
+    fields:
+      options: [{"concept_id":"S0019"}]
+      source: "requirements"
+  - type: skill_group
+    required: false
+    text: "Kubernetes"
+    fields:
+      options: [{"concept_id":"S0020"}]
+      source: "requirements"
+  - type: skill_group
+    required: false
+    text: "SQL"
+    fields:
+      options: [{"concept_id":"S0034"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Kafka"
+    fields:
+      options: [{"concept_id":"S0021"}]
+      source: "preferred"
+  - type: language
+    required: false
+    text: "IELTS 6.0 or higher."
+    fields:
+      lang: "en"
+      cefr: 4.3333
+      text: "IELTS 6.0"
+    note: "Interpolate S09's B2 at 5.5 and C1 at 7.0, using four decimals."
+  - type: skill_group
+    required: false
+    text: "CI/CD"
+    fields:
+      options: [{"concept_id":"S0025"}]
+      source: "preferred"
+  - type: responsibility
+    required: true
+    text: "Design a migration plan for client integrations."
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Triển khai cơ chế retry cho webhook đối tác."
+    fields:
+      source: "responsibilities"
+      line: 1
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Monitor error budgets for partner endpoints."
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Hỗ trợ nhóm tích hợp tái hiện lỗi xác thực."
+    fields:
+      source: "responsibilities"
+      line: 3
+      part: 0
+
+jd_crit_05_enterprise_ops.json:
+  - type: title_level
+    required: true
+    text: "DevOps Engineer"
+    fields:
+      title: "DevOps Engineer"
+      level: null
+      target_groups: [{"group": "DevOps", "conf": 1.0}]
+  - type: skill_group
+    required: true
+    text: "Git"
+    fields:
+      options: [{"concept_id":"S0027"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "CI/CD"
+    fields:
+      options: [{"concept_id":"S0025"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Docker"
+    fields:
+      options: [{"concept_id":"S0019"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "Jenkins"
+    fields:
+      options: [{"concept_id":"S0026"}]
+      source: "skills"
+  - type: context_duration
+    required: true
+    text: "2–3 năm kinh nghiệm quản trị Windows Server trong môi trường enterprise"
+    fields:
+      env_tag: "enterprise"
+      concept_id: null
+      raw_term: "windows server"
+      min_months: 24
+      max_months: 36
+  - type: certification
+    required: true
+    text: "Có chứng chỉ AWS Solutions Architect Associate"
+    fields:
+      name: "aws solutions architect associate"
+      equivalents: []
+  - type: education
+    required: true
+    text: "Tốt nghiệp Đại học ngành CNTT."
+    fields:
+      level: "bachelor"
+      majors: ["it"]
+      equivalent_months: null
+  - type: language
+    required: true
+    text: "Tiếng Anh ở mức CEFR B2."
+    fields:
+      lang: "en"
+      cefr: 4
+      text: "B2"
+  - type: skill_group
+    required: false
+    text: "Kubernetes"
+    fields:
+      options: [{"concept_id":"S0020"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "PowerShell"
+    fields:
+      options: [{"raw_term":"powershell"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "VMware"
+    fields:
+      options: [{"raw_term":"vmware"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Linux"
+    fields:
+      options: [{"raw_term":"linux"}]
+      source: "preferred"
+  - type: responsibility
+    required: true
+    text: "Vận hành hệ thống sao lưu tập trung."
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Thiết kế phương án khôi phục khi mất kết nối giữa hai cụm máy chủ."
+    fields:
+      source: "responsibilities"
+      line: 1
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Kiểm thử quy trình khôi phục dữ liệu định kỳ."
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Lập lịch chạy các tác vụ dọn dẹp tệp tạm."
+    fields:
+      source: "responsibilities"
+      line: 3
+      part: 0
+    note: "This is a concrete operations task. “Lập lịch” has no action cue in the lexicon."
+
+jd_crit_06_frontend_accessibility.json:
+  - type: title_level
+    required: true
+    text: "Frontend Developer Intern"
+    fields:
+      title: "Frontend Developer Intern"
+      level: 0
+      target_groups: [{"group": "Frontend", "conf": 1.0}]
+  - type: skill_group
+    required: true
+    text: "JavaScript"
+    fields:
+      options: [{"concept_id":"S0004"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "React"
+    fields:
+      options: [{"concept_id":"S0006"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Git"
+    fields:
+      options: [{"concept_id":"S0027"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "TypeScript"
+    fields:
+      options: [{"concept_id":"S0005"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "HTML"
+    fields:
+      options: [{"raw_term":"html"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "CSS"
+    fields:
+      options: [{"raw_term":"css"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "DevTools"
+    fields:
+      options: [{"raw_term":"devtools"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "Figma"
+    fields:
+      options: [{"raw_term":"figma"}]
+      source: "requirements"
+  - type: skill_group
+    required: false
+    text: "Storybook"
+    fields:
+      options: [{"raw_term":"storybook"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Playwright"
+    fields:
+      options: [{"raw_term":"playwright"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Jest"
+    fields:
+      options: [{"raw_term":"jest"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Photoshop"
+    fields:
+      options: [{"concept_id":"S0033"}]
+      source: "preferred"
+  - type: responsibility
+    required: true
+    text: "Build reusable date-picker components."
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Test keyboard navigation in the booking form."
+    fields:
+      source: "responsibilities"
+      line: 1
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Analyze rendering defects on small screens."
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Assist designers with accessibility reviews."
+    fields:
+      source: "responsibilities"
+      line: 3
+      part: 0
+
+jd_crit_07_mobile_android.json:
+  - type: title_level
+    required: true
+    text: "Junior Android Developer"
+    fields:
+      title: "Junior Android Developer"
+      level: 2
+      target_groups: [{"group": "Mobile", "conf": 1.0}]
+  - type: skill_group
+    required: true
+    text: "Kotlin"
+    fields:
+      options: [{"concept_id":"S0030"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Git"
+    fields:
+      options: [{"concept_id":"S0027"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "REST API"
+    fields:
+      options: [{"concept_id":"S0024"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "Java"
+    fields:
+      options: [{"concept_id":"S0001"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Android SDK"
+    fields:
+      options: [{"raw_term":"android sdk"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "Room"
+    fields:
+      options: [{"raw_term":"room"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "Gradle"
+    fields:
+      options: [{"raw_term":"gradle"}]
+      source: "requirements"
+  - type: education
+    required: true
+    text: "Tốt nghiệp Cao đẳng ngành CNTT."
+    fields:
+      level: "college"
+      majors: ["it"]
+      equivalent_months: null
+  - type: skill_group
+    required: false
+    text: "Jetpack Compose"
+    fields:
+      options: [{"raw_term":"jetpack compose"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Firebase"
+    fields:
+      options: [{"raw_term":"firebase"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Espresso"
+    fields:
+      options: [{"raw_term":"espresso"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Crashlytics"
+    fields:
+      options: [{"raw_term":"crashlytics"}]
+      source: "preferred"
+  - type: responsibility
+    required: true
+    text: "Phát triển luồng lưu biểu mẫu ngoại tuyến."
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Thiết kế cơ chế đồng bộ theo lô."
+    fields:
+      source: "responsibilities"
+      line: 1
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Kiểm thử luồng khôi phục khi mất kết nối."
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Theo dõi hệ thống ghi nhận lỗi trên thiết bị thật."
+    fields:
+      source: "responsibilities"
+      line: 3
+      part: 0
+
+jd_crit_08_data_pipelines.json:
+  - type: title_level
+    required: true
+    text: "Lead Data Engineer"
+    fields:
+      title: "Lead Data Engineer"
+      level: 5
+      target_groups: [{"group": "Data", "conf": 1.0}]
+  - type: skill_group
+    required: true
+    text: "Python"
+    fields:
+      options: [{"concept_id":"S0009"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "SQL"
+    fields:
+      options: [{"concept_id":"S0034"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Kafka"
+    fields:
+      options: [{"concept_id":"S0021"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "AWS"
+    fields:
+      options: [{"concept_id":"S0029"}]
+      source: "skills"
+  - type: experience_total
+    required: true
+    text: "4–6 years of professional experience."
+    fields:
+      min_months: 48
+      max_months: 72
+  - type: skill_duration
+    required: true
+    text: "3+ years with Apache Spark."
+    fields:
+      concept_id: null
+      raw_term: "apache spark"
+      min_months: 36
+      max_months: null
+  - type: domain
+    required: true
+    text: "Experience in the logistics domain."
+    fields:
+      domain: "logistics"
+  - type: skill_group
+    required: true
+    text: "Airflow"
+    fields:
+      options: [{"raw_term":"airflow"}]
+      source: "requirements"
+  - type: skill_group
+    required: false
+    text: "dbt"
+    fields:
+      options: [{"raw_term":"dbt"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Snowflake"
+    fields:
+      options: [{"raw_term":"snowflake"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Terraform"
+    fields:
+      options: [{"raw_term":"terraform"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "PostgreSQL"
+    fields:
+      options: [{"concept_id":"S0015"}]
+      source: "preferred"
+  - type: responsibility
+    required: true
+    text: "Lead the team responsible for daily ingestion reliability."
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Design the schema for late-arriving events."
+    fields:
+      source: "responsibilities"
+      line: 1
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Build a backfill workflow"
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 0
+  - type: responsibility
+    required: true
+    text: "test its rollback procedure"
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 1
+  - type: responsibility
+    required: true
+    text: "Analyze discrepancies in stock movement feeds."
+    fields:
+      source: "responsibilities"
+      line: 3
+      part: 0
+
+jd_crit_09_qa_releases.json:
+  - type: title_level
+    required: true
+    text: "Kỹ sư kiểm thử"
+    fields:
+      title: "Kỹ sư kiểm thử"
+      level: null
+      target_groups: [{"group": "QA", "conf": 1.0}]
+  - type: skill_group
+    required: true
+    text: "SQL"
+    fields:
+      options: [{"concept_id":"S0034"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Git"
+    fields:
+      options: [{"concept_id":"S0027"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "REST API"
+    fields:
+      options: [{"concept_id":"S0024"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "Python"
+    fields:
+      options: [{"concept_id":"S0009"}]
+      source: "skills"
+  - type: experience_relevant
+    required: true
+    text: "Ít nhất 2 năm kinh nghiệm kiểm thử phần mềm với vai trò QA Engineer."
+    fields:
+      role_groups: ["QA"]
+      min_months: 24
+      max_months: null
+  - type: skill_group
+    required: true
+    text: "Postman"
+    fields:
+      options: [{"raw_term":"postman"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "Jira"
+    fields:
+      options: [{"raw_term":"jira"}]
+      source: "requirements"
+  - type: education
+    required: true
+    text: "Tốt nghiệp Cao đẳng trở lên."
+    fields:
+      level: "college"
+      majors: ["any"]
+      equivalent_months: null
+  - type: skill_group
+    required: false
+    text: "Playwright hoặc Cypress"
+    fields:
+      options: [{"raw_term":"playwright"},{"raw_term":"cypress"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Jenkins"
+    fields:
+      options: [{"concept_id":"S0026"}]
+      source: "preferred"
+  - type: responsibility
+    required: false
+    text: "Có kinh nghiệm thiết kế bộ dữ liệu kiểm thử cho bản phát hành."
+    fields:
+      source: "preferred"
+      line: 2
+      part: 0
+  - type: domain
+    required: false
+    text: "Kinh nghiệm trong lĩnh vực bảo hiểm."
+    fields:
+      domain: "insurance"
+  - type: responsibility
+    required: true
+    text: "Kiểm thử luồng cập nhật hồ sơ trên các trình duyệt được hỗ trợ."
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Phân tích nguyên nhân khiến kịch bản hồi quy thất bại."
+    fields:
+      source: "responsibilities"
+      line: 1
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Phát triển bộ công cụ tạo dữ liệu giả lập."
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Phối hợp với nhóm nghiệp vụ để xác minh lỗi trước ngày phát hành."
+    fields:
+      source: "responsibilities"
+      line: 3
+      part: 0
+
+jd_crit_10_security_detection.json:
+  - type: title_level
+    required: true
+    text: "Senior Security Engineer"
+    fields:
+      title: "Senior Security Engineer"
+      level: 4
+      target_groups: [{"group": "Security", "conf": 1.0}]
+  - type: skill_group
+    required: true
+    text: "Python"
+    fields:
+      options: [{"concept_id":"S0009"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "AWS"
+    fields:
+      options: [{"concept_id":"S0029"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Git"
+    fields:
+      options: [{"concept_id":"S0027"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "Docker"
+    fields:
+      options: [{"concept_id":"S0019"}]
+      source: "skills"
+  - type: experience_relevant
+    required: true
+    text: "At least 3 years of Security Engineer experience."
+    fields:
+      role_groups: ["Security"]
+      min_months: 36
+      max_months: null
+  - type: skill_group
+    required: true
+    text: "Splunk"
+    fields:
+      options: [{"raw_term":"splunk"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "TCP/IP"
+    fields:
+      options: [{"raw_term":"tcpip"}]
+      source: "requirements"
+  - type: certification
+    required: true
+    text: "CISSP certification or CCSP certification accepted."
+    fields:
+      name: "cissp"
+      equivalents: ["ccsp"]
+    note: "The sentence explicitly accepts CCSP as an alternative to CISSP."
+  - type: skill_group
+    required: false
+    text: "YARA"
+    fields:
+      options: [{"raw_term":"yara"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Sigma"
+    fields:
+      options: [{"raw_term":"sigma"}]
+      source: "preferred"
+  - type: language
+    required: false
+    text: "English at CEFR C1."
+    fields:
+      lang: "en"
+      cefr: 5
+      text: "C1"
+  - type: skill_group
+    required: false
+    text: "Kubernetes"
+    fields:
+      options: [{"concept_id":"S0020"}]
+      source: "preferred"
+  - type: responsibility
+    required: true
+    text: "Design alert triage procedures for overnight coverage."
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Analyze changes in daily alert volume."
+    fields:
+      source: "responsibilities"
+      line: 1
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Maintain the inventory of detection rules."
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Test alert routing after each ruleset update."
+    fields:
+      source: "responsibilities"
+      line: 3
+      part: 0
+
+jd_crit_11_fullstack_portal.json:
+  - type: title_level
+    required: true
+    text: "Full-stack Developer"
+    fields:
+      title: "Full-stack Developer"
+      level: null
+      target_groups: [{"group": "Fullstack", "conf": 1.0}]
+  - type: skill_group
+    required: true
+    text: "TypeScript"
+    fields:
+      options: [{"concept_id":"S0005"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Node.js"
+    fields:
+      options: [{"concept_id":"S0008"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "PostgreSQL"
+    fields:
+      options: [{"concept_id":"S0015"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Git"
+    fields:
+      options: [{"concept_id":"S0027"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "React hoặc Vue.js"
+    fields:
+      options: [{"concept_id":"S0006"},{"concept_id":"S0032"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "REST API"
+    fields:
+      options: [{"concept_id":"S0024"}]
+      source: "requirements"
+  - type: experience_total
+    required: true
+    text: "Từ 2 đến 4 năm kinh nghiệm."
+    fields:
+      min_months: 24
+      max_months: 48
+  - type: domain
+    required: true
+    text: "Có kinh nghiệm trong lĩnh vực thương mại điện tử."
+    fields:
+      domain: "ecommerce"
+  - type: skill_group
+    required: false
+    text: "Redis"
+    fields:
+      options: [{"concept_id":"S0028"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Docker"
+    fields:
+      options: [{"concept_id":"S0019"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Next.js"
+    fields:
+      options: [{"raw_term":"nextjs"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "CI/CD"
+    fields:
+      options: [{"concept_id":"S0025"}]
+      source: "preferred"
+  - type: responsibility
+    required: true
+    text: "Phát triển màn hình cập nhật trạng thái đơn hàng."
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Thiết kế quyền truy cập theo vai trò cửa hàng."
+    fields:
+      source: "responsibilities"
+      line: 1
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Kiểm thử luồng hủy đơn trước khi phát hành."
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 0
+  - type: responsibility
+    required: false
+    text: "Ưu tiên người từng tối ưu hiệu năng màn hình danh sách đơn hàng."
+    fields:
+      source: "responsibilities"
+      line: 3
+      part: 0
+    note: "The preferred cue applies even in the responsibilities section."
+
+jd_crit_12_cpp_telecom.json:
+  - type: title_level
+    required: true
+    text: "Backend Developer"
+    fields:
+      title: "Backend Developer"
+      level: null
+      target_groups: [{"group": "Backend", "conf": 1.0}]
+  - type: skill_group
+    required: true
+    text: "C++"
+    fields:
+      options: [{"concept_id":"S0013"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Git"
+    fields:
+      options: [{"concept_id":"S0027"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Kafka"
+    fields:
+      options: [{"concept_id":"S0021"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "Go"
+    fields:
+      options: [{"concept_id":"S0011"}]
+      source: "skills"
+  - type: skill_duration
+    required: true
+    text: "3 years of experience with C++."
+    fields:
+      concept_id: "S0013"
+      raw_term: null
+      min_months: 36
+      max_months: null
+    note: "C++ has a mini-KB concept, so symbol normalization is only needed for out-of-KB terms."
+  - type: skill_group
+    required: true
+    text: "Protocol Buffers"
+    fields:
+      options: [{"raw_term":"protocol buffers"}]
+      source: "requirements"
+  - type: domain
+    required: true
+    text: "Experience in telecom."
+    fields:
+      domain: "telecom"
+  - type: skill_group
+    required: true
+    text: "gRPC"
+    fields:
+      options: [{"raw_term":"grpc"}]
+      source: "requirements"
+  - type: skill_group
+    required: false
+    text: "OpenTelemetry"
+    fields:
+      options: [{"raw_term":"opentelemetry"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "GDB"
+    fields:
+      options: [{"raw_term":"gdb"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Redis"
+    fields:
+      options: [{"concept_id":"S0028"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "CMake"
+    fields:
+      options: [{"raw_term":"cmake"}]
+      source: "preferred"
+  - type: responsibility
+    required: true
+    text: "Build message parsers for inbound gateway traffic."
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Design retry policies for transient network failures."
+    fields:
+      source: "responsibilities"
+      line: 1
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Test compatibility with legacy message formats."
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Monitor queue latency during peak hours."
+    fields:
+      source: "responsibilities"
+      line: 3
+      part: 0
+
+jd_crit_13_data_analysis.json:
+  - type: title_level
+    required: true
+    text: "Fresher Data Analyst"
+    fields:
+      title: "Fresher Data Analyst"
+      level: 1
+      target_groups: [{"group": "Data", "conf": 1.0}]
+  - type: skill_group
+    required: true
+    text: "SQL"
+    fields:
+      options: [{"concept_id":"S0034"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Python"
+    fields:
+      options: [{"concept_id":"S0009"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "R"
+    fields:
+      options: [{"concept_id":"S0031"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "Git"
+    fields:
+      options: [{"concept_id":"S0027"}]
+      source: "skills"
+  - type: education
+    required: true
+    text: "Tốt nghiệp Đại học ngành CNTT hoặc ngành liên quan."
+    fields:
+      level: "bachelor"
+      majors: ["it","related"]
+      equivalent_months: null
+  - type: skill_group
+    required: true
+    text: "Excel"
+    fields:
+      options: [{"raw_term":"excel"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "Power BI"
+    fields:
+      options: [{"raw_term":"powerbi"}]
+      source: "requirements"
+  - type: domain
+    required: false
+    text: "Kinh nghiệm trong lĩnh vực y tế."
+    fields:
+      domain: "healthcare"
+  - type: skill_group
+    required: false
+    text: "Tableau"
+    fields:
+      options: [{"raw_term":"tableau"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "PostgreSQL"
+    fields:
+      options: [{"concept_id":"S0015"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "pandas"
+    fields:
+      options: [{"raw_term":"pandas"}]
+      source: "preferred"
+  - type: responsibility
+    required: true
+    text: "Phân tích tỷ lệ bỏ hẹn theo từng cơ sở."
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Xây dựng bảng theo dõi thời gian chờ theo tuần."
+    fields:
+      source: "responsibilities"
+      line: 1
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Kiểm thử quy tắc tính số lượt hẹn bị hủy."
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Hỗ trợ nhóm vận hành đối chiếu số liệu trước khi công bố."
+    fields:
+      source: "responsibilities"
+      line: 3
+      part: 0
+
+jd_crit_14_platform_cloud.json:
+  - type: title_level
+    required: true
+    text: "Lead DevOps Engineer"
+    fields:
+      title: "Lead DevOps Engineer"
+      level: 5
+      target_groups: [{"group": "DevOps", "conf": 1.0}]
+  - type: skill_group
+    required: true
+    text: "AWS"
+    fields:
+      options: [{"concept_id":"S0029"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "CI/CD"
+    fields:
+      options: [{"concept_id":"S0025"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Git"
+    fields:
+      options: [{"concept_id":"S0027"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "Jenkins"
+    fields:
+      options: [{"concept_id":"S0026"}]
+      source: "skills"
+  - type: context_duration
+    required: true
+    text: "2+ years with Kubernetes in production."
+    fields:
+      env_tag: "production"
+      concept_id: "S0020"
+      raw_term: null
+      min_months: 24
+      max_months: null
+  - type: skill_group
+    required: true
+    text: "Terraform"
+    fields:
+      options: [{"raw_term":"terraform"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "Python or Go"
+    fields:
+      options: [{"concept_id":"S0009"},{"concept_id":"S0011"}]
+      source: "requirements"
+  - type: experience_total
+    required: true
+    text: "At least 5 years of professional experience."
+    fields:
+      min_months: 60
+      max_months: null
+  - type: skill_group
+    required: false
+    text: "Argo CD"
+    fields:
+      options: [{"raw_term":"argo cd"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Grafana"
+    fields:
+      options: [{"raw_term":"grafana"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Prometheus"
+    fields:
+      options: [{"raw_term":"prometheus"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Docker"
+    fields:
+      options: [{"concept_id":"S0019"}]
+      source: "preferred"
+  - type: responsibility
+    required: true
+    text: "Lead the platform team through scheduled release windows."
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Design a rollout strategy for teams with different release cycles."
+    fields:
+      source: "responsibilities"
+      line: 1
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Operate shared runner pools"
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 0
+  - type: responsibility
+    required: true
+    text: "analyze monthly capacity trends"
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 1
+  - type: responsibility
+    required: true
+    text: "Maintain service ownership records for incident escalation."
+    fields:
+      source: "responsibilities"
+      line: 3
+      part: 0
+
+jd_crit_15_react_design_system.json:
+  - type: title_level
+    required: true
+    text: "React Developer"
+    fields:
+      title: "React Developer"
+      level: null
+      target_groups: [{"group": "Frontend", "conf": 1.0}]
+  - type: skill_group
+    required: true
+    text: "React"
+    fields:
+      options: [{"concept_id":"S0006"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "TypeScript"
+    fields:
+      options: [{"concept_id":"S0005"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Git"
+    fields:
+      options: [{"concept_id":"S0027"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "Photoshop"
+    fields:
+      options: [{"concept_id":"S0033"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Storybook"
+    fields:
+      options: [{"raw_term":"storybook"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "CSS"
+    fields:
+      options: [{"raw_term":"css"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "Axe"
+    fields:
+      options: [{"raw_term":"axe"}]
+      source: "requirements"
+  - type: language
+    required: true
+    text: "Đọc hiểu tài liệu và trao đổi bằng tiếng Anh ở mức B2."
+    fields:
+      lang: "en"
+      cefr: 4
+      text: "B2"
+  - type: skill_group
+    required: false
+    text: "Figma"
+    fields:
+      options: [{"raw_term":"figma"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Playwright"
+    fields:
+      options: [{"raw_term":"playwright"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Next.js"
+    fields:
+      options: [{"raw_term":"nextjs"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "CI/CD"
+    fields:
+      options: [{"concept_id":"S0025"}]
+      source: "preferred"
+  - type: responsibility
+    required: true
+    text: "Thiết kế giao diện lập trình cho các thành phần biểu mẫu."
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Phát triển các thành phần dùng chung cho màn hình nhập liệu."
+    fields:
+      source: "responsibilities"
+      line: 1
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Kiểm thử cách trình đọc màn hình thông báo lỗi nhập liệu."
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Duy trì danh mục thành phần và hướng dẫn sử dụng."
+    fields:
+      source: "responsibilities"
+      line: 3
+      part: 0
+
+jd_crit_16_fullstack_learning.json:
+  - type: title_level
+    required: true
+    text: "Junior Fullstack Developer"
+    fields:
+      title: "Junior Fullstack Developer"
+      level: 2
+      target_groups: [{"group": "Fullstack", "conf": 1.0}]
+  - type: skill_group
+    required: true
+    text: "Python"
+    fields:
+      options: [{"concept_id":"S0009"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "Django"
+    fields:
+      options: [{"concept_id":"S0010"}]
+      source: "skills"
+  - type: skill_group
+    required: true
+    text: "PostgreSQL"
+    fields:
+      options: [{"concept_id":"S0015"}]
+      source: "skills"
+  - type: skill_group
+    required: false
+    text: "Vue.js"
+    fields:
+      options: [{"concept_id":"S0032"}]
+      source: "skills"
+  - type: education
+    required: true
+    text: "Tốt nghiệp Đại học ngành CNTT."
+    fields:
+      level: "bachelor"
+      majors: ["it"]
+      equivalent_months: null
+  - type: skill_group
+    required: true
+    text: "REST API"
+    fields:
+      options: [{"concept_id":"S0024"}]
+      source: "requirements"
+  - type: skill_group
+    required: true
+    text: "Git"
+    fields:
+      options: [{"concept_id":"S0027"}]
+      source: "requirements"
+  - type: domain
+    required: false
+    text: "Preferred: kinh nghiệm trong lĩnh vực edtech."
+    fields:
+      domain: "education"
+  - type: skill_group
+    required: false
+    text: "Redis"
+    fields:
+      options: [{"concept_id":"S0028"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Docker"
+    fields:
+      options: [{"concept_id":"S0019"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "Celery"
+    fields:
+      options: [{"raw_term":"celery"}]
+      source: "preferred"
+  - type: skill_group
+    required: false
+    text: "pytest"
+    fields:
+      options: [{"raw_term":"pytest"}]
+      source: "preferred"
+  - type: responsibility
+    required: true
+    text: "Thiết kế luồng nhập danh sách học viên từ bảng tính."
+    fields:
+      source: "responsibilities"
+      line: 0
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Phát triển chức năng phân quyền cho trợ giảng."
+    fields:
+      source: "responsibilities"
+      line: 1
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Kiểm thử quyền truy cập khi chuyển học viên sang lớp khác."
+    fields:
+      source: "responsibilities"
+      line: 2
+      part: 0
+  - type: responsibility
+    required: true
+    text: "Hỗ trợ đội đào tạo xử lý lỗi khi nhập điểm."
+    fields:
+      source: "responsibilities"
+      line: 3
+      part: 0

@@ -54,6 +54,23 @@ Data:
   - tableau
   - phân tích dữ liệu
   - dashboard
+  # M12 D-2 (2026-12-11): ca ML platform / data / MLOps, do hoa, van hanh (ra tren JD train)
+  - data engineer
+  - data engineering
+  - pipeline dữ liệu
+  - luồng dữ liệu
+  - kỹ thuật dữ liệu
+  - kafka
+  - streaming
+  - dbt
+  - bigquery
+  - snowflake
+  - data quality
+  - chất lượng dữ liệu
+  - a/b test
+  - a/b testing
+  - thử nghiệm a/b
+  - experimentation
 AI/ML:
   - machine learning
   - deep learning
@@ -67,6 +84,33 @@ AI/ML:
   - computer vision
   - huấn luyện
   - fine-tune
+  # M (Q-7, 2026-12-10)
+  - retrieval augmented generation
+  - rag
+  - speech recognition
+  - asr
+  - ocr
+  - vlm
+  - model inference
+  - mlops
+  # M12 D-2 (2026-12-11): ca ML platform / data / MLOps, do hoa, van hanh (ra tren JD train)
+  - ml platform
+  - nền tảng ml
+  - model serving
+  - ml serving
+  - ml
+  - inference
+  - suy luận
+  - speech
+  - giọng nói
+  - genai
+  - generative ai
+  - applied ai
+  - ai engineer
+  - thị giác máy tính
+  - computer vision
+  - vision model
+  - embedding
 DevOps:
   - devops
   - ci/cd
@@ -78,6 +122,27 @@ DevOps:
   - ansible
   - monitoring
   - hạ tầng
+  # M (Q-7, 2026-12-10)
+  - network operations
+  - infrastructure operations
+  - vận hành mạng
+  - vận hành hạ tầng
+  - sre
+  # M12 D-2 (2026-12-11): ca ML platform / data / MLOps, do hoa, van hanh (ra tren JD train)
+  - observability
+  - incident
+  - on-call
+  - alerting
+  - giám sát hệ thống
+  - prometheus
+  - grafana
+  - cloud
+  - đám mây
+  - capacity planning
+  - finops
+  - aws
+  - azure
+  - gcp
 QA:
   - kiểm thử
   - test case
@@ -87,6 +152,14 @@ QA:
   - manual test
   - qa
   - bug
+  # M12 D-2 (2026-12-11): ca ML platform / data / MLOps, do hoa, van hanh (ra tren JD train)
+  - load test
+  - kiểm thử tải
+  - performance test
+  - test automation
+  - tự động hóa kiểm thử
+  - playwright
+  - cypress
 Security:
   - bảo mật
   - security
@@ -96,3 +169,85 @@ Security:
   - soc
   - lỗ hổng
   - vulnerability
+# M (Q-7, 2026-12-10): cac nhom KB truoc day chua co tu khoa
+  # M12 D-2 (2026-12-11): ca ML platform / data / MLOps, do hoa, van hanh (ra tren JD train)
+  - appsec
+  - an toàn ứng dụng
+  - an toàn thông tin
+  - threat
+  - mối đe dọa
+  - iam
+  - identity
+  - định danh
+  - sso
+  - phân quyền
+  - access governance
+  - detection
+  - quyền riêng tư
+  - privacy
+  - incident response
+  - ứng cứu sự cố
+Game:
+  - gameplay
+  - game engine
+  - unity
+  - unreal engine
+  - shader
+  - đồ họa game
+  - lập trình game
+  # M12 D-2 (2026-12-11): ca ML platform / data / MLOps, do hoa, van hanh (ra tren JD train)
+  - ar/vr
+  - vr
+  - xr
+  - mixed reality
+  - thực tế ảo
+  - thực tế hỗn hợp
+  - rendering
+  - graphics
+  - đồ họa
+  - opengl
+  - vulkan
+  - directx
+Embedded:
+  - firmware
+  - embedded
+  - nhúng
+  - hệ thống nhúng
+  - vi điều khiển
+  - microcontroller
+  - rtos
+  - autosar
+  - sensor fusion
+  # M12 D-2 (2026-12-11): ca ML platform / data / MLOps, do hoa, van hanh (ra tren JD train)
+  - robotics
+  - robot
+  - plc
+  - can bus
+IT Support:
+  - helpdesk
+  - help desk
+  - service desk
+  - itsm
+  - endpoint management
+  - active directory
+  - hỗ trợ người dùng
+  - hỗ trợ kỹ thuật
+  # M12 D-2 (2026-12-11): ca ML platform / data / MLOps, do hoa, van hanh (ra tren JD train)
+  - mdm
+  - intune
+  - quản trị thiết bị
+  - tài khoản người dùng
+# M12 D-2 (2026-12-11): nhom KB Business truoc day chua co tu khoa
+Business:
+  - business analyst
+  - phân tích nghiệp vụ
+  - yêu cầu nghiệp vụ
+  - user story
+  - stakeholder
+  - product owner
+  - scrum master
+  - quản lý dự án
+  - điều phối dự án
+  - project manager
+  - delivery manager
+  - program manager

@@ -20,8 +20,12 @@ def cmd_serve(args: argparse.Namespace) -> int:
         cfg, enc = config_and_encoder(args.config_dir, fake=True if args.fake_encoder else None)
         return Services(cfg, encoder=enc)
 
-    uvicorn.run(create_app(factory), host=args.host, port=args.port, log_level="info")
+    uvicorn.run(create_app(factory), host=args.host, port=args.port, log_level="info", http=HTTP_IMPL)
     return 0
+
+
+# Java HttpClient gui POST kem "Upgrade: h2c"; httptools (neu co cai) tra 400 cho moi request do -> ep h11.
+HTTP_IMPL = "h11"
 
 
 def cmd_prod(args: argparse.Namespace) -> int:
@@ -53,7 +57,8 @@ def cmd_prod(args: argparse.Namespace) -> int:
         return Services(cfg, url=url, encoder=enc)
 
     uvicorn.run(create_app(factory), host=os.environ.get("CVMATCH_HOST", "0.0.0.0"),
-                port=int(os.environ.get("CVMATCH_PORT", "8000")), log_level="info", workers=1)
+                port=int(os.environ.get("CVMATCH_PORT", "8000")), log_level="info", workers=1,
+                http=HTTP_IMPL)
     return 0
 
 

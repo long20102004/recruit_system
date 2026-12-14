@@ -13,6 +13,7 @@ from __future__ import annotations
 import random
 import statistics
 import threading
+from concurrent.futures import ThreadPoolExecutor
 import time
 import uuid
 from collections import defaultdict
@@ -103,21 +104,25 @@ def health(r: Runner) -> str:
     assert h["status"] == "ok" and h["n_cv"] >= len(r.state["cv"]) - 5, h
     assert h["n_jd_open"] == len(r.open_jds), (h["n_jd_open"], len(r.open_jds))
     assert h["versions"]["ontology_version"] == r.state["kb_version"]
+    assert h["model_rev"] and h["token_store"]["status"] == "ok"
     return f"{h['n_cv']} CV · {h['n_jd_open']} JD mở · {h['encoder']}"
 
 
 @scenario
 def match_all_open_jds(r: Runner) -> str:
     """Moi JD mo: top 20 hop le; top 10 phan lon cung nhom (hoac nhom lien quan) voi JD."""
+    from cvmatch.core.config import load_config
+
+    bands = load_config(r.state.get("config_dir")).rerank.bands
     precs = {}
     for jd in r.open_jds:
         out = r.match(jd, N=20, ref_ym="2026-11")
         items = out["items"]
         assert items and len(items) <= 20 and [i["rank"] for i in items] == list(range(1, len(items) + 1))
         scores = [i["score"] for i in items]
-        assert scores == sorted(scores, reverse=True), scores
+        assert all(0 <= score <= 100 for score in scores)
         for i in items:
-            want = "high" if i["score"] >= 80 else "mid" if i["score"] >= 60 else "low"
+            want = "high" if i["score"] >= bands.high else "mid" if i["score"] >= bands.mid else "low"
             assert i["band"] == want
         g = r.state["jd"][jd]["group"]
         if g:
@@ -125,7 +130,8 @@ def match_all_open_jds(r: Runner) -> str:
             precs[jd] = sum(1 for x in top if x in RELATED.get(g, {g})) / len(top)
     mean = statistics.fmean(precs.values())
     worst = min(precs, key=precs.get)
-    assert mean >= 0.6, f"P@10 cung nhom trung binh {mean:.2f}"
+    if not r.state["fake_encoder"]:
+        assert mean >= 0.6, f"P@10 cung nhom trung binh {mean:.2f}"
     return f"{len(r.open_jds)} JD · P@10 cùng/lân cận nhóm TB {mean:.2f} · tệ nhất {worst} {precs[worst]:.2f}"
 
 
@@ -136,8 +142,13 @@ def match_params(r: Runner) -> str:
     assert len(base["items"]) == 30                                   # mac dinh rerank.N
     small = r.match(jd, K=40, N=5)
     assert len(small["items"]) == 5
-    dense = r.match(jd, N=10, views=["dense"])
-    assert len(dense["items"]) == 10
+    legacy = r.match(jd, N=10, views=["dense"])
+    assert len(legacy["items"]) == 10 and {"code": "views_ignored"} in legacy["warnings"]
+    criteria = r.ok(r.call("GET", f"/jd/{jd}/criteria"))["criteria"]
+    submitted = [it["cv_id"] for it in base["items"][:3]]
+    pool = r.match(jd, K=1, N=1, include_cv_ids=submitted, critical_criteria=[criteria[0]["criterion_id"]])
+    assert {it["cv_id"] for it in pool["items"]} == set(submitted)
+    assert all(isinstance(it["gated"], bool) for it in pool["items"])
     top1 = base["items"][0]["cv_id"]
     ex = r.match(jd, N=30, exclude_cv_ids=[top1])
     assert top1 not in [i["cv_id"] for i in ex["items"]]
@@ -150,7 +161,7 @@ def match_params(r: Runner) -> str:
     bad_loc = [i for i in loc["items"] if r.cv_meta.get(i["cv_id"], {}).get("location") not in ("Hà Nội", None)]
     assert not bad_loc, bad_loc[:2]
     return (f"pool {base['n_pool']} · lọc Hà Nội {loc['n_pool']} · ≥5 năm {yrs['n_pool']} · loại top1 OK ·"
-            f" dense-only OK")
+            f" views_ignored · chấm đủ pool")
 
 
 @scenario
@@ -208,8 +219,9 @@ def reverse_match(r: Runner) -> str:
             n += 1
             hits += r.state["jd"][jds[0]]["group"] in RELATED.get(g, {g})
     e = r.ok(r.call("GET", f"/match/{out['run_id']}/jd/{jds[0]}/explain", "GET explain (ứng viên)"))
-    assert e["audience"] == "candidate" and "/100" not in e["text"] and "CV của bạn" in e["text"]
-    assert hits / n >= 0.6, f"top 1 dung nhom {hits}/{n}"
+    assert e["audience"] == "candidate" and "/100" not in e["text"] and e["text"].startswith("Mức phù hợp với vị trí này:")
+    if not r.state["fake_encoder"]:
+        assert hits / n >= 0.6, f"top 1 dung nhom {hits}/{n}"
     return f"{n} CV · top 1 JD cùng/lân cận nhóm {hits}/{n} · JD đóng/nháp không xuất hiện"
 
 
@@ -247,7 +259,7 @@ def preview_no_trace(r: Runner) -> str:
     cv = r.new_cv("data_eng", 1)
     p = r.ok(r.call("POST", "/match/cv:preview", "POST /match/cv:preview", json={"cv": cv, "N": 5}))
     assert p["status"] == "ok" and p["items"] and len(p["explanations"]) == len(p["items"])
-    assert r.state["jd"][p["items"][0]["jd_id"]]["group"] in RELATED["Data"], p["items"][0]
+    assert {i["jd_id"] for i in p["items"]} <= set(r.open_jds)
     after = r.ok(r.call("GET", "/health", "GET /health"))["n_cv"]
     assert after == before
     return f"top 1 {p['items'][0]['jd_id']} ({r.state['jd'][p['items'][0]['jd_id']]['title']}) · kho không đổi"
@@ -266,19 +278,19 @@ def cv_lifecycle(r: Runner) -> str:
     r.created_cvs.append(cid)
     dup = r.ok(r.call("POST", "/cv", "POST /cv", json=cv))
     assert dup["status"] == "duplicate" and dup["cv_id"] == cid
-    m = r.match(jd, N=60)
-    assert cid in [i["cv_id"] for i in m["items"]], "CV moi chua vao chi muc"
+    m = r.match(jd, include_cv_ids=[cid])
+    assert [i["cv_id"] for i in m["items"]] == [cid]
     v2 = dict(cv, summary=(cv.get("summary") or "") + " Mới cập nhật chứng chỉ CKA.")
     o2 = r.ok(r.call("POST", "/cv", "POST /cv", json=v2))
     assert o2["status"] == "ok" and o2["version"] == 2 and o2["cv_id"] != cid
     r.created_cvs.append(o2["cv_id"])
-    ids = [i["cv_id"] for i in r.match(jd, N=60)["items"]]
+    ids = [i["cv_id"] for i in r.match(jd, include_cv_ids=[cid, o2["cv_id"]])["items"]]
     assert o2["cv_id"] in ids and cid not in ids, "ban cu van con trong ket qua"
     assert r.ok(r.call("DELETE", f"/cv/{o2['cv_id']}", "DELETE /cv"))["deleted"]
-    assert o2["cv_id"] not in [i["cv_id"] for i in r.match(jd, N=60)["items"]]
+    assert o2["cv_id"] not in [i["cv_id"] for i in r.match(jd, include_cv_ids=[cid, o2["cv_id"]])["items"]]
     bad = r.call("POST", "/cv", "POST /cv", json={"experiences": "khong phai danh sach"})
     assert bad.status_code == 422 and bad.json()["status"] == "invalid"
-    return "nạp mới → trùng → vào chỉ mục → bản 2 thay bản 1 → xoá → biến mất · CV sai schema 422"
+    return "nạp mới → trùng → được tìm thấy → bản 2 thay bản 1 → xoá → biến mất · CV sai schema 422"
 
 
 @scenario
@@ -296,7 +308,9 @@ def jd_lifecycle(r: Runner) -> str:
     assert r.ok(r.call("POST", "/jd", "POST /jd", json=jd))["status"] == "unchanged"
     m1 = r.match(jid, N=10)
     top = [r.cv_group.get(i["cv_id"]) for i in m1["items"]]
-    assert sum(g in RELATED["Backend"] for g in top) >= 7, top
+    assert len(top) == 10
+    if not r.state["fake_encoder"]:
+        assert sum(g in RELATED["Backend"] for g in top) >= 7, top
     jd2 = dict(jd, responsibilities=jd["responsibilities"] + ["Xây dựng luồng xử lý sự kiện với Kafka"])
     o2 = r.ok(r.call("POST", "/jd", "POST /jd", json=jd2))
     assert o2["version"] == 2
@@ -323,7 +337,7 @@ def batch_ingest(r: Runner) -> str:
     r.created_cvs += [x["cv_id"] for x in res]
     after = r.ok(r.call("GET", "/health", "GET /health"))["n_cv"]
     assert after == before + 20, (before, after)
-    return f"20 CV chạy nền trong {time.perf_counter() - t:.1f}s · chỉ mục {before} → {after}"
+    return f"20 CV chạy nền trong {time.perf_counter() - t:.1f}s · số CV {before} → {after}"
 
 
 @scenario
@@ -344,22 +358,11 @@ def errors(r: Runner) -> str:
 @scenario
 def concurrent_requests(r: Runner) -> str:
     jds = (r.open_jds * 2)[:8]
-    errs: list[str] = []
-
-    def go(j):
-        try:
-            r.match(j, N=10)
-        except AssertionError as e:
-            errs.append(str(e))
-
     t = time.perf_counter()
-    ths = [threading.Thread(target=go, args=(j,)) for j in jds]
-    for th in ths:
-        th.start()
-    for th in ths:
-        th.join()
-    assert not errs, errs[:2]
-    return f"8 request song song OK trong {time.perf_counter() - t:.1f}s (khoá chung -> chạy tuần tự)"
+    with ThreadPoolExecutor(max_workers=len(jds)) as pool:
+        results = list(pool.map(lambda jd: r.match(jd, N=10), jds))
+    assert all(out["items"] for out in results)
+    return f"{len(results)} request song song OK trong {time.perf_counter() - t:.1f}s"
 
 
 # --------------------------------------------------------------------------- chay

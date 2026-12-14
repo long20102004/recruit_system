@@ -19,7 +19,7 @@ pytestmark = pytest.mark.db
 FIX = Path(__file__).resolve().parents[1] / "fixtures"
 SAMPLE = json.loads((FIX / "cv" / "cv_sample.json").read_text(encoding="utf-8"))
 CV_TABLES = ("cv", "cv_meta", "cv_experience", "cv_education", "cv_skill", "cv_bullet",
-             "cv_vector", "cv_bullet_vector", "cv_bm25_doc", "cv_summary_sentence")
+             "cv_vector", "cv_summary_sentence")
 
 
 @pytest.fixture()
@@ -49,12 +49,12 @@ def test_ingest_sample_fills_all_tables(db, ingestor):
         events.off("cv_committed", seen.append)
     assert o.status == "ok" and seen and seen[0].cv_id == o.cv_id
     assert counts(db) == {"cv": 1, "cv_meta": 1, "cv_experience": 1, "cv_education": 1, "cv_skill": 5,
-                          "cv_bullet": 2, "cv_vector": 1, "cv_bullet_vector": 2, "cv_bm25_doc": 1, "cv_summary_sentence": 1}
+                          "cv_bullet": 2, "cv_vector": 1, "cv_summary_sentence": 1}
 
     cv = db.execute("SELECT * FROM cv").fetchone()
     assert (cv["status"], cv["is_latest"], cv["version"]) == ("active", True, 1)
     assert (cv["ontology_version"], cv["pipeline_version"], cv["embed_model"]) == \
-        ("kb-mini-test", "prep-1.3", "fake-bge-m3@5617a9f61b")
+        ("kb-mini-test", "prep-2.1", "fake-bge-m3@5617a9f61b")
     meta = db.execute("SELECT * FROM cv_meta").fetchone()
     assert float(meta["years_experience"]) == 4.7 and meta["role_group"] == "Backend" and meta["n_bullets"] == 2
 
@@ -122,7 +122,7 @@ def _patch_halfvec(monkeypatch, fail_when):
 
     def boom(x):
         calls["n"] += 1
-        if fail_when(calls["n"]):  # loi o vector gach thu hai, sau khi da chen cv, meta, gach...
+        if fail_when(calls["n"]):  # loi o vector tai lieu, sau khi da chen cv, meta, gach...
             raise RuntimeError("loi gia lap giua giao dich")
         return real(x)
 
@@ -130,7 +130,7 @@ def _patch_halfvec(monkeypatch, fail_when):
 
 
 def test_failure_mid_write_leaves_nothing(db, ingestor, monkeypatch):
-    _patch_halfvec(monkeypatch, lambda n: n >= 2)          # loi mai -> het 3 lan thu
+    _patch_halfvec(monkeypatch, lambda n: n >= 1)          # loi mai -> het 3 lan thu
     (o,) = ingestor.ingest_many([("s", copy.deepcopy(SAMPLE))])
     assert o.status == "failed"
     assert all(n == 0 for n in counts(db).values())
@@ -139,11 +139,11 @@ def test_failure_mid_write_leaves_nothing(db, ingestor, monkeypatch):
 
 
 def test_transient_failure_retried_once_written_once(db, ingestor, monkeypatch):
-    _patch_halfvec(monkeypatch, lambda n: n == 2)          # chi loi lan dau
+    _patch_halfvec(monkeypatch, lambda n: n == 1)          # chi loi lan dau
     (o,) = ingestor.ingest_many([("s", copy.deepcopy(SAMPLE))])
     assert o.status == "ok"
     assert counts(db) == {"cv": 1, "cv_meta": 1, "cv_experience": 1, "cv_education": 1, "cv_skill": 5,
-                          "cv_bullet": 2, "cv_vector": 1, "cv_bullet_vector": 2, "cv_bm25_doc": 1, "cv_summary_sentence": 1}
+                          "cv_bullet": 2, "cv_vector": 1, "cv_summary_sentence": 1}
 
 
 def test_delete_removes_personal_content(db, ingestor):
@@ -154,13 +154,13 @@ def test_delete_removes_personal_content(db, ingestor):
         assert delete_cv(db, o.cv_id)
     finally:
         events.off("cv_deleted", seen.append)
-    cv = db.execute("SELECT status, is_latest, raw_json, anon_json, doc_text FROM cv").fetchone()
-    assert (cv["status"], cv["is_latest"], cv["raw_json"], cv["anon_json"], cv["doc_text"]) == \
-        ("deleted", False, None, None, None)
+    cv = db.execute("SELECT status, is_latest, raw_json, anon_json FROM cv").fetchone()
+    assert (cv["status"], cv["is_latest"], cv["raw_json"], cv["anon_json"]) == \
+        ("deleted", False, None, None)
     c = counts(db)
-    assert c["cv_bullet"] == c["cv_bullet_vector"] == c["cv_vector"] == c["cv_bm25_doc"] == 0
+    assert c["cv_bullet"] == c["cv_vector"] == 0
     assert db.execute("SELECT count(*) AS n FROM cv_skill WHERE evidence_snippet IS NOT NULL").fetchone()["n"] == 0
-    # 2 gach + 1 cau summary (prep-1.1) -> cache BERTScore xoa ca ba
+    # 2 gach + 1 cau summary (prep-1.1)
     assert seen and len(seen[0].bullet_texts_raw) == 3
     assert c["cv_summary_sentence"] == 0
     # nap lai sau khi xoa: khong bi coi la trung
@@ -190,7 +190,7 @@ def _built(ingestor, raw):
 
     ingestor.ctx.dedup = None
     rec = build_cv_record(raw, ingestor.ctx)
-    embed_records([rec], FE())
+    embed_records([rec], FE(), cfg=ingestor.ctx.cfg, matcher=ingestor.ctx.matcher)
     return rec
 
 

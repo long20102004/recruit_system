@@ -3,7 +3,6 @@ import unicodedata
 import pytest
 
 from cvmatch.core.config import load_config
-from cvmatch.core.text.bm25_tokens import bm25_fields, skill_tokens, tokens_noacc
 from cvmatch.core.text.diacritics import diacritic_ratio, is_vietnamese, no_diacritics
 from cvmatch.core.text.normalize import (
     is_present, normalize, normalize_location, parse_ym, strip_diacritics, to_raw,
@@ -91,7 +90,7 @@ def test_diacritics_detection():
     assert not no_diacritics(EN)  # CV tieng Anh khong bi gan co
 
 
-# ------------------------------------------------------------------ segment + bm25
+# ------------------------------------------------------------------ segment
 
 
 def test_whitespace_segmenter_keeps_protected():
@@ -106,16 +105,6 @@ def test_pyvi_segmenter_joins_words_and_keeps_protected(matcher):
     assert "lập_trình_viên" in toks
     for t in ("c++", "node.js", "asp.net", "ci/cd"):
         assert t in toks
-
-
-def test_bm25_fields():
-    seg = WhitespaceSegmenter(["c++"])
-    f = bm25_fields("tối ưu truy vấn postgresql , c++", ["S0015", "S0002", "S0015"], seg)
-    assert f["bm25_acc"] == ["tối", "ưu", "truy", "vấn", "postgresql", "c++"]
-    assert f["bm25_noacc"] == ["toi", "uu", "truy", "van", "postgresql", "c++"]
-    assert f["skill_tokens"] == ["skill_s0002", "skill_s0015"]
-    assert tokens_noacc(["thanh_toán"]) == ["thanh_toan"]
-    assert skill_tokens([]) == []
 
 
 # ------------------------------------------------------------------ patterns

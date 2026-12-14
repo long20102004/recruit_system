@@ -53,12 +53,15 @@ class ExperienceRow(BaseModel):
     title_raw: str | None
     role_group: str | None
     role_group_conf: float | None
-    role_group_src: Literal["rule", "keyword"] | None
+    role_group_src: Literal["rule", "keyword", "embed"] | None
     start_ym: str | None
     end_ym: str | None
     is_current: bool
     months: int | None
     dates_quality: Literal["ok", "partial", "missing"]
+    # matching v2 (M02): the boi canh (env_tags.yaml) va mien nghiep vu (domains.yaml) cua muc
+    env_tags: list[str] | None = None
+    domain: str | None = None
 
 
 class EducationRow(BaseModel):
@@ -97,6 +100,9 @@ class Meta(BaseModel):
     role_group: str | None = None
     major_group: Literal["it", "related", "other"] | None = None
     n_bullets: int = 0
+    # matching v2 (M02): tong thang di lam (job) da khu chong lan; dated = moi muc job du ngay (loc cung)
+    total_exp_months: int | None = None
+    total_exp_dated: bool | None = None
 
 
 class Bullet(BaseModel):
@@ -110,6 +116,9 @@ class Bullet(BaseModel):
     context_text: str
     has_negation: bool = False
     is_coursework: bool = False
+    # matching v2 (M02, thiet ke rerank muc 5): span_id on dinh E{item_idx}-b{pos} / P{item_idx}-b{pos}
+    span_id: str | None = None
+    concepts: list[str] | None = None
 
 
 class SummarySentence(BaseModel):
@@ -122,10 +131,35 @@ class SummarySentence(BaseModel):
     is_coursework: bool = False
 
 
-class Bm25Doc(BaseModel):
-    bm25_noacc: list[str]
-    bm25_acc: list[str]
-    skill_tokens: list[str]
+class RoleFitRow(BaseModel):
+    """Mot dong `cv_role_fit` (nhanh Role, thiet ke retrieval muc 6.1)."""
+
+    target_group: str
+    relevant_months: float                  # thang co trong so rel (cung nhom 1, ke 0,6)
+    last_relevant_ym: str | None = None
+    has_undated: bool = False
+    raw_months: float | None = None         # M12 D-2: thang lien quan khong trong so -> fit theo khoang muc tieu
+    work_months: float | None = None        # M12 D-2: tong thang di lam trong cua so -> ti le pha hoa
+
+
+class SkillEvidenceRow(BaseModel):
+    """Mot dong `cv_skill_evidence`: muc bang chung tot nhat cua mot concept (1,0 lam viec | 0,6 chi liet ke)."""
+
+    concept_id: str
+    level: float
+    section: Literal["experience", "project", "skills", "summary"]
+    span_id: str | None = None
+    last_ym: str | None = None
+
+
+class SpanTokens(BaseModel):
+    """Mot dong `cv_span_tokens` (da nen)."""
+
+    span_key: str
+    part: int
+    n_tokens: int
+    tokens_json: str
+    emb: bytes
 
 
 class CvRecord(BaseModel):
@@ -150,9 +184,14 @@ class CvRecord(BaseModel):
     languages: list[LanguageRow] = Field(default_factory=list)      # S09
     bullets: list[Bullet] = Field(default_factory=list)             # A7
     summary_sentences: list[SummarySentence] = Field(default_factory=list)  # A7 (prep-1.1)
-    doc_text: str | None = None                                     # A8
-    bm25: Bm25Doc | None = None                                     # A9
     vectors: dict[str, Any] | None = None                           # A10 (T05)
+    # Matching v2 (M02).
+    role_fit: list[RoleFitRow] | None = None
+    skill_evidence: list[SkillEvidenceRow] | None = None
+    text_search: tuple[str, str] | None = None                      # (van ban tsv_work, tsv_skills) da doi ky hieu
+    embed_text: str | None = None                                   # van ban vector tai lieu (thiet ke retrieval 6.3)
+    span_tokens: list[SpanTokens] | None = None
+    token_model_rev: str | None = None
     ontology_version: str | None = None
     pipeline_version: str | None = None
 
@@ -218,6 +257,7 @@ class CvContext:
     role_keywords: dict[str, list[str]]
     hmac_key: bytes
     ingest_ym: str
+    v2: MatchingV2Context
     dedup: DedupLookup | None = None
     schools: SchoolCatalog | None = None          # S09: None (prep < 1.3) -> khong doc truong / GPA / ngoai ngu
     language_tests: LanguageTests | None = None
@@ -255,4 +295,20 @@ class CvContext:
             dedup=dedup,
             schools=SchoolCatalog.from_file(p) if (p := cfg.pattern_path("schools")) else None,
             language_tests=LanguageTests.from_file(p) if (p := cfg.pattern_path("language_tests")) else None,
+            v2=_v2_context(cfg, snapshot),
         )
+
+
+@dataclass(frozen=True)
+class MatchingV2Context:
+    """Tu dien + he so rel cua matching v2, tao mot lan cho ca lo."""
+
+    lex: Any            # core.text.lexicons.LexiconsV2
+    role_rel: Any       # core.kb.rel.RoleRelV2
+
+
+def _v2_context(cfg: AppConfig, snapshot: KBSnapshot) -> MatchingV2Context:
+    from cvmatch.core.kb.rel import RoleRelV2
+    from cvmatch.core.text.lexicons import LexiconsV2
+
+    return MatchingV2Context(lex=LexiconsV2.from_config(cfg), role_rel=RoleRelV2.from_config(snapshot, cfg.retrieve.role))

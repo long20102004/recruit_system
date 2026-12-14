@@ -19,6 +19,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
 RUN pip install --index-url ${TORCH_INDEX} torch==${TORCH_VERSION}
 COPY docker/requirements.lock.txt /tmp/requirements.lock.txt
 RUN pip install -r /tmp/requirements.lock.txt

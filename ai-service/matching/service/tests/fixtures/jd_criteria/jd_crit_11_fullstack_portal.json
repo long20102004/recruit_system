@@ -1,0 +1,47 @@
+{
+  "jd_id": "jd-crit-11",
+  "title": "Full-stack Developer",
+  "company_intro": "Nhóm phát triển cổng theo dõi đơn hàng cho nhà bán lẻ.\nNgười dùng quản lý đơn hàng qua trình duyệt trên máy tính.\nĐội phát hành tính năng theo từng nhóm cửa hàng.\nVị trí làm việc tại Thành phố Hồ Chí Minh.",
+  "skills": [
+    {
+      "name": "TypeScript",
+      "required": true
+    },
+    {
+      "name": "Node.js",
+      "required": true
+    },
+    {
+      "name": "PostgreSQL",
+      "required": true
+    },
+    {
+      "name": "Git",
+      "required": true
+    }
+  ],
+  "requirements": [
+    "Thành thạo React hoặc Vue.js.",
+    "Kinh nghiệm với REST API.",
+    "Từ 2 đến 4 năm kinh nghiệm.",
+    "Có kinh nghiệm trong lĩnh vực thương mại điện tử."
+  ],
+  "preferred": [
+    "Quen với Redis.",
+    "Biết sử dụng Docker.",
+    "Kinh nghiệm với Next.js.",
+    "Kinh nghiệm với CI/CD."
+  ],
+  "responsibilities": [
+    "Phát triển màn hình cập nhật trạng thái đơn hàng.",
+    "Thiết kế quyền truy cập theo vai trò cửa hàng.",
+    "Kiểm thử luồng hủy đơn trước khi phát hành.",
+    "Ưu tiên người từng tối ưu hiệu năng màn hình danh sách đơn hàng."
+  ],
+  "benefits": [
+    "Bảo hiểm sức khỏe",
+    "Phụ cấp ăn trưa",
+    "Ngân sách đào tạo",
+    "Nghỉ phép năm"
+  ]
+}

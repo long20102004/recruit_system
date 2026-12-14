@@ -13,6 +13,8 @@ from pydantic import BaseModel, Field
 from cvmatch.ingest.cv.record import CvContext as PrepContext  # noqa: F401 - dung chung
 
 RequirementKind = Literal["years", "degree", "language", "skill_only", "text"]
+CriterionType = Literal["responsibility", "title_level", "skill_group", "experience_total", "experience_relevant",
+                        "skill_duration", "context_duration", "domain", "education", "certification", "language"]
 
 
 class JdSkill(BaseModel):
@@ -54,6 +56,33 @@ class Responsibility(BaseModel):
     is_generic: bool = False
 
 
+class JdCriterion(BaseModel):
+    jd_id: str
+    version: int
+    criterion_id: str
+    type: CriterionType
+    required: bool
+    critical: bool = False
+    group_no: int | None = None
+    text_raw: str
+    object_concepts: list[str] = Field(default_factory=list)
+    fields: dict[str, Any]
+
+
+class JdSkillRequirement(BaseModel):
+    concept_id: str
+    group_no: int
+    required: bool
+
+
+class CriterionTokens(BaseModel):
+    criterion_id: str
+    part: int
+    n_tokens: int
+    tokens_json: str
+    emb: bytes
+
+
 class JdRecord(BaseModel):
     jd_id: str
     version: int = 1
@@ -67,11 +96,16 @@ class JdRecord(BaseModel):
     meta: JdMeta = Field(default_factory=JdMeta)
     requirement_items: list[RequirementItem] = Field(default_factory=list)
     responsibilities: list[Responsibility] = Field(default_factory=list)
-    bm25_query_tokens: list[str] = Field(default_factory=list)
     vectors: dict[str, Any] | None = None
     warnings: list[dict] = Field(default_factory=list)
     ontology_version: str | None = None
     pipeline_version: str | None = None
+    criteria: list[JdCriterion] = Field(default_factory=list)
+    skill_requirements: list[JdSkillRequirement] = Field(default_factory=list)
+    target_groups: list[dict] = Field(default_factory=list)
+    query_text_v2: str | None = None
+    criterion_tokens: list[CriterionTokens] = Field(default_factory=list)
+    token_model_rev: str | None = None
 
 
 class JdVersionLookup(Protocol):

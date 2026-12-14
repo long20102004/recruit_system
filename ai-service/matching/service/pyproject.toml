@@ -18,6 +18,8 @@ dependencies = [
     "scipy>=1.11",
     "fastapi>=0.110",
     "uvicorn>=0.29",
+    "lightgbm>=4.3",
+    "zstandard>=0.22",
 ]
 
 [project.optional-dependencies]

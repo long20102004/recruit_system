@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import psycopg
 
-from cvmatch.core.db import transaction
-from cvmatch.ingest.common.writer import halfvec, insert_rows, jsonb, log_ingest, upsert_unknown_skills
+from cvmatch.core.db import insert_rows, transaction
+from cvmatch.ingest.common.writer import halfvec, jsonb, log_ingest, upsert_unknown_skills
 from cvmatch.ingest.jd.record import JdRecord, PrepContext
 
 
@@ -73,12 +73,28 @@ def write_jd(conn: psycopg.Connection, rec: JdRecord, *, duration_ms: int | None
                     [(*key, s.skill_id, s.required, s.w_imp, s.group_id, s.source, s.raw_text)
                      for s in rec.skills_found])
         insert_rows(cur, "jd_responsibility",
-                    ("jd_id", "version", "idx", "text", "text_raw", "context_text", "is_generic", "dense"),
-                    [(*key, r.idx, r.text, r.text_raw, r.context_text, r.is_generic, halfvec(d))
-                     for r, d in zip(rec.responsibilities, v["resp_dense"])], chunk=200)
-        cur.execute("INSERT INTO jd_vector(jd_id, version, dense, sparse, bm25_query_tokens, embed_model)"
-                    " VALUES (%s, %s, %s, %s, %s, %s)",
-                    (*key, halfvec(v["dense"]), jsonb(v["sparse"]), rec.bm25_query_tokens, v["embed_model"]))
+                    ("jd_id", "version", "idx", "text", "text_raw", "context_text", "is_generic"),
+                    [(*key, r.idx, r.text, r.text_raw, r.context_text, r.is_generic)
+                     for r in rec.responsibilities], chunk=200)
+        cur.execute("INSERT INTO jd_vector(jd_id, version, dense, embed_model) VALUES (%s, %s, %s, %s)",
+                    (*key, halfvec(v["dense"]), v["embed_model"]))
+        _write_v2(cur, rec)
         upsert_unknown_skills(cur, rec.unknown_skills, "jd")
         log_ingest(cur, "jd", rec.jd_id, "ok", version=rec.version,
                    flags=[w["code"] for w in rec.warnings], duration_ms=duration_ms)
+
+
+def _write_v2(cur, rec: JdRecord) -> None:
+    key = (rec.jd_id, rec.version)
+    insert_rows(cur, "jd_query", ("jd_id", "version", "target_groups", "query_text"),
+                [(*key, jsonb(rec.target_groups), rec.query_text_v2)])
+    insert_rows(cur, "jd_criterion", ("jd_id", "version", "criterion_id", "type", "required", "critical",
+                                     "group_no", "text_raw", "object_concepts", "fields"),
+                [(*key, c.criterion_id, c.type, c.required, c.critical, c.group_no,
+                  c.text_raw, c.object_concepts, jsonb(c.fields)) for c in rec.criteria])
+    insert_rows(cur, "jd_skill_requirement", ("concept_id", "jd_id", "version", "group_no", "required"),
+                [(s.concept_id, *key, s.group_no, s.required) for s in rec.skill_requirements])
+    insert_rows(cur, "jd_criterion_tokens", ("jd_id", "version", "criterion_id", "part", "model_rev",
+                                            "n_tokens", "tokens_json", "emb"),
+                [(*key, t.criterion_id, t.part, rec.token_model_rev, t.n_tokens, t.tokens_json,
+                  t.emb) for t in rec.criterion_tokens], chunk=200)

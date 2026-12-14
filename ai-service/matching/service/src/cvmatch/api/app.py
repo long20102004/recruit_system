@@ -1,7 +1,7 @@
 """FastAPI cho backend Java (Q-7: HTTP, AI co DB rieng).
 
 Chay: `cvmatch api serve` hoac `uvicorn cvmatch.api.app:app`. Khi khoi dong nap config, KB snapshot,
-encoder va `CvIndex` MOT lan (xem `services.py`). OpenAPI: `/openapi.json`, giao dien thu: `/docs`.
+encoder va ranker MOT lan (xem `services.py`). OpenAPI: `/openapi.json`, giao dien thu: `/docs`.
 """
 
 from __future__ import annotations
@@ -12,7 +12,6 @@ from typing import Any
 
 import hmac
 import os
-import threading
 
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -22,10 +21,7 @@ from cvmatch.api.jobs import JobRegistry
 from cvmatch.api.logjson import log_event, setup_json_logging
 from cvmatch.api.services import Services, config_and_encoder
 from cvmatch.explain.checks import ExplainCheckError
-from cvmatch.explain.facts import FactsNotFound
-from cvmatch.rerank.run import RerankError
-from cvmatch.retrieve.jd_to_cvs import JdNotReady
-from cvmatch.retrieve.cv_to_jds import CvNotReady
+from cvmatch.retrieve.v2 import QueryNotFound, QueryNotReady
 
 _ERR = {404: {"model": S.ErrorOut}, 409: {"model": S.ErrorOut}}
 
@@ -54,7 +50,7 @@ def _jd_response(o) -> JSONResponse:
 
 def _match_out(m) -> dict:
     return S.MatchOut(run_id=m.run_id, retrieve_run_id=m.retrieve_run_id, jd_id=m.jd_id, jd_version=m.jd_version,
-                      n_pool=m.n_pool, items=m.items, warnings=m.warnings, timings=m.timings).model_dump(mode="json")
+                      n_pool=m.n_pool, items=m.items, warnings=m.warnings, timings=m.timings, degraded=m.degraded).model_dump(mode="json")
 
 
 TOKEN_HEADER = "X-Service-Token"
@@ -86,10 +82,6 @@ def create_app(services: Services | Callable[[], Services] | None = None, *, tok
         svc = services if isinstance(services, Services) else (services or default_services)()
         app.state.svc, app.state.jobs = svc, JobRegistry()
         log_event("api_start", **{k: v for k, v in svc.cfg.versions.model_dump().items()})
-        # S05 / V-12: lam nong cache token BERTScore chay nen (API nhan request ngay). 0 = tat.
-        warm_s = float(os.environ.get("CVMATCH_WARM_MAX_S", "600" if own else "0"))
-        if warm_s > 0:
-            threading.Thread(target=svc.warm_cache, kwargs={"max_s": warm_s}, name="warm-cache", daemon=True).start()
         try:
             yield
         finally:
@@ -113,20 +105,12 @@ def create_app(services: Services | Callable[[], Services] | None = None, *, tok
     def svc(req: Request) -> Services:
         return req.app.state.svc
 
-    @app.exception_handler(JdNotReady)
-    async def _jd_not_ready(_: Request, e: JdNotReady):
-        return JSONResponse({"detail": str(e)}, status_code=404 if str(e).startswith("khong co") else 409)
-
-    @app.exception_handler(CvNotReady)
-    async def _cv_not_ready(_: Request, e: CvNotReady):
-        return JSONResponse({"detail": str(e)}, status_code=404 if str(e).startswith("khong co") else 409)
-
-    @app.exception_handler(FactsNotFound)
-    async def _facts(_: Request, e: FactsNotFound):
+    @app.exception_handler(QueryNotFound)
+    async def _not_found(_: Request, e: QueryNotFound):
         return JSONResponse({"detail": str(e)}, status_code=404)
 
-    @app.exception_handler(RerankError)
-    async def _rerank(_: Request, e: RerankError):
+    @app.exception_handler(QueryNotReady)
+    async def _not_ready(_: Request, e: QueryNotReady):
         return JSONResponse({"detail": str(e)}, status_code=409)
 
     @app.exception_handler(ExplainCheckError)
@@ -172,6 +156,11 @@ def create_app(services: Services | Callable[[], Services] | None = None, *, tok
         """Luong B. Noi dung khong doi -> `unchanged` (giu version)."""
         return _jd_response(svc(request).ingest_jd(jd))
 
+    @app.get("/jd/{jd_id}/criteria", response_model=S.JdCriteriaOut, tags=["jd"], responses=_ERR)
+    def get_jd_criteria(request: Request, jd_id: str):
+        """Tieu chi da tach cua phien ban JD moi nhat."""
+        return svc(request).jd_criteria(jd_id)
+
     @app.patch("/jd/{jd_id}/status", response_model=S.JdStatusOut, tags=["jd"], responses=_ERR)
     def patch_jd_status(request: Request, jd_id: str, body: S.JdStatusIn):
         v = svc(request).set_jd_status(jd_id, body.status)
@@ -193,7 +182,8 @@ def create_app(services: Services | Callable[[], Services] | None = None, *, tok
         run = lambda: _match_out(s.match_jd(jd_id, K=body.K, N=body.N, hard_filters=hf,  # noqa: E731
                                             exclude_cv_ids=body.exclude_cv_ids, views=body.views,
                                             ref_ym=body.ref_ym, include_cv_ids=body.include_cv_ids,
-                                            only_recommendable=body.only_recommendable, min_score=body.min_score))
+                                            only_recommendable=body.only_recommendable, min_score=body.min_score,
+                                            critical_criteria=body.critical_criteria))
         if body.background:
             return JSONResponse(request.app.state.jobs.submit("match_jd", run), status_code=202)
         return run()
@@ -201,7 +191,7 @@ def create_app(services: Services | Callable[[], Services] | None = None, *, tok
     @app.get("/match/{run_id}/cv/{cv_id}/explain", response_model=S.ExplainOut, tags=["match"], responses=_ERR)
     def get_explain(request: Request, run_id: str, cv_id: str, force: bool = False):
         """Explain luoi (mau xac dinh, cache theo facts + template_version)."""
-        return svc(request).explain(run_id, cv_id, force=force)
+        return svc(request).explain(run_id, cv_id, force=force, direction="jd_to_cv")
 
     # ------------------------------------------------------------- Luong D (CV -> JD, cho ung vien)
 
@@ -226,7 +216,7 @@ def create_app(services: Services | Callable[[], Services] | None = None, *, tok
             m = s.match_cv(cv_id, K=body.K, N=body.N, hard_filters=hf or None, exclude_jd_ids=body.exclude_jd_ids,
                            views=body.views, ref_ym=body.ref_ym, include_jd_ids=body.include_jd_ids)
             return S.MatchCvOut(run_id=m.run_id, retrieve_run_id=m.retrieve_run_id, cv_id=cv_id, n_pool=m.n_pool,
-                                items=m.items, warnings=m.warnings, timings=m.timings).model_dump(mode="json")
+                                items=m.items, warnings=m.warnings, timings=m.timings, degraded=m.degraded).model_dump(mode="json")
 
         if body.background:
             return JSONResponse(request.app.state.jobs.submit("match_cv", run), status_code=202)
@@ -235,7 +225,7 @@ def create_app(services: Services | Callable[[], Services] | None = None, *, tok
     @app.get("/match/{run_id}/jd/{jd_id}/explain", response_model=S.ExplainOut, tags=["match-cv"], responses=_ERR)
     def get_explain_candidate(request: Request, run_id: str, jd_id: str, force: bool = False):
         """Giai thich huong ung vien (08 muc 5): khong diem so, nhan "CV cua ban chua the hien ..."."""
-        return svc(request).explain(run_id, jd_id, force=force)
+        return svc(request).explain(run_id, jd_id, force=force, direction="cv_to_jd")
 
     # ------------------------------------------------------------- khac
 

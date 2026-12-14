@@ -1,0 +1,47 @@
+{
+  "jd_id": "jd-crit-10",
+  "title": "Senior Security Engineer",
+  "company_intro": "We run a small detection team that supports several internal services.\nEngineers own alert quality and incident handover documentation.\nThe team rotates on-call coverage weekly.\nThe role is based in Hanoi.",
+  "skills": [
+    {
+      "name": "Python",
+      "required": true
+    },
+    {
+      "name": "AWS",
+      "required": true
+    },
+    {
+      "name": "Git",
+      "required": true
+    },
+    {
+      "name": "Docker",
+      "required": false
+    }
+  ],
+  "requirements": [
+    "At least 3 years of Security Engineer experience.",
+    "Experience with Splunk.",
+    "Proficiency in TCP/IP.",
+    "CISSP certification or CCSP certification accepted."
+  ],
+  "preferred": [
+    "Familiarity with YARA.",
+    "Experience with Sigma.",
+    "English at CEFR C1.",
+    "Experience with Kubernetes."
+  ],
+  "responsibilities": [
+    "Design alert triage procedures for overnight coverage.",
+    "Analyze changes in daily alert volume.",
+    "Maintain the inventory of detection rules.",
+    "Test alert routing after each ruleset update."
+  ],
+  "benefits": [
+    "On-call allowance",
+    "Health insurance",
+    "Annual training budget",
+    "Paid annual leave"
+  ]
+}

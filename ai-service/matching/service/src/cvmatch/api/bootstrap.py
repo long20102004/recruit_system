@@ -1,6 +1,6 @@
 """Chuan bi truoc khi chay API trong container (I01): cho Postgres -> migrate -> nap KB snapshot neu chua co.
 
-Moi buoc idempotent: khoi dong lai container khong lam gi them khi DB da san sang.
+Moi buoc idempotent. PostgreSQL tu duy tri chi muc; khoi dong API chi nap KB va mo hinh.
 """
 
 from __future__ import annotations

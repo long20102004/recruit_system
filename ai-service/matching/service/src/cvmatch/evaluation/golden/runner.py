@@ -18,12 +18,12 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from cvmatch.evaluation.golden.data import GOLDEN
-from cvmatch.rerank.bertscore.engine import BertScorer
+from cvmatch.evaluation.golden.reference import ReferenceBertScorer
 
 SPLITS = ("S1", "S2", "S3")
 
 
-def split_scores(scorer: BertScorer, jd: list[str], cv: list[str]) -> dict[str, float]:
+def split_scores(scorer: ReferenceBertScorer, jd: list[str], cv: list[str]) -> dict[str, float]:
     R = scorer.recall_matrix(jd, cv)
     s1 = scorer.recall_matrix(["\n".join(jd)], ["\n".join(cv)])[0, 0]
     s3 = scorer.recall_matrix(["\n".join(jd)], cv)[0].max()
@@ -79,11 +79,13 @@ class GoldenReport:
         for r in self.results:
             sc = " · ".join(f"`{k}` {v:.4f}" for k, v in r.scores["S2"].items())
             st = {True: "✅", False: "❌", None: "📝"}[r.status.get("S2")]
-            lines.append(f"| {r.id} {r.name} | {sc} | {st} {r.message.get('S2', '')} | {r.note.get('S2', '')} |")
+            message = r.message.get("S2", "").replace("|", r"\|")
+            note = r.note.get("S2", "").replace("|", r"\|")
+            lines.append(f"| {r.id} {r.name} | {sc} | {st} {message} | {note} |")
         return "\n".join(lines) + "\n"
 
 
-def run_golden(scorer: BertScorer, *, bare: bool | None = None) -> GoldenReport:
+def run_golden(scorer: ReferenceBertScorer, *, bare: bool | None = None) -> GoldenReport:
     t0 = time.perf_counter()
     raw: dict[str, dict[str, dict[str, float]]] = {}
     for t in GOLDEN:
@@ -117,23 +119,22 @@ def run_golden(scorer: BertScorer, *, bare: bool | None = None) -> GoldenReport:
     return GoldenReport(bare, scorer.cfg.key(), span, results, time.perf_counter() - t0)
 
 
-def benchmark(scorer: BertScorer, n_cv: int = 200, n_bullets: int = 8, n_resp: int = 3) -> dict:
-    """Do chi phi nhu file 10: 1 JD x n_resp trach nhiem x 200 CV x 8 gach (S2). Lan lanh va lan am."""
+def benchmark(scorer: ReferenceBertScorer, n_cv: int = 200, n_bullets: int = 8, n_resp: int = 3) -> dict:
+    """Do chi phi nhu file 10: 1 JD x n_resp trach nhiem x 200 CV x 8 gach (S2). Hai lan do lap lai."""
     rng = np.random.default_rng(0)
     words = ("xây dựng tối ưu triển khai thiết kế phát triển api thanh toán truy vấn postgresql docker "
              "kubernetes kafka react java python django redis aws hệ thống dịch vụ module đơn hàng").split()
     cvs = [" ".join(rng.choice(words, 10)) + f" {k}" for k in range(n_cv * n_bullets)]
     jd = [" ".join(rng.choice(words, 8)) for _ in range(n_resp)]
-    scorer.cache.__init__(scorer.cfg.key(), scorer.cache.max_bytes, scorer.cache.conn)  # cache rong
     import torch
     if torch.cuda.is_available():
         torch.cuda.reset_peak_memory_stats()
     t = time.perf_counter()
     scorer.recall_matrix(jd, cvs)
-    cold = time.perf_counter() - t
+    first = time.perf_counter() - t
     t = time.perf_counter()
     scorer.recall_matrix(jd, cvs)
-    warm = time.perf_counter() - t
+    repeat = time.perf_counter() - t
     peak = torch.cuda.max_memory_allocated() / 2**20 if torch.cuda.is_available() else None
-    return {"cold_s": round(cold, 2), "warm_s": round(warm, 3), "ms_per_cv_cold": round(cold / n_cv * 1000, 1),
+    return {"first_s": round(first, 2), "repeat_s": round(repeat, 3), "ms_per_cv_first": round(first / n_cv * 1000, 1),
             "peak_gpu_mb": round(peak) if peak else None, "pairs": n_cv * n_bullets * n_resp}
