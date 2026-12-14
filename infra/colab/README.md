@@ -12,7 +12,7 @@ Notebook: [`hirelens_ai_colab.ipynb`](hirelens_ai_colab.ipynb). Hai service AI c
 
 ## Mỗi phiên
 
-1. Trên Colab: Runtime → **Run all**. Lần đầu mất khoảng 10–15 phút: cài gói, tải `model-finetune` (1,1 GB) và BERT, tính calibration BERTScore. Nếu không có bản `llama-cpp-python` dựng sẵn cho GPU, notebook tự biên dịch, mất thêm khoảng 20–30 phút.
+1. Trên Colab: Runtime → **Run all**. Lần đầu mất khoảng 10–15 phút: cài gói, tải `model-v9` (1,1 GB) và BERT, tính calibration BERTScore. Nếu không có bản `llama-cpp-python` dựng sẵn cho GPU, notebook tự biên dịch, mất thêm khoảng 20–30 phút.
 2. Ô [7] in ra hai dòng như sau. Dán vào `.env` ở laptop, thay cho giá trị cũ:
    ```
    AI_URL=https://<random>.trycloudflare.com/interview
