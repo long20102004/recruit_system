@@ -36,11 +36,14 @@ class FakeEncoder:
     def key(self) -> str:
         return self._key
 
-    def encode(self, texts: list[str], batch_size: int | None = None) -> EncodeResult:
+    def encode(self, texts: list[str], batch_size: int | None = None, *,
+               max_tokens: int | None = None) -> EncodeResult:
         dense = np.zeros((len(texts), self.dim), dtype=np.float32)
         sparse: list[dict[str, float]] = []
         for i, t in enumerate(texts):
             words = [w.lower() for w in _WORD_RE.findall(t or "") if w.strip() and re.match(r"\w", w)]
+            if max_tokens is not None:
+                words = words[:max_tokens]
             for w in words:
                 dense[i] += _word_vec(w, self.dim)
             if not words:  # van ban rong: vector co dinh, khong phai 0 (giu chuan L2 = 1)

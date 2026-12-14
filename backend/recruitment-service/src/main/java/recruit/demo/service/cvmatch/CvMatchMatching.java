@@ -311,8 +311,9 @@ public class CvMatchMatching {
         m.setCvId(null);
         m.setOverallScore(BigDecimal.valueOf(it.path("score").asInt()).movePointLeft(2).setScale(4, RoundingMode.HALF_UP));
         m.setSkillsScore(score(f.path("A1")));
-        m.setSemanticScore(score(f.path("B4")));
-        m.setExperienceScore(score(f.path("B2")));
+        m.setSemanticScore(score(f.path("B1")));
+        JsonNode relevantExperience = f.path("C2a");
+        m.setExperienceScore(score(relevantExperience.isNumber() ? relevantExperience : f.path("C2d")));
         m.setMatchedSkills(strings(sk.path("met")));
         m.setMissingSkills(strings(sk.path("missing")));
         m.setBand(it.path("band").asString(null));

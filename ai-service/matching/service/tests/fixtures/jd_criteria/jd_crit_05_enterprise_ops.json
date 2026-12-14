@@ -1,0 +1,47 @@
+{
+  "jd_id": "jd-crit-05",
+  "title": "DevOps Engineer",
+  "company_intro": "Đội hạ tầng quản lý môi trường làm việc cho các văn phòng khu vực.\nCác dịch vụ dùng chung có lịch bảo trì hằng tháng.\nNhóm có quy trình bàn giao ca trực rõ ràng.\nVăn phòng đặt tại Thành phố Hồ Chí Minh.",
+  "skills": [
+    {
+      "name": "Git",
+      "required": true
+    },
+    {
+      "name": "CI/CD",
+      "required": true
+    },
+    {
+      "name": "Docker",
+      "required": true
+    },
+    {
+      "name": "Jenkins",
+      "required": false
+    }
+  ],
+  "requirements": [
+    "2–3 năm kinh nghiệm quản trị Windows Server trong môi trường enterprise",
+    "Có chứng chỉ AWS Solutions Architect Associate",
+    "Tốt nghiệp Đại học ngành CNTT.",
+    "Tiếng Anh ở mức CEFR B2."
+  ],
+  "preferred": [
+    "Quen với Kubernetes.",
+    "Kinh nghiệm với PowerShell.",
+    "Kinh nghiệm với VMware.",
+    "Kinh nghiệm với Linux."
+  ],
+  "responsibilities": [
+    "Vận hành hệ thống sao lưu tập trung.",
+    "Thiết kế phương án khôi phục khi mất kết nối giữa hai cụm máy chủ.",
+    "Kiểm thử quy trình khôi phục dữ liệu định kỳ.",
+    "Lập lịch chạy các tác vụ dọn dẹp tệp tạm."
+  ],
+  "benefits": [
+    "Phụ cấp trực ngoài giờ",
+    "Bảo hiểm sức khỏe",
+    "Hỗ trợ đi lại",
+    "Nghỉ phép năm"
+  ]
+}

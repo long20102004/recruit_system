@@ -148,6 +148,8 @@ def adapt_cv(raw: dict, *, null_end_current: str = "all") -> dict:
     raw = unwrap_envelope(raw)
     if not isinstance(raw, dict):
         return raw
+    if is_dataset_cv(raw):          # bo du lieu reranking (plan M02): da o ten truong noi bo
+        return adapt_dataset_cv(raw)
     raw = {k: v for k, v in _lift_personal_info(raw).items() if k not in KG_FIELDS}
     cv = _rename(raw, TOP_LEVEL)
     for key, mapping in (("experiences", EXPERIENCE), ("projects", PROJECT), ("education", EDUCATION)):
@@ -174,3 +176,75 @@ def _module1_current(src: Any, item: Any) -> bool:
     muc co `start_date` va khai bao `end_date` ro rang, khong co `is_current`."""
     return (isinstance(src, dict) and isinstance(item, dict) and "end_date" in src and src["end_date"] in (None, "")
             and bool(src.get("start_date")) and "is_current" not in src and "current" not in src)
+
+
+# --------------------------------------------------------------------------- reranking-dataset (plan M02 muc 9)
+# Dinh dang `sections` cua bo du lieu tong hop (synthetic-bulk-03, synthetic-dev-01) -> CV noi bo, giu `source_id`
+# de ghep nhan. bulk-03: title, summary, eNN = "chuc danh | yyyy-mm – yyyy-mm|present | boi canh", eNNbMM = gach,
+# skills (chuoi, ngan cach dau phay). dev-01: summary, experience (mot doan: "Chuc danh tai Cong ty (MM/YYYY –
+# MM/YYYY): cau. cau. Chuc danh tai ..."), skills.
+
+import re as _re
+
+_PROJECT_TITLE_RE = _re.compile(r"đồ án|dự án|project|capstone|thesis|luận văn|nghiên cứu viên|research", _re.I)
+_DS_DATE = r"(?:\d{1,2}/\d{4}|[A-Za-z]{3,9}\.? \d{4}|\d{4})"
+_DEV01_EXP_RE = _re.compile(r"(?:^|(?<=[.!?])\s+)([^.!?:()]{3,120}?)(?: tại |, )([^():]{2,120}?) \((" + _DS_DATE
+                            + r")\s*[–-]\s*(" + _DS_DATE + r"|nay|hiện tại|[Pp]resent)\):\s*")
+_MONTHS = {m: i + 1 for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct",
+                                            "nov", "dec"))}
+
+
+def _ds_date(s: str | None) -> str | None:
+    s = (s or "").strip()
+    if not s or s.lower() in ("present", "nay", "hiện tại", "now"):
+        return None
+    if _re.fullmatch(r"\d{1,2}/\d{4}", s):
+        m, y = s.split("/")
+        return f"{y}-{int(m):02d}"
+    if (m := _re.fullmatch(r"([A-Za-z]{3,9})\.? (\d{4})", s)) and m.group(1)[:3].lower() in _MONTHS:
+        return f"{m.group(2)}-{_MONTHS[m.group(1)[:3].lower()]:02d}"
+    return s          # "2024" (A1 doc nam -> dates_quality partial) hoac "yyyy-mm"
+
+
+def is_dataset_cv(raw: Any) -> bool:
+    return isinstance(raw, dict) and isinstance(raw.get("sections"), dict) and "id" in raw
+
+
+def adapt_dataset_cv(raw: dict) -> dict:
+    sec = raw["sections"]
+    out: dict[str, Any] = {"source_id": raw["id"], "summary": sec.get("summary") or None}
+    if raw.get("language"):
+        out["source_language"] = raw["language"]
+    skills = sec.get("skills")
+    out["skills"] = [s.strip() for s in _re.split(r"[,;]\s*", skills.rstrip(". ")) if s.strip()] if skills else []
+    exps, projs = [], []
+    for k in sorted(x for x in sec if _re.fullmatch(r"e\d+", x)):
+        parts = [p.strip() for p in str(sec[k]).split(" | ")]
+        title, when, ctx = (parts + ["", "", ""])[:3]
+        start, _, end = (x.strip() for x in when.partition("–"))
+        bullets = [sec[b] for b in sorted(x for x in sec if _re.fullmatch(rf"{k}b\d+", x))]
+        current = end.lower() in ("present", "nay", "hiện tại", "now")
+        item = {"start": _ds_date(start), "end": None if current else _ds_date(end), "description": bullets}
+        if current:
+            item["is_current"] = True
+        if _PROJECT_TITLE_RE.search(title) and not _re.search(r"thực tập|intern", title, _re.I):
+            projs.append({**item, "name": ctx or title, "role": title})
+        else:
+            exps.append({**item, "title": title, "company": ctx or None})
+    blob = sec.get("experience")
+    if isinstance(blob, str) and blob.strip():
+        heads = list(_DEV01_EXP_RE.finditer(blob))
+        for i, m in enumerate(heads):
+            body = blob[m.end(): heads[i + 1].start() if i + 1 < len(heads) else len(blob)].strip()
+            end = _ds_date(m.group(4))
+            item = {"title": m.group(1).strip(), "company": m.group(2).strip(), "start": _ds_date(m.group(3)),
+                    "end": end, "description": body}
+            if end is None:
+                item["is_current"] = True
+            exps.append(item)
+        if not heads:
+            exps.append({"title": sec.get("title"), "description": blob})
+    if sec.get("title") and not exps:
+        out["headline"] = sec["title"]
+    out["experiences"], out["projects"] = exps, projs
+    return out

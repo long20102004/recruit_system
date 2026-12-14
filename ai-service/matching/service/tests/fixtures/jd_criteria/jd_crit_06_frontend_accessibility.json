@@ -1,0 +1,47 @@
+{
+  "jd_id": "jd-crit-06",
+  "title": "Frontend Developer Intern",
+  "company_intro": "We build booking tools for independent studios.\nOur web team ships small changes every week.\nInterns pair with a developer on their first release.\nThe role is based in Da Nang.",
+  "skills": [
+    {
+      "name": "JavaScript",
+      "required": true
+    },
+    {
+      "name": "React",
+      "required": true
+    },
+    {
+      "name": "Git",
+      "required": true
+    },
+    {
+      "name": "TypeScript",
+      "required": false
+    }
+  ],
+  "requirements": [
+    "Knowledge of HTML and CSS.",
+    "Experience with browser DevTools.",
+    "Comfortable with Figma.",
+    "Attention to detail."
+  ],
+  "preferred": [
+    "Familiarity with Storybook.",
+    "Knowledge of Playwright.",
+    "Familiarity with Jest.",
+    "Experience with Photoshop."
+  ],
+  "responsibilities": [
+    "Build reusable date-picker components.",
+    "Test keyboard navigation in the booking form.",
+    "Analyze rendering defects on small screens.",
+    "Assist designers with accessibility reviews."
+  ],
+  "benefits": [
+    "Paid internship",
+    "Mentorship time every week",
+    "Company laptop",
+    "Lunch allowance"
+  ]
+}

@@ -24,7 +24,7 @@ def step_b01(raw: Any, ctx: PrepContext, versions: JdVersionLookup | None) -> Jd
     adapted = adapt_jd(copy.deepcopy(raw))
     jd_in = validate_jd(adapted)  # InvalidJD
     data = dict(adapted)  # JSON goc (sau adapter); chi dua truong danh sach ve mang
-    for key in ("skills", "requirements", "responsibilities", "benefits"):
+    for key in ("skills", "requirements", "preferred", "responsibilities", "benefits"):
         if key in data:
             data[key] = _as_list(data[key])
     jd_id = str(jd_in.jd_id)

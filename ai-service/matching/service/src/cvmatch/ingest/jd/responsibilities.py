@@ -9,7 +9,7 @@ from cvmatch.ingest.jd.record import JdRecord, PrepContext, Responsibility
 
 def _lines(rec: JdRecord, ctx: PrepContext) -> list[str]:
     """Dong trach nhiem cua JD. V-05 (prep.jd.split_min_words): dong dai (JD nhap mot doan van tren form) -> tach cau
-    bang cung ham tach gach cua A7, de B4 co tung cau de so voi gach CV."""
+    bang cung ham tach gach cua A7, de BERTScore co tung cau de so voi gach CV."""
     lines = [x for x in (rec.raw_json.get("responsibilities") or []) if isinstance(x, str)]
     limit = ctx.cfg.prep.jd.split_min_words
     if limit is None:

@@ -12,26 +12,16 @@ def test_default_config_loads_with_design_values():
     assert cfg.prep.ev.listed_only == 0.6
     assert (cfg.prep.w_imp.core, cfg.prep.w_imp.medium, cfg.prep.w_imp.minor) == (1.0, 0.7, 0.4)
     assert cfg.prep.bullet.min_words == 4
-    # 11 muc 1.2
-    assert cfg.retrieve.K == 200
-    assert cfg.retrieve.reverse.skill.min_imp_sum == 3.0
-    # 11 muc 1.3
-    assert cfg.rerank.b4.calib.lo == 0.65 and cfg.rerank.b4.calib.hi == 0.90
-    assert cfg.rerank.gate.caps == (50, 70)
-    # S09 (rr-1.3): P1 + truong / GPA / ngoai ngu
-    assert cfg.rerank.features_enabled == ["A1", "B4", "B1", "B2", "C2", "C3", "C4"]
+    assert cfg.retrieve.version == "retrieve-2.1"
+    assert cfg.retrieve.modes.sourcing.K == 200
+    assert cfg.retrieve.modes.applicant.bypass_max == 300
+    assert cfg.retrieve.fusion.k == 60
+    assert cfg.rerank.version == "rr-4.0"
+    assert cfg.rerank.ranker.model_rev == "6.0"
 
 
-def test_rerank_weights_sum_to_one():
-    cfg = load_config()
-    assert abs(sum(cfg.rerank.weights.values()) - 1.0) < 1e-9
-    # rr-1.3 giu nguyen trong so P1 cua rr-1.2 -> JD khong yeu cau truong / GPA / ngoai ngu cho diem nhu cu
-    w = cfg.rerank.weights
-    assert (w["A1"], w["B4"], w["B1"], w["B2"]) == pytest.approx((0.25, 0.28, 0.10, 0.10))
-
-
-def test_weights_not_summing_to_one_rejected():
-    with pytest.raises(ValidationError, match="1.00"):
+def test_legacy_config_keys_rejected():
+    with pytest.raises(ValidationError, match="weights"):
         load_config(overrides={"rerank": {"weights": {"A1": 0.5}}})
 
 
@@ -45,16 +35,16 @@ def test_bertscore_config_key():
 
 def test_versions_bundle():
     v = load_config().versions
-    assert v.pipeline_version == "prep-1.3"
+    assert v.pipeline_version == "prep-2.1"
     assert v.embed_model == "bge-m3@5617a9f61b"
-    assert v.rerank_config_version == "rr-1.3"
+    assert v.rerank_config_version == "rr-4.0"
     assert v.ontology_version == load_config().ontology_version  # lay tu active.yaml
 
 
 def test_config_hash_stable_and_sensitive():
     a = load_config().config_hash()
     assert a == load_config().config_hash()
-    b = load_config(overrides={"rerank": {"b4": {"calib": {"lo": 0.6}}}}).config_hash()
+    b = load_config(overrides={"rerank": {"bands": {"mid": 42}}}).config_hash()
     assert a != b
 
 

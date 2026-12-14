@@ -128,6 +128,7 @@ def create_app(svc, info: dict):
     from fastapi.responses import FileResponse
     from fastapi.staticfiles import StaticFiles
 
+    from cvmatch.rerank.v2.schema import FEATURES_F
     from sandbox.compare import run_compare
 
     app = FastAPI(title="cvmatch sandbox (local)", docs_url="/docs")
@@ -141,9 +142,9 @@ def create_app(svc, info: dict):
     def api_info():
         cfg = svc.cfg
         return jsonable_encoder({**info, "versions": cfg.versions.model_dump(), "config_files": dict(cfg.files),
-                                 "features_enabled": list(cfg.rerank.features_enabled),
-                                 "weights": dict(cfg.rerank.weights), "bands": list(cfg.rerank.score.bands),
-                                 "encoder": svc.encoder.key(), "n_cv_in_db": int(svc.index.active.sum())})
+                                 "features_enabled": list(FEATURES_F),
+                                 "model_rev": cfg.rerank.ranker.model_rev, "bands": cfg.rerank.bands.model_dump(),
+                                 "encoder": svc.encoder.key(), "n_cv_in_db": svc.health()["n_cv"]})
 
     @app.get("/api/samples")
     def api_samples():

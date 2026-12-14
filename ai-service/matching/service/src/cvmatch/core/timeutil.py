@@ -1,4 +1,4 @@
-"""Tien ich thang `YYYY-MM` dung chung (A6 years_experience, Rerank B1/B2).
+"""Tien ich thang `YYYY-MM` dung chung (kinh nghiem va rerank).
 
 Quy uoc dem thang (chot o T04, khop ca hai vi du cua thiet ke 04 A6):
 - moi muc phu cac thang tu `start` den `end`, TINH CA HAI DAU;

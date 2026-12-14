@@ -53,6 +53,9 @@ _UNDER = {"cv_date_unparsed", "cv_no_diacritics"}   # dong "cang thap cang tot",
 DATED_SECTIONS = ("experiences", "projects", "education")
 
 
+COVERAGE_FEATURES = ("B1", "B_role", "B_all", "C2a", "C4", "C3a")
+
+
 def load_coverage_config(config_dir: str | Path) -> dict:
     with (Path(config_dir) / "coverage.yaml").open(encoding="utf-8") as f:
         return yaml.safe_load(f)
@@ -262,12 +265,11 @@ class CoverageReport:
             out += ["", f"### Tài liệu sai schema ({len(self.invalid)})", ""]
             out += [f"- `{src}`: {err}" for src, err in self.invalid[:30]]
         sug = self.suggested_features()
-        out += ["", "## Đề xuất sửa config (không tự sửa)", "",
-                f"Feature đang bật (`{', '.join(self.current_features)}`) → đề xuất:", "", "```yaml",
-                f"features_enabled: [{', '.join(sug)}]", "```"]
+        out += ["", "## Feature đủ ngưỡng dữ liệu", "",
+                ", ".join(sug) or "—"]
         off = [f for f in self.features if self.feature_on(f)[0] is False]
         if off:
-            out.append(f"\nKhông bật ở P2 khi dữ liệu chưa đổi: {', '.join(off)}.")
+            out.append(f"\nFeature dưới ngưỡng: {', '.join(off)}.")
         if not self.n_cv or not self.n_jd:
             out.append("\n> Chưa đủ cả CV và JD: dòng không có dữ liệu để `–`, feature tương ứng giữ nguyên.")
         return "\n".join(out) + "\n"
@@ -331,4 +333,4 @@ def coverage_from_dirs(cv_dir: str | Path | None, jd_dir: str | Path | None, cfg
     return run_coverage(list(_iter_json(cv_dir)), list(_iter_json(jd_dir)),
                         cov_cfg=load_coverage_config(cfg.config_dir), min_words=cfg.prep.bullet.min_words,
                         no_diac_threshold=cfg.prep.no_diacritics.threshold,
-                        current_features=list(cfg.rerank.features_enabled), tokenizer=tokenizer, len_unit=len_unit)
+                        current_features=list(COVERAGE_FEATURES), tokenizer=tokenizer, len_unit=len_unit)

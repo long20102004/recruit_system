@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from cvmatch.core.kb.matcher import SkillMatcher
 from cvmatch.evaluation.golden.runner import SPLITS, GoldenReport, run_golden
-from cvmatch.rerank.bertscore.engine import BertScorer
+from cvmatch.evaluation.golden.reference import ReferenceBertScorer
 
 
 @dataclass
@@ -51,7 +51,7 @@ def _report(cfg, dtype: str, snapshot) -> GoldenReport:
     e = cfg.models.embed
     enc = load_bge_m3(e.model, e.revision, e.device, dtype, e.batch_size, e.max_len, e.key)
     bcfg = cfg.bertscore.model_copy(update={"dtype": dtype})
-    rep = run_golden(BertScorer(enc, bcfg, SkillMatcher(snapshot)), bare=False)
+    rep = run_golden(ReferenceBertScorer(enc, bcfg, SkillMatcher(snapshot)), bare=False)
     del enc
     load_bge_m3.cache_clear()
     gc.collect()

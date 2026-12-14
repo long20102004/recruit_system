@@ -1,0 +1,47 @@
+{
+  "jd_id": "jd-crit-02",
+  "title": "Senior Backend Engineer",
+  "company_intro": "Đội kỹ thuật phụ trách cổng thanh toán cho các đối tác tích hợp.\nHệ thống ghi nhận và đối soát giao dịch theo thời gian thực.\nNhóm làm việc cùng đội nghiệp vụ tại Hà Nội.\nỨng tuyển qua cổng tuyển dụng của công ty.",
+  "skills": [
+    {
+      "name": "Git",
+      "required": true
+    },
+    {
+      "name": "Redis",
+      "required": true
+    },
+    {
+      "name": "AWS",
+      "required": false
+    },
+    {
+      "name": "Jenkins",
+      "required": false
+    }
+  ],
+  "requirements": [
+    "Java hoặc Kotlin và Kafka",
+    "Bắt buộc có kinh nghiệm thực tế thiết kế khóa chống trùng lặp giao dịch",
+    "Ưu tiên ứng viên có kinh nghiệm trong lĩnh vực fintech / ngân hàng",
+    "Tư duy logic, chủ động"
+  ],
+  "preferred": [
+    "Hiểu biết về Microservices.",
+    "Kinh nghiệm với PostgreSQL.",
+    "Tiếng Anh CEFR B2.",
+    "Kinh nghiệm với CI/CD."
+  ],
+  "responsibilities": [
+    "Thiết kế kiến trúc dịch vụ thanh toán và vận hành cụm Kafka trên production",
+    "Thiết kế và phát triển API cho hệ thống thanh toán",
+    "Phân tích chênh lệch trong báo cáo đối soát cuối ngày.",
+    "Tham gia các buổi họp của team"
+  ],
+  "benefits": [
+    "Bảo hiểm sức khỏe",
+    "Hỗ trợ ăn trưa",
+    "Ngân sách học tập",
+    "Nghỉ phép năm"
+  ]
+}

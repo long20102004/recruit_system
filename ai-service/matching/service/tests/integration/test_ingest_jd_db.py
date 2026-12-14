@@ -20,7 +20,7 @@ FIX = Path(__file__).resolve().parents[1] / "fixtures"
 JD = json.loads((FIX / "jd" / "jd_sample.json").read_text(encoding="utf-8"))
 CV = json.loads((FIX / "cv" / "cv_sample.json").read_text(encoding="utf-8"))
 PREP_TABLES = ("cv", "cv_meta", "cv_experience", "cv_education", "cv_skill", "cv_bullet", "cv_vector",
-               "cv_bullet_vector", "cv_bm25_doc", "jd", "jd_meta", "jd_skill", "jd_responsibility",
+ "jd", "jd_meta", "jd_skill", "jd_responsibility",
                "jd_requirement_item", "jd_vector", "unknown_skill", "ingest_log")
 
 
@@ -46,7 +46,7 @@ def test_ingest_jd_sample(env):
         {"jd": 1, "jd_meta": 1, "jd_skill": 5, "jd_responsibility": 3, "jd_requirement_item": 2, "jd_vector": 1}
     row = conn.execute("SELECT * FROM jd").fetchone()
     assert (row["status"], row["is_latest"], row["warnings"]) == ("open", True, [])
-    assert n(conn, "jd_responsibility", "dense IS NOT NULL") == 3
+    assert n(conn, "jd_criterion_tokens") > 0
     meta = conn.execute("SELECT * FROM jd_meta").fetchone()
     assert (meta["location"], float(meta["min_years"]), meta["level_rank"], meta["role_group"]) == \
         ("ho_chi_minh", 4.0, 4, "Backend")

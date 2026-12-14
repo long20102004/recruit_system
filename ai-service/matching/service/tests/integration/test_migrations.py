@@ -8,23 +8,25 @@ KB_TABLES = {"kb_version", "skill_ontology", "role_title_map", "role_distance", 
              "ambiguous_aliases"}
 # 17 bang cua tien xu ly (thiet ke 03 "Cac bang")
 PREP_TABLES = {"cv", "cv_meta", "cv_experience", "cv_education", "cv_skill", "cv_bullet",
-               "cv_vector", "cv_bullet_vector", "cv_bm25_doc", "cv_summary_sentence", "cv_language",
+               "cv_vector", "cv_summary_sentence", "cv_language",
                "jd", "jd_meta", "jd_skill", "jd_responsibility", "jd_requirement_item", "jd_vector",
                "unknown_skill", "ingest_log"}
-RETRIEVE_TABLES = {"match_run", "match_result"}
-RERANK_TABLES = {"rerank_run", "rerank_feature", "rerank_result", "bertscore_token_cache",
-                 "bertscore_pair_cache"}
+RETRIEVE_TABLES = {"match_run"}
+RERANK_TABLES = {"rerank_run", "rerank_feature", "rerank_result"}
+# Matching v2 (plan M01, migration 011)
+V2_TABLES = {"cv_role_fit", "cv_skill_evidence", "cv_text_search", "cv_span_tokens", "jd_query", "jd_criterion",
+             "jd_skill_requirement", "jd_criterion_tokens", "retrieval_candidate", "rerank_criterion"}
 
 
 def test_migrate_creates_all_tables_and_is_idempotent(fresh_db_url):
     ran = migrate(fresh_db_url)
-    assert ran[0].startswith("001") and len(ran) == 10
+    assert ran[0].startswith("001") and len(ran) == 14
     assert migrate(fresh_db_url) == []  # chay lai khong lam gi
 
     with connect(fresh_db_url, autocommit=True) as conn:
         tables = set(list_tables(conn))
-    assert len(PREP_TABLES) == 19          # 17 bang thiet ke + cv_summary_sentence (prep-1.1, T15) + cv_language (S09)
-    expected = KB_TABLES | PREP_TABLES | RETRIEVE_TABLES | RERANK_TABLES | {"schema_migrations"}
+    assert len(PREP_TABLES) == 17          # 17 bang thiet ke + cv_summary_sentence (prep-1.1, T15) + cv_language (S09)
+    expected = KB_TABLES | PREP_TABLES | RETRIEVE_TABLES | RERANK_TABLES | V2_TABLES | {"schema_migrations"}
     assert tables == expected
 
 

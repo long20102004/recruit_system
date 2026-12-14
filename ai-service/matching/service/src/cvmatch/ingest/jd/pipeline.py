@@ -11,10 +11,10 @@ import psycopg
 from cvmatch.core.models import Encoder
 from cvmatch.core import events
 from cvmatch.ingest.common.writer import log_ingest_now, with_retry
+from cvmatch.ingest.jd.criteria import step_criteria
 from cvmatch.ingest.jd.prepare import step_b01, step_b02, step_b03
 from cvmatch.ingest.jd.skills import step_b04
 from cvmatch.ingest.jd.requirements import step_b05
-from cvmatch.ingest.jd.bm25_tokens import step_b07_tokens
 from cvmatch.ingest.jd.embed import embed_jd_records
 from cvmatch.ingest.jd.responsibilities import step_b06
 from cvmatch.ingest.jd.write import compute_warnings, write_jd
@@ -25,8 +25,9 @@ from cvmatch.ingest.jd.schema import InvalidJD
 def build_jd_record(raw: Any, ctx: PrepContext, versions=None) -> JdRecord:
     """B1-B7 (tru vector) + canh bao B8. Dung som: InvalidJD, UnchangedJD."""
     rec = step_b01(raw, ctx, versions)
-    for step in (step_b02, step_b03, step_b04, step_b05, step_b06, step_b07_tokens):
+    for step in (step_b02, step_b03, step_b04, step_b05, step_b06):
         rec = step(rec, ctx)
+    step_criteria(rec, ctx)
     rec.warnings = compute_warnings(rec, ctx)
     return rec
 
@@ -73,7 +74,7 @@ class JdIngestor:
         except UnchangedJD as e:
             return JdOutcome(source, "unchanged", jd_id=e.jd_id, version=e.version)
         try:
-            with_retry(lambda: embed_jd_records([rec], self.encoder))
+            with_retry(lambda: embed_jd_records([rec], self.encoder, self.ctx.cfg, self.ctx.matcher))
             with_retry(lambda: write_jd(self.conn, rec, duration_ms=int((time.perf_counter() - t0) * 1000)))
         except Exception as e:  # noqa: BLE001
             err = f"{type(e).__name__}: {e}"

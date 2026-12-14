@@ -1,0 +1,47 @@
+{
+  "jd_id": "jd-crit-14",
+  "title": "Lead DevOps Engineer",
+  "company_intro": "We maintain a shared platform for engineering teams that release independently.\nOur team tracks the cost and reliability of each environment.\nPlatform engineers share responsibility for release tooling.\nThe role is based in Ho Chi Minh City.",
+  "skills": [
+    {
+      "name": "AWS",
+      "required": true
+    },
+    {
+      "name": "CI/CD",
+      "required": true
+    },
+    {
+      "name": "Git",
+      "required": true
+    },
+    {
+      "name": "Jenkins",
+      "required": false
+    }
+  ],
+  "requirements": [
+    "2+ years with Kubernetes in production.",
+    "Hands-on experience with Terraform.",
+    "Proficiency in either Python or Go.",
+    "At least 5 years of professional experience."
+  ],
+  "preferred": [
+    "Familiarity with Argo CD.",
+    "Knowledge of Grafana.",
+    "Familiarity with Prometheus.",
+    "Experience with Docker."
+  ],
+  "responsibilities": [
+    "Lead the platform team through scheduled release windows.",
+    "Design a rollout strategy for teams with different release cycles.",
+    "Operate shared runner pools and analyze monthly capacity trends.",
+    "Maintain service ownership records for incident escalation."
+  ],
+  "benefits": [
+    "Paid annual leave",
+    "Health insurance",
+    "Annual training budget",
+    "On-call compensation"
+  ]
+}

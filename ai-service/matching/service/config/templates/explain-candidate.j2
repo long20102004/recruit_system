@@ -1,77 +1,42 @@
-{#- Mau giai thich cho UNG VIEN, chieu CV -> JD (thiet ke 08 muc 5), cand-1.1 (cand-1.0 + truong, GPA, ngoai ngu - S09).
-    Khong hien diem so, khong hien diem feature tho, khong nhac ung vien khac.
-    Khong viet chu so truc tiep trong mau (EX4). Nhan "CV cua ban chua the hien ..." de goi y bo sung CV. -#}
-{%- set note_text = {
-    "no_diacritics": "CV gõ không dấu nên chưa đánh giá được phần mô tả công việc. Nên viết lại CV có dấu.",
-    "no_bullets": "CV chưa có mô tả công việc theo từng gạch đầu dòng: nên bổ sung để đánh giá chính xác hơn.",
-    "years_missing": "CV thiếu thời gian làm việc ở các mục kinh nghiệm: nên ghi rõ tháng/năm bắt đầu và kết thúc.",
-    "role_missing": "Chưa xác định được vai trò từ chức danh trong CV: nên ghi rõ chức danh.",
-    "location_mismatch": "Địa điểm làm việc của vị trí khác với địa điểm trong CV.",
-    "check_language": "Vị trí có yêu cầu ngoại ngữ: nên ghi rõ trình độ ngoại ngữ trong CV.",
-    "low_data_quality": "CV còn thiếu nhiều thông tin: nên bổ sung để được gợi ý chính xác hơn.",
-    "has_negation_bullets": "Một số câu trong CV mang nghĩa phủ định, nên viết rõ việc đã làm.",
-    "unmapped_req": "Vị trí có kỹ năng bắt buộc chưa nằm trong danh mục kỹ năng của hệ thống.",
-} -%}
-Mức phù hợp với vị trí này: {{ band_label }}.
-{%- if cap_applied %} Điểm bị giới hạn vì CV chưa thể hiện đủ kỹ năng bắt buộc của vị trí.{% endif %}
+{# Mau xac dinh cho ung vien. #}
+{% macro fact(value) -%}
+{{ "§" if masked else (value|string).split()|join(" ")|e }}
+{%- endmacro %}
+{% if sections.get("band_label") %}
+Mức phù hợp với vị trí này: {{ fact(sections.band_label) }}.
 
+{% endif %}
+{% if sections.met %}
+Đã đáp ứng
+{% for c in sections.met %}
+• "{{ fact(c.text) }}"{% for e in c.evidence %} · [{{ fact(e.span_id) }}] "{{ fact(e.quote) }}"{% endfor %}.
+{% endfor %}
+{% endif %}
+{% if sections.missing %}
 
-CV của bạn đã thể hiện
-{% if skills.met %}
-• Kỹ năng bắt buộc: {{ skills.met | join(", ") }}.
-{% endif %}
-{% if skills.partial %}
-• Kỹ năng gần với yêu cầu: {% for p in skills.partial %}{{ p.found }} (gần với {{ p.required }}){{ ", " if not loop.last }}{% endfor %}.
-{% endif %}
-{% for e in resp.examples %}
-• "{{ e.resp_text }}" ← "{{ e.evidence_text }}"
+Còn thiếu
+{% for c in sections.missing %}
+• CV của bạn chưa nói tới "{{ fact(c.text) }}".
 {% endfor %}
-{% for e in req.examples %}
-• "{{ e.req_text }}" ← "{{ e.evidence_text }}"
-{% endfor %}
-{% if cred.school_met %}
-• Trường: {{ cred.school_cv }} (vị trí ưu tiên {{ cred.school_required | join(", ") }}).
 {% endif %}
-{% if cred.gpa_met %}
-• GPA: {{ cred.gpa_cv }} (vị trí cần từ {{ cred.gpa_min }}).
-{% endif %}
-{% for l in cred.languages if l.met %}
-• {{ l.lang_name }}: {{ l.cv }} (vị trí cần {{ l.required }}; quy đổi theo khung CEFR).
-{% endfor %}
-{% if not skills.met and not skills.partial and not resp.examples and not req.examples and not cred.has_met %}
-• Chưa thấy điểm nào khớp rõ với vị trí này.
-{% endif %}
+{% if sections.uncovered %}
 
-Để phù hợp hơn với vị trí này, CV của bạn chưa thể hiện:
-{% if skills.missing %}
-• Kỹ năng: {{ skills.missing | join(", ") }}.
-{% endif %}
-{% for g in resp.gaps %}
-{% if g.level == "partial" %}
-• Kinh nghiệm "{{ g.resp_text }}"{% if g.missing_words %} (còn thiếu phần: {{ g.missing_words | join(", ") }}){% endif %}.
-{% else %}
-• Kinh nghiệm "{{ g.resp_text }}".
-{% endif %}
+Phần chưa thấy bằng chứng
+{% for c in sections.uncovered %}
+• "{{ fact(c.text) }}" · "{{ fact(c.uncovered_jd_terms|join(", ")) }}".
 {% endfor %}
-{% for g in req.gaps %}
-• Yêu cầu "{{ g.req_text }}".
-{% endfor %}
-{% if cred.school_required and not cred.school_met %}
-• Trường: vị trí ưu tiên {{ cred.school_required | join(", ") }}.
 {% endif %}
-{% if cred.gpa_min and not cred.gpa_met %}
-• GPA từ {{ cred.gpa_min }}{% if not cred.gpa_cv %} (nên ghi GPA trong CV){% endif %}.
-{% endif %}
-{% for l in cred.languages if not l.met %}
-• {{ l.lang_name }}: {{ l.required }}{% if not l.cv %} (nên ghi chứng chỉ ngoại ngữ trong CV){% endif %}.
-{% endfor %}
-{% if not skills.missing and not resp.gaps and not req.gaps and not cred.has_gap %}
-• Không có mục nào nổi bật.
-{% endif %}
-{% if notes %}
+{% if sections.other_role %}
 
-Lưu ý
-{% for n in notes %}
-• {{ note_text[n] }}
+Bằng chứng nằm ở công việc khác nghề
+{% for e in sections.other_role %}
+• "{{ fact(e.text) }}" · [{{ fact(e.span_id) }}] "{{ fact(e.quote) }}"{% if e.job_title %} · công việc "{{ fact(e.job_title) }}"{% endif %}.
+{% endfor %}
+{% endif %}
+{% if sections.off_topic %}
+
+Bullet ít liên quan tới vị trí
+{% for e in sections.off_topic %}
+• [{{ fact(e.span_id) }}] "{{ fact(e.quote) }}".
 {% endfor %}
 {% endif %}

@@ -1,0 +1,47 @@
+{
+  "jd_id": "jd-crit-15",
+  "title": "React Developer",
+  "company_intro": "Nhóm giao diện duy trì thư viện thành phần dùng chung.\nCác nhóm sản phẩm đưa yêu cầu thay đổi qua bản mẫu.\nBản phát hành mới có lịch kiểm tra trên các trình duyệt chính.\nVị trí làm việc tại Đà Nẵng.",
+  "skills": [
+    {
+      "name": "React",
+      "required": true
+    },
+    {
+      "name": "TypeScript",
+      "required": true
+    },
+    {
+      "name": "Git",
+      "required": true
+    },
+    {
+      "name": "Photoshop",
+      "required": false
+    }
+  ],
+  "requirements": [
+    "Kinh nghiệm với Storybook.",
+    "Thành thạo CSS.",
+    "Quen với công cụ kiểm tra Axe.",
+    "Đọc hiểu tài liệu và trao đổi bằng tiếng Anh ở mức B2."
+  ],
+  "preferred": [
+    "Quen với Figma.",
+    "Kinh nghiệm với Playwright.",
+    "Hiểu biết về Next.js.",
+    "Kinh nghiệm với CI/CD."
+  ],
+  "responsibilities": [
+    "Thiết kế giao diện lập trình cho các thành phần biểu mẫu.",
+    "Phát triển các thành phần dùng chung cho màn hình nhập liệu.",
+    "Kiểm thử cách trình đọc màn hình thông báo lỗi nhập liệu.",
+    "Duy trì danh mục thành phần và hướng dẫn sử dụng."
+  ],
+  "benefits": [
+    "Ngân sách hội thảo",
+    "Hỗ trợ làm việc từ xa",
+    "Bảo hiểm sức khỏe",
+    "Nghỉ phép năm"
+  ]
+}

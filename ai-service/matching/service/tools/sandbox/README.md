@@ -9,7 +9,7 @@ Dùng khi muốn kiểm logic chấm, ví dụ hai CV chỉ khác một gạch m
 Sandbox không có đường code riêng. Nó gọi đúng lớp `Services` mà API dùng: nạp CV (Luồng A), nạp JD (Luồng B), Retrieve, Rerank, Explain. Khác biệt duy nhất:
 
 - Mỗi lần chạy, `jd_id` và email của từng CV được thay bằng giá trị riêng. Email bị ẩn danh khi nạp nên không đổi điểm.
-- Match bằng `include_cv_ids` = đúng các CV vừa nạp. Đây cũng là chế độ "HR xem người đã nộp" của API; với `rr-1.2` điểm một cặp không phụ thuộc các CV khác.
+- Match bằng `include_cv_ids` = đúng các CV vừa nạp. Đây cũng là chế độ "HR xem người đã nộp" của API; Matching v2 chấm toàn bộ pool đủ điều kiện khi có tối đa 300 CV.
 
 Sửa code hoặc file `config/` xong phải **khởi động lại** server để nạp lại.
 
@@ -24,7 +24,7 @@ Sửa code hoặc file `config/` xong phải **khởi động lại** server đ�
 Từ thư mục `ai-service/matching/service`, env conda `cvmatch`, Postgres đang chạy (`docker compose up -d` hoặc `docker start cvmatch-postgres`):
 
 ```bash
-python tools/sandbox/server.py --fake-encoder   # nhanh, không cần GPU; điểm B4/B5 không có ý nghĩa ngữ nghĩa
+python tools/sandbox/server.py --fake-encoder   # nhanh, không cần GPU; điểm BERTScore không dùng để đánh giá chất lượng
 python tools/sandbox/server.py                  # bge-m3 thật (CVMATCH_DEVICE=cuda | cpu)
 ```
 
@@ -44,10 +44,8 @@ Mẫu trong ô chọn lấy từ `tests/fixtures/` và `data/demo/` (nếu đã 
 
 | Tab | Xem gì |
 | --- | --- |
-| Tổng quan | Hạng, điểm, band, S_raw, cổng must-have, giá trị và điểm đóng góp từng feature, năm liên quan, cấp bậc, cờ |
-| Kỹ năng JD | Mỗi kỹ năng JD: đạt (kèm câu bằng chứng), một phần (có kỹ năng cha/con/cùng nhóm), thiếu |
-| Trách nhiệm (B4) | Mỗi câu trách nhiệm JD: mức khớp, `c_j`, `R_best`, gạch CV khớp nhất, từ khớp / thiếu |
-| Yêu cầu (B5) | Như B4 cho yêu cầu dạng chữ (khi B5 bật) |
+| Tổng quan | Hạng, điểm, band, cổng điều kiện quyết định, 27 feature v2 và đóng góp của ranker |
+| Tiêu chí và bằng chứng | Trạng thái từng tiêu chí JD, span bằng chứng và các từ JD chưa được thể hiện |
 | Hệ thống hiểu CV | Vai trò, số năm, cấp bậc, từng mục kinh nghiệm, kỹ năng nhận ra: những gì rerank thực sự nhìn thấy |
 | Khác biệt đầu vào | Diff JSON của từng CV so với CV đầu tiên |
 | Giải thích | Văn bản Explain cho HR |
@@ -56,6 +54,6 @@ Mẫu trong ô chọn lấy từ `tests/fixtures/` và `data/demo/` (nếu đã 
 ## File
 
 - `server.py`: tạo DB sandbox, nạp KB, khởi tạo `Services`, phục vụ trang và API (`/api/info`, `/api/samples`, `/api/sample`, `/api/run`).
-- `compare.py`: `run_compare(svc, jd, cvs)`, gọi `Services` rồi đọc lại `rerank_feature`, `cv_*`, `jd_*` của lần chạy.
+- `compare.py`: `run_compare(svc, jd, cvs)`, gọi `Services` rồi hiển thị tiêu chí và bằng chứng từ Explain, cùng dữ liệu đã nạp.
 - `static/`: giao diện (HTML, CSS, JS thuần, không cần build).
 - Test: `tests/unit/test_sandbox.py` (không cần DB), `tests/integration/test_sandbox_db.py` (Postgres).

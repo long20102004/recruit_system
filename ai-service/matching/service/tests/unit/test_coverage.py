@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from cvmatch.core.config import load_config
-from cvmatch.evaluation.coverage import coverage_from_dirs, cv_stats, date_shape, jd_stats, run_coverage
+from cvmatch.evaluation.coverage import COVERAGE_FEATURES, coverage_from_dirs, cv_stats, date_shape, jd_stats, run_coverage
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures"
 
@@ -45,7 +45,7 @@ def _report(cfg, cvs, jds):
     return run_coverage([(f"cv{i}", c) for i, c in enumerate(cvs)], [(f"jd{i}", j) for i, j in enumerate(jds)],
                         cov_cfg=load_coverage_config(cfg.config_dir), min_words=cfg.prep.bullet.min_words,
                         no_diac_threshold=cfg.prep.no_diacritics.threshold,
-                        current_features=list(cfg.rerank.features_enabled))
+                        current_features=list(COVERAGE_FEATURES))
 
 
 def test_cv_stats_rows(cfg):
@@ -70,25 +70,24 @@ def test_rates_and_feature_decisions(cfg):
     assert rep.rates["cv_date_unparsed"] == pytest.approx(1 / 3)
     assert rep.rates["jd_responsibilities"] == 0.5 and rep.rates["jd_skill_required"] == 0.5
     assert rep.rates["jd_min_years"] == 0.5
-    assert rep.feature_on("B4") == (False, ["cv_has_bullet", "jd_responsibilities"])
-    assert rep.feature_on("B1") == (False, ["cv_exp_dated"])     # 66,7% < 80%
-    assert rep.feature_on("A1") == (True, [])
-    assert rep.suggested_features() == ["A1", "C2", "C3", "C4"]   # C2-C4 (S09) chua co dong do phu -> giu
+    assert rep.feature_on("B1") == (False, ["cv_has_bullet", "jd_responsibilities"])
+    assert rep.feature_on("C2a") == (False, ["cv_exp_dated"])
+    assert rep.suggested_features() == []
     assert len(rep.invalid) == 1 and rep.invalid[0][0] == "cv3"
     md = rep.to_markdown()
-    assert "features_enabled: [A1, C2, C3, C4]" in md and "66.7%" in md
+    assert "Feature dưới ngưỡng: B1, B_role, B_all, C2a, C4, C3a" in md and "66.7%" in md
 
 
 def test_all_full_keeps_features(cfg):
     rep = _report(cfg, [FULL] * 3, [JD_FULL])
-    assert rep.suggested_features() == list(cfg.rerank.features_enabled)
+    assert rep.suggested_features() == list(COVERAGE_FEATURES)
     assert rep.bullets_per_cv == 4 and rep.bullet_len_p50 is not None
 
 
 def test_no_jd_keeps_jd_dependent(cfg):
     rep = _report(cfg, [FULL], [])
     assert rep.rates["jd_responsibilities"] is None
-    assert rep.feature_on("B4") == (True, [])  # dong phia CV dat, dong JD chua co du lieu -> khong tat
+    assert rep.feature_on("B1") == (True, [])  # dong phia CV dat, dong JD chua co du lieu -> khong tat
 
 
 def test_date_shapes():

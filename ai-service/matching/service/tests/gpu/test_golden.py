@@ -7,7 +7,7 @@ import pytest
 from cvmatch.core.config import load_config
 from cvmatch.core.models import get_encoder
 from cvmatch.evaluation.golden.runner import run_golden
-from cvmatch.rerank.bertscore.engine import BertScorer
+from cvmatch.evaluation.golden.reference import ReferenceBertScorer
 
 pytestmark = pytest.mark.gpu
 
@@ -19,7 +19,7 @@ def encoder():
 
 def scorer(encoder, matcher, bare):
     ov = {"bertscore": {"canonicalize_aliases": False, "mask_numbers": False}} if bare else {}
-    return BertScorer(encoder, load_config(overrides=ov).bertscore, matcher)
+    return ReferenceBertScorer(encoder, load_config(overrides=ov).bertscore, matcher)
 
 
 def test_g1_bare_reproduces_design_10(encoder, matcher):
@@ -36,5 +36,18 @@ def test_g2_full_pipeline_expectations(encoder, matcher):
     g = lambda rep, t: next(r for r in rep.results if r.id == t).scores["S2"]  # noqa: E731
     # T06: doi alias K8s -> Kubernetes lam khoang cach tang ro
     assert g(full, "T06")["pos"] - g(full, "T06")["neg"] > 2 * (g(bare, "T06")["pos"] - g(bare, "T06")["neg"])
-    # T08: che so -> "1 năm" va "5 năm" nhu nhau (so nam do B2 cham bang luat)
+    # T08: che so -> "1 năm" va "5 năm" nhu nhau (so nam do tieu chi thoi luong cham bang luat)
     assert abs(g(full, "T08")["5y"] - g(full, "T08")["1y"]) / full.span["S2"] < 0.02
+
+
+def test_g3_stored_fp16_tokens(encoder, matcher):
+    """Plan M05: golden qua ma tran token luu san (fp16 + zstd) va loi v2 - dat 25/26, lech fp32 <= 1e-3."""
+    from cvmatch.rerank.v2.bertscore_core import StoredTokenScorer
+
+    ref = scorer(encoder, matcher, False)
+    full = run_golden(ref, bare=False)
+    stored = run_golden(StoredTokenScorer(ref), bare=False)
+    assert stored.passed("S2") == (25, 26)
+    diff = max(abs(a.scores[s][v] - b.scores[s][v]) for a, b in zip(full.results, stored.results)
+               for s in a.scores for v in a.scores[s])
+    assert diff <= 1e-3, diff

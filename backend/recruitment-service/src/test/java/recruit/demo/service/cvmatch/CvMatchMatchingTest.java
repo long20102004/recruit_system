@@ -103,7 +103,7 @@ class CvMatchMatchingTest {
         api.reply(200, """
             {"run_id":"r1","items":[
               {"jd_id":"job-7","jd_version":1,"rank":1,"score":83,"band":"high","cap_applied":false,"flags":["x"],
-               "features":{"A1":0.875,"B4":0.6,"B1":1.0,"B2":0.5,"A2":null},
+               "features":{"A1":0.875,"B1":0.6,"C2a":0.5,"C2d":0.8,"A2":null},
                "skills":{"met":["Java","Spring Boot"],"partial":["SQL"],"missing":["Docker"]}},
               {"jd_id":"job-8","jd_version":1,"rank":2,"score":40,"band":"low","cap_applied":true,"flags":[],
                "features":{},"skills":{"met":[],"partial":[],"missing":[]}},
@@ -125,6 +125,7 @@ class CvMatchMatchingTest {
         MatchingResult row = store.get(0);
         assertEquals("cv_to_jd", row.getDirection());
         assertEquals("cv-5", row.getCvmatchCvId());
+        assertEquals(new BigDecimal("0.5000"), row.getExperienceScore());
         assertEquals("{N=20}", api.lastBody.toString());
 
         // lan sau khong con job-7 -> dong cu bi xoa
@@ -157,7 +158,7 @@ class CvMatchMatchingTest {
         when(applications.findByJobId(7)).thenReturn(List.of(JobApplication.builder().candidate(other).job(java).build()));
         api.reply(200, """
             {"run_id":"r9","items":[{"cv_id":"cv-6","rank":1,"score":70,"band":"mid","cap_applied":false,"flags":[],
-              "features":{"A1":0.5},"skills":{"met":["Java"],"partial":[],"missing":[]}}]}
+              "features":{"A1":0.5,"B1":null,"C2a":null,"C2d":0.75},"skills":{"met":["Java"],"partial":[],"missing":[]}}]}
             """);
         api.reply(200, HEALTH);
         var out = matching.refreshForJob(java, false);
@@ -167,6 +168,8 @@ class CvMatchMatchingTest {
         assertEquals(6, out.get(0).candidateId());
         assertEquals("U60", out.get(0).candidateName());
         assertEquals("jd_to_cv", store.get(0).getDirection());
+        assertEquals(new BigDecimal("0.7500"), store.get(0).getExperienceScore());
+        assertNull(store.get(0).getSemanticScore());
     }
 
     @Test
