@@ -1,0 +1,47 @@
+{
+  "jd_id": "jd-crit-09",
+  "title": "Kỹ sư kiểm thử",
+  "company_intro": "Nhóm kiểm thử phụ trách chất lượng các bản phát hành của cổng dịch vụ.\nMỗi nhóm có môi trường thử nghiệm riêng.\nKỹ sư kiểm thử tham gia từ giai đoạn phân tích yêu cầu.\nVị trí làm việc tại Đà Nẵng.",
+  "skills": [
+    {
+      "name": "SQL",
+      "required": true
+    },
+    {
+      "name": "Git",
+      "required": true
+    },
+    {
+      "name": "REST API",
+      "required": true
+    },
+    {
+      "name": "Python",
+      "required": false
+    }
+  ],
+  "requirements": [
+    "Ít nhất 2 năm kinh nghiệm kiểm thử phần mềm với vai trò QA Engineer.",
+    "Thành thạo Postman.",
+    "Có kinh nghiệm với Jira.",
+    "Tốt nghiệp Cao đẳng trở lên."
+  ],
+  "preferred": [
+    "Kinh nghiệm với Playwright hoặc Cypress.",
+    "Kinh nghiệm với Jenkins.",
+    "Có kinh nghiệm thiết kế bộ dữ liệu kiểm thử cho bản phát hành.",
+    "Kinh nghiệm trong lĩnh vực bảo hiểm."
+  ],
+  "responsibilities": [
+    "Kiểm thử luồng cập nhật hồ sơ trên các trình duyệt được hỗ trợ.",
+    "Phân tích nguyên nhân khiến kịch bản hồi quy thất bại.",
+    "Phát triển bộ công cụ tạo dữ liệu giả lập.",
+    "Phối hợp với nhóm nghiệp vụ để xác minh lỗi trước ngày phát hành."
+  ],
+  "benefits": [
+    "Ngân sách thiết bị kiểm thử",
+    "Bảo hiểm sức khỏe",
+    "Hỗ trợ ăn trưa",
+    "Nghỉ phép năm"
+  ]
+}

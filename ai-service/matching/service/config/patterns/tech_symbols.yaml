@@ -1,0 +1,31 @@
+# Matching v2 (retrieve-2.0, nhanh Skill): doi ten cong nghe co ky hieu thanh mot token truoc khi dung tsvector
+# ('simple' tach mat ky hieu: "C++" -> "c"). Ap dung GIONG NHAU cho CV (tsv_work, tsv_skills) va raw_term cua JD.
+# So khop khong phan biet hoa/thuong, tren van ban da NFC. Thu tu quan trong: cum dai truoc.
+# Can nguoi duy tri.
+symbols:
+  - [".net core", "dotnetcore"]
+  - ["asp.net", "aspdotnet"]
+  - ["ado.net", "adodotnet"]
+  - [".net", "dotnet"]
+  - ["c++", "cplusplus"]
+  - ["c#", "csharp"]
+  - ["f#", "fsharp"]
+  - ["objective-c", "objectivec"]
+  - ["node.js", "nodejs"]
+  - ["next.js", "nextjs"]
+  - ["nuxt.js", "nuxtjs"]
+  - ["vue.js", "vuejs"]
+  - ["react.js", "reactjs"]
+  - ["express.js", "expressjs"]
+  - ["nest.js", "nestjs"]
+  - ["three.js", "threejs"]
+  - ["d3.js", "d3js"]
+  - ["socket.io", "socketio"]
+  - ["ci/cd", "cicd"]
+  - ["tcp/ip", "tcpip"]
+  - ["pl/sql", "plsql"]
+  - ["t-sql", "tsql"]
+  - ["a/b testing", "abtesting"]
+  - ["a/b test", "abtesting"]
+  - ["power bi", "powerbi"]
+  - ["c/c++", "c cplusplus"]

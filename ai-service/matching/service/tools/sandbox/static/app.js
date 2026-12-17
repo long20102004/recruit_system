@@ -2,10 +2,15 @@
 // cvmatch sandbox: giao dien so sanh 1 JD voi nhieu CV. Moi tinh toan nam o server (duong Services that).
 
 const FEATURE_LABEL = {
-  A1: "Kỹ năng bắt buộc", A2: "Kỹ năng ưu tiên", B4: "Việc từng làm ↔ trách nhiệm JD",
-  B5: "Yêu cầu dạng chữ", B1: "Đúng hướng vai trò", B2: "Số năm liên quan", B3: "Cấp bậc", C1: "Học vấn",
+  A1: "Kỹ năng bắt buộc", A2: "Kỹ năng ưu tiên", A3: "Kỹ năng liên quan", A4: "Bằng chứng sử dụng",
+  B1: "Bao phủ trách nhiệm", B2: "Bao phủ tối thiểu", B3: "Trách nhiệm đạt", B4: "Hành động và vai trò",
+  C1: "Kinh nghiệm tổng", C2: "Kinh nghiệm liên quan", C3: "Thời gian dùng kỹ năng", C4: "Độ gần đây (tháng)",
+  D1: "Tương đồng chức danh", D2: "Nhóm vai trò", D3: "Cấp bậc", E1: "Tương đồng ngữ nghĩa",
+  G1: "Bối cảnh", G2: "Thời gian trong bối cảnh", G3: "Miền nghiệp vụ", G4: "Kỹ năng dùng gần đây",
+  H1: "Học vấn", H2: "Chứng chỉ", H3: "Ngoại ngữ",
+  I1: "Bắt buộc đạt", I2: "Bắt buộc đạt một phần hoặc chưa đạt", I3: "Bắt buộc thiếu bằng chứng", I4: "Ưu tiên đạt",
 };
-const LEVEL_LABEL = { met: "đạt", partial: "một phần", not_evidenced: "không thấy" };
+const STATUS = {met: "Đạt", partial: "Một phần", not_met: "Chưa đạt", unknown: "Thiếu bằng chứng"};
 const STORE_KEY = "cvmatch-sandbox-v1";
 
 const $ = (s) => document.querySelector(s);
@@ -139,7 +144,7 @@ async function run() {
 // ------------------------------------------------------------------ hien thi
 
 const TABS = [
-  ["overview", "Tổng quan"], ["skills", "Kỹ năng JD"], ["resp", "Trách nhiệm (B4)"], ["req", "Yêu cầu (B5)"],
+  ["overview", "Tổng quan"], ["criteria", "Tiêu chí và bằng chứng"],
   ["understand", "Hệ thống hiểu CV"], ["diff", "Khác biệt đầu vào"], ["explain", "Giải thích"], ["raw", "JSON thô"],
 ];
 
@@ -147,9 +152,7 @@ function render(out, input) {
   const cols = out.columns;
   const panels = {
     overview: renderOverview(out, cols),
-    skills: renderSkills(out, cols),
-    resp: renderSentences(cols, out.jd.responsibilities || [], "resp", "Mỗi câu trách nhiệm JD được so với từng gạch kinh nghiệm / dự án của CV (BERTScore S2). c_j = mức khớp sau hiệu chỉnh, R_best = recall thô của gạch tốt nhất."),
-    req: renderSentences(cols, out.jd.requirements || [], "req", "Yêu cầu dạng chữ (B5). Chỉ có số khi B5 được bật trong cấu hình rerank."),
+    criteria: renderCriteria(out, cols),
     understand: renderUnderstand(cols),
     diff: renderDiff(input),
     explain: cols.map((c) => `<h3>${esc(c.label)}</h3><div class="explain">${esc(c.explain || "(không có)")}</div>`).join(""),
@@ -179,29 +182,25 @@ function row(title, cols, cellFn, keyFn, cls = "") {
 
 function renderOverview(out, cols) {
   const en = out.config.features_enabled;
-  const w = out.config.weights;
-  const wsum = en.reduce((s, f) => s + (w[f] || 0), 0) || 1;
   const okCols = cols.filter((c) => c.score !== undefined);
-  let html = `<p class="note">Ô <span style="background:var(--diff);padding:0 4px">vàng</span> = khác CV đầu tiên. Điểm = round(min(100 × S_raw, cổng)). S_raw = Σ w·f / Σ w trên các feature bật (${en.join(", ")}).</p>`;
+  let html = out.degraded ? `<p class="note">Model L · ${esc(out.degraded)}</p>` : "";
   html += ingestNotes(out);
   html += `<table>${head(cols)}<tbody>`;
   html += row("Hạng", cols, (c) => c.rank ?? "—", (c) => c.rank, "num");
   html += row("Điểm", cols, (c) => c.score === undefined ? tag("bad", c.ingest_status) : `<span class="big">${c.score}</span> ${tag(c.band, c.band_label || c.band)}`, (c) => c.score);
   html += row("S_raw", cols, (c) => fmt(c.score_raw, 4), (c) => c.score_raw, "num");
-  html += row("Cổng must-have", cols, (c) => c.gate_cap === undefined ? "—" : `${c.gate_cap}${c.cap_applied ? " " + tag("warn", "bị chặn") : ""}`, (c) => [c.gate_cap, c.cap_applied]);
+  html += row("Điều kiện quyết định", cols, (c) => c.gated ? tag("warn", "bị chặn") : "—", (c) => c.gated);
   for (const f of en) {
-    html += row(`${f} · ${FEATURE_LABEL[f] || ""} <span class="sub">w=${fmt(w[f], 2)} (${fmt(100 * (w[f] || 0) / wsum, 1)}%)</span>`, cols, (c) => {
-      if (!c.features) return "—";
-      const v = c.features[f];
-      const miss = c.missing && c.missing[f];
-      const contrib = c.contrib ? `<span class="sub"> → +${fmt(c.contrib[f], 1)} điểm</span>` : "";
-      if (v === null || v === undefined) return `— ${miss ? tag("warn", "thiếu " + (miss === "cv_side" ? "phía CV" : "phía JD")) : ""}`;
-      return `${fmt(v)}${contrib}<div class="bar"><i style="width:${Math.max(0, Math.min(1, v)) * 100}%"></i></div>`;
-    }, (c) => c.features && c.features[f]);
+    html += row(`${f} · ${FEATURE_LABEL[f] || ""}`, cols, (c) => {
+      const value = c.features?.[f];
+      const missing = c.missing?.[f];
+      return value == null && missing ? tag("warn", missing) : fmt(value);
+    }, (c) => [c.features?.[f], c.missing?.[f]], "num");
   }
-  html += row("Năm liên quan (B2)", cols, (c) => fmt(c.experience_facts?.relevant_years, 1), (c) => c.experience_facts?.relevant_years, "num");
-  html += row("Cấp CV / JD", cols, (c) => c.experience_facts ? `${fmt(c.experience_facts.level_cv)} / ${fmt(c.experience_facts.level_jd)}` : "—", (c) => [c.experience_facts?.level_cv, c.experience_facts?.level_jd]);
-  html += row("Thiếu (gaps)", cols, (c) => (c.gaps || []).map(esc).join("<br>") || "—", (c) => c.gaps);
+  for (const [sign, label] of [["pos", "Đóng góp dương"], ["neg", "Đóng góp âm"]]) {
+    html += row(label, cols, (c) => (c.contributions?.[sign] || []).map((x) =>
+      `${esc(x.feature)} (${esc(x.criterion_ids.join(", "))})`).join("<br>") || "—", (c) => c.contributions?.[sign]);
+  }
   html += row("Cờ", cols, (c) => [...(c.flags || []), ...(c.cv_flags || [])].map((f) => tag("plain", f)).join(" ") || "—", (c) => [c.flags, c.cv_flags]);
   html += `</tbody></table>`;
   if (!okCols.length) html += `<p class="err">Không có CV nào được chấm.</p>`;
@@ -222,54 +221,22 @@ function ingestNotes(out) {
   return items.length ? `<ul class="flat">${items.map((x) => `<li>${x}</li>`).join("")}</ul>` : "";
 }
 
-function evidenceHtml(e) {
-  if (!e) return "";
-  if (!e.text_raw) return `<div class="ev sub">nguồn: ${esc(e.section)}</div>`;
-  const flags = [e.has_negation ? tag("bad", "phủ định") : "", e.is_coursework ? tag("warn", "học tập") : ""].join(" ");
-  return `<div class="ev"><q>${esc(e.text_raw)}</q> <span class="sub">${esc(e.section || "")}</span> ${flags}</div>`;
-}
-
-function renderSkills(out, cols) {
-  const skills = out.jd.skills || [];
-  if (!skills.length) return `<p class="note">JD không có kỹ năng nào nhận ra được trong KB.</p>`;
-  let html = `<p class="note">Kỹ năng JD sau khi chuẩn hoá theo KB. Đạt = CV có (ev = độ tin bằng chứng), một phần = CV có kỹ năng cha / con / cùng nhóm.</p>`;
-  html += `<table>${head(cols)}<tbody>`;
-  for (const s of skills) {
-    const title = `${esc(s.name)} ${s.required ? tag("plain", "bắt buộc") : tag("plain", "ưu tiên")} <span class="sub">w_imp ${fmt(s.w_imp, 2)}${s.raw_text ? " · “" + esc(s.raw_text) + "”" : ""}</span>`;
-    const state = (c) => {
-      if (!c.skills) return ["—", null];
-      const met = c.skills.met.find((m) => m.skill_id === s.skill_id);
-      if (met) return [`${tag("met", "đạt")} <span class="sub">ev ${fmt(met.ev, 2)}</span>${evidenceHtml(met.evidence)}`, "met"];
-      const p = c.skills.partial.find((m) => m.required === s.skill_id);
-      if (p) return [`${tag("partial", "một phần")} <span class="sub">có ${esc(p.found_name)} (${esc(p.relation)})</span>`, "partial"];
-      if (c.skills.missing.find((m) => m.skill_id === s.skill_id)) return [tag("missing", "thiếu"), "missing"];
-      return [`<span class="sub">không xét</span>`, "none"];
-    };
-    html += row(title, cols, (c) => state(c)[0], (c) => state(c)[1]);
-  }
-  return html + `</tbody></table>`;
-}
-
-function renderSentences(cols, jdItems, key, note) {
-  const any = cols.some((c) => (c[key] || []).length);
-  if (!jdItems.length) return `<p class="note">JD không có mục này.</p>`;
-  let html = `<p class="note">${esc(note)}</p>`;
-  if (!any) html += `<p class="note">Không có chi tiết từng câu (feature tắt hoặc thiếu dữ liệu).</p>`;
-  html += `<table>${head(cols)}<tbody>`;
-  jdItems.forEach((item, pos) => {
-    const title = `${esc(item.text_raw)}${item.is_generic ? " " + tag("plain", "chung chung") : ""}${item.kind ? ` <span class="sub">${esc(item.kind)}</span>` : ""}`;
-    const pick = (c) => (c[key] || []).find((d) => d.resp_idx === item.idx) || null;
+function renderCriteria(out, cols) {
+  const criteria = out.jd.criteria || [];
+  if (!criteria.length) return "<p>JD chưa có tiêu chí.</p>";
+  let html = `<table>${head(cols)}<tbody>`;
+  for (const criterion of criteria) {
+    const title = `${esc(criterion.criterion_id)} · ${esc(criterion.text_raw)} ${tag("plain", criterion.required ? "bắt buộc" : "ưu tiên")}`;
+    const pick = (c) => c.criteria?.find((x) => x.criterion_id === criterion.criterion_id);
     html += row(title, cols, (c) => {
-      const d = pick(c);
-      if (!d) return "—";
-      const words = (d.matched_words || []).map((w) => `<span class="w-ok">${esc(w)}</span>`)
-        .concat((d.missing_words || []).map((w) => `<span class="w-miss">${esc(w)}</span>`)).join(" ");
-      return `${tag(d.level, LEVEL_LABEL[d.level] || d.level)} <span class="sub">c_j ${fmt(d.c_j)} · R ${fmt(d.R_best)}</span>`
-        + evidenceHtml(d.evidence) + (words ? `<div class="words">${words}</div>` : "");
-    }, (c) => { const d = pick(c); return d && [d.level, d.evidence_id, d.c_j]; });
-    void pos;
-  });
-  return html + `</tbody></table>`;
+      const x = pick(c);
+      if (!x) return "—";
+      const evidence = x.evidence.map((e) => `<div class="ev">${esc(e.span_id)} <q>${esc(e.quote)}</q></div>`).join("");
+      const uncovered = x.uncovered_jd_terms.map((word) => `<span class="w-miss">${esc(word)}</span>`).join(" ");
+      return `${tag(x.status, STATUS[x.status])}${evidence}${uncovered}`;
+    }, (c) => pick(c));
+  }
+  return html + "</tbody></table>";
 }
 
 function renderUnderstand(cols) {

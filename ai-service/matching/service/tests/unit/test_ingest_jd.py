@@ -83,13 +83,6 @@ def test_b06_responsibilities(rec):
     assert rec.responsibilities[0].context_text.startswith("senior backend developer (java): ")
 
 
-def test_b07_tokens(rec):
-    t = rec.bm25_query_tokens
-    assert "thanh_toan" in t and "thiet_ke" in t and "spring" in t
-    assert t[-5:] == ["skill_s0001", "skill_s0002", "skill_s0015", "skill_s0021", "skill_s0023"]
-    assert "chuc_danh" not in t
-
-
 def test_b08_no_warnings(rec):
     assert rec.warnings == []
 

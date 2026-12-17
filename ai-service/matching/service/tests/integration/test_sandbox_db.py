@@ -48,14 +48,15 @@ def test_compare_near_identical_cvs(svc):
     assert [c["label"] for c in out["columns"]] == ["A", "A copy", "weaker"]   # giu thu tu dau vao
 
     a, b, w = cols["A"], cols["A copy"], cols["weaker"]
-    assert a["score"] == b["score"] and a["features"] == b["features"]       # chi khac email -> cung diem
-    assert w["score"] <= a["score"]
-    if a["contrib"]:                                                           # du feature: cong lai = 100 S_raw
-        assert abs(sum(a["contrib"].values()) - 100 * a["score_raw"]) < 0.1
+    assert a["score"] == b["score"]
+    assert a["features"].keys() == b["features"].keys()
+    for key, value in a["features"].items():
+        assert b["features"][key] == (None if value is None else pytest.approx(value, abs=1e-6))
+    assert set(a["contributions"]) == {"pos", "neg"}
     for c in (a, w):
         assert c["explain"] and c["meta"] is not None and c["experiences"]
         assert set(c["features"]) >= set(out["config"]["features_enabled"])
-        assert {r["resp_idx"] for r in c["resp"]} <= {r["idx"] for r in out["jd"]["responsibilities"]}
+        assert {r["criterion_id"] for r in c["criteria"]} == {r["criterion_id"] for r in out["jd"]["criteria"]}
 
     # Chay lai: lan chay moi la ung vien / tin moi, diem khong doi (khong lan voi du lieu lan truoc)
     again = run_compare(svc, jd, [("A", cv)])

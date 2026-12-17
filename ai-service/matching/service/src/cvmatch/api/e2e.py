@@ -119,7 +119,7 @@ def run_e2e(cv_dir: str | Path, jd_path: str | Path, *, url: str | None = None, 
                     "explanations": [{"cv_id": e["cv_id"], "score": e["score"], "band": e["band"], "text": e["text"]}
                                      for e in expl],
                 })
-            mem = {**_memory(), "index_mb": svc.index.memory_mb()}
+            mem = _memory()
             versions = svc.cfg.versions.model_dump()
             sources = {o.cv_id: Path(o.source).name for o in cv_out if o.cv_id}   # duplicate: cv_id ban da co
         summary = {"url_db": _mask(url), "versions": versions, "fake_encoder": fake, "timings": timings,
@@ -158,19 +158,19 @@ def to_markdown(s: dict, sources: dict) -> str:
         out += ["", f"## {r['jd_id']} v{r['jd_version']}", "",
                 f"rerank run `{r['run_id']}` · retrieve run `{r['retrieve_run_id']}` · pool {r['n_pool']} CV · "
                 f"retrieve {t.get('retrieve_s')}s · rerank {t.get('rerank_s')}s "
-                f"(BERTScore {t.get('rerank.rr2_bertscore_s', 0)}s) · explain top {len(r['explanations'])} "
+                f"(BERTScore {t.get('rerank.bertscore', 0)}s) · explain top {len(r['explanations'])} "
                 f"{t.get('explain_top_s')}s"]
         for w in r["warnings"] + r["jd_warnings"]:
             out.append(f"- cảnh báo: {w.get('message') or w}")
         out += ["", "### Top sau Rerank", "", "| Hạng | Điểm | Dải | Trần | CV | Cờ |", "| --- | --- | --- | --- | --- | --- |"]
         out += [f"| {it['rank']} | {it['score']} | {it['band']} | {'có' if it['cap_applied'] else ''} | {name(it['cv_id'])}"
                 f" | {', '.join(it['flags'])} |" for it in r["rerank_top"]]
-        out += ["", "### R-A0: top theo `fused` của Retrieve (không rerank)", "",
-                "| Hạng fused | fused | dense | bm25 | skill | resp | CV | Hạng rerank | Điểm |",
-                "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+        out += ["", "### Top theo RRF", "",
+                "| Hạng RRF | RRF | Role | Skill | Semantic | CV | Hạng rerank | Điểm |",
+                "| --- | --- | --- | --- | --- | --- | --- | --- |"]
         f3 = lambda x: "–" if x is None else f"{x:.3f}"  # noqa: E731
-        out += [f"| {x['rank']} | {x['fused']:.3f} | {f3(x['s']['dense'])} | {f3(x['s']['bm25'])} | {f3(x['s']['skill'])}"
-                f" | {f3(x['s']['resp'])} | {name(x['cv_id'])} | {x['rerank_rank'] or '–'} | {x['rerank_score'] if x['rerank_score'] is not None else '–'} |"
+        out += [f"| {x['final_rank']} | {f3(x['rrf'])} | {f3(x['score_role'])} | {f3(x['score_skill'])}"
+                f" | {f3(x['score_sem'])} | {name(x['cv_id'])} | {x['rerank_rank'] or '–'} | {x['rerank_score'] if x['rerank_score'] is not None else '–'} |"
                 for x in r["retrieve_top"]]
         out += ["", f"### Giải thích top {len(r['explanations'])}", ""]
         for e in r["explanations"]:

@@ -1,0 +1,47 @@
+{
+  "jd_id": "jd-crit-12",
+  "title": "Backend Developer",
+  "company_intro": "We develop message-processing services for telecom operators.\nThe team works on latency and reliability for internal gateways.\nRelease windows are coordinated with partner teams.\nThe role is based in Hanoi.",
+  "skills": [
+    {
+      "name": "C++",
+      "required": true
+    },
+    {
+      "name": "Git",
+      "required": true
+    },
+    {
+      "name": "Kafka",
+      "required": true
+    },
+    {
+      "name": "Go",
+      "required": false
+    }
+  ],
+  "requirements": [
+    "3 years of experience with C++.",
+    "Experience with Protocol Buffers.",
+    "Experience in telecom.",
+    "Working knowledge of gRPC."
+  ],
+  "preferred": [
+    "Familiarity with OpenTelemetry.",
+    "Experience with GDB.",
+    "Familiarity with Redis.",
+    "Knowledge of CMake."
+  ],
+  "responsibilities": [
+    "Build message parsers for inbound gateway traffic.",
+    "Design retry policies for transient network failures.",
+    "Test compatibility with legacy message formats.",
+    "Monitor queue latency during peak hours."
+  ],
+  "benefits": [
+    "Health insurance",
+    "Flexible start times",
+    "Transport allowance",
+    "Annual training budget"
+  ]
+}

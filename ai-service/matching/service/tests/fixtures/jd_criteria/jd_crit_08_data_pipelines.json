@@ -1,0 +1,47 @@
+{
+  "jd_id": "jd-crit-08",
+  "title": "Lead Data Engineer",
+  "company_intro": "We maintain an analytics platform for supply chain planners.\nOur team processes stock movements throughout the day.\nEngineers work closely with operations and reporting teams.\nThe role is based in Ho Chi Minh City.",
+  "skills": [
+    {
+      "name": "Python",
+      "required": true
+    },
+    {
+      "name": "SQL",
+      "required": true
+    },
+    {
+      "name": "Kafka",
+      "required": true
+    },
+    {
+      "name": "AWS",
+      "required": false
+    }
+  ],
+  "requirements": [
+    "4–6 years of professional experience.",
+    "3+ years with Apache Spark.",
+    "Experience in the logistics domain.",
+    "Proficiency with Airflow."
+  ],
+  "preferred": [
+    "Familiarity with dbt.",
+    "Knowledge of Snowflake.",
+    "Familiarity with Terraform.",
+    "Experience with PostgreSQL."
+  ],
+  "responsibilities": [
+    "Lead the team responsible for daily ingestion reliability.",
+    "Design the schema for late-arriving events.",
+    "Build a backfill workflow, and test its rollback procedure.",
+    "Analyze discrepancies in stock movement feeds."
+  ],
+  "benefits": [
+    "Health insurance",
+    "Annual training allowance",
+    "Flexible working hours",
+    "Paid annual leave"
+  ]
+}

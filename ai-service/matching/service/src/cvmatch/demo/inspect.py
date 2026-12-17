@@ -62,38 +62,39 @@ def _fmt(x) -> str:
 def inspect_run(state: dict, run_id: str, *, show_all: bool = False) -> str:
     d = Demo(state)
     with connect(state["db_url"]) as conn:
-        run = conn.execute("SELECT direction, n, config_json FROM rerank_run WHERE run_id = %s", (run_id,)).fetchone()
+        run = conn.execute(
+            "SELECT r.direction, r.n, m.query_id, m.query_version FROM rerank_run r"
+            " JOIN match_run m ON m.run_id = r.retrieve_run_id WHERE r.run_id = %s", (run_id,)).fetchone()
         if run is None:
-            return f"khong co rerank run {run_id} (dung `run_id` trong ket qua POST /match/...)"
-        feats = conn.execute("SELECT item_id, features_json, missing_json, detail_json, gate_cap FROM rerank_feature"
-                             " WHERE run_id = %s", (run_id,)).fetchall()
-    cj = run["config_json"]
-    rows = sorted(feats, key=lambda r: r["detail_json"]["rank"])
+            return f"khong co rerank run {run_id}"
+        rows = conn.execute(
+            "SELECT item_id, features_json, rank, score, gated, facts_json FROM rerank_feature"
+            " JOIN rerank_result USING (run_id, item_id) WHERE run_id = %s ORDER BY rank", (run_id,)).fetchall()
     N = run["n"]
     if run["direction"] == "cv_to_jd":
-        return _inspect_reverse(d, cj, rows, N)
-    jd_id = cj["jd_id"]
+        return _inspect_reverse(d, run["query_id"], rows if show_all else rows[:N], N)
+    jd_id = run["query_id"]
     jd = d.jd_json(jd_id) or {}
     jm = state["jd"].get(jd_id, {})
     g = jm.get("group")
     req = [s["name"] if isinstance(s, dict) else s for s in jd.get("skills", [])
            if not isinstance(s, dict) or s.get("required", True)]
-    out = [f"# Run `{run_id}` · JD {jd_id} v{cj['jd_version']}: {jd.get('title', '?')}", "",
+    out = [f"# Run `{run_id}` · JD {jd_id} v{run['query_version']}: {jd.get('title', '?')}", "",
            f"- JD: nhóm **{g or '?'}** · cấp {jm.get('level')} · min_years {jd.get('min_years')} · {jd.get('location')}"
            f" ({jd.get('work_mode', '-')}) · kỹ năng bắt buộc: {', '.join(req) or '-'}",
            f"- Pool rerank: {len(rows)} CV · top N = {N} · file gốc: `data/demo/jd/{jm.get('file', '?')}`", "",
-           "| Hạng | Điểm | Trần | File gốc | Nhóm thật | Cấp | Năm | Địa điểm | Kỹ năng CV | A1 | B4 | B1 | B2 | Cờ |",
+           "| Hạng | Điểm | Trần | File gốc | Nhóm thật | Cấp | Năm | Địa điểm | Kỹ năng CV | A1 | B_all | B1 | B_role | Cờ |",
            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     shown = rows if show_all else rows[:N]
     for r in shown:
         m = d.cv_by_id.get(r["item_id"], {})
         f = r["features_json"]
         ok = "✅" if m.get("group") in RELATED.get(g, {g}) else "❌"
-        out.append(f"| {r['detail_json']['rank']} | {r['detail_json']['score']} | {r['gate_cap']} |"
+        out.append(f"| {r['rank']} | {r['score']} | {r['gated']} |"
                    f" {m.get('file', r['item_id'][:8]).split('/')[-1]} | {ok} {m.get('group')} |"
                    f" {LEVEL.get(m.get('level'), '?')} | {m.get('years', '?')} | {m.get('location', '?')} |"
-                   f" {', '.join(_skills_of(d.cv_json(r['item_id']))[:6])} | {_fmt(f.get('A1'))} | {_fmt(f.get('B4'))} |"
-                   f" {_fmt(f.get('B1'))} | {_fmt(f.get('B2'))} | {', '.join(r['detail_json'].get('flags', []))} |")
+                   f" {', '.join(_skills_of(d.cv_json(r['item_id']))[:6])} | {_fmt(f.get('A1'))} | {_fmt(f.get('B_all'))} |"
+                   f" {_fmt(f.get('B1'))} | {_fmt(f.get('B_role'))} | {', '.join(r['facts_json'].get('flags', []))} |")
     if g:
         rel = RELATED.get(g, {g})
         top = [d.cv_by_id.get(r["item_id"], {}).get("group") for r in rows[:N]]
@@ -112,28 +113,27 @@ def inspect_run(state: dict, run_id: str, *, show_all: bool = False) -> str:
             out.append("- CV cùng nhóm bị xếp ngoài top N (xem có hợp lý không - vd cấp bậc / số năm thấp):")
             for r in missed[:10]:
                 m = d.cv_by_id[r["item_id"]]
-                out.append(f"  - hạng {r['detail_json']['rank']} · điểm {r['detail_json']['score']} · {m['file']} ·"
-                           f" {LEVEL.get(m['level'])} · {m['years']} năm · cờ {', '.join(r['detail_json'].get('flags', [])) or '-'}")
+                out.append(f"  - hạng {r['rank']} · điểm {r['score']} · {m['file']} ·"
+                           f" {LEVEL.get(m['level'])} · {m['years']} năm · cờ {', '.join(r['facts_json'].get('flags', [])) or '-'}")
     out += ["", "Xem JSON gốc một CV: `python -m cvmatch.cli demo show <cv_id hoặc tên file>`."]
     return "\n".join(out) + "\n"
 
 
-def _inspect_reverse(d: Demo, cj: dict, rows: list, N: int) -> str:
-    cv_id = cj["cv_id"]
+def _inspect_reverse(d: Demo, cv_id: str, rows: list, N: int) -> str:
     m = d.cv_by_id.get(cv_id, {})
     cv = d.cv_json(cv_id) or {}
     out = [f"# CV → JD · CV `{cv_id}` ({m.get('file', 'không có file gốc')})", "",
            f"- CV: nhóm **{m.get('group')}** · {LEVEL.get(m.get('level'), '?')} · {m.get('years')} năm ·"
            f" {m.get('location')} · kỹ năng: {', '.join(_skills_of(cv)[:8])}", "",
-           "| Hạng | Điểm | JD | Tiêu đề | Nhóm JD | Cấp JD | A1 | B4 | B2 | Cờ |",
+           "| Hạng | Điểm | JD | Tiêu đề | Nhóm JD | Cấp JD | A1 | B_all | B_role | Cờ |",
            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     g = m.get("group")
     for r in rows:
         jm = d.state["jd"].get(r["item_id"], {})
         f = r["features_json"]
         ok = "" if g is None else ("✅" if jm.get("group") in RELATED.get(g, {g}) else "❌")
-        out.append(f"| {r['detail_json']['rank']}{' (ngoài N)' if r['detail_json']['rank'] > N else ''} |"
-                   f" {r['detail_json']['score']} | {r['item_id']} | {jm.get('title', '?')} | {ok} {jm.get('group')} |"
-                   f" {LEVEL.get(jm.get('level'), '?')} | {_fmt(f.get('A1'))} | {_fmt(f.get('B4'))} | {_fmt(f.get('B2'))} |"
-                   f" {', '.join(r['detail_json'].get('flags', []))} |")
+        out.append(f"| {r['rank']}{' (ngoài N)' if r['rank'] > N else ''} |"
+                   f" {r['score']} | {r['item_id']} | {jm.get('title', '?')} | {ok} {jm.get('group')} |"
+                   f" {LEVEL.get(jm.get('level'), '?')} | {_fmt(f.get('A1'))} | {_fmt(f.get('B_all'))} | {_fmt(f.get('B_role'))} |"
+                   f" {', '.join(r['facts_json'].get('flags', []))} |")
     return "\n".join(out) + "\n"

@@ -23,19 +23,19 @@ _OR_GAP_RE = re.compile(r"^\s*(?:/|\||hoặc|hay|or|hoặc là)\s*$")
 
 def or_groups(text: str, matches: list[Match]) -> list[list[str]]:
     """Gom cac ky nang dung canh nhau, ngan cach boi '/', 'hoặc', 'or' thanh nhom."""
-    groups: list[list[str]] = []
-    cur: list[str] = []
-    for a, b in zip(matches, matches[1:]):
-        if _OR_GAP_RE.match(text[a.end:b.start]):
-            if not cur:
-                cur = [a.skill_id]
-            cur.append(b.skill_id)
-        elif cur:
-            groups.append(cur)
-            cur = []
-    if cur:
-        groups.append(cur)
-    return [list(dict.fromkeys(g)) for g in groups if len(set(g)) > 1]
+    groups = [list(dict.fromkeys(m.skill_id for m in group)) for group in option_groups(text, matches)]
+    return [g for g in groups if len(g) > 1]
+
+
+def option_groups(text: str, matches: list[Match]) -> list[list[Match]]:
+    """Nhom AND/OR giu offset de JD v2 lay dung ve van ban goc."""
+    groups: list[list[Match]] = []
+    for m in matches:
+        if groups and _OR_GAP_RE.fullmatch(text[groups[-1][-1].end:m.start]):
+            groups[-1].append(m)
+        else:
+            groups.append([m])
+    return groups
 
 
 def w_imp_of(importance: str | None, ctx: PrepContext) -> float:

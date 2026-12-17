@@ -2,6 +2,8 @@
 
 ## Trạng thái
 
+Bản chấm Việt–Anh dùng artifact Ridge huấn luyện với Mohler ASAG và dữ liệu phỏng vấn song ngữ. Xem [lệnh huấn luyện, đánh giá và vẽ biểu đồ](../ai-service/interview/service/README.md#tái-lập-huấn-luyện-song-ngữ).
+
 Đã triển khai ngân hàng câu hỏi, chọn câu theo ngữ cảnh, chấm BERTScore/fast, lưu bằng chứng chấm, hoàn thành phiên, xem lịch sử và tổng kết. Build Java và frontend đã qua. Calibration `fast` đã chạy trên dữ liệu tổng hợp. Test tự động semantic tại môi trường sửa code giả lập ranh giới model. Log và response do người dùng chạy trên máy đã xác nhận tải BERTScore, huấn luyện calibration semantic và chấm trực tiếp thành công. Chưa xác nhận toàn bộ website E2E; lỗi Identity thiếu bảng do Flyway auto-configuration đã được sửa trong code, cần rebuild để kiểm tra. Không có số liệu chất lượng trên đáp án do chuyên gia chấm.
 
 ## Dữ liệu mới
@@ -80,7 +82,7 @@ Mặc định `bertscore`:
 2. BERTScore đối chiếu các mệnh đề với các cách diễn đạt đúng và ngộ nhận sai của từng tiêu chí.
 3. Phát hiện ngộ nhận đã khai báo bằng đối chiếu cụm từ; semantic chỉ bổ trợ. Nhồi toàn từ khóa không được tính đủ ý.
 4. Một ý trùng đầy đủ cách diễn đạt tham khảo được ghi nhận; ngược lại đối chiếu ngưỡng semantic và bằng chứng lexical. Mỗi tiêu chí được mức 1 (đủ), 0,5 (cần làm rõ) hoặc 0 (thiếu/mâu thuẫn). Ngưỡng semantic mặc định 0,85; vùng partial từ 0,80, có thể cấu hình bằng `HIRELENS_CRITERION_THRESHOLD`. Đây là heuristic, chưa được hiệu chỉnh trên nhãn chuyên gia.
-5. Ridge sử dụng P/R/F1 toàn câu, coverage lexical và đặc trưng độ dài. Công thức tổng hợp:
+5. Ridge sử dụng P/R/F1 toàn câu, coverage lexical và đặc trưng độ dài. Bản song ngữ chọn trọng số tổng hợp giữa điểm Ridge và điểm barem bằng kiểm định chéo theo câu hỏi trên tập train. Công thức của calibration cục bộ đời trước:
 
    `điểm = min(0,5 × điểm_Ridge + 0,5 × điểm_rubric, điểm_rubric + 2)`
 
@@ -93,9 +95,9 @@ BERTScorer được cache một lần trong mỗi tiến trình và tuần tự 
 
 ### Calibration
 
-`src.bootstrap` kiểm tra checksum dữ liệu và cấu hình. Khi chưa có artifact phù hợp, nó tải model rồi chạy `src.train_calibration`; những lần sau dùng lại artifact cache. Huấn luyện Ridge theo từng mode riêng. Chia train/test theo **question_id**, không tách các biến thể cùng câu sang hai tập. Lưu danh sách ID của hai tập, provenance và checksum trong calibration.
+`src.bootstrap` dùng artifact `data/calibration_bertscore_bilingual.json` với cấu hình BERTScore mặc định. Nếu chọn `fast`, đổi model hoặc đặt `HIRELENS_USE_BUNDLED_CALIBRATION=false`, dịch vụ kiểm tra checksum của calibration cục bộ và chạy `src.train_calibration` khi cần. Với Docker Compose có thể đặt `INTERVIEW_USE_BUNDLED_CALIBRATION=false` để dùng lại calibration cục bộ.
 
-Chỉ số trên bộ test này là mức khớp với **nhãn tổng hợp theo rubric**, không phải bằng chứng tương đương người chấm. BERT không được fine-tune trong quy trình này; chỉ Ridge được huấn luyện trên feature BERTScore.
+Dịch vụ nhận diện tiếng Việt hoặc tiếng Anh từ câu trả lời, có thể chọn bằng trường `language` với giá trị `vi` hoặc `en` ở API AI. Với 30 câu hỏi chuẩn, dịch vụ chọn reference và barem phù hợp. Với câu hỏi tự tạo, dịch vụ chấm theo barem gửi từ DB. Cung cấp barem tiếng Anh khi muốn chấm một câu hỏi tự tạo bằng tiếng Anh.
 
 ### Lưu và hoàn thành
 
@@ -125,7 +127,7 @@ sudo docker compose --profile ai --profile cv-ai up -d --no-build
 sudo docker compose logs -f interview-service interview-ai
 ```
 
-Lần đầu Interview AI tải `bert-base-multilingual-cased` và tính feature cho 390 mẫu. Bước này có thể mất nhiều thời gian trên CPU. Chưa hoàn tất thì chưa coi service sẵn sàng. Docker giới hạn Interview AI ở 2 CPU, 4 GB RAM; cache ở DATA. Không huấn luyện lại mỗi lần start nếu checksum không đổi. Không chạy `down -v`.
+Lần đầu Interview AI tải `bert-base-multilingual-cased`. BERTScore mặc định nạp sẵn hệ số song ngữ và không tải Mohler hay huấn luyện khi khởi động. Docker giới hạn Interview AI ở 2 CPU, 4 GB RAM và giữ cache ở DATA.
 
 Kiểm tra:
 

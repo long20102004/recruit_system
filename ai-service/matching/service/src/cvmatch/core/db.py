@@ -106,7 +106,7 @@ def list_tables(conn: psycopg.Connection, schema: str = "public") -> list[str]:
 
 
 def insert_rows(cur: psycopg.Cursor, table: str, cols: tuple[str, ...] | list[str], rows: list[tuple],
-                *, chunk: int = 500, suffix: str = "") -> None:
+                *, chunk: int = 500, suffix: str = "", placeholders: str | None = None) -> None:
     """Chen nhieu dong bang MOT lenh `INSERT ... VALUES (...), (...)` moi `chunk` dong.
 
     Khong dung `cursor.executemany`: o psycopg 3 no chay pipeline mode va tren Windows/Docker Desktop
@@ -114,7 +114,8 @@ def insert_rows(cur: psycopg.Cursor, table: str, cols: tuple[str, ...] | list[st
     """
     if not rows:
         return
-    ph = "(" + ", ".join(["%s"] * len(cols)) + ")"
+    # `placeholders`: mau mot dong khac mac dinh, vd "(%s, to_tsvector('simple', %s))"
+    ph = placeholders or "(" + ", ".join(["%s"] * len(cols)) + ")"
     head = f"INSERT INTO {table}({', '.join(cols)}) VALUES "
     for s in range(0, len(rows), chunk):
         part = rows[s:s + chunk]

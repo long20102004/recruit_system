@@ -84,7 +84,8 @@ class CvIngestor:
 
         if ready:
             try:
-                with_retry(lambda: embed_records([r for _, r, _ in ready], self.encoder),
+                with_retry(lambda: embed_records([r for _, r, _ in ready], self.encoder, cfg=self.ctx.cfg,
+                                                 matcher=self.ctx.matcher, ctx=self.ctx),
                            attempts=MAX_ATTEMPTS)
             except Exception as e:  # noqa: BLE001 - GPU het bo nho, model loi...
                 ready = self._embed_one_by_one(ready, outcomes, items, e)
@@ -118,7 +119,7 @@ class CvIngestor:
             err = None
             for _ in range(MAX_ATTEMPTS):
                 try:
-                    embed_records([rec], self.encoder)
+                    embed_records([rec], self.encoder, cfg=self.ctx.cfg, matcher=self.ctx.matcher, ctx=self.ctx)
                     err = None
                     break
                 except Exception as e:  # noqa: BLE001
@@ -166,8 +167,7 @@ def delete_cv(conn: psycopg.Connection, cv_id: str) -> bool:
 
 def _delete_one(conn: psycopg.Connection, cv_id: str) -> bool:
     """Xoa theo yeu cau (thiet ke 03 "Quyen rieng tu"): status = deleted; xoa JSON goc, ban an danh,
-    doc_text, vector, token, gach dau dong, evidence_snippet. Phat `cv_deleted` (kem text_raw cac gach)
-    de T10 xoa cache BERTScore va T08 go khoi RAM."""
+    vector, token, gach dau dong, evidence_snippet."""
     with conn.transaction():
         with conn.cursor() as cur:
             cur.execute("SELECT status FROM cv WHERE cv_id = %s FOR UPDATE", (cv_id,))
@@ -179,11 +179,12 @@ def _delete_one(conn: psycopg.Connection, cv_id: str) -> bool:
             cur.execute("SELECT text_raw FROM cv_summary_sentence WHERE cv_id = %s", (cv_id,))
             texts += tuple(r["text_raw"] for r in cur.fetchall())
             cur.execute("UPDATE cv SET status = 'deleted', is_latest = false, raw_json = NULL, anon_json = NULL,"
-                        " doc_text = NULL, updated_at = now() WHERE cv_id = %s", (cv_id,))
-            cur.execute("DELETE FROM cv_bullet WHERE cv_id = %s", (cv_id,))      # cascade cv_bullet_vector
+                        " updated_at = now() WHERE cv_id = %s", (cv_id,))
+            cur.execute("DELETE FROM cv_bullet WHERE cv_id = %s", (cv_id,))
             cur.execute("DELETE FROM cv_summary_sentence WHERE cv_id = %s", (cv_id,))
             cur.execute("DELETE FROM cv_vector WHERE cv_id = %s", (cv_id,))
-            cur.execute("DELETE FROM cv_bm25_doc WHERE cv_id = %s", (cv_id,))
+            for t in ("cv_span_tokens", "cv_role_fit", "cv_skill_evidence", "cv_text_search"):   # matching v2
+                cur.execute(f"DELETE FROM {t} WHERE cv_id = %s", (cv_id,))
             cur.execute("UPDATE cv_skill SET evidence_snippet = NULL WHERE cv_id = %s", (cv_id,))
             cur.execute("UPDATE cv_experience SET title_raw = NULL WHERE cv_id = %s", (cv_id,))
             cur.execute("UPDATE cv_education SET major_raw = NULL, school_tags = NULL, gpa = NULL, gpa_scale = NULL"

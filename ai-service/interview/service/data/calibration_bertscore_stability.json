@@ -1,0 +1,99 @@
+{
+  "feature_columns": [
+    "bert_P",
+    "bert_R",
+    "bert_F1",
+    "coverage_score",
+    "length_norm",
+    "rubric_coverage",
+    "semantic_evidence",
+    "contradiction_weight",
+    "english_answer"
+  ],
+  "coefficients": {
+    "bert_P": 2.4303431373765823,
+    "bert_R": 3.245309994178374,
+    "bert_F1": 1.3400297893893964,
+    "coverage_score": 1.2470488995547608,
+    "length_norm": 16.1092832880464,
+    "rubric_coverage": 0.2938256843889098,
+    "semantic_evidence": -1.8983767565331728,
+    "contradiction_weight": -3.75895843978576,
+    "english_answer": 0.37585575055662285
+  },
+  "intercept": -5.826251044978122,
+  "model_version": "module3-bertscore-mohler-bilingual-v2",
+  "mode": "bertscore",
+  "bert_model_type": "bert-base-multilingual-cased",
+  "label_source": "mohler_human+synthetic_rubric+assistant_graded+assistant_authored",
+  "score_blend": {
+    "en": {
+      "model_weight": 0.75,
+      "coverage_margin": 10.0
+    },
+    "vi": {
+      "model_weight": 0.75,
+      "coverage_margin": 10.0
+    }
+  },
+  "training": {
+    "mohler": {
+      "url": "https://huggingface.co/datasets/nkazi/MohlerASAG/resolve/main/data/raw-oe-00001.parquet",
+      "sha256": "6b120a31aac6eb69e5922b954f8dfc27846177394b8d8e6a7590b5741b19cc7c",
+      "train": 1695,
+      "test": 578
+    },
+    "interview_file_hashes": {
+      "interview_answers_v2.csv": "7e86898da43f80b177f01ea8989f09566eb427b0d5c36998840cd9ad8ddb0b44",
+      "interview_answers_graded.csv": "f4e08917d2f9f8542e31c969a88a3ca6618e50e969f472bec804e7bf8ebe3200",
+      "interview_answers_bilingual.csv": "d5cc4932d0780651ff09cd0c73b804711ede1cbcc7423c14f0b91eb075399886",
+      "interview_answers_stability.csv": "cfe7c4e174dd1324598586b1b7c38ee2d0ed3c7a8adc40288a38c23423c0b78d",
+      "interview_bank_en.json": "98dabcec07bc577ccbb37d174c7c306f4b2e70f09decd6e65a5a45f8aae1a765",
+      "interview_bank_v2.json": "ab7445d33aaf42ab6191d8ee758bafa0e0a6eac0f52b28684df6a4bf3b8cc717"
+    },
+    "interview_train": {
+      "vi": 506,
+      "en": 154
+    },
+    "train_questions": [
+      "m3-v2-001",
+      "m3-v2-002",
+      "m3-v2-003",
+      "m3-v2-004",
+      "m3-v2-005",
+      "m3-v2-006",
+      "m3-v2-007",
+      "m3-v2-008",
+      "m3-v2-011",
+      "m3-v2-012",
+      "m3-v2-013",
+      "m3-v2-014",
+      "m3-v2-015",
+      "m3-v2-017",
+      "m3-v2-019",
+      "m3-v2-020",
+      "m3-v2-021",
+      "m3-v2-022",
+      "m3-v2-023",
+      "m3-v2-026",
+      "m3-v2-027",
+      "m3-v2-030"
+    ],
+    "test_questions": [
+      "m3-v2-009",
+      "m3-v2-010",
+      "m3-v2-016",
+      "m3-v2-018",
+      "m3-v2-024",
+      "m3-v2-025",
+      "m3-v2-028",
+      "m3-v2-029"
+    ],
+    "grouped_cv_settings": {
+      "alpha": 3.0,
+      "agreement": 3.0,
+      "model_weight": 0.75,
+      "coverage_margin": 10.0
+    }
+  }
+}

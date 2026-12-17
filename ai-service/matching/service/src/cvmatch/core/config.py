@@ -18,8 +18,6 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 DEFAULT_CONFIG_DIR = Path(__file__).resolve().parents[3] / "config"
 
-FeatureName = Literal["A1", "A2", "B4", "B5", "B1", "B2", "B3", "C1", "C2", "C3", "C4"]
-ViewName = Literal["dense", "bm25", "skill", "resp"]
 
 
 class _Strict(BaseModel):
@@ -80,6 +78,7 @@ class PatternFiles(_Strict):
     negation: str
     coursework: str
     generic_resp: str
+    jd_noise: str | None = None
     injection: str
     locations: str
     role_keywords: str
@@ -102,7 +101,11 @@ class PrepConfig(_Strict):
     # S04 / V-02: chuc danh bo tu cap bac ma khong tra duoc (vd "Java Intern") -> thu them duoi "developer" va tu khoa
     # nhom vai tro. False = nhu prep-1.0, 1.1.
     role_title_fallback: bool = False
+    # F04: chuc danh JD khong ghi cap ma co tu khoa nay (da bo dau, chu thuong) -> cap 1
+    entry_level_keywords: list[str] = []
     level_from_years: list[tuple[float, int]]
+    # M12 D-2: cap bac JD gui rieng (truong `level` / `seniority`) ma KB khong co alias, vd "entry" -> 1
+    level_aliases: dict[str, int] = Field(default_factory=dict)
     protected_tokens: list[str]
     patterns: PatternFiles
     segmenter: Literal["pyvi", "underthesea", "vncorenlp"] = "pyvi"
@@ -118,54 +121,99 @@ class PrepConfig(_Strict):
 # --------------------------------------------------------------------------- retrieve (11 muc 1.2)
 
 
-class Bm25Config(_Strict):
-    k1: float = 1.2
-    b: float = 0.75
-    query_mode: Literal["full_jd", "title_skills"] = "full_jd"
-    field: Literal["noacc", "acc"] = "noacc"
-    use_skill_tokens: bool = True
+class ModeSize(_Strict):
+    K: int
+    L: int
+    bypass_max: int | None = None     # chi applicant: pool da nop <= nguong -> bo qua retrieval, cham toan bo
 
 
-class HardFilterConfig(_Strict):
-    enabled: bool = False
+class RetrieveModes(_Strict):
+    sourcing: ModeSize
+    applicant: ModeSize
+    cv_to_jd: ModeSize
 
 
-class ReverseSkillConfig(_Strict):
-    min_imp_sum: float = 3.0
+class FusionV2(_Strict):
+    method: Literal["rrf"] = "rrf"
+    k: int = 60
+    weights: tuple[float, float, float] = (1.0, 1.0, 1.0)   # role, skill, semantic
 
 
-class ReverseConfig(_Strict):
-    only_open: Literal[True] = True
-    K_max: int = 50
-    bm25_query_mode: Literal["condensed_cv", "full_cv"] = "condensed_cv"
-    skill: ReverseSkillConfig
-    min_pool_minmax: int = 10
+class BackfillV2(_Strict):
+    branch: Literal["semantic"] = "semantic"
+    L_max: int = 1000
 
 
-class RespCalibConfig(_Strict):
-    """Hieu chuan view trach nhiem (T15): cosine cau -> clip((x - lo) / (hi - lo)) truoc khi lay trung binh."""
+class RoleRelV2(_Strict):
+    same: float = 1.0
+    adjacent: float = 0.6
 
-    lo: float = 0.55
-    hi: float = 0.85
+
+class RoleTargetRange(_Strict):
+    """M12 D-2 (doi thiet ke retrieval 6.1): khoang thang kinh nghiem muc tieu [lo, hi] cua JD."""
+
+    # level_rank -> [lo, hi]; hi = None la khong gioi han tren
+    level_months: dict[int, tuple[float, float | None]] = Field(default_factory=lambda: {
+        0: (0, 6), 1: (0, 12), 2: (6, 36), 3: (24, 60), 4: (48, None), 5: (72, None)})
+    span_if_no_max: float = 36        # co min_years, thieu max_years -> hi = lo + span
+    saturate_months: float = 24       # khong co nam lan cap bac -> [saturate, inf)
+    over_floor: float = 0.6           # tren hi giam tuyen tinh toi san nay
+    over_decay_months: float = 60     # so thang vuot hi de cham san
+
+
+class RoleEmbedFallback(_Strict):
+    """M12 D-2 buoc 5: gan nhom nghe bang cosine bge-m3 voi tam nhom khi tu khoa truot."""
+
+    centroids: str | None = None      # file trong config/models/, None = tat
+    min_cos: float = 0.6
+    second_margin: float = 0.02       # JD lai: nhom nhi trong khoang margin cua nhom nhat
+
+
+class RoleBranchV2(_Strict):
+    rel: RoleRelV2 = RoleRelV2()
+    adjacent_min_m: float = 0.5
+    window_months: int = 120
+    undated_months: int = 6
+    min_group_confidence: float = 0.5
+    target_range: RoleTargetRange = RoleTargetRange()
+    embed_fallback: RoleEmbedFallback = RoleEmbedFallback()
+
+
+class SkillEvidenceLevels(_Strict):
+    work: float = 1.0
+    kb_child_work: float = 0.8
+    listed_only: float = 0.6
+
+
+class SkillBranchV2(_Strict):
+    evidence_level: SkillEvidenceLevels = SkillEvidenceLevels()
+    ts_config: str = "simple"
+    symbols_file: str = "patterns/tech_symbols.yaml"
+
+
+class HnswV2(_Strict):
+    m: int = 16
+    ef_construction: int = 200
+    ef_search: int = 400
+    iterative_scan: Literal["off", "relaxed_order", "strict_order"] = "relaxed_order"
+
+
+class SemanticBranchV2(_Strict):
+    max_tokens: int = 2048
+    hnsw: HnswV2 = HnswV2()
+    exact_below: int = 20000
 
 
 class RetrieveConfig(_Strict):
+    """Matching v2 - thiet ke retrieval chot (ba nhanh Role / Skill / Semantic + RRF)."""
+
     version: str
-    K: int = 200
-    views_enabled: list[ViewName]
-    view_weights: dict[ViewName, float]
-    normalization: Literal["minmax", "dbsf"] = "minmax"
-    fusion: Literal["score_sum", "rrf"] = "score_sum"
-    rrf_k: int = 60
-    rrf_weighted: bool = False       # RT-E2: RRF dung view_weights
-    bm25: Bm25Config
-    hard_filters: HardFilterConfig
-    min_pool_warn: int = 20
-    # S06 / V-20: HR xem nguoi DA NOP (`include_cv_ids`) <= nguong nay -> rerank va tra TOAN BO pool (K = N = so CV),
-    # khong ai bi loai o buoc so bo. None = nhu cu (top K roi top N). Nguong theo do S05 (research/reports/bench_*.md).
-    pool_rerank_all_max: int | None = None
-    reverse: ReverseConfig
-    resp_calib: RespCalibConfig | None = None        # None = cosine tho (retrieve-1.0)
+    modes: RetrieveModes
+    fusion: FusionV2 = FusionV2()
+    backfill: BackfillV2 = BackfillV2()
+    role: RoleBranchV2 = RoleBranchV2()
+    skill: SkillBranchV2 = SkillBranchV2()
+    semantic: SemanticBranchV2 = SemanticBranchV2()
 
 
 # --------------------------------------------------------------------------- bertscore (07 muc 2)
@@ -210,184 +258,139 @@ class BertScoreConfig(_Strict):
 # --------------------------------------------------------------------------- rerank (11 muc 1.3)
 
 
-class A1Config(_Strict):
-    use_kb_rel: bool = False
-
-
-class CalibConfig(_Strict):
-    lo: float = 0.65
-    hi: float = 0.90
+class BertThresholds(_Strict):
+    tau_hi: float
+    tau_lo: float
 
     @model_validator(mode="after")
-    def _order(self) -> "CalibConfig":
-        if not self.lo < self.hi:
-            raise ValueError("b4.calib: can lo < hi")
+    def _order(self) -> "BertThresholds":
+        if not self.tau_lo < self.tau_hi:
+            raise ValueError("rerank.bertscore.thresholds: can tau_lo < tau_hi")
         return self
 
 
-class LevelThresholds(_Strict):
-    met: float = 0.6
-    partial: float = 0.3
+class HighlightV2(_Strict):
+    cv_token_min: float = 0.6
+    jd_uncovered_max: float = 0.5
 
 
-class B4Config(_Strict):
-    calib: CalibConfig
-    level: LevelThresholds
-    m_negation: float = 0.3
-    m_coursework: float = 0.6
-    generic_weight: float = 0.0
-    # R-E2 / R-E10: bertscore (mac dinh) | cosine (cosine cau dense, hieu chuan cos_calib) | max(ca hai)
-    engine: Literal["bertscore", "cosine", "max"] = "bertscore"
-    cos_calib: CalibConfig = CalibConfig(lo=0.55, hi=0.85)
+class BertScoreV2(_Strict):
+    max_tokens: int = 512
+    span_scope: list[Literal["experience", "project"]] = ["experience", "project"]
+    thresholds: BertThresholds
+    criterion_dedup_f1: float = 0.92
+    highlight: HighlightV2 = HighlightV2()
+    timeout_s: float = 10
 
 
-class B5Config(_Strict):
-    use_summary: bool = True          # cau cua summary cung la ung vien phia CV (07 muc 5.4)
+class StatusThresholds(_Strict):
+    """Nguong R cho trang thai tieu chi trach nhiem (khac tau_hi / tau_lo: hai nguong do la 'cau co ho tro yeu cau
+    khong', chon cho bang chung va to sang)."""
+    partial: float = 0.71
+    met: float = 0.775
+
+    @model_validator(mode="after")
+    def _order(self):
+        if not self.partial < self.met:
+            raise ValueError("status_thresholds: partial < met")
+        return self
 
 
-class B3Config(_Strict):
-    """Cap bac (07 muc 5.6): level_cv = chuc danh -> +1 neu co tin hieu pham vi -> so nam B2 -> tran Fresher."""
-
-    down_step: float = 0.3            # delta <= 0: max(0, 1 - 0,3 |delta|)
-    up_step: float = 0.15             # delta > 0: max(up_floor, 1 - 0,15 delta)
-    up_floor: float = 0.4
-    scope_bonus: int = 1
-    scope_patterns: str = "patterns/scope_signals.txt"
-    fresher_cap_years: float = 2.0    # sinh vien chua tot nghiep co < 2 nam -> tran Fresher
-    fresher_rank: int = 1
-    overqual_penalty_reverse: bool = False
-    rho_warn: float = 0.7             # Spearman rho(B2, B3) trong pool > nguong -> canh bao (cung do tham nien)
+class ResponsibilityV2(_Strict):
+    preferred_weight: float = 0.5
+    status_thresholds: StatusThresholds = StatusThresholds()
+    # chi ingest JD dung (tach / nhan cau trach nhiem bat dau bang dong tu); khong dung de cham diem CV
+    action_lexicon_file: str = "patterns/action_lexicon.yaml"
 
 
-class C1Config(_Strict):
-    """Hoc van (07 muc 5.7): nganh + trang thai tot nghiep. Truong / GPA la C2 / C3 (S09)."""
-
-    w_major: float = 0.6
-    w_degree: float = 0.4
-    major_rel: dict[Literal["it", "related", "other"], float] = {"it": 1.0, "related": 0.7, "other": 0.3}
-    degree_graduated: float = 1.0
-    degree_soon: float = 0.7          # dang hoc, con <= soon_months
-    degree_later: float = 0.3
-    soon_months: int = 12
+class ContextV2(_Strict):
+    env_tags_file: str = "patterns/env_tags.yaml"
+    domains_file: str = "patterns/domains.yaml"
 
 
-class C2Config(_Strict):
-    """S09: truong JD uu tien. Mot muc hoc van cua CV co the truong khop -> `met`, co truong khac -> `other`."""
-
-    met: float = 1.0
-    other: float = 0.0
-
-
-class C3Config(_Strict):
-    """S09: GPA (quy ve [0, 1]). Dat `gpa_min` -> 1; thieu d -> max(0, 1 - d / span)."""
-
-    span: float = 0.125               # 0,5 diem tren thang 4 -> thieu bang chung do thi ve 0
+class TimelineV2(_Strict):
+    recency_window_months: int = 36
+    role_window_years: int = 5
+    never_relevant_months: int = 120
+    title_last_n: int = 3
 
 
-class C4Config(_Strict):
-    """S09: ngoai ngu tren thang CEFR chung (A1 = 1 ... C2 = 6). Moi yeu cau: dat -> 1; thieu d muc ->
-    max(0, 1 - d / span). Nhieu ngon ngu -> trung binh (lua chon "hoặc" -> lay muc tot nhat); CV co ghi ngoai ngu
-    nhung khong co ngon ngu JD can -> `lang_missing` (nen bang missing.cv_side_fixed.C4: ghi them ngon ngu khac
-    khong bi thiet hon khong ghi gi)."""
+class RelevanceV2(_Strict):
+    """rel(job) bang BERTScore chuc danh (plan F03)."""
+    baseline_f1: float = 0.6672         # trung vi F1 chuc danh khac nhom nghe (train-dev v4) -> rel 0
+    full_f1: float = 0.7290             # trung vi F1 chuc danh cung nhom nghe -> rel 1
 
-    span: float = 1.0
-    lang_missing: float = 0.3
-
-
-class AlignConfig(_Strict):
-    word_sim_min: float = 0.75
-    literal_match: bool = False      # tu xuat hien nguyen van trong gach -> khop (T12)
+    @model_validator(mode="after")
+    def _order(self):
+        if not self.baseline_f1 < self.full_f1:
+            raise ValueError("relevance: baseline_f1 < full_f1")
+        return self
+    tau_rel: float = 0.5                # C4: cong viec "dung nghe" khi rel >= tau_rel
 
 
-class RelConfig(_Strict):
-    same: float = 1.0
-    parent_child: float = 0.7
-    sibling: float = 0.4
+class BRoleV2(_Strict):
+    """B_role: trong so khi cau bang chung nam ngoai cong viec / thuc tap."""
+    project: float = 0.6
+    other: float = 0.5
 
 
-class B1Config(_Strict):
-    recent_months: int = 36
-    recent_boost: float = 2.0
+class EducationV2(_Strict):
+    equivalent_default_months: int = 36
 
 
-class B2Config(_Strict):
-    project_personal_weight: float = 0.3
-    overqual_penalty: bool = True
-    overqual_penalty_reverse: bool = False
+class RankerV2(_Strict):
+    family: Literal["lightgbm_lambdarank"] = "lightgbm_lambdarank"
+    model_dir: str = "models"            # tuong doi thu muc config
+    model_rev: str
+    fallback: Literal["L"] = "L"
 
 
-class GateConfig(_Strict):
-    thresholds: tuple[float, float] = (0.5, 0.7)
-    caps: tuple[int, int] = (50, 70)
+class CalibrationV2(_Strict):
+    method: Literal["isotonic"] = "isotonic"
+    target: Literal["grade_ge_2"] = "grade_ge_2"
 
 
-class MissingConfig(_Strict):
-    """Thiet ke 07 muc 5.8 + S02. `pool_median` lam diem phu thuoc pool (V-04); `fixed` dung gia tri do san tren kho.
-    `jd_side_policy = neutral`: feature thieu PHIA JD nhan gia tri trung tinh thay vi bi bo, de moi JD co cung tap
-    feature khi so voi nhau o Luong D (V-01). Feature khong co trong `cv_side_fixed` / `jd_side_neutral` thi bi bo
-    (vd bat them A2 qua ablation ma chua do gia tri) - van khong phu thuoc pool."""
+class BandsV2(_Strict):
+    high: int = 70
+    mid: int = 40
 
-    cv_side_policy: Literal["pool_median", "drop", "zero", "fixed"] = "pool_median"
-    cv_side_fixed: dict[FeatureName, float] = Field(default_factory=dict)
-    jd_side_policy: Literal["drop", "neutral"] = "drop"
-    jd_side_neutral: dict[FeatureName, float] = Field(default_factory=dict)
-
-
-class LowDataQualityConfig(_Strict):
-    min_missing: int = 3
-    exclude: list[FeatureName] = Field(default_factory=list)   # S09: thieu C2-C4 la binh thuong, khong dem
+    @model_validator(mode="after")
+    def _order(self) -> "BandsV2":
+        if not 0 <= self.mid < self.high <= 100:
+            raise ValueError("rerank.bands: can 0 <= mid < high <= 100")
+        return self
 
 
-class ScoreConfig(_Strict):
-    bands: tuple[int, int] = (80, 60)
+class GateV2(_Strict):
+    """M15 (chot 2026-12-11, cach B mem): yeu cau cung bat buoc xu ly bang cong tat dinh sau model.
 
+    Tieu chi `required` thuoc `hard_types` (hoac `critical`) o trang thai not_met -> chan mem: band toi da `band_cap`,
+    xep sau CV qua cong. Thieu thoi luong <= `duration_tolerance_months` hoac partial / unknown -> chi gan co xac minh.
+    """
 
-class Rr5Config(_Strict):
-    enabled: bool = False
-
-
-class CacheConfig(_Strict):
-    token_lru_gb: float = 20
+    hard_types: list[str] = Field(default_factory=lambda: [
+        "education", "certification", "language", "experience_total", "experience_relevant", "skill_duration"])
+    band_cap: Literal["mid", "low"] = "mid"
+    duration_tolerance_months: float = 12
 
 
 class RerankConfig(_Strict):
+    """Cau hinh BERTScore, feature, LambdaMART va cong mem cua rerank."""
+
     version: str
     N: int = 30
     reverse_N: int = 10
-    features_enabled: list[FeatureName]
-    weights: dict[FeatureName, float]
-    a1: A1Config
-    b4: B4Config
-    b5: B5Config = B5Config()
-    b3: B3Config = B3Config()
-    c1: C1Config = C1Config()
-    c2: C2Config = C2Config()
-    c3: C3Config = C3Config()
-    c4: C4Config = C4Config()
-    align: AlignConfig
-    rel: RelConfig
-    b1: B1Config
-    b2: B2Config
-    gate: GateConfig
-    missing: MissingConfig
-    low_data_quality: LowDataQualityConfig
-    score: ScoreConfig
-    rr5: Rr5Config
-    cache: CacheConfig
-
-    @model_validator(mode="after")
-    def _weights_sum_to_one(self) -> "RerankConfig":
-        total = sum(self.weights.values())
-        if abs(total - 1.0) > 1e-9:  # Q7: tong trong so prior = 1,00
-            raise ValueError(f"rerank.weights phai cong = 1.00 (hien {total:.4f})")
-        missing = set(self.features_enabled) - set(self.weights)
-        if missing:
-            raise ValueError(f"feature bat nhung thieu trong so: {sorted(missing)}")
-        m = self.missing
-        for name, vals in (("cv_side_fixed", m.cv_side_fixed), ("jd_side_neutral", m.jd_side_neutral)):
-            if bad := {f: v for f, v in vals.items() if not 0.0 <= v <= 1.0}:
-                raise ValueError(f"missing.{name} phai trong [0, 1]: {bad}")
-        return self
+    bertscore: BertScoreV2
+    responsibility: ResponsibilityV2 = ResponsibilityV2()
+    context: ContextV2 = ContextV2()
+    timeline: TimelineV2 = TimelineV2()
+    relevance: RelevanceV2 = RelevanceV2()
+    b_role: BRoleV2 = BRoleV2()
+    education: EducationV2 = EducationV2()
+    ranker: RankerV2
+    calibration: CalibrationV2 = CalibrationV2()
+    bands: BandsV2 = BandsV2()
+    gate: GateV2 = GateV2()
 
 
 # --------------------------------------------------------------------------- explain (11 muc 1.4)
@@ -496,7 +499,7 @@ def load_config(config_dir: str | Path | None = None, overrides: dict | None = N
     """Nap cau hinh tu `active.yaml`.
 
     `overrides`: dict long nhau ghi de len gia tri da nap (dung cho ablation, vd
-    `{"rerank": {"b4": {"calib": {"lo": 0.6}}}}`).
+    `{"rerank": {"bands": {"mid": 42}}}`).
     Bien moi truong: CVMATCH_CONFIG_DIR (thu muc), CVMATCH_DEVICE (ghi de models.embed.device),
     CVMATCH_ONTOLOGY_VERSION (ghi de `ontology_version` cua active.yaml; nam trong bo khoa phien ban).
     """

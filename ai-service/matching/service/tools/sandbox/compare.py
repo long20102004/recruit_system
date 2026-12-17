@@ -18,6 +18,7 @@ from typing import Any
 
 from cvmatch.api.services import Services
 from cvmatch.ingest.cv.adapter import unwrap_envelope
+from cvmatch.rerank.v2.schema import FEATURES_F
 
 
 def prepare_cv(raw: Any, tag: str, i: int) -> dict:
@@ -69,8 +70,8 @@ def run_compare(svc: Services, jd: Any, cvs: list[tuple[str, Any]], *, ref_ym: s
 
     result: dict = {
         "tag": tag,
-        "config": {"versions": cfg.versions.model_dump(), "features_enabled": list(cfg.rerank.features_enabled),
-                   "weights": dict(cfg.rerank.weights), "bands": list(cfg.rerank.score.bands),
+        "config": {"versions": cfg.versions.model_dump(), "features_enabled": list(FEATURES_F),
+                   "model_rev": cfg.rerank.ranker.model_rev, "bands": cfg.rerank.bands.model_dump(),
                    "encoder": svc.encoder.key()},
         "jd": {"jd_id": jd_out.jd_id, "version": jd_out.version, "status": jd_out.status,
                "warnings": jd_out.warnings, "detail": jd_out.detail},
@@ -92,6 +93,9 @@ def run_compare(svc: Services, jd: Any, cvs: list[tuple[str, Any]], *, ref_ym: s
     timings.update(m.timings)
     result["warnings"] = m.warnings
     result["run_id"] = m.run_id
+    result["degraded"] = m.degraded
+    result["jd"]["criteria"] = svc.jd_criteria(jd_out.jd_id)["criteria"]
+    items = {it["cv_id"]: it for it in m.items}
     final = {it.cv_id: it for it in m.final_items}
     names = svc.snapshot.skills
     name = lambda sid: names[sid].name if sid in names else sid  # noqa: E731
@@ -104,25 +108,7 @@ def run_compare(svc: Services, jd: Any, cvs: list[tuple[str, Any]], *, ref_ym: s
                                       " edu_required, school_tags, gpa_min, lang_req FROM jd_meta"
                                       " WHERE jd_id=%s AND version=%s", key).fetchone()),
             "warnings": (jd_row or {}).get("warnings") or jd_out.warnings,
-            "skills": [{**_row(r), "name": name(r["skill_id"])} for r in conn.execute(
-                "SELECT skill_id, required, w_imp, group_id, source, raw_text FROM jd_skill"
-                " WHERE jd_id=%s AND version=%s ORDER BY required DESC, w_imp DESC, skill_id", key)],
-            "responsibilities": [_row(r) for r in conn.execute(
-                "SELECT idx, text_raw, is_generic FROM jd_responsibility WHERE jd_id=%s AND version=%s ORDER BY idx",
-                key)],
-            "requirements": [_row(r) for r in conn.execute(
-                "SELECT idx, text_raw, kind FROM jd_requirement_item WHERE jd_id=%s AND version=%s ORDER BY idx",
-                key)],
         })
-        details = {r["item_id"]: r for r in conn.execute(
-            "SELECT item_id, detail_json, missing_json, s_raw, gate_cap FROM rerank_feature WHERE run_id=%s",
-            (m.run_id,))}
-        bullets = {str(r["bullet_id"]): _row(r) for r in conn.execute(
-            "SELECT bullet_id, cv_id::text AS cv_id, section, item_idx, pos, text_raw, has_negation, is_coursework"
-            " FROM cv_bullet WHERE cv_id = ANY(%s::uuid[])", (ok_ids,))}
-        summaries = {(r["cv_id"], f"summary[{r['idx']}]"): _row(r) for r in conn.execute(
-            "SELECT cv_id::text AS cv_id, idx, text_raw, has_negation, is_coursework FROM cv_summary_sentence"
-            " WHERE cv_id = ANY(%s::uuid[])", (ok_ids,))}
         metas = {r["cv_id"]: _row(r) for r in conn.execute(
             "SELECT cv_id::text AS cv_id, location, years_experience, intern_months, level_rank, level_source,"
             " role_group, major_group, n_bullets FROM cv_meta WHERE cv_id = ANY(%s::uuid[])", (ok_ids,))}
@@ -140,24 +126,6 @@ def run_compare(svc: Services, jd: Any, cvs: list[tuple[str, Any]], *, ref_ym: s
                 " WHERE cv_id = ANY(%s::uuid[]) ORDER BY ev DESC, skill_id", (ok_ids,)):
             skills.setdefault(r["cv_id"], []).append({**_row(r), "name": name(r["skill_id"])})
 
-    def evidence(cv_id: str, ev_id: str | None) -> dict | None:
-        if ev_id is None:
-            return None
-        if ev_id in bullets:
-            return bullets[ev_id]
-        if (cv_id, ev_id) in summaries:
-            return {**summaries[(cv_id, ev_id)], "section": "summary"}
-        return {"text_raw": None, "section": ev_id}                # vd source_field "skills[2]"
-
-    def sentences(cv_id: str, rows: list[dict]) -> list[dict]:
-        out = []
-        for d in rows:
-            ev_id = d.get("evidence_id") or (str(d["bullet_id"]) if d.get("bullet_id") is not None else None)
-            out.append({**d, "evidence": evidence(cv_id, ev_id)})
-        return out
-
-    weights = cfg.rerank.weights
-    wsum = sum(weights.get(f, 0) for f in cfg.rerank.features_enabled)
     for (label, _), o in zip(prepared, cv_out):
         col: dict = {"label": label, "cv_id": o.cv_id, "ingest_status": o.status, "ingest_flags": list(o.flags),
                      "ingest_detail": o.detail}
@@ -165,32 +133,12 @@ def run_compare(svc: Services, jd: Any, cvs: list[tuple[str, Any]], *, ref_ym: s
         if it is None:
             result["columns"].append(col)
             continue
-        det = details.get(o.cv_id) or {}
-        dj = det.get("detail_json") or {}
-        feats = it.features.model_dump()
-        enabled = list(cfg.rerank.features_enabled)
-        complete = all(feats.get(f) is not None for f in enabled)
         expl = svc.explain(m.run_id, o.cv_id)
         col.update({
-            "rank": it.rank, "score": it.score, "score_raw": it.score_raw, "gate_cap": it.gate_cap,
-            "cap_applied": it.cap_applied, "band": expl.get("band"), "band_label": expl.get("band_label"),
-            "flags": list(it.flags), "cv_flags": cv_flags.get(o.cv_id, []),
-            "features": feats, "missing": dict(it.missing),
-            # S_raw = sum w_f f / sum w_f (f bat). Dong gop = 100 w_f f / sum w_f: chi chinh xac khi khong feature
-            # nao thieu (khi thieu, rerank dien gia tri theo chinh sach `missing` - xem score_raw).
-            "contrib": ({f: round(100 * weights.get(f, 0) * feats[f] / wsum, 2) for f in enabled}
-                        if complete and wsum > 0 else None),
-            "skills": {
-                "met": [{"skill_id": s.skill, "name": name(s.skill), "ev": s.ev, "evidence_id": s.evidence_id,
-                         "evidence": evidence(o.cv_id, s.evidence_id)} for s in it.skill_facts.met],
-                "partial": [{"required": p.required, "required_name": name(p.required), "found": p.found,
-                             "found_name": name(p.found), "relation": p.relation} for p in it.skill_facts.partial],
-                "missing": [{"skill_id": s, "name": name(s)} for s in it.skill_facts.missing],
-            },
-            "resp": sentences(o.cv_id, dj.get("resp_detail") or []),
-            "req": sentences(o.cv_id, dj.get("req_detail") or []),
-            "experience_facts": it.experience_facts.model_dump(),
-            "gaps": list(it.gaps),
+            **items[o.cv_id], "score_raw": it.scored.raw_score,
+            "band_label": expl["band_label"], "cv_flags": cv_flags.get(o.cv_id, []),
+            "missing": it.features.missing_reason, "criteria": expl["criteria"],
+            "contributions": expl["contributions"],
             "explain": expl.get("text"),
             "meta": metas.get(o.cv_id),
             "experiences": exps.get(o.cv_id, []),

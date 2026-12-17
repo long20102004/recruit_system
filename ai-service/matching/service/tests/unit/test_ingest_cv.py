@@ -80,27 +80,6 @@ def test_a07_bullets(rec):
     assert not (b0.has_negation or b0.is_coursework or b1.has_negation or b1.is_coursework)
 
 
-def test_a08_doc_text(rec):
-    assert rec.doc_text == (
-        "Chức danh: senior java developer\n"
-        "Tóm tắt: backend developer 4 năm kinh nghiệm java\n"
-        "Kinh nghiệm: senior java developer. xây dựng api thanh toán bằng spring boot. "
-        "tối ưu truy vấn postgresql, giảm 40% thời gian. Công nghệ: java, spring boot, kafka\n"
-        "Dự án: (không có)\n"
-        "Kỹ năng: java, spring boot, postgresql, docker\n"
-        "Học vấn: kỹ thuật phần mềm"
-    )
-
-
-def test_a09_bm25(rec):
-    b = rec.bm25
-    assert b.skill_tokens == ["skill_s0001", "skill_s0002", "skill_s0015", "skill_s0019", "skill_s0021"]
-    assert "xây_dựng" in b.bm25_acc and "xay_dung" in b.bm25_noacc
-    assert "thanh_toán" in b.bm25_acc and "thanh_toan" in b.bm25_noacc
-    assert len(b.bm25_acc) == len(b.bm25_noacc)
-    assert "chức_danh" not in b.bm25_acc and "chức" not in b.bm25_acc   # nhan dong khong vao BM25
-
-
 def test_a01_a02_record_header(rec):
     assert rec.raw_json["experiences"][0]["is_current"] is True
     assert rec.raw_json["education"][0]["end"] == "2020-12"   # A1 sua ngay
@@ -108,14 +87,14 @@ def test_a01_a02_record_header(rec):
     assert len(rec.content_hash) == 64
     assert rec.candidate_key.startswith("hmac:") and "a.nguyen" not in rec.candidate_key
     assert (rec.version, rec.is_latest) == (1, True)
-    assert rec.ontology_version == "kb-mini-test" and rec.pipeline_version == "prep-1.3"
+    assert rec.ontology_version == "kb-mini-test" and rec.pipeline_version == "prep-2.1"
 
 
 # ------------------------------------------------------------------ an danh
 
 
 def test_a03_anonymized_no_pii(rec):
-    dumped = json.dumps(rec.anon_json, ensure_ascii=False).lower() + rec.doc_text.lower()
+    dumped = json.dumps(rec.anon_json, ensure_ascii=False).lower() + rec.embed_text.lower()
     for pii in ("nguyễn văn a", "a.nguyen@example.com", "0901234567", "1998", "bách khoa"):
         assert pii not in dumped
     assert "school" not in rec.anon_json["education"][0]

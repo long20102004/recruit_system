@@ -116,10 +116,10 @@ def seed(*, data_dir: str | Path = DEFAULT_DIR, base_url: str | None = None, db_
         log(f"  jd: {jd_counts}")
         state["timings"]["ingest_jd_s"] = round(time.perf_counter() - t, 1)
         h = svc.health()
-        state["n_cv_index"] = h["n_cv"]
+        state["n_cv"] = h["n_cv"]
         state["n_jd_open"] = h["n_jd_open"]
     state["timings"]["total_s"] = round(time.perf_counter() - t0, 1)
     (data_dir / "state.json").write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
-    log(f"xong: {state['n_cv_index']} CV trong chi muc, {state['n_jd_open']} JD mo · {state['timings']}")
+    log(f"xong: {state['n_cv']} CV dang dung, {state['n_jd_open']} JD mo · {state['timings']}")
     log(f"state: {data_dir / 'state.json'}")
     return state

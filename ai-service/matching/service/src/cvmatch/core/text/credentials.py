@@ -24,11 +24,44 @@ from pathlib import Path
 
 import yaml
 
-from cvmatch.core.text.normalize import nfc, strip_diacritics
+from cvmatch.core.text.normalize import nfc, normalize, strip_diacritics
 
 _CEFR_RE = re.compile(r"(?<![a-z0-9])([abc])\s?([12])(?![a-z0-9])")
 _CEFR_BASE = {"a": 1, "b": 3, "c": 5}
 _NUM_RE = r"(\d+(?:[.,]\d+)?)"
+_DEGREES = {
+    "phd": r"tien si|ph\.?d\.?|doctorate|doctor(?: of\b|$)",
+    "master": r"thac si|master(?:['’]s)?",
+    "bachelor": r"dai hoc|cu nhan|bachelor(?:['’]s)?|(?:bang|tot nghiep) ky su|^ky su$",
+    "college": r"cao dang|associate(?:['’]s)? degree|^associate$|college",
+}
+IT_MAJOR = re.compile(r"\b(?:cntt|it|cong nghe thong tin|khoa hoc may tinh|k[yĩi] thuat phan mem|"
+                      r"information technology|computer science|software engineering)\b")
+_BUSINESS_MAJOR = re.compile(r"\b(?:business administration|quan tri kinh doanh)\b")
+CERT_WORD = r"chung chi|certifications?|certificates?"
+_CERT_PREFIX = re.compile(rf"^(?:(?:uu tien|co|hold|have|must|valid|current|an?|the|{CERT_WORD})\s+)+")
+_CERT_SUFFIX = re.compile(rf"(?:\s+(?:{CERT_WORD}|accepted|required|preferred))+$")
+_CERT_ALIAS = {"aws saa": "aws solutions architect associate", "aws certified solutions architect associate":
+               "aws solutions architect associate"}
+
+
+def degree_level(text: str | None) -> str | None:
+    folded = strip_diacritics(normalize(text)).rstrip(".")
+    return next((level for level, pat in _DEGREES.items() if re.search(rf"\b(?:{pat})\b", folded)), None)
+
+
+def certificate_name(text: str) -> str:
+    name = strip_diacritics(normalize(text)).strip(" .,:;-")
+    name = " ".join(re.sub(r"[:;,‐‑–—-]", " ", name).split())
+    name = _CERT_SUFFIX.sub("", _CERT_PREFIX.sub("", name))
+    return _CERT_ALIAS.get(name, name)
+
+
+def education_major_group(major: str, lookup) -> str | None:
+    folded = strip_diacritics(normalize(major))
+    if IT_MAJOR.search(folded):
+        return "it"
+    return lookup.major_group_of(major) or ("other" if _BUSINESS_MAJOR.search(folded) else None)
 
 
 def fold(s: str | None) -> str:

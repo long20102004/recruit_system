@@ -16,13 +16,18 @@ from cvmatch.ingest.jd.record import JdRecord, PrepContext, RequirementItem
 
 _NUM = r"(\d+(?:[.,]\d+)?)"
 _YEARS_WORD = r"(?:năm|nam|years?|yrs?)"
-_RANGE_RE = re.compile(rf"(?:từ\s*)?{_NUM}\s*(?:-|–|—|~|đến|to)\s*{_NUM}\+?\s*{_YEARS_WORD}")
+_MONTHS_WORD = r"(?:tháng|thang|months?|mos?)"
+_UNIT = rf"({_YEARS_WORD}|{_MONTHS_WORD})\b"
+_RANGE_RE = re.compile(rf"(?<![\w.,]){_NUM}\s*(?:{_UNIT}\s*)?(?:[-–—~]|đến|den|to)\s*{_NUM}\+?\s*{_UNIT}")
+_AMOUNT = rf"{_NUM}\s*\+?\s*{_UNIT}"
 _MIN_RE = re.compile(
-    rf"(?:tối thiểu|ít nhất|trên|hơn|từ|at least|minimum|min|over|more than)\s*{_NUM}\+?\s*{_YEARS_WORD}"
-    rf"|{_NUM}\s*\+\s*{_YEARS_WORD}"
-    rf"|{_NUM}\s*{_YEARS_WORD}\s*(?:kinh nghiệm|kn|experience|làm việc)")
-_YEARS_KIND_RE = re.compile(rf"\d\s*\+?\s*{_YEARS_WORD}.*?(?:kinh nghiệm|experience|làm việc)"
-                            rf"|(?:kinh nghiệm|experience).*?\d\s*\+?\s*{_YEARS_WORD}")
+    rf"\b(?:tối thiểu|toi thieu|ít nhất|it nhat|trên|hơn|từ|tu|at least|minimum|min|over|more than)\s+{_AMOUNT}"
+    rf"|(?<![\w.,]){_NUM}\s*\+\s*{_UNIT}"
+    rf"|(?<![\w.,]){_AMOUNT}(?=\s+(?:kinh nghiệm|kinh nghiem|kn|experience|làm việc))")
+_BARE_RE = re.compile(rf"(?<![\w.,]){_AMOUNT}")
+_TENURE_CUE = re.compile(r"\b(?:kinh nghiệm|kinh nghiem|experience|làm việc|lam viec|working)\b")
+_YEARS_KIND_RE = re.compile(rf"\d\s*\+?\s*{_UNIT}.*?(?:kinh nghiệm|kinh nghiem|experience|làm việc)"
+                            rf"|(?:kinh nghiệm|kinh nghiem|experience).*?\d\s*\+?\s*{_UNIT}")
 _DEGREE_RE = re.compile(r"tốt nghiệp|bằng (?:cấp|đại học|cao đẳng|cử nhân|kỹ sư)|đại học|cao đẳng|"
                         r"cử nhân|thạc sĩ|degree|bachelor|master'?s?|graduated")
 _IT_MAJOR_RE = re.compile(r"cntt|công nghệ thông tin|khoa học máy tính|kỹ thuật phần mềm|"
@@ -40,22 +45,35 @@ _FILLER = {
 _WORD_RE = re.compile(r"[^\W\d_]+|\d+", re.UNICODE)
 
 
-def parse_years(text: str) -> tuple[float | None, float | None]:
-    """'tối thiểu 4 năm' -> (4, None); '3–5 năm' -> (3, 5); '2+ years' -> (2, None)."""
-    t = normalize(text)
-    m = _RANGE_RE.search(t)
-    if m:
-        a, b = (float(x.replace(",", ".")) for x in m.groups())
-        return min(a, b), max(a, b)
-    m = _MIN_RE.search(t)
-    if m:
-        val = next(g for g in m.groups() if g)
-        return float(val.replace(",", ".")), None
-    return None, None
+def _in_years(value: str, unit: str) -> float:
+    years = float(value.replace(",", "."))
+    return years / 12 if re.fullmatch(_MONTHS_WORD, unit) else years
+
+
+def parse_year_span(text_norm: str, *, bare: bool = False) -> tuple[float, float | None, int] | None:
+    """Doc khoang nam va vi tri sau don vi cuoi de tach phan mo ta kinh nghiem."""
+    if m := _RANGE_RE.search(text_norm):
+        a, first_unit, b, last_unit = m.groups()
+        lo, hi = sorted((_in_years(a, first_unit or last_unit), _in_years(b, last_unit)))
+        return lo, hi, m.end()
+    m = _MIN_RE.search(text_norm)
+    if m is None and bare:
+        m = _BARE_RE.search(text_norm)
+        if m and re.fullmatch(_MONTHS_WORD, m[2]) and not _TENURE_CUE.search(text_norm):
+            return None
+    if m is None:
+        return None
+    value, unit = (g for g in m.groups() if g is not None)
+    return _in_years(value, unit), None, m.end()
+
+
+def parse_years(text: str, *, bare: bool = False) -> tuple[float | None, float | None]:
+    span = parse_year_span(normalize(text), bare=bare)
+    return (span[0], span[1]) if span else (None, None)
 
 
 def classify(text_norm: str, ctx: PrepContext) -> str:
-    if _YEARS_KIND_RE.search(text_norm):
+    if _YEARS_KIND_RE.search(text_norm) or _RANGE_RE.search(text_norm):
         return "years"
     if _DEGREE_RE.search(text_norm):
         return "degree"
@@ -70,6 +88,17 @@ def classify(text_norm: str, ctx: PrepContext) -> str:
         if all(w in _FILLER for w in _WORD_RE.findall(rest)):
             return "skill_only"
     return "text"
+
+
+def _level_alias(text, ctx: PrepContext, *, word: bool = False) -> int | None:
+    aliases = ctx.cfg.prep.level_aliases
+    folded = normalize(str(text or "")).strip()
+    if not word:
+        return aliases.get(folded)
+    for alias in sorted(aliases, key=len, reverse=True):
+        if re.search(rf"(?<![\w-]){re.escape(alias)}(?![\w-])", folded):
+            return aliases[alias]
+    return None
 
 
 def step_b05(rec: JdRecord, ctx: PrepContext) -> JdRecord:
@@ -97,9 +126,14 @@ def step_b05(rec: JdRecord, ctx: PrepContext) -> JdRecord:
             if meta.max_years is None and hi is not None:
                 meta.max_years = hi
     level, role, _ = ctx.lookup.parse_title(raw.get("title"))
-    if raw.get("level"):
-        lv, _ = ctx.lookup.split_title(raw["level"])
-        level = lv if lv is not None else level
+    # M12 D-2: cap bac gui rieng truoc, chuc danh sau; alias ngoai KB (prep.level_aliases) cho ca hai
+    explicit = _level_alias(raw.get("level"), ctx) if raw.get("level") else None
+    if raw.get("level") and explicit is None:
+        explicit, _ = ctx.lookup.split_title(raw["level"])
+    if explicit is not None:
+        level = explicit
+    elif level is None:
+        level = _level_alias(raw.get("title"), ctx, word=True)
     meta.level_rank = level
     meta.role_group = raw.get("role_group") or role
 

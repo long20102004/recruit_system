@@ -1,0 +1,181 @@
+id,question_id,language,answer,target_score,target_covered_keys,label_source,variant
+bilingual-01-vi-paraphrase,m3-v2-001,vi,"Hai biến trỏ vào hai String khác nhau vẫn có thể chứa cùng chữ. Em dùng == để kiểm tra chúng có chung instance, dùng equals để so nội dung, và Objects.equals nếu có khả năng gặp null.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-01-en-paraphrase,m3-v2-001,en,Two freshly allocated strings can contain the same characters. The identity check can fail while String.equals succeeds. For nullable inputs I call Objects.equals.,10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-01-vi-partial,m3-v2-001,vi,Em dùng String.equals để biết hai chuỗi có chứa cùng các ký tự hay không.,3.5,c2,assistant_authored,partial
+bilingual-01-en-partial,m3-v2-001,en,I use String.equals to decide whether two strings contain the same characters.,3.5,c2,assistant_authored,partial
+bilingual-01-vi-misconception,m3-v2-001,vi,"Toán tử == luôn so từng ký tự, nên em dùng nó cả khi hai String được cấp phát riêng.",0,,assistant_authored,misconception
+bilingual-01-en-misconception,m3-v2-001,en,I would use == for content equality on separately allocated strings.,0,,assistant_authored,misconception
+bilingual-02-vi-paraphrase,m3-v2-002,vi,Em lấy mã băm từ các thuộc tính dùng để so bằng nhau. Map tìm vùng theo hash rồi phân giải va chạm bằng equals. Key đã put thì em giữ bất biến các thuộc tính đó.,10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-02-en-paraphrase,m3-v2-002,en,I derive the hash from the identity fields and leave those fields unchanged after put. Equal keys therefore have equal hashes. HashMap narrows the search by hash and checks equals within the bucket.,10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-02-vi-partial,m3-v2-002,vi,Nếu hai key được equals xem là bằng nhau thì em trả cùng mã băm.,4.0,c1,assistant_authored,partial
+bilingual-02-en-partial,m3-v2-002,en,"Whenever equals says two keys match, their hash codes must match as well.",4.0,c1,assistant_authored,partial
+bilingual-02-vi-misconception,m3-v2-002,vi,"Map xem hai key cùng hash là một, nên viết equals thế nào cũng được.",0,,assistant_authored,misconception
+bilingual-02-en-misconception,m3-v2-002,en,"A colliding hash identifies the same map key, so the implementation of equals is irrelevant.",0,,assistant_authored,misconception
+bilingual-03-vi-paraphrase,m3-v2-003,vi,"Hai worker có thể cùng đọc 7 rồi cùng ghi 8 vì ++ tách thành đọc, cộng, ghi. Em chuyển sang AtomicInteger, chạy test nhiều worker và benchmark LongAdder nếu contention lớn.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-03-en-paraphrase,m3-v2-003,en,"Two workers can read seven and both write eight. I would use an atomic increment, assert the final count under parallel load, and compare LongAdder throughput if contention is high.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-03-vi-partial,m3-v2-003,vi,"Hai luồng có thể đọc cùng giá trị trước khi luồng nào ghi kết quả, làm mất một lượt cộng.",4.0,c1,assistant_authored,partial
+bilingual-03-en-partial,m3-v2-003,en,Both threads may read the old value before either stores the incremented count.,4.0,c1,assistant_authored,partial
+bilingual-03-vi-misconception,m3-v2-003,vi,Đổi count thành volatile là đủ vì count++ sẽ thành một thao tác nguyên tử.,0,,assistant_authored,misconception
+bilingual-03-en-misconception,m3-v2-003,en,Marking the counter volatile makes the entire ++ operation atomic.,0,,assistant_authored,misconception
+bilingual-04-vi-paraphrase,m3-v2-004,vi,"Boot vẫn chạy container Spring. Có thư viện phù hợp trong classpath thì nó tự thiết lập, bean tùy chỉnh có thể thay mặc định. Em dùng starter web để kéo dependency và chạy server nhúng từ file jar.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-04-en-paraphrase,m3-v2-004,en,"It starts a normal Spring application context, supplies conditional defaults that can back off for user configuration, and offers starter dependency sets and a server inside the runnable jar.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-04-vi-partial,m3-v2-004,vi,Dự án dùng Boot vẫn tạo các bean và inject chúng qua container IoC của Spring.,4.0,c1,assistant_authored,partial
+bilingual-04-en-partial,m3-v2-004,en,The application still relies on Spring's IoC container for managing beans.,4.0,c1,assistant_authored,partial
+bilingual-04-vi-misconception,m3-v2-004,vi,Boot loại bỏ container Spring và bắt buộc cài Tomcat rời trước khi chạy mọi ứng dụng.,0,,assistant_authored,misconception
+bilingual-04-en-misconception,m3-v2-004,en,Boot replaces the Spring container and always needs a separately installed Tomcat server.,0,,assistant_authored,misconception
+bilingual-05-vi-paraphrase,m3-v2-005,vi,"Nhìn chữ ký hàm tạo là thấy service cần gì và em giữ collaborator ở field final. Unit test new service với mock, còn nếu hai service cần nhau lúc khởi tạo thì em tách trách nhiệm để bỏ vòng.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-05-en-paraphrase,m3-v2-005,en,"The constructor lists all mandatory collaborators, so I can store them in final fields. Unit tests instantiate the service with mocks. A circular dependency is a reason to split responsibilities.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-05-vi-partial,m3-v2-005,vi,"Khi test em tự gọi constructor với repository giả, không cần bật Spring.",3.5,c2,assistant_authored,partial
+bilingual-05-en-partial,m3-v2-005,en,I can construct the service directly with a mock repository in a unit test.,3.5,c2,assistant_authored,partial
+bilingual-05-vi-misconception,m3-v2-005,vi,"Constructor injection tự xử lý vòng phụ thuộc, nên cứ để hai bean bắt buộc tạo lẫn nhau.",0,,assistant_authored,misconception
+bilingual-05-en-misconception,m3-v2-005,en,"Constructor injection resolves cycles automatically, so both beans can require each other at construction time.",0,,assistant_authored,misconception
+bilingual-06-vi-paraphrase,m3-v2-006,vi,Em xem lời gọi có đi qua proxy không vì gọi qua this bỏ qua advice. Kế đó kiểm tra exception checked và rollbackFor. Em tách hàm sang bean khác nếu cần rồi assert dữ liệu sau lỗi bằng test tích hợp.,10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-06-en-paraphrase,m3-v2-006,en,"I verify the call crosses the transaction proxy. A call on this can bypass it. I inspect the exception type and rollback rules, then check persisted state in an integration test after moving the operation to a separate bean if needed.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-06-vi-partial,m3-v2-006,vi,Em kiểm tra xem lỗi là checked exception và có được khai báo trong rollbackFor hay không.,3.5,c2,assistant_authored,partial
+bilingual-06-en-partial,m3-v2-006,en,I would check whether a checked exception needs an explicit rollbackFor rule.,3.5,c2,assistant_authored,partial
+bilingual-06-vi-misconception,m3-v2-006,vi,Gọi qua this luôn được proxy chặn và mọi checked exception tự rollback.,0,,assistant_authored,misconception
+bilingual-06-en-misconception,m3-v2-006,en,"Calls through this always cross the proxy, and every checked exception rolls the transaction back.",0,,assistant_authored,misconception
+bilingual-07-vi-paraphrase,m3-v2-007,vi,"Em dùng inner khi chỉ lấy khách có đơn khớp. Left thì khách chưa đặt vẫn xuất hiện với cột đơn NULL. Nếu sau đó WHERE lọc trạng thái đơn, các dòng NULL có thể mất nên em cân nhắc đưa lọc vào ON.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-07-en-paraphrase,m3-v2-007,en,An inner join returns matches only. A left join also emits customers without orders and fills the order fields with nulls. A right-side filter in WHERE can drop those customers.,10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-07-vi-partial,m3-v2-007,vi,"LEFT JOIN giữ cả dòng bên trái chưa có dòng đối ứng, phần bên phải để NULL.",3.5,c2,assistant_authored,partial
+bilingual-07-en-partial,m3-v2-007,en,"Rows without a match remain on the left join, with null values on the right side.",3.5,c2,assistant_authored,partial
+bilingual-07-vi-misconception,m3-v2-007,vi,"INNER JOIN giữ mọi khách kể cả khi không có đơn, còn LEFT JOIN loại khách đó.",0,,assistant_authored,misconception
+bilingual-07-en-misconception,m3-v2-007,en,"An inner join preserves customers with no orders, whereas a left join removes them.",0,,assistant_authored,misconception
+bilingual-08-vi-paraphrase,m3-v2-008,vi,"Em dựa vào truy vấn hay chạy để chọn cột lọc hoặc join, cân nhắc dung lượng và tốc độ ghi. Em dùng EXPLAIN xem plan rồi benchmark trước sau trên dữ liệu gần thực tế.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-08-en-paraphrase,m3-v2-008,en,"I pick columns from common predicates, joins, or sort keys, estimate storage and write overhead, and compare query plans and timings on production-like data.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-08-vi-partial,m3-v2-008,vi,Em chạy EXPLAIN rồi đo lại độ trễ trước và sau khi thêm index trên dữ liệu đại diện.,2.5,c3,assistant_authored,partial
+bilingual-08-en-partial,m3-v2-008,en,I inspect EXPLAIN and compare elapsed time before and after on a representative sample.,2.5,c3,assistant_authored,partial
+bilingual-08-vi-misconception,m3-v2-008,vi,Nên tạo index cho mọi cột vì nó không ảnh hưởng tốc độ insert hay dung lượng.,0,,assistant_authored,misconception
+bilingual-08-en-misconception,m3-v2-008,en,"Index every column, since indexes cost no disk space and do not affect insert performance.",0,,assistant_authored,misconception
+bilingual-09-vi-paraphrase,m3-v2-009,vi,"Em trừ kho có điều kiện còn đủ hàng ngay trong transaction và báo hết nếu update trả 0 dòng. Deadlock thì retry giới hạn, mỗi đơn có khóa idempotency để gửi lại không trừ thêm.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-09-en-paraphrase,m3-v2-009,en,"I update the row in a transaction with a stock-at-least-quantity predicate, reject zero affected rows, and use bounded deadlock retries and a unique request key.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-09-vi-partial,m3-v2-009,vi,"Em chạy UPDATE có điều kiện đủ hàng, rồi kiểm tra có đúng một dòng được cập nhật hay không.",3.5,c2,assistant_authored,partial
+bilingual-09-en-partial,m3-v2-009,en,Use an update with a stock predicate and check whether a row was affected.,3.5,c2,assistant_authored,partial
+bilingual-09-vi-misconception,m3-v2-009,vi,Đọc tồn kho rồi trừ sau ở request khác là an toàn vì cả hai chạy cùng một database.,0,,assistant_authored,misconception
+bilingual-09-en-misconception,m3-v2-009,en,Reading stock in one request and deducting it later is safe as long as both use the same database.,0,,assistant_authored,misconception
+bilingual-10-vi-paraphrase,m3-v2-010,vi,"GET chỉ lấy dữ liệu, POST thường tạo mới hoặc gửi việc xử lý. PUT đặt lại nội dung ở URI đã biết; PUT và DELETE gọi lặp vẫn cùng hiệu ứng cuối dù mã phản hồi có thể đổi.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-10-en-paraphrase,m3-v2-010,en,"I read with GET, submit or create with POST, and replace the resource at a known URL with PUT. Repeating PUT or DELETE leaves the intended state unchanged even if later status codes differ.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-10-vi-partial,m3-v2-010,vi,Gọi DELETE lần hai có thể nhận mã khác; tài nguyên vẫn ở trạng thái đã xóa nên thao tác có tính idempotent.,2.5,c3,assistant_authored,partial
+bilingual-10-en-partial,m3-v2-010,en,"The second DELETE may return a different status but still has the same intended effect, which is why it is idempotent.",2.5,c3,assistant_authored,partial
+bilingual-10-vi-misconception,m3-v2-010,vi,Dùng GET để xóa tài nguyên thì hợp ngữ nghĩa; POST tạo mới mặc định chạy lặp an toàn.,0,,assistant_authored,misconception
+bilingual-10-en-misconception,m3-v2-010,en,"GET is the appropriate method for deleting a resource, and POST creation is automatically idempotent.",0,,assistant_authored,misconception
+bilingual-11-vi-paraphrase,m3-v2-011,vi,"Em kiểm kiểu, số lượng và điều kiện nghiệp vụ ở server, trả 400 hoặc 422 theo quy ước cùng tên field lỗi. Khóa idempotency duy nhất giúp request gửi lại nhận kết quả cũ.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-11-en-paraphrase,m3-v2-011,en,"I validate types, quantities and business rules on the server, return a suitable 4xx with stable field errors, and store an idempotency key so retries do not create another order.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-11-vi-partial,m3-v2-011,vi,Sai trường nào thì API trả mã 4xx và lỗi theo field với cùng cấu trúc giữa các request.,3.5,c2,assistant_authored,partial
+bilingual-11-en-partial,m3-v2-011,en,I would return a suitable 4xx and a stable error object identifying invalid fields.,3.5,c2,assistant_authored,partial
+bilingual-11-vi-misconception,m3-v2-011,vi,Frontend đã validate thì server có thể tin mọi số lượng và trả HTTP 200 kể cả lỗi.,0,,assistant_authored,misconception
+bilingual-11-en-misconception,m3-v2-011,en,"Once the client validates, the API can trust every quantity and use HTTP 200 for all errors.",0,,assistant_authored,misconception
+bilingual-12-vi-paraphrase,m3-v2-012,vi,Em đặt cả connect và read timeout. Chỉ retry lỗi tạm thời với backoff hữu hạn khi thao tác an toàn. Em cắt mạch khi lỗi kéo dài và đo tỉ lệ timeout để cảnh báo.,10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-12-en-paraphrase,m3-v2-012,en,"I bound connection and read time, back off and retry only transient failures for safe operations, and use a breaker with dependency-error metrics and clear failure responses.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-12-vi-partial,m3-v2-012,vi,Em cấu hình thời gian tối đa khi mở kết nối và khi chờ dữ liệu trả về.,4.0,c1,assistant_authored,partial
+bilingual-12-en-partial,m3-v2-012,en,I set limits for both establishing the connection and waiting for the response body.,4.0,c1,assistant_authored,partial
+bilingual-12-vi-misconception,m3-v2-012,vi,Em bỏ timeout và retry vô hạn để chắc chắn request cuối cùng sẽ chạy được.,0,,assistant_authored,misconception
+bilingual-12-en-misconception,m3-v2-012,en,Remove the timeout and retry forever so that each request eventually succeeds.,0,,assistant_authored,misconception
+bilingual-13-vi-paraphrase,m3-v2-013,vi,"Em append hoặc sửa phần tử trong list được, còn tuple gán lại vị trí sẽ lỗi. Tuple chứa list cũng không dùng được làm key vì phần tử đó không hash được.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-13-en-paraphrase,m3-v2-013,en,I can replace or append list elements. Tuple slots cannot be reassigned. A tuple containing an unhashable list still cannot be a dictionary key.,10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-13-vi-partial,m3-v2-013,vi,Em chọn list khi cần thêm bớt hay gán lại phần tử trong cùng đối tượng.,4.0,c1,assistant_authored,partial
+bilingual-13-en-partial,m3-v2-013,en,I choose a list when I need to add or replace elements in the same object.,4.0,c1,assistant_authored,partial
+bilingual-13-vi-misconception,m3-v2-013,vi,"Mọi tuple đều dùng làm key được, kể cả tuple chứa một list.",0,,assistant_authored,misconception
+bilingual-13-en-misconception,m3-v2-013,en,Every tuple is a valid dictionary key even when it contains a list.,0,,assistant_authored,misconception
+bilingual-14-vi-paraphrase,m3-v2-014,vi,"Nếu dùng list mặc định, lần hai có thể thấy phần tử lần đầu append vì đối tượng đã tạo lúc định nghĩa. Em đổi default thành None, tạo list trong hàm và viết test gọi hai lần.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-14-en-paraphrase,m3-v2-014,en,"The default list is made at definition time, so an append may persist into later calls. I use None, create a list inside the function, and test two independent calls.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-14-vi-partial,m3-v2-014,vi,Em đặt mặc định None rồi khởi tạo danh sách rỗng bên trong nếu đối số chưa truyền.,3.5,c2,assistant_authored,partial
+bilingual-14-en-partial,m3-v2-014,en,I default the parameter to None and allocate an empty list inside the function.,3.5,c2,assistant_authored,partial
+bilingual-14-vi-misconception,m3-v2-014,vi,Python tạo list mặc định mới ở mỗi lần gọi nên append không thể ảnh hưởng lần sau.,0,,assistant_authored,misconception
+bilingual-14-en-misconception,m3-v2-014,en,"Python recreates the default list on every call, so an append cannot leak into the next call.",0,,assistant_authored,misconception
+bilingual-15-vi-paraphrase,m3-v2-015,vi,"Em profile xem có thực sự CPU-bound. Nếu chủ yếu chạy bytecode trên CPython có GIL thì thêm thread ít ích, em thử pool process hoặc mã native nhả GIL và đo chi phí serialize lẫn RAM.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-15-en-paraphrase,m3-v2-015,en,"I profile first. With the traditional CPython GIL, more threads will not parallelize the Python loop. I benchmark workers in separate processes or a native extension that releases the GIL and account for copying and memory.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-15-vi-partial,m3-v2-015,vi,"Với loop Python nặng CPU trên CPython có GIL, nhiều thread không giúp chạy bytecode đồng thời trên nhiều lõi.",4.0,c1,assistant_authored,partial
+bilingual-15-en-partial,m3-v2-015,en,Pure Python threads do not run CPU-heavy Python bytecode in parallel under the ordinary CPython GIL.,4.0,c1,assistant_authored,partial
+bilingual-15-vi-misconception,m3-v2-015,vi,Càng tạo nhiều thread Python thì vòng tính số thuần Python càng tăng tốc tuyến tính trên CPython có GIL.,0,,assistant_authored,misconception
+bilingual-15-en-misconception,m3-v2-015,en,More Python threads give linear speedups on pure Python computation in the standard GIL build of CPython.,0,,assistant_authored,misconception
+bilingual-16-vi-paraphrase,m3-v2-016,vi,"Cha truyền dữ liệu xuống qua props, con không sửa trực tiếp. Dữ liệu con nắm thì dùng useState hoặc reducer, và khi đầu vào hoặc state đổi React có thể render lại.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-16-en-paraphrase,m3-v2-016,en,A child treats values passed through props as read-only. It owns state and updates it through its setter or reducer. Changed inputs or state can trigger a render.,10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-16-vi-partial,m3-v2-016,vi,Em gọi setter của useState để cập nhật dữ liệu mà component đang quản lý.,3.5,c2,assistant_authored,partial
+bilingual-16-en-partial,m3-v2-016,en,I call the state setter to change values owned by the component.,3.5,c2,assistant_authored,partial
+bilingual-16-vi-misconception,m3-v2-016,vi,Con nên gán trực tiếp vào props; sửa cùng đối tượng state bằng tay luôn buộc React render lại.,0,,assistant_authored,misconception
+bilingual-16-en-misconception,m3-v2-016,en,"The child should mutate its props directly, and mutating a state object in place always forces a render.",0,,assistant_authored,misconception
+bilingual-17-vi-paraphrase,m3-v2-017,vi,"Em cho query hiện tại vào dependencies. Cleanup hủy request cũ bằng AbortController, hoặc bỏ kết quả về muộn. Trên UI em quản lý loading và lỗi của đúng request đang hoạt động.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-17-en-paraphrase,m3-v2-017,en,"I include the query in the dependency list, cancel older requests during cleanup or ignore late results, and expose pending and error states for the current request.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-17-vi-partial,m3-v2-017,vi,Em hủy request với AbortController lúc cleanup để phản hồi cũ không ghi đè dữ liệu mới.,3.5,c2,assistant_authored,partial
+bilingual-17-en-partial,m3-v2-017,en,Use AbortController in the cleanup so the old response does not overwrite newer data.,3.5,c2,assistant_authored,partial
+bilingual-17-vi-misconception,m3-v2-017,vi,"Dùng dependencies rỗng và để phản hồi nào về cuối ghi đè, dù người dùng đã đổi query.",0,,assistant_authored,misconception
+bilingual-17-en-misconception,m3-v2-017,en,Use an empty dependency list and let the last network response win even after the query changes.,0,,assistant_authored,misconception
+bilingual-18-vi-paraphrase,m3-v2-018,vi,"Em đo bằng Profiler để biết row nào tốn thời gian. Em giữ key bằng ID, chỉ render vùng đang thấy nếu danh sách dài, rồi thử memo ở chỗ đo được lợi và kiểm tra dependency.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-18-en-paraphrase,m3-v2-018,en,"The Profiler shows where renders are expensive. I use stable row IDs, virtualize large lists, and add memoization only where measurement justifies it with correct dependencies.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-18-vi-partial,m3-v2-018,vi,Em dùng ID ổn định làm key và render theo cửa sổ cho danh sách rất dài.,3.5,c2,assistant_authored,partial
+bilingual-18-en-partial,m3-v2-018,en,I would use stable item keys and window the list so only visible rows render.,3.5,c2,assistant_authored,partial
+bilingual-18-vi-misconception,m3-v2-018,vi,Gắn Math.random làm key và bọc memo hết mọi hàm sẽ luôn tốt hơn.,0,,assistant_authored,misconception
+bilingual-18-en-misconception,m3-v2-018,en,Random keys and memoizing every function will always improve rendering performance.,0,,assistant_authored,misconception
+bilingual-19-vi-paraphrase,m3-v2-019,vi,Image là bản mẫu mang file và cấu hình. Mỗi container tạo từ nó có lớp ghi riêng. Em gắn volume cho dữ liệu cần giữ khi xóa rồi tạo lại container.,10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-19-en-paraphrase,m3-v2-019,en,"The image is the template, a container is an instance with its own write layer, and a volume stores data outside that layer across container replacement.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-19-vi-partial,m3-v2-019,vi,Em để dữ liệu database trong volume để tạo lại container mà vẫn còn dữ liệu.,2.5,c3,assistant_authored,partial
+bilingual-19-en-partial,m3-v2-019,en,Database data in a volume survives replacing the container.,2.5,c3,assistant_authored,partial
+bilingual-19-vi-misconception,m3-v2-019,vi,"Xóa container thì luôn xóa cả named volume, còn lớp ghi của container vẫn giữ cho container khác.",0,,assistant_authored,misconception
+bilingual-19-en-misconception,m3-v2-019,en,"Deleting a container always deletes named volumes, but other containers inherit its writable layer.",0,,assistant_authored,misconception
+bilingual-20-vi-paraphrase,m3-v2-020,vi,"Từ service app em gọi db:5432 trên cùng mạng, không lấy port map ra host. Em dùng healthcheck và retry có giới hạn để đợi DB nhận kết nối.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-20-en-paraphrase,m3-v2-020,en,"The app connects to db on port 5432 over the Compose network, regardless of host port mapping. I check readiness and handle initial connection failures since start order alone is insufficient.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-20-vi-partial,m3-v2-020,vi,App và DB chung mạng Compose thì dùng hostname là tên service và cổng nội bộ của DB.,4.0,c1,assistant_authored,partial
+bilingual-20-en-partial,m3-v2-020,en,On the same Compose network I use the database service name and its listening port.,4.0,c1,assistant_authored,partial
+bilingual-20-vi-misconception,m3-v2-020,vi,Trong container app em dùng localhost và port publish của DB vì localhost trỏ sang mọi container.,0,,assistant_authored,misconception
+bilingual-20-en-misconception,m3-v2-020,en,From the app container I use localhost and the published DB port because localhost points to every container.,0,,assistant_authored,misconception
+bilingual-21-vi-paraphrase,m3-v2-021,vi,"Em kiểm docker stats, swap và I/O trước. Nếu máy thiếu tài nguyên em giảm số build song song, số worker và thread. Lần chạy sau em giữ cache và chỉ khởi động lại image đã build nếu code không đổi.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-21-en-paraphrase,m3-v2-021,en,"I check container CPU, memory, swap, and disk pressure, reduce build and inference concurrency, and reuse cached models and images instead of rebuilding on every restart.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-21-vi-partial,m3-v2-021,vi,"Em đo CPU, RAM, swap và tốc độ đọc ghi trước khi kết luận nghẽn ở đâu.",4.0,c1,assistant_authored,partial
+bilingual-21-en-partial,m3-v2-021,en,"First I measure CPU, memory, swap use and disk I/O to find what is saturated.",4.0,c1,assistant_authored,partial
+bilingual-21-vi-misconception,m3-v2-021,vi,Cứ tăng worker và chạy build lại toàn bộ mỗi lần start để hết lag.,0,,assistant_authored,misconception
+bilingual-21-en-misconception,m3-v2-021,en,I increase the worker count and rebuild all images on every restart to eliminate the slowdown.,0,,assistant_authored,misconception
+bilingual-22-vi-paraphrase,m3-v2-022,vi,"Working tree là nội dung em đang sửa. Dùng git add chọn bản nội dung vào index, rồi git commit ghi snapshot đó vào lịch sử.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-22-en-paraphrase,m3-v2-022,en,The working tree is what I edit. Git add places the chosen version in the index. A commit records that staged snapshot in history.,10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-22-vi-partial,m3-v2-022,vi,Stage là nơi em chọn những thay đổi sẽ đi vào lần commit kế tiếp.,3.5,c2,assistant_authored,partial
+bilingual-22-en-partial,m3-v2-022,en,The staging area is where I select the changes that will go into the next commit.,3.5,c2,assistant_authored,partial
+bilingual-22-vi-misconception,m3-v2-022,vi,"git commit luôn đưa mọi file chưa stage vào lịch sử, kể cả file mới chưa theo dõi.",0,,assistant_authored,misconception
+bilingual-22-en-misconception,m3-v2-022,en,A normal git commit includes all unstaged changes and every untracked file.,0,,assistant_authored,misconception
+bilingual-23-vi-paraphrase,m3-v2-023,vi,"Em đọc thay đổi từng nhánh rồi giữ hành vi cần thiết của cả hai. Em bỏ marker, git add và hoàn tất merge, sau đó chạy test liên quan và xem diff.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-23-en-paraphrase,m3-v2-023,en,"I inspect both patches for intent, edit the combined result, remove markers and stage it, complete the merge, then test and review the diff.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-23-vi-partial,m3-v2-023,vi,Em đọc cả hai thay đổi và xác định mục đích của chúng trước khi chọn cách hợp nhất.,4.0,c1,assistant_authored,partial
+bilingual-23-en-partial,m3-v2-023,en,I start by understanding why each side changed the conflicting code.,4.0,c1,assistant_authored,partial
+bilingual-23-vi-misconception,m3-v2-023,vi,"Luôn chọn ours cho mọi file conflict và push ngay, không cần xem thay đổi của bên kia.",0,,assistant_authored,misconception
+bilingual-23-en-misconception,m3-v2-023,en,Always choose ours for every conflicted file and push immediately without reading the other side.,0,,assistant_authored,misconception
+bilingual-24-vi-paraphrase,m3-v2-024,vi,"Em tạo revert commit trên nhánh chung, kiểm tra các commit phụ thuộc và test phạm vi ảnh hưởng. Em báo nhóm biết rồi theo dõi lỗi sau khi triển khai bản hoàn tác.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-24-en-paraphrase,m3-v2-024,en,"I create a revert commit, check dependent changes and test the resulting state, then coordinate the rollback and monitor the release.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-24-vi-partial,m3-v2-024,vi,Em dùng git revert để thêm commit đảo ngược trên nhánh mọi người đã pull.,4.0,c1,assistant_authored,partial
+bilingual-24-en-partial,m3-v2-024,en,I use git revert to add a compensating commit to the shared branch.,4.0,c1,assistant_authored,partial
+bilingual-24-vi-misconception,m3-v2-024,vi,Reset hard rồi force-push nhánh chung luôn là cách hoàn tác ít ảnh hưởng nhất.,0,,assistant_authored,misconception
+bilingual-24-en-misconception,m3-v2-024,en,Hard-resetting and force-pushing the shared branch is always the least disruptive rollback.,0,,assistant_authored,misconception
+bilingual-25-vi-paraphrase,m3-v2-025,vi,"Đăng nhập xác nhận người gọi là ai, còn phân quyền xác định người đó làm được gì. Server phải kiểm cả hành động và quan hệ với tài nguyên trên mỗi request.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-25-en-paraphrase,m3-v2-025,en,Authentication proves who is calling. Authorization checks the permitted action. The server must enforce it for each request and resource owner.,10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-25-vi-partial,m3-v2-025,vi,Authentication xác nhận danh tính của người gửi hoặc dịch vụ gửi yêu cầu.,4.0,c1,assistant_authored,partial
+bilingual-25-en-partial,m3-v2-025,en,Authentication is how the service establishes the caller's identity.,4.0,c1,assistant_authored,partial
+bilingual-25-vi-misconception,m3-v2-025,vi,Xác thực token xong là người dùng có quyền truy cập mọi hồ sơ mà không cần kiểm gì nữa.,0,,assistant_authored,misconception
+bilingual-25-en-misconception,m3-v2-025,en,A valid token automatically authorizes access to all records without further checks.,0,,assistant_authored,misconception
+bilingual-26-vi-paraphrase,m3-v2-026,vi,"Em xác minh token và trạng thái tài khoản, sau đó kiểm người gọi có quan hệ tuyển dụng với đúng ID được hỏi. Response chỉ có field cần và log không chứa nội dung CV.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-26-en-paraphrase,m3-v2-026,en,"I validate the token and account status, verify ownership or recruiting access for that exact ID, and return only needed fields without logging CV contents.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-26-vi-partial,m3-v2-026,vi,Em kiểm quyền theo đúng ID hồ sơ thay vì chỉ kiểm vai trò chung của người dùng.,3.5,c2,assistant_authored,partial
+bilingual-26-en-partial,m3-v2-026,en,"I check authorization against the specific candidate record, not just the user's general role.",3.5,c2,assistant_authored,partial
+bilingual-26-vi-misconception,m3-v2-026,vi,Chỉ cần ẩn nút trên frontend. API có thể trả đầy đủ CV cho ai biết ID.,0,,assistant_authored,misconception
+bilingual-26-en-misconception,m3-v2-026,en,"Hiding the UI button is sufficient, so the API can return the whole CV to anyone who knows its ID.",0,,assistant_authored,misconception
+bilingual-27-vi-paraphrase,m3-v2-027,vi,"Em khóa phiên hoặc thu hồi token bị ảnh hưởng rồi tìm dấu hiệu dùng sai. Em đặt access token hết hạn sớm, kiểm soát refresh và rà lại nơi lưu token, truyền qua HTTPS và log.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-27-en-paraphrase,m3-v2-027,en,"I invalidate the affected session or token and inspect activity. I keep access tokens short lived with controlled refresh and audit storage, HTTPS, and logs.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-27-vi-partial,m3-v2-027,vi,Em thu hồi phiên liên quan rồi kiểm lịch sử xem token có bị dùng bất thường không.,4.0,c1,assistant_authored,partial
+bilingual-27-en-partial,m3-v2-027,en,I revoke the affected session and review activity for signs of misuse.,4.0,c1,assistant_authored,partial
+bilingual-27-vi-misconception,m3-v2-027,vi,Cứ tăng hạn token và ghi token vào log để tiện tìm lại nếu nó lộ.,0,,assistant_authored,misconception
+bilingual-27-en-misconception,m3-v2-027,en,Extend the token lifetime and log the token so it is easier to find if it leaks.,0,,assistant_authored,misconception
+bilingual-28-vi-paraphrase,m3-v2-028,vi,"Em fit trọng số trên train, dùng validation để chọn cấu hình và checkpoint. Em chỉ mở test khi chốt xong và giữ các biến thể cùng nguồn trong cùng tập.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-28-en-paraphrase,m3-v2-028,en,"I learn weights on training data and choose the checkpoint on validation. After finalizing choices, I evaluate on a held-out test whose related variants never appear on the training side.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-28-vi-partial,m3-v2-028,vi,Em dùng validation để so tham số và chọn checkpoint trước khi đánh giá cuối.,3.5,c2,assistant_authored,partial
+bilingual-28-en-partial,m3-v2-028,en,I use validation comparisons to choose hyperparameters and checkpoints.,3.5,c2,assistant_authored,partial
+bilingual-28-vi-misconception,m3-v2-028,vi,Chọn hyperparameter trực tiếp trên test nhiều lần rồi công bố kết quả tốt nhất trên chính test đó.,0,,assistant_authored,misconception
+bilingual-28-en-misconception,m3-v2-028,en,Tune repeatedly on the test set and publish the best score from that same test set.,0,,assistant_authored,misconception
+bilingual-29-vi-paraphrase,m3-v2-029,vi,"Em nhờ người chấm độc lập, so chênh lệch bằng MAE rồi đọc lỗi. Em chia theo câu hỏi thay vì từng dòng và xem riêng diễn đạt lại, phủ định, sai kiến thức và ngoài miền.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-29-en-paraphrase,m3-v2-029,en,"I obtain independent human marks, calculate MAE, and split by question rather than row. I inspect performance separately on paraphrases, negation, incorrect facts, and unseen topics.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-29-vi-partial,m3-v2-029,vi,Em để tất cả câu trả lời của cùng một câu hỏi ở chung một phía khi chia dữ liệu.,3.5,c2,assistant_authored,partial
+bilingual-29-en-partial,m3-v2-029,en,I hold out entire questions so answer variants cannot cross the split.,3.5,c2,assistant_authored,partial
+bilingual-29-vi-misconception,m3-v2-029,vi,Đo điểm trên các bản sao của câu trả lời train và coi đó là chất lượng trên ứng viên mới.,0,,assistant_authored,misconception
+bilingual-29-en-misconception,m3-v2-029,en,I test on copies of training answers and treat that result as quality on new candidates.,0,,assistant_authored,misconception
+bilingual-30-vi-paraphrase,m3-v2-030,vi,"Em xem test có trùng nguồn train và có đại diện cho ứng viên thật không. Em lấy mẫu thật có người chấm độc lập, phân tích từng nhóm lỗi, so baseline và chỉ hiệu chỉnh trên validation trước test cuối.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-30-en-paraphrase,m3-v2-030,en,"I investigate leakage and distribution shift, gather independently scored real responses and break down errors, then compare baselines and tune on validation while reserving a final test.",10,c1;c2;c3,assistant_authored,paraphrase
+bilingual-30-vi-partial,m3-v2-030,vi,Em lấy mẫu phỏng vấn thật có nhãn chấm độc lập rồi xem nhóm nào sai nhiều nhất.,3.5,c2,assistant_authored,partial
+bilingual-30-en-partial,m3-v2-030,en,I collect real interview answers with independent labels and inspect which groups have the greatest error.,3.5,c2,assistant_authored,partial
+bilingual-30-vi-misconception,m3-v2-030,vi,Điểm test tổng hợp cao là đủ; em đưa model chạy ngay và bỏ qua những trường hợp thật bị chấm sai.,0,,assistant_authored,misconception
+bilingual-30-en-misconception,m3-v2-030,en,"A high synthetic test score is sufficient, so I deploy immediately and ignore incorrect grades on real responses.",0,,assistant_authored,misconception

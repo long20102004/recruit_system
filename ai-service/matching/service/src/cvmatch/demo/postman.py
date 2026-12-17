@@ -81,8 +81,9 @@ def build(state: dict, base_url: str = "http://127.0.0.1:8090") -> tuple[dict, d
                   "const b = pm.response.json();",
                   'pm.test("co ket qua, hang 1..n", () => { pm.expect(b.items.length).to.be.above(0);'
                   ' b.items.forEach((it, i) => pm.expect(it.rank).to.eql(i + 1)); });',
-                  'pm.test("diem giam dan", () => { for (let i = 1; i < b.items.length; i++)'
-                  ' pm.expect(b.items[i].score).to.be.at.most(b.items[i-1].score); });',
+                  'pm.test("hop dong v2", () => { pm.expect(b).to.have.property("degraded");'
+                  ' b.items.forEach(it => { pm.expect(it.score).to.be.within(0, 100);'
+                  ' pm.expect(it.gated).to.be.a("boolean"); }); });',
                   'pm.collectionVariables.set("run_id", b.run_id);',
                   'pm.collectionVariables.set("top_cv_id", b.items[0].cv_id);',
                   'if (b.items.length > 1) pm.collectionVariables.set("second_cv_id", b.items[1].cv_id);']
@@ -96,10 +97,14 @@ def build(state: dict, base_url: str = "http://127.0.0.1:8090") -> tuple[dict, d
         _folder("0. Suc khoe", [
             _req("GET /health", "GET", "/health", tests=[
                 _status(200), "const h = pm.response.json();",
-                'pm.test("status ok + co CV", () => { pm.expect(h.status).to.eql("ok"); pm.expect(h.n_cv).to.be.above(0); });'],
-                desc="Phien ban (KB, pipeline, model, BERTScore, rerank), so CV trong chi muc, so JD mo."),
+                'pm.test("status ok + co CV", () => { pm.expect(h.status).to.eql("ok"); pm.expect(h.n_cv).to.be.above(0); pm.expect(h.model_rev).to.be.a("string"); pm.expect(h.token_store.status).to.eql("ok"); });'],
+                desc="Phien ban (KB, pipeline, model, BERTScore, rerank), so CV dang dung, so JD mo."),
         ]),
         _folder("1. HR: JD -> CV", [
+            _req("Tieu chi JD Java", "GET", "/jd/{{jd_java}}/criteria", tests=[
+                _status(200), "const c = pm.response.json().criteria;",
+                'pm.test("co tieu chi", () => pm.expect(c.length).to.be.above(0));',
+                'pm.collectionVariables.set("critical_id", c[0].criterion_id);']),
             _req("Match JD Java (N=10)", "POST", "/match/jd/{{jd_java}}", body={"N": 10, "ref_ym": "2026-11"},
                  tests=save_match, desc="Retrieve top K -> Rerank -> top N. Luu run_id, top_cv_id cho request sau."),
             _req("Giai thich CV hang 1", "GET", "/match/{{run_id}}/cv/{{top_cv_id}}/explain", tests=[
@@ -118,9 +123,13 @@ def build(state: dict, base_url: str = "http://127.0.0.1:8090") -> tuple[dict, d
                  tests=[_status(200), "const b = pm.response.json();",
                         'pm.test("khong con CV bi loai", () => pm.expect(b.items.map(i => i.cv_id))'
                         '.to.not.include(pm.collectionVariables.get("top_cv_id")));']),
-            _req("Match JD Data, K=50 N=5, chi dense + bm25", "POST", "/match/jd/{{jd_data}}",
-                 body={"K": 50, "N": 5, "views": ["dense", "bm25"]},
-                 tests=[_status(200), 'pm.test("5 ket qua", () => pm.expect(pm.response.json().items.length).to.eql(5));']),
+            _req("Cham het pool da nop voi tieu chi quyet dinh", "POST", "/match/jd/{{jd_java}}",
+                 body={"include_cv_ids": ["{{top_cv_id}}", "{{second_cv_id}}"], "K": 1, "N": 1,
+                       "critical_criteria": ["{{critical_id}}"]},
+                 tests=[_status(200), 'pm.test("tra du hai CV", () => pm.expect(pm.response.json().items.length).to.eql(2));']),
+            _req("Match JD Data, K=50 N=5, bo qua views", "POST", "/match/jd/{{jd_data}}",
+                 body={"K": 50, "N": 5, "views": ["dense"]},
+                 tests=[_status(200), 'pm.test("5 ket qua", () => { const b = pm.response.json(); pm.expect(b.items.length).to.eql(5); pm.expect(b.warnings.map(w => w.code)).to.include("views_ignored"); });']),
             _req("Match chay nen (202 + job_id)", "POST", "/match/jd/{{jd_java}}", body={"N": 30, "background": True},
                  tests=[_status(202), 'pm.collectionVariables.set("job_id", pm.response.json().job_id);']),
             _req("Xem job (lap lai toi khi done)", "GET", "/jobs/{{job_id}}", tests=job_poll),

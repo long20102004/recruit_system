@@ -1,0 +1,269 @@
+"""Loi BERTScore cua rerank v2 (thiet ke rerank muc 6, 15.2-15.4; plan M05).
+
+Doc ma tran token DA LUU (`jd_criterion_tokens`, `cv_span_tokens`) -> mot phep nhan ma tran cho ca Top K:
+
+    S = X . Y^T     X: token moi tieu chi trach nhiem (ghep), Y: token moi span cua moi CV (ghep)
+    R[i, j] = mean_{a in i} max_{b in j} S[a, b]      (Recall, tieu chi JD la tham chieu)
+    P[i, j] = mean_{b in j} max_{a in i} S[a, b]      (Precision, dung cho phan tich bullet lac de)
+
+Span chia nhieu `part` (> 512 token) duoc ghep lai thanh mot span (cung span_id). Tieu chi cung vay.
+D1 = max F1 giua token chuc danh JD ('T') va chuc danh 3 kinh nghiem gan nhat (`title:E0..E2`).
+CV thieu ma tran token (loi luc nap) -> `ensure_cv_tokens` ma hoa ngay va ghi lai (muc 15.4).
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from cvmatch.core.models.base import TokenEmb
+from cvmatch.core.tokens import unpack
+
+TITLE = "T"
+# Loai tieu chi JD duoc cham BERTScore voi span CV (rr-4.0): trach nhiem (B1, B_role, trang thai), cau ky nang va mien
+# nghiep vu (B_all, DM). Chuc danh cham rieng voi chuc danh tung cong viec (D1, rel(job)).
+SCORED_TYPES = ("responsibility", "skill_group", "domain")
+
+
+def scored_ids(criteria) -> list[str]:
+    return [c.criterion_id for c in criteria if c.type in SCORED_TYPES]
+
+
+@dataclass
+class TokenBlock:
+    key: str
+    emb: np.ndarray                     # (n, dim) float32, chuan L2
+    tokens: list[str]
+    offsets: list[tuple[int, int]]
+
+
+@dataclass
+class CvScores:
+    """Ket qua cho mot CV. Hang = tieu chi (thu tu `crit_ids`), cot = span (thu tu `span_ids`)."""
+
+    span_ids: list[str]
+    R: np.ndarray
+    P: np.ndarray
+    title_f1: float | None = None                          # D1: max tren `title_last_n` cong viec gan nhat
+    best: dict[str, dict] = field(default_factory=dict)   # criterion_id -> {span_id, R, P, F1, align}
+    job_title_f1: dict[int, float] = field(default_factory=dict)   # idx cong viec -> F1 chuc danh (rel(job))
+
+
+def _merge(parts: list[tuple[int, TokenEmb]], key: str) -> TokenBlock:
+    parts = sorted(parts, key=lambda x: x[0])
+    embs = [p.emb for _, p in parts if len(p.tokens)]
+    emb = np.concatenate(embs).astype(np.float32) if embs else np.zeros((0, 1024), np.float32)
+    # fp16 storage perturbs unit norms. Restore cosine geometry in scoring precision.
+    norms = np.linalg.norm(emb, axis=1, keepdims=True)
+    np.divide(emb, norms, out=emb, where=norms > 0)
+    return TokenBlock(key, emb, [t for _, p in parts for t in p.tokens], [o for _, p in parts for o in p.offsets])
+
+
+def _unpack_rows(rows) -> list[TokenEmb]:
+    with ThreadPoolExecutor(max_workers=8) as ex:      # zstd nha GIL
+        return list(ex.map(lambda r: unpack(r["n_tokens"], r["tokens_json"], r["emb"]), rows))
+
+
+def _fetch(conn, sql: str, params) -> list:
+    """Doc dang nhi phan: bytea khong bi ma hex (nhanh gap doi qua mang Docker Desktop, do o plan M05)."""
+    with conn.cursor(binary=True) as cur:
+        cur.execute(sql, params)
+        return cur.fetchall()
+
+
+def load_jd_tokens(conn, jd_id: str, version: int, model_rev: str) -> dict[str, TokenBlock]:
+    rows = _fetch(conn, "SELECT criterion_id, part, n_tokens, tokens_json, emb FROM jd_criterion_tokens"
+                  " WHERE jd_id = %s AND version = %s AND model_rev = %s", (jd_id, version, model_rev))
+    parts: dict[str, list] = defaultdict(list)
+    for r, e in zip(rows, _unpack_rows(rows)):
+        parts[r["criterion_id"]].append((r["part"], e))
+    return {k: _merge(v, k) for k, v in parts.items()}
+
+
+def load_cv_tokens(conn, cv_ids: list[str], model_rev: str) -> dict[str, dict[str, TokenBlock]]:
+    """cv_id -> span_key -> khoi token (gom ca 'title:E{i}')."""
+    rows = _fetch(conn, "SELECT cv_id::text AS cv_id, span_key, part, n_tokens, tokens_json, emb FROM cv_span_tokens"
+                  " WHERE cv_id = ANY(%s::uuid[]) AND model_rev = %s", (list(cv_ids), model_rev))
+    parts: dict[tuple[str, str], list] = defaultdict(list)
+    for r, e in zip(rows, _unpack_rows(rows)):
+        parts[(r["cv_id"], r["span_key"])].append((r["part"], e))
+    out: dict[str, dict[str, TokenBlock]] = defaultdict(dict)
+    for (cv, key), v in parts.items():
+        out[cv][key] = _merge(v, key)
+    return dict(out)
+
+
+# --------------------------------------------------------------------------- phep tinh
+
+
+def _matmul(X: np.ndarray, Y: np.ndarray, device: str | None) -> np.ndarray:
+    if device and device.startswith("cuda"):
+        import torch
+
+        if torch.cuda.is_available():
+            with torch.inference_mode():
+                x = torch.from_numpy(X).to(device, torch.float16)
+                y = torch.from_numpy(Y).to(device, torch.float16)
+                return (x @ y.T).float().cpu().numpy()
+    return X @ Y.T
+
+
+def _stack(blocks: list[TokenBlock]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    lens = np.array([len(b.emb) for b in blocks], dtype=np.int64)
+    mat = np.concatenate([b.emb for b in blocks]) if lens.sum() else np.zeros((0, 1024), np.float32)
+    starts = np.concatenate([[0], np.cumsum(lens)[:-1]]).astype(np.int64)
+    return mat.astype(np.float32), lens, starts
+
+
+def _block_scores(S: np.ndarray, rl, rs, cl, cs) -> tuple[np.ndarray, np.ndarray]:
+    """S (tong token hang x tong token cot) -> R, P theo khoi. Khoi rong -> 0."""
+    R = np.zeros((len(rl), len(cl)), np.float32)
+    P = np.zeros_like(R)
+    rok, cok = np.flatnonzero(rl > 0), np.flatnonzero(cl > 0)
+    if not len(rok) or not len(cok):
+        return R, P
+    rowmax = np.maximum.reduceat(S, cs[cok], axis=1)                    # (token hang, khoi cot)
+    R[np.ix_(rok, cok)] = np.add.reduceat(rowmax, rs[rok], axis=0) / rl[rok, None]
+    colmax = np.maximum.reduceat(S, rs[rok], axis=0)                    # (khoi hang, token cot)
+    P[np.ix_(rok, cok)] = np.add.reduceat(colmax, cs[cok], axis=1) / cl[None, cok]
+    return R, P
+
+
+def f1(r: float, p: float) -> float:
+    return 0.0 if r + p <= 0 else 2 * r * p / (r + p)
+
+
+def score_top_k(jd: dict[str, TokenBlock], crit_ids: list[str], cvs: dict[str, dict[str, TokenBlock]], *,
+                title_last_n: int = 3, device: str | None = None, align: bool = True) -> dict[str, CvScores]:
+    """BERTScore moi cap (tieu chi trach nhiem, span) cho moi CV trong Top K bang MOT phep nhan ma tran."""
+    crit = [jd[c] if c in jd else TokenBlock(c, np.zeros((0, 1024), np.float32), [], []) for c in crit_ids]
+    X, xl, xs = _stack(crit)
+    order: list[tuple[str, list[str]]] = []
+    blocks: list[TokenBlock] = []
+    for cv, spans in cvs.items():
+        keys = sorted(k for k, block in spans.items() if len(block.emb) and not k.startswith("title:"))
+        order.append((cv, keys))
+        blocks.extend(spans[k] for k in keys)
+    out: dict[str, CvScores] = {}
+    if blocks and len(X):
+        Y, yl, ys = _stack(blocks)
+        S = _matmul(X, Y, device)
+        R_all, P_all = _block_scores(S, xl, xs, yl, ys)
+    else:
+        R_all = P_all = np.zeros((len(crit), len(blocks)), np.float32)
+        S = None
+    col = 0
+    for cv, keys in order:
+        n = len(keys)
+        sc = CvScores(span_ids=keys, R=R_all[:, col:col + n], P=P_all[:, col:col + n])
+        for i, cid in enumerate(crit_ids):
+            if n == 0 or xl[i] == 0:
+                continue
+            # Keep maximum Recall and prefer the more focused quote among exact ties.
+            tied = np.flatnonzero(sc.R[i] == sc.R[i].max())
+            j = int(tied[np.argmax(sc.P[i, tied])])
+            r, p = float(sc.R[i, j]), float(sc.P[i, j])
+            # R2: Recall cua span nhi (M13 D-5: khoang cach j* voi span nhi la dau vao cua mo hinh trang thai)
+            r2 = float(np.partition(sc.R[i], n - 2)[n - 2]) if n > 1 else 0.0
+            best = {"span_id": keys[j], "R": r, "P": p, "F1": f1(r, p), "R2": r2}
+            if align and S is not None:      # moi token JD -> token CV tot nhat trong span j* (to sang, M09)
+                blk = S[xs[i]:xs[i] + xl[i], ys[col + j]:ys[col + j] + yl[col + j]]
+                if blk.size:
+                    b = blk.argmax(axis=1)
+                    best["align"] = [[int(x), round(float(blk[a, x]), 4)] for a, x in enumerate(b)]
+            sc.best[cid] = best
+        col += n
+        out[cv] = sc
+    # Chuc danh JD voi chuc danh tung cong viec (rieng vi so khoi nho): D1 va rel(job)
+    t = jd.get(TITLE)
+    for cv, spans in cvs.items():
+        if t is None or not len(t.emb):
+            continue
+        per_job = {}
+        for key, tb in spans.items():
+            if key.startswith("title:E") and len(tb.emb):
+                Sm = t.emb @ tb.emb.T
+                per_job[int(key[7:])] = f1(float(Sm.max(axis=1).mean()), float(Sm.max(axis=0).mean()))
+        if not per_job:
+            continue
+        sc = out.setdefault(cv, CvScores([], np.zeros((len(crit_ids), 0)), np.zeros((len(crit_ids), 0))))
+        sc.job_title_f1 = per_job
+        recent = [v for k, v in per_job.items() if k < title_last_n]
+        sc.title_f1 = max(recent) if recent else None
+    return out
+
+
+def criteria_f1(a: TokenBlock, b: TokenBlock) -> float:
+    """BERTScore F1 giua hai tieu chi (gop trung, muc 2 vai tro 6)."""
+    if not len(a.emb) or not len(b.emb):
+        return 0.0
+    S = a.emb @ b.emb.T
+    return f1(float(S.max(axis=1).mean()), float(S.max(axis=0).mean()))
+
+
+# --------------------------------------------------------------------------- du phong: CV thieu token
+
+
+def ensure_cv_tokens(conn, cv_ids: list[str], model_rev: str, encoder, cfg, matcher) -> list[str]:
+    """Ma hoa ngay span + chuc danh cua cac CV chua co token `model_rev` va ghi vao `cv_span_tokens`.
+    Tra ve cv_id da bo sung."""
+    from cvmatch.core.db import insert_rows
+    from cvmatch.core.tokens import encode_texts, pack
+    from cvmatch.rerank.bertscore.prepare import prepare
+
+    have = {r["cv_id"] for r in conn.execute(
+        "SELECT DISTINCT cv_id::text AS cv_id FROM cv_span_tokens WHERE cv_id = ANY(%s::uuid[]) AND model_rev = %s",
+        (list(cv_ids), model_rev))}
+    missing = [c for c in cv_ids if c not in have]
+    if not missing:
+        return []
+    scope = set(cfg.rerank.bertscore.span_scope)
+    items: list[tuple[str, str]] = []
+    for r in conn.execute("SELECT cv_id::text AS cv_id, span_id, section, text_raw FROM cv_bullet"
+                          " WHERE cv_id = ANY(%s::uuid[]) AND span_id IS NOT NULL", (missing,)):
+        if r["section"] in scope:
+            items.append((f"{r['cv_id']}\x1f{r['span_id']}", r["text_raw"]))
+    for r in conn.execute("SELECT cv_id::text AS cv_id, idx, title_raw FROM cv_experience WHERE cv_id = ANY(%s::uuid[])"
+                          " AND kind IN ('job', 'intern') AND title_raw IS NOT NULL", (missing,)):
+        items.append((f"{r['cv_id']}\x1ftitle:E{r['idx']}", r["title_raw"]))
+    bs = cfg.bertscore
+    prepped = [(k, prepare(t, matcher, canonicalize_aliases=bs.canonicalize_aliases, mask_numbers=bs.mask_numbers).text)
+               for k, t in items]
+    rows = []
+    for st in encode_texts(encoder, prepped, layer=bs.layer, max_tokens=cfg.rerank.bertscore.max_tokens):
+        cv, key = st.key.split("\x1f", 1)
+        n, toks, blob = pack(st.emb)
+        rows.append((cv, key, st.part, model_rev, n, toks, blob))
+    with conn.transaction():
+        with conn.cursor() as cur:
+            insert_rows(cur, "cv_span_tokens", ("cv_id", "span_key", "part", "model_rev", "n_tokens", "tokens_json",
+                                                "emb"), rows, chunk=100)
+    return missing
+
+
+class StoredTokenScorer:
+    """Bo boc golden test (plan M05 muc 7): cung giao dien `recall_matrix` voi `BertScorer` v1 nhung moi ma tran
+    token di qua dinh dang luu (float16 + zstd, `core.tokens.pack/unpack`) va diem tinh bang `score_top_k`."""
+
+    def __init__(self, scorer):
+        self.v1 = scorer
+        self.cfg = scorer.cfg
+
+    def recall_matrix(self, jd_texts: list[str], cv_texts: list[str], *, precision: bool = False):
+        from cvmatch.core.tokens import pack
+
+        def blocks(texts, prefix):
+            embs = self.v1.embed(self.v1.prepare(texts))
+            return {f"{prefix}{k}": _merge([(0, unpack(*pack(e)))], f"{prefix}{k}") for k, e in enumerate(embs)}
+
+        jd = blocks(jd_texts, "R")
+        cv = blocks(cv_texts, "S")
+        sc = score_top_k(jd, list(jd), {"cv": cv}, align=False)["cv"]
+        order = [int(k[1:]) for k in sc.span_ids]          # span_ids sap theo chuoi -> doi ve thu tu goc
+        R = np.zeros((len(jd_texts), len(cv_texts)), np.float32)
+        P = np.zeros_like(R)
+        R[:, order], P[:, order] = sc.R, sc.P
+        return (R, P) if precision else R

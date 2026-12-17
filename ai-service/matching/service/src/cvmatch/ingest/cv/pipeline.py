@@ -16,13 +16,13 @@ from cvmatch.ingest.cv.normalize import step_a04
 from cvmatch.ingest.cv.skills import step_a05
 from cvmatch.ingest.cv.meta import step_a06
 from cvmatch.ingest.cv.bullets import step_a07
-from cvmatch.ingest.cv.doc_text import step_a08
-from cvmatch.ingest.cv.bm25_tokens import step_a09
+from cvmatch.ingest.cv.annotate import step_v2
 from cvmatch.ingest.cv.record import CvContext, CvRecord
 
 # A7 chay truoc A5/A6 ve mat du lieu khong can, nhung giu dung thu tu thiet ke cho de doc:
 # A5 va A6 tu goi lai ham tach gach cua A7 (thuan, tat dinh) khi can vi tri gach.
-STEPS_AFTER_A04 = (step_a05, step_a06, step_a07, step_a08, step_a09)
+# step_v2: matching v2 (M02) - span, the, bang chung, thoi luong vai tro
+STEPS_AFTER_A04 = (step_a05, step_a06, step_a07, step_v2)
 
 
 def build_cv_record(raw_input: Any, ctx: CvContext) -> CvRecord:

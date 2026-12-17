@@ -49,11 +49,12 @@ AGENTS.md
 CLAUDE.md
 .specify/
 .opencode/
+.claude
 
 # Từ develop
 .vscode
 .idea
-plan/
+personal
 
 # Claude Code personal settings
 .claude/settings.local.json

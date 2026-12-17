@@ -16,9 +16,7 @@ from cvmatch.ingest.cv.record import CvContext
 from cvmatch.ingest.cv.service import CvIngestor, delete_cv
 from cvmatch.ingest.jd.pipeline import JdIngestor
 from cvmatch.ingest.reprocess import reprocess_cvs, reprocess_jds
-from cvmatch.retrieve.jd_to_cvs import retrieve_for_jd
-from cvmatch.retrieve.index import CvIndex
-from cvmatch.retrieve.jd_index import JdIndex
+from cvmatch.retrieve.v2 import QueryNotReady, retrieve_jd_to_cvs
 
 pytestmark = pytest.mark.db
 FIX = Path(__file__).resolve().parents[1] / "fixtures"
@@ -64,22 +62,17 @@ def test_reprocess_a5_parallel_and_reuse(env):
     assert rep.reused_doc_vectors == 8 and rep.embedded_texts == 0         # A5: giu toan bo vector
     # chay lai: khong con gi de lam (idempotent)
     assert reprocess_cvs(conn, ctx2, enc1, from_step="A5").n_candidates == 0
-    # ban cu van match duoc voi cau hinh cu; ban moi voi cau hinh moi - cung so CV
-    idx1, idx2 = CvIndex(cfg1).build(conn), CvIndex(cfg2).build(conn)
-    assert idx1.n_cv == idx2.n_cv == 8 and not set(idx1.cv_ids) & set(idx2.cv_ids)
-    r1 = retrieve_for_jd(conn, idx1, cfg1, "E2E-JAVA", write_log=False)
-    assert len(r1.items) == 8
-    # JD: cau hinh moi chua co JD -> reprocess jd -> ca hai cau hinh deu chon duoc ban cua minh
-    assert JdIndex(cfg2).build(conn).n_jd == 0
-    rj = reprocess_jds(conn, ctx2, enc1)
-    assert rj.n_done == 1
-    r2 = retrieve_for_jd(conn, idx2, cfg2, "E2E-JAVA", write_log=False)
-    assert r2.jd_version == 2 and len(r2.items) == 8
-    assert retrieve_for_jd(conn, idx1, cfg1, "E2E-JAVA", write_log=False).jd_version == 1
-    assert JdIndex(cfg1).build(conn).n_jd == JdIndex(cfg2).build(conn).n_jd == 1
+    r1 = retrieve_jd_to_cvs(conn, cfg1, ctx1.snapshot, "E2E-JAVA", persist=False)
+    assert r1.query_version == 1 and len(r1.candidates) == 8
+    with pytest.raises(QueryNotReady):
+        retrieve_jd_to_cvs(conn, cfg2, s2, "E2E-JAVA", persist=False)
+    assert reprocess_jds(conn, ctx2, enc1).n_done == 1
+    r2 = retrieve_jd_to_cvs(conn, cfg2, s2, "E2E-JAVA", persist=False)
+    assert r2.query_version == 2 and len(r2.candidates) == 8
+    assert not {r["item_id"] for r in r1.candidates} & {r["item_id"] for r in r2.candidates}
     # nap lai dung file goc o cau hinh moi -> duplicate (da co ban o bo khoa moi), khong tao them
     (o,) = CvIngestor(conn, ctx2, enc1).ingest_many(_cvs()[:1])
-    assert o.status == "duplicate" and o.cv_id in idx2.cv_ids
+    assert o.status == "duplicate" and o.cv_id in {r["item_id"] for r in r2.candidates}
     # xoa CV -> xoa ca ban song song
     victim = outs[0].cv_id
     assert delete_cv(conn, victim)
@@ -94,10 +87,9 @@ def test_reprocess_a10_new_model(env):
     cfg3, ctx3 = _ctx(KBSnapshot.from_dir(FIX / "kb_mini"), k2)
     enc2 = FakeEncoder(key=k2)
     rep = reprocess_cvs(conn, ctx3, enc2, from_step="A5")          # model khac -> khong dung lai vector du --from A5
-    assert rep.n_done == 8 and rep.reused_doc_vectors == 0 and rep.embedded_texts > 8
+    assert rep.n_done == 8 and rep.reused_doc_vectors == 0 and rep.embedded_texts == 8 and rep.embedded_token_spans > 0
     models = {r["embed_model"] for r in conn.execute("SELECT DISTINCT embed_model FROM cv_vector")}
     assert models == {K1, k2}
-    assert CvIndex(cfg3).build(conn).n_cv == 8 and CvIndex(cfg1).build(conn).n_cv == 8
 
 
 def test_reprocess_a8_recompute_changed_text(env):
@@ -106,6 +98,7 @@ def test_reprocess_a8_recompute_changed_text(env):
                                   "prep": {"version": "prep-9.9-test"}})
     ctx4 = CvContext.create(cfg4, KBSnapshot.from_dir(FIX / "kb_mini"), hmac_key="k", ingest_ym="2026-11")
     rep = reprocess_cvs(conn, ctx4, enc1, from_step="A8")
-    # cung ham chuan hoa -> van ban giong het -> dung lai vector (doc + gach), khong embed lai
-    assert rep.n_done == 8 and rep.reused_doc_vectors == 8 and rep.embedded_texts == 0
-    assert rep.reused_bullet_vectors > 0
+    # cung ham chuan hoa -> gach giong het -> dung lai vector gach. Matching v2 (M02): vector tai lieu tinh tu
+    # `embed_text` (khong luu) nen --from A8 luon tinh lai vector tai lieu
+    assert rep.n_done == 8 and rep.reused_doc_vectors == 0 and rep.embedded_texts == 8
+    assert rep.embedded_token_spans > 0

@@ -1,0 +1,48 @@
+{
+  "jd_id": "jd-crit-03",
+  "title": "Java Developer",
+  "company_intro": "Nhóm phát triển cổng quản lý tài khoản nội bộ.\nDịch vụ phục vụ bộ phận vận hành tại ba chi nhánh.\nNhóm phát hành phiên bản theo chu kỳ hai tuần.\nVị trí làm việc tại Đà Nẵng.",
+  "skills": [
+    {
+      "name": "Git",
+      "required": true
+    },
+    {
+      "name": "REST API",
+      "required": true
+    },
+    {
+      "name": "Redis",
+      "required": false
+    },
+    {
+      "name": "Jenkins",
+      "required": false
+    }
+  ],
+  "requirements": [
+    "Thành thạo Java, Spring Boot",
+    "Tối thiểu 3 năm kinh nghiệm",
+    "Ít nhất 2 năm kinh nghiệm backend",
+    "Tốt nghiệp Đại học CNTT hoặc kinh nghiệm tương đương",
+    "TOEIC 650 trở lên"
+  ],
+  "preferred": [
+    "Kinh nghiệm với MySQL/PostgreSQL.",
+    "Hiểu biết về RabbitMQ.",
+    "Biết sử dụng Docker.",
+    "Quen với CI/CD."
+  ],
+  "responsibilities": [
+    "Phát triển bộ điều hợp cho hệ thống quản lý tài khoản.",
+    "Kiểm thử các luồng phân quyền theo ma trận nghiệp vụ.",
+    "Xử lý sự cố đồng bộ dữ liệu người dùng.",
+    "Duy trì nhật ký thay đổi phiên bản."
+  ],
+  "benefits": [
+    "Bảo hiểm sức khỏe",
+    "Hỗ trợ gửi xe",
+    "Thưởng theo kết quả công việc",
+    "Nghỉ phép năm"
+  ]
+}

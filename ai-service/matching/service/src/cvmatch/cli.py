@@ -42,7 +42,7 @@ def _cmd_db_versions(args: argparse.Namespace) -> int:
     print(f"{'':2} {'ontology_version':22} {'pipeline':10} {'embed_model':24} {'CV':>6} {'JD mo':>6}")
     for k in sorted(set(cv) | set(jd) | {active}):
         print(f"{'*' if k == active else ' ':2} {k[0] or '-':22} {k[1]:10} {k[2]:24} {cv.get(k, 0):>6} {jd.get(k, 0):>6}")
-    print("* = bo khoa cua active.yaml. Chuyen phien ban: reprocess cv + jd -> danh gia (eval ablation) -> sua active.yaml.")
+    print("* = bo khoa cua active.yaml. Chuyen phien ban: reprocess cv + jd -> danh gia (eval export-features) -> sua active.yaml.")
     return 0
 
 

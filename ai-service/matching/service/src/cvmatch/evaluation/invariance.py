@@ -131,7 +131,7 @@ def run_invariance(svc, cvs: list[tuple[str, dict]], jds: list[dict], *, transfo
                    ref_ym: str | None = None) -> InvarianceReport:
     """`svc`: api.services.Services tren DB rieng. Nap CV goc + moi ban doi chung, nap JD, match
     voi K = N = toan kho (khong ai bi cat), so diem tung cap goc/bien the."""
-    items, origin = [], {}
+    items = []
     for name, cv in cvs:
         items.append((f"{name}", cv))
         for t in transforms:
@@ -143,7 +143,6 @@ def run_invariance(svc, cvs: list[tuple[str, dict]], jds: list[dict], *, transfo
         if o.status not in ("ok", "duplicate"):     # duplicate: CV goc da co trong kho -> dung cv_id do
             raise RuntimeError(f"nap {src} that bai: {o.status} {o.detail}")
         ids[src] = o.cv_id
-        origin[o.cv_id] = src
     with svc.connect() as conn:
         flags = {str(r["cv_id"]): list(r["flags"] or []) for r in conn.execute(
             "SELECT cv_id, flags FROM cv WHERE cv_id = ANY(%s::uuid[])", (list(ids.values()),))}
@@ -154,7 +153,7 @@ def run_invariance(svc, cvs: list[tuple[str, dict]], jds: list[dict], *, transfo
     n_all = len(ids)
     rep = InvarianceReport()
     for jd in jds:
-        m = svc.match_jd(str(jd["jd_id"]), K=n_all, N=n_all, ref_ym=ref_ym)
+        m = svc.match_jd(str(jd["jd_id"]), K=n_all, N=n_all, include_cv_ids=list(ids.values()), ref_ym=ref_ym)
         by = {it.cv_id: it for it in m.final_items}
         for name, _ in cvs:
             base = by.get(ids[name])
@@ -163,8 +162,8 @@ def run_invariance(svc, cvs: list[tuple[str, dict]], jds: list[dict], *, transfo
                 if base is None or var is None:
                     continue
                 rep.rows.append({"transform": t, "cv": name, "query": jd["jd_id"],
-                                 "delta_score": var.score - base.score,
-                                 "delta_s_raw": abs(var.score_raw - base.score_raw),
+                                 "delta_score": var.scored.display_score - base.scored.display_score,
+                                 "delta_s_raw": abs(var.scored.raw_score - base.scored.raw_score),
                                  "flags": flags.get(ids[f"{name}#{t}"], [])})
     agg: dict[str, list[dict]] = defaultdict(list)
     for r in rep.rows:

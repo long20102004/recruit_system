@@ -1,226 +1,98 @@
-# cvmatch — module match CV ↔ JD
+# cvmatch
 
-Thiết kế: `ai-service/matching/service/docs/design/` (00–12). Kế hoạch và trạng thái từng phần: `ai-service/matching/service/docs/plan/` (đọc `00 Tổng quan kế hoạch.md` trước).
-Những chỗ còn chạy chưa đúng / cần tối ưu: [`docs/Vấn đề tồn tại và cần tối ưu.md`](docs/Vấn%20đề%20tồn%20tại%20và%20cần%20tối%20ưu.md).
-Chạy thử bằng giao diện web (local, không vào image): [`tools/sandbox/README.md`](tools/sandbox/README.md).
+Dịch vụ đối sánh CV và JD cho backend Java. FastAPI nhận CV/JD đã trích xuất, PostgreSQL và pgvector lưu dữ liệu dẫn xuất, LightGBM xếp hạng các cặp. Hợp đồng HTTP được sinh từ [OpenAPI](openapi.json).
 
-Cấu hình đang bật (`config/active.yaml`): `prep-1.3` · `retrieve-1.1` · `rr-1.3` (P1: A1, B4, B1, B2 + C2 trường, C3 GPA,
-C4 ngoại ngữ) · `explain-1.2`. Đợt S09 (28/11, `docs/plan/S09`): trường / GPA / ngoại ngữ chỉ tính khi JD yêu cầu; điểm
-ngoại ngữ quy đổi theo CEFR (TOEIC 550 ↔ IELTS 6.0). Đổi tiền xử lý: phải backfill CV / JD đã nạp.
-Giai đoạn phát triển: mỗi loại config chỉ giữ một file tên gọn (`prep.yaml`, `retrieve.yaml`, `rr.yaml`, `explain.yaml`,
-`templates/explain-tpl.j2`, `templates/explain-candidate.j2`), sửa thẳng vào đó; lịch sử xem git. Số phiên bản
-(`prep-1.3`, ...) chỉ còn là trường `version` bên trong file, ghi vào DB để biết dữ liệu nạp theo cách nào. Kịch bản
-P2 (đủ 8 feature) chỉ còn là fixture test `tests/fixtures/rerank_p2.yaml`.
+## Luồng dữ liệu và cấu hình
 
-## Cài đặt
-
-```bash
-# conda env riêng của module (clone từ module2, Python 3.11; GPU: torch + transformers đã có trong env)
-conda activate cvmatch
-pip install -e ".[dev]"
-
-# PostgreSQL 16 + pgvector (cổng 5433). Sau khi khởi động lại máy: docker start cvmatch-postgres
-docker compose up -d
-python -m cvmatch.cli db migrate
-python -m cvmatch.cli db status
-```
-
-Biến môi trường: xem `.env.example` (`CVMATCH_DB_URL`, `CVMATCH_HMAC_KEY`, `CVMATCH_DEVICE`, `CVMATCH_FAKE_ENCODER`). In tiếng Việt ra terminal Windows cần `PYTHONIOENCODING=utf-8`.
-
-## Nạp KB snapshot
-
-Snapshot xuất từ `../kb-builder` (thư mục `kb-builder/out/snapshot/<version>`):
-
-```bash
-python -m cvmatch.cli kb import ../kb-builder/out/snapshot/kb-2026-11-24
-python -m cvmatch.cli kb list
-# rồi đặt `ontology_version: <version>` trong config/active.yaml
-```
-
-Chạy thử không cần KB thật: `--kb-dir tests/fixtures/kb_mini`.
-
-## Chạy trọn một JD (mốc P1)
-
-```bash
-# FakeEncoder (không GPU), database mới riêng cho lần chạy
-python -m cvmatch.cli run-e2e --cv-dir tests/fixtures/e2e/cv --jd tests/fixtures/e2e/jd \
-    --kb-dir tests/fixtures/kb_mini --fake-encoder --fresh-db
-# bge-m3 thật trên GPU
-python -m cvmatch.cli run-e2e --cv-dir tests/fixtures/e2e/cv --jd tests/fixtures/e2e/jd \
-    --kb-dir ../kb-builder/out/snapshot/kb-2026-11-24 --fresh-db
-```
-
-migrate → nạp KB (nếu chưa có) → nạp CV, JD → Retrieve → Rerank → Explain top 5. Kết quả ở `research/reports/e2e/<thời điểm>/`:
-`report.md` (top sau rerank, **top 30 theo `fused` của Retrieve để so với R-A0**, giải thích), `summary.json`, log JSON `run.jsonl` (`run_id` xuyên suốt, thời gian từng tầng).
-Bộ fixture (34 CV tổng hợp, 3 JD) sinh lại bằng `python tests/fixtures/e2e/make_fixtures.py`.
-
-## Môi trường demo: thử API như thật (DB thật, vài trăm CV đã nạp)
-
-```bash
-python -m cvmatch.cli demo seed            # ~3 phút trên GPU: sinh 300 CV + 10 bản CV mới + 30 JD (dữ liệu giả),
-                                           # tạo DB `cvmatch_demo`, migrate, nạp KB kb-2026-11-21-4, nạp qua Luồng A/B
-python -m cvmatch.cli demo serve           # API trên DB demo: http://127.0.0.1:8090/docs
-python -m cvmatch.cli demo scenarios       # cửa sổ khác: 14 kịch bản HTTP -> research/reports/demo/scenarios.md
-python -m pytest -m live                   # cùng các kịch bản dưới dạng pytest (server phải đang chạy)
-```
-
-- Dữ liệu ở `data/demo/` (không commit): `cv/`, `cv_updates/` (cùng email, bản mới hơn → version 2), `jd/` (27 open,
-  2 closed, 1 draft), `manifest.json` (vai trò / nhóm / cấp bậc thật của từng file), `state.json` (DB, KB, file → `cv_id`).
-- Dữ liệu đa dạng có chủ đích: 23 vai trò, 6 cấp bậc, mô tả dạng mảng / đoạn văn / tiếng Anh / trống, 9 định dạng ngày,
-  tên trường kiểu khác (adapter), CV không dấu, câu phủ định, mô tả học tập, sinh viên, đổi nghề.
-- `--fake-encoder` (không GPU), `--n-cv 500 --regenerate` (đổi kích thước), `--reset` (xoá DB demo, nạp lại).
-- Kịch bản thay đổi dữ liệu dùng CV/JD riêng của lần chạy và dọn dẹp ở cuối; **không chạy hai lần `scenarios` cùng lúc**
-  (một lần đóng/mở JD sẽ làm lần kia sai số đếm).
-- Gọi tay: mở `/docs`, hoặc lấy `cv_id` / `jd_id` trong `data/demo/state.json`.
-- Đối chiếu kết quả với dữ liệu gốc: `python -m cvmatch.cli demo inspect <run_id>` (top N kèm file JSON gốc, nhóm /
-  cấp / số năm thật, kỹ năng, điểm từng feature, CV đúng nhóm bị xếp ngoài top N) và
-  `python -m cvmatch.cli demo show <cv_id | DEMO-xxx | tên file>` (JSON gốc của một CV / JD).
-- Postman: `python -m cvmatch.cli demo postman` → import `data/demo/postman/cvmatch_demo.postman_collection.json` và
-  `…postman_environment.json`, chọn environment "cvmatch demo", chạy thư mục 0 → 6 (thư mục 6 dọn dữ liệu vừa tạo).
-  Collection có thể import thẳng từ OpenAPI: `http://127.0.0.1:8090/openapi.json`.
-
-## API cho backend Java
-
-```bash
-python -m cvmatch.cli api serve --port 8090 [--fake-encoder]     # hoặc: uvicorn cvmatch.api.app:app
-```
-
-Khởi động nạp config, KB snapshot (`active.yaml`), encoder, chỉ mục CV trong RAM **một lần**. OpenAPI: `GET /openapi.json`, thử tay: `/docs`.
-
-| Phương thức | Đường dẫn | Việc |
-| --- | --- | --- |
-| `POST` | `/cv` | Luồng A cho 1 CV → `{cv_id, status, flags}` (`invalid` → 422) |
-| `POST` | `/cv/batch` | nạp theo lô, mặc định chạy nền → `202 {job_id}` |
-| `PATCH` | `/cv/{cv_id}` | `{recommendable}`: ứng viên bật / tắt nhận gợi ý việc làm (mọi bản CV của họ) |
-| `DELETE` | `/cv/{cv_id}` | xoá theo yêu cầu (gỡ khỏi RAM, xoá cache BERTScore); xoá lần 2 → 404 |
-| `POST` | `/jd` | Luồng B → `{jd_id, version, status, warnings}` |
-| `PATCH` | `/jd/{jd_id}/status` | `open / draft / closed / expired` |
-| `POST` | `/match/jd/{jd_id}` | `{K, N, hard_filters, exclude_cv_ids, include_cv_ids, only_recommendable, min_score, views, ref_ym, background}` → top N `{cv_id, rank, score, band, cap_applied, flags, features, skills}` + `run_id` |
-| `GET` | `/match/{run_id}/cv/{cv_id}/explain` | giải thích cho HR (lười, có cache) |
-| `POST` | `/match/cv/{cv_id}` | Luồng D: CV → top N JD đang mở (`{K, N, hard_filters, exclude_jd_ids, include_jd_ids, …}`) |
-| `POST` | `/match/cv:preview` | CV tạm của ứng viên → JD gợi ý + giải thích; **không lưu lại gì** |
-| `GET` | `/match/{run_id}/jd/{jd_id}/explain` | giải thích hướng ứng viên (không hiện điểm số) |
-| `GET` | `/jobs/{job_id}` | trạng thái việc chạy nền |
-| `GET` | `/health` | bộ khoá phiên bản, `config_hash`, số CV trong chỉ mục, `db`; DB lỗi → 503 |
-
-- `include_cv_ids` / `include_jd_ids`: chỉ xét các CV / JD này (ứng viên đã nộp đơn, chấm một cặp); id không có → cảnh báo
-  `include_unknown`. `include_cv_ids` ≤ `retrieve.pool_rerank_all_max` (300) → chấm và trả **toàn bộ** pool (bỏ qua
-  K, N nhỏ hơn). Với `rr-1.2`, điểm một cặp không phụ thuộc pool (chấm lẻ = chấm trong danh sách, cùng chiều).
-- Gợi ý khi có tin mới: `only_recommendable: true` (chỉ CV đã `PATCH recommendable`), `min_score`, `exclude_cv_ids`
-  (người đã nộp).
-- Cảnh báo nạp JD có `code`, `message` và `hint` (gợi ý tiếng Việt cho recruiter).
-- Mỗi dòng kết quả có `features` (A1…C1 trong [0, 1], `null` = tắt hoặc thiếu dữ liệu) và `skills {met, partial, missing}`
-  (tên hiển thị của KB), để backend không phải gọi explain cho từng dòng.
-- Hợp đồng cho phía Java: `openapi.json` (sinh lại sau khi đổi `api/schemas.py`, xem mục "Chạy như service").
-
-## Chạy như service (Docker, HireLens)
-
-```bash
-docker build -t cvmatch-ai ai-service/matching/service                                    # CPU (torch CPU, image ~2 GB)
-docker build -t cvmatch-ai --build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu130 ai-service/matching/service   # GPU
-```
-
-Lệnh của container: `cvmatch api prod` → chờ Postgres → `db migrate` → nếu `ontology_version` chưa có thì `kb import
-$CVMATCH_KB_DIR/<version>` → API trên `0.0.0.0:$CVMATCH_PORT` (1 worker). Khởi động lại không làm gì thêm.
-
-| Biến | Ý nghĩa |
+| Bước | Dữ liệu và cấu hình |
 | --- | --- |
-| `CVMATCH_ENV=prod` | mặc định trong image: bắt buộc `CVMATCH_SERVICE_TOKEN`, `CVMATCH_HMAC_KEY` thật (không `change-me`) |
-| `CVMATCH_SERVICE_TOKEN` | mọi request trừ `/health` (kể cả `/docs`, `/openapi.json`) phải có header `X-Service-Token`; sai → 401 |
-| `CVMATCH_DB_URL`, `CVMATCH_HMAC_KEY` | như khi chạy tay. Đổi khoá HMAC = mọi `candidate_key` đổi → phải nạp lại CV |
-| `CVMATCH_KB_DIR` (`/kb`) | mount `ai-service/matching/kb-builder/out/snapshot` read-only |
-| `CVMATCH_ONTOLOGY_VERSION` | ghi đè `active.yaml` (vào bộ khoá phiên bản) |
-| `CVMATCH_DEVICE` (`cpu`) | `cuda` với image GPU |
-| `CVMATCH_PRECOMPUTE_TOKENS` (`1`) | tính sẵn token BERTScore khi nạp CV / JD (lần match đầu không chậm; nạp CPU chậm thêm ~0,25 s/CV) |
-| `CVMATCH_WARM_MAX_S` (`600`) | lúc khởi động, chạy nền tính token cho JD mở + CV chưa có trong cache, tối đa bấy nhiêu giây; `0` = tắt. Trạng thái ở `/health` → `warm_cache` |
-| `HF_HOME` | gắn volume: bge-m3 (~2,3 GB) tải lần đầu, `start_period` của healthcheck là 600 s |
+| Nạp CV | \`prep.yaml\` (\`prep-2.0\`). Chuẩn hóa, ẩn danh, gán nhãn hành động và vai trò từng span, tạo bằng chứng kỹ năng, văn bản full-text, vector tài liệu và ma trận token. |
+| Nạp JD | Tách tiêu chí và nhóm kỹ năng AND/OR. Lưu \`jd_criterion\`, \`jd_skill_requirement\`, vector truy vấn và các token của tiêu chí. |
+| Retrieve | \`retrieve.yaml\` (\`retrieve-2.0\`). PostgreSQL chạy ba nhánh Role, Skill và Semantic, sau đó hợp nhất bằng RRF với k = 60. Sourcing mặc định K = 200. Khi có \`include_cv_ids\` và danh sách có tối đa 300 ID phân biệt, chấm và trả toàn bộ pool đủ điều kiện. |
+| Rerank | \`rr.yaml\` (\`rr-2.0\`). BERTScore Recall từ bge-m3 lớp 24, trạng thái tiêu chí và 27 feature A1–I4. Model F dùng LightGBM LambdaMART và isotonic để ánh xạ điểm lên thang 0–100. Khi BERTScore lỗi hoặc hết thời gian, Model L xử lý lượt đó và phản hồi ghi lý do trong \`degraded\`. |
+| Explain | \`explain.yaml\` (\`explain-2.0\`). Đọc trạng thái đã lưu của run để tạo giải thích HR và phân tích cho ứng viên, kèm bằng chứng theo span và các phần token khớp. |
 
-Thư viện của image ghim ở `docker/requirements.lock.txt` (cùng phiên bản env `cvmatch` đã chạy qua test).
-Sinh lại hợp đồng API: `CVMATCH_SERVICE_TOKEN= python -c "import json; from cvmatch.api.app import create_app; print(json.dumps(create_app(lambda: None).openapi(), ensure_ascii=False, indent=2))" > openapi.json`.
+\`config/active.yaml\` chọn file cho từng bước. Hai file \`retrieve.yaml\` và \`rr.yaml\` khai báo trực tiếp các khóa ở cấp cao nhất. \`rr.yaml\` chọn revision \`2.0\` của Model F/L và isotonic trong \`config/models/\`. \`models.yaml\` chọn encoder, \`bertscore.yaml\` chọn lớp và cách chuẩn bị văn bản. Token được lưu fp16 nén Zstandard trong \`cv_span_tokens\` và \`jd_criterion_tokens\`.
 
-## Đổi phiên bản (KB / chuẩn hoá / model)
+## Chạy cục bộ
 
-```bash
-python -m cvmatch.cli db versions                       # các bộ khoá trong kho, * = active.yaml
-python -m cvmatch.cli reprocess cv --from A5            # KB mới: giữ vector · A8: đổi chuẩn hoá · A10: đổi model
-python -m cvmatch.cli reprocess jd
-```
+Cần Python 3.11, PostgreSQL 16 với pgvector 0.8 trở lên và một snapshot KB. Chạy từ thư mục service.
 
-Bản mới ghi **song song**, bản cũ vẫn match được bằng cấu hình cũ. Đánh giá bản mới (`eval ablation --kb-version …`) rồi sửa `config/active.yaml` để chuyển cùng lúc CV + JD.
-`prep-1.1` (đang bật) thêm câu `summary` cho B5: kho nạp bằng `prep-1.0` chạy `reprocess cv --from A8` + `reprocess jd`.
+\`\`\`bash
+python -m pip install -e ".[dev]"
+docker compose up -d
+export CVMATCH_DB_URL=postgresql://cvmatch:cvmatch@127.0.0.1:5433/cvmatch
+export CVMATCH_HMAC_KEY=local-dev-key
+export CVMATCH_DEVICE=cpu
+cvmatch db migrate
+cvmatch kb import ../kb-builder/out/snapshot/kb-2026-11-24
+cvmatch api serve --port 8003
+\`\`\`
 
-## Đánh giá (T14)
+Dùng \`CVMATCH_ONTOLOGY_VERSION\` nếu chọn snapshot khác. Dùng \`--fake-encoder\` với API hoặc demo để kiểm tra luồng trên CPU. FakeEncoder chỉ phù hợp cho kiểm thử chức năng.
 
-```bash
-python -m cvmatch.cli eval pool --out research/reports/labels/to_label.csv     # gộp top-300 RT-*, top-60 R-*, 20 ngẫu nhiên
-python -m cvmatch.cli eval kappa graded.csv                            # đồng thuận 2 người chấm
-python -m cvmatch.cli eval split --labels graded.csv                  # dev/test 50/50 phân tầng
-python -m cvmatch.cli eval ablation research/experiments/rerank_R.yaml --labels graded.csv --split research/reports/labels/split.json
-python -m cvmatch.cli eval calibrate pairs.csv                         # lo/hi + ngưỡng mức khớp (in, không sửa)
-python -m cvmatch.cli eval invariance --cv-dir <dir> --jd <dir> --kb-dir <snapshot>   # DB riêng
-python -m cvmatch.cli eval g2 --kb-dir <snapshot>                      # golden qua cả pipeline (DB riêng)
-python -m cvmatch.cli eval prep-sample / prep-score                    # kiểm tay tiền xử lý
-python -m cvmatch.cli eval fp16                                        # lệch fp16 vs fp32 trên golden
-python -m cvmatch.cli eval bench --threads 4 --out research/reports/bench_cpu.md   # thời gian match theo cỡ pool (S05)
-python -m cvmatch.cli eval missing-defaults [--direction jd_to_cv]    # giá trị missing.cv_side_fixed cho rr-1.x (S02)
-```
+### Demo và sandbox
 
-Kế hoạch thí nghiệm (phần ghi đè config) ở `research/experiments/`: `retrieve_RT.yaml`, `rerank_R.yaml`, `reverse_RT_R.yaml`. Định dạng nhãn: `src/cvmatch/evaluation/labels/__init__.py`.
+\`\`\`bash
+cvmatch demo seed --fake-encoder
+cvmatch demo serve
+# Chay o cua so khac
+cvmatch demo scenarios
+cvmatch demo postman
+CVMATCH_FAKE_ENCODER=1 python -m pytest -q -m live
+\`\`\`
 
-## Lệnh khác
+Demo tạo 300 CV, 10 bản cập nhật và 30 JD tổng hợp trong database \`cvmatch_demo\`. Mở \`http://127.0.0.1:8090/docs\` hoặc import collection và environment sinh trong \`data/demo/postman/\`. Dùng \`cvmatch demo inspect <run_id>\` xem lại kết quả, hoặc \`cvmatch demo show <id>\` xem JSON gốc. Sandbox dùng cùng pipeline và database riêng để so sánh nhiều CV với một JD. [Hướng dẫn sandbox](tools/sandbox/README.md)
 
-```bash
-python -m cvmatch.cli config show                                   # bộ khoá phiên bản + config_hash
-python -m cvmatch.cli ingest cv <file|thư mục> [--kb-dir <snapshot>] [--fake-encoder]
-python -m cvmatch.cli ingest jd <file|thư mục> [--kb-dir <snapshot>] [--fake-encoder]
-python -m cvmatch.cli jd status <jd_id> closed
-python -m cvmatch.cli delete cv <cv_id>
-python -m cvmatch.cli retrieve jd <jd_id>                           # Luồng C, in top K
-python -m cvmatch.cli retrieve cv <cv_id>                           # Luồng D, in top K JD
-python -m cvmatch.cli rerank <retrieve_run_id>                      # Tầng 2 (cả hai chiều)
-python -m cvmatch.cli explain <rerank_run_id> <cv_id | jd_id>       # Tầng 3 (HR / ứng viên theo chiều)
-python -m cvmatch.cli eval golden [--bare] [--bench]                # golden BERTScore (G1)
-python -m cvmatch.cli eval coverage --cv <dir> --jd <dir> --out research/reports/coverage.md   # độ phủ Module 1 (T07)
-```
+## API
 
-## Test
+| Phương thức | Đường dẫn | Công dụng |
+| --- | --- | --- |
+| POST | \`/cv\`, \`/cv/batch\`, \`/jd\` | Nạp dữ liệu. CV trùng trả ID đã có, JD có nội dung không đổi giữ version. |
+| PATCH | \`/cv/{cv_id}\`, \`/jd/{jd_id}/status\` | Đổi tùy chọn nhận gợi ý của CV hoặc trạng thái JD. |
+| DELETE | \`/cv/{cv_id}\` | Xóa CV và các dữ liệu dẫn xuất. |
+| GET | \`/jd/{jd_id}/criteria\` | Lấy \`jd_version\` và các tiêu chí mới nhất để recruiter chọn \`criterion_id\`. |
+| POST | \`/match/jd/{jd_id}\` | Nhận \`K\`, \`N\`, \`include_cv_ids\`, \`exclude_cv_ids\`, lọc cứng và \`critical_criteria\`. |
+| POST | \`/match/cv/{cv_id}\` | Xếp hạng JD đang mở. Nhận \`include_jd_ids\`, \`exclude_jd_ids\`, lọc địa điểm và hình thức làm việc. |
+| POST | \`/match/cv:preview\` | Chạy match và giải thích trong giao dịch rollback để xem trước với CV tạm. |
+| GET | \`/match/{run_id}/cv/{cv_id}/explain\`, \`/match/{run_id}/jd/{jd_id}/explain\` | Giải thích HR hoặc ứng viên từ run đã lưu. \`force=true\` tạo lại giải thích. |
+| GET | \`/health\`, \`/jobs/{job_id}\` | Sức khỏe dịch vụ hoặc kết quả tác vụ nền. |
 
-```bash
-python -m pytest -q          # đơn vị + tích hợp DB (tự skip nếu không có Postgres)
-python -m pytest -m gpu      # cần bge-m3 thật (tải ~2,3 GB lần đầu)
-```
+\`critical_criteria\` chỉ áp dụng cho lượt match đó. Tiêu chí quyết định chưa đạt có thể hạ band và gắn cờ `gated`. Thứ tự ưu tiên band, trạng thái cổng trong band, rồi điểm thô giảm dần. Tiêu chí còn thiếu bằng chứng hoặc chỉ đạt một phần tạo cờ cần xác minh. Điểm hiển thị vẫn là điểm isotonic. \`views\` được tiếp nhận và trả cảnh báo \`views_ignored\`.
 
-## Cấu trúc
+Các item giữ \`score\`, \`band\` (\`high\` từ 70, \`mid\` từ 40, còn lại \`low\` theo config mặc định), \`cap_applied\`, \`flags\`, \`features\` và \`skills.met/partial/missing\`. \`features\` chứa các giá trị v2 hoặc \`null\` khi thiếu dữ liệu. Explain giữ \`sections\`, đồng thời thêm tiêu chí, bằng chứng và đóng góp. \`/health\` trả thêm \`model_rev\` và \`token_store\`.
 
-```
-service/
-├── src/cvmatch/     code (xem bảng dưới)
-├── config/          tham số YAML theo phiên bản (prep, retrieve, rr, explain) + patterns/
-├── migrations/      SQL đánh số
-├── tests/           unit/ integration/ gpu/ live/ + fixtures/
-├── docs/            design/ (thiết kế 00–12), plan/ (kế hoạch T00–T17)
-├── research/        experiments/ (kế hoạch ablation) + reports/ (kết quả đánh giá); không vào image
-└── data/demo/       dữ liệu demo (không commit)
-```
+## Rerank 6.0
 
-`core` (config, db, contracts, text, kb, models) ← `ingest` (Luồng A, B) · `retrieve` · `rerank` ← `explain` · `api`, `evaluation`.
-Các package chỉ trao đổi qua Postgres và `core/contracts.py`, không import chéo.
+- Model F dùng `rerank-12` gồm D1, B1, B_role, B_all, E1, C2a, C4, D3, A0, A1, C3a và A2. Model L dùng `rerank-L8` gồm D3, A0, A1, C3a, A2, C2d, C4d và E1 khi BERTScore lỗi hoặc quá thời gian.
+- BERTScore đo chức danh, trách nhiệm, mức liên quan của từng công việc và mức khớp toàn JD. E1 đo cosine tài liệu. Các feature còn lại dùng cấp bậc, công nghệ và thời gian có cấu trúc. DM hỗ trợ giải thích miền nghiệp vụ.
+- Giải thích HR nêu đoạn khớp miền và công việc chứa bằng chứng trách nhiệm, kèm độ liên quan. Giải thích ứng viên đánh dấu bằng chứng trách nhiệm nằm ở công việc khác nghề.
 
-Tên file theo việc nó làm; mã bước trong thiết kế ghi ở dòng đầu docstring của file. Bảng tra:
+## Nâng cấp và triển khai
 
-| Thiết kế | File |
-|---|---|
-| A1 kiểm schema · A2 chống trùng · A3 ẩn danh · A4 chuẩn hoá | `ingest/cv/validate.py` · `dedup.py` · `anonymize.py` · `normalize.py` |
-| A5 kỹ năng · A6 metadata · A7 gạch đầu dòng · A8 văn bản tài liệu | `ingest/cv/skills.py` · `meta.py` · `bullets.py` · `doc_text.py` |
-| A9 token BM25 · A10 embedding · A11 ghi DB | `ingest/cv/bm25_tokens.py` · `embed.py` · `write.py` (thứ tự chạy: `ingest/cv/pipeline.py`) |
-| B1–B3 kiểm schema, chuẩn hoá, văn bản truy vấn · B4 kỹ năng · B5 yêu cầu | `ingest/jd/prepare.py` · `skills.py` · `requirements.py` |
-| B6 trách nhiệm · B7 token + embedding · B8 kiểm tra, ghi DB | `ingest/jd/responsibilities.py` · `bm25_tokens.py`, `embed.py` · `write.py` |
-| Luồng C (JD → CV) · Luồng D (CV → JD) | `retrieve/jd_to_cvs.py` · `retrieve/cv_to_jds.py` |
-| Feature A1–A2 kỹ năng · B1–B3 vai trò, số năm, cấp bậc | `rerank/features/skill_match.py` · `experience_fit.py` |
-| Feature B4–B5 trách nhiệm, yêu cầu (BERTScore) · C1 học vấn | `rerank/features/sentence_match.py` · `education.py` |
-| RR1–RR6 · RR4 chốt điểm | `rerank/run.py` · `rerank/scoring.py` |
-| G2 golden qua cả pipeline | `evaluation/golden_pipeline.py` |
+Chạy \`cvmatch db migrate\` để áp dụng các migration đến 014. Với JD đã nạp theo v2, chạy `python -m cvmatch.ingest.jd.backfill_tokens` để bổ sung token cho nhóm kỹ năng và miền nghiệp vụ. Dữ liệu \`prep-1.x\` cần nạp lại để sinh tiêu chí, vector và token v2. Nếu Java đang quản lý liên kết \`cv_id\`, dùng luồng backfill của backend để đồng bộ lại các ID. Với kho độc lập, dùng \`cvmatch reprocess cv --from A8\` và \`cvmatch reprocess jd\`. Các run đã lưu vẫn có thể xem lại giải thích đã cache hoặc bản tóm tắt từ điểm và kỹ năng đã lưu.
 
-Lưu ý: chữ A/B ở `ingest` (bước nạp CV/JD) khác với A/B ở `rerank/features` (nhóm feature).
+\`\`\`bash
+docker build -t cvmatch-ai .
+\`\`\`
 
-**Lưu ý hiệu năng:** không dùng `cursor.executemany` khi ghi (pipeline mode của psycopg 3 bị trễ ~40 ms mỗi lần gọi trên Windows/Docker Desktop). Dùng `ingest.common.writer.insert_rows`.
+Image CPU chạy \`cvmatch api prod\`, đợi Postgres, migrate, nạp KB nếu thiếu và làm nóng encoder cùng hai ranker. PostgreSQL duy trì các chỉ mục retrieval. Đặt \`CVMATCH_DB_URL\`, \`CVMATCH_KB_DIR\`, khóa \`CVMATCH_HMAC_KEY\` và \`CVMATCH_SERVICE_TOKEN\` khi chạy production. Mọi endpoint trừ \`/health\` yêu cầu header \`X-Service-Token\`. Mount thư mục cache Hugging Face để dùng lại bge-m3.
+
+Sinh lại hợp đồng từ code mà không cần DB.
+
+\`\`\`bash
+python -c "import json; from pathlib import Path; from cvmatch.api.app import create_app; Path('openapi.json').write_text(json.dumps(create_app(token='', env='dev').openapi(), ensure_ascii=False, indent=2)+chr(10), encoding='utf-8')"
+\`\`\`
+
+## Đánh giá và huấn luyện
+
+\`\`\`bash
+cvmatch eval export-features --pairs pairs.jsonl --out features.csv --url "$EVAL_DB_URL"
+cvmatch eval train-ranker --features features.csv --out ./trained-models --model-rev my-revision --report training.json
+\`\`\`
+
+Mỗi dòng của \`pairs.jsonl\` có \`jd_id\`, \`cv_id\`, \`grade\`, \`label_source\` và \`split\`. Export đọc các CV/JD đã nạp trong DB đánh giá và ghi feature cùng lý do thiếu. Train xuất hai ranker và hai bộ isotonic theo revision đã chọn. Dùng \`cvmatch api run-e2e --help\`, \`cvmatch eval bench --help\` hoặc \`cvmatch eval golden --help\` để kiểm tra luồng và thời gian chạy.
+
+## Kiểm thử
+
+Chạy \`python -m pytest -q -p no:cacheprovider --basetemp <thu-muc-tam>\` với Postgres tại \`CVMATCH_DB_URL\` và \`CVMATCH_FAKE_ENCODER=1\`. Test tích hợp tạo database riêng cho từng test. Marker \`live\` dùng API demo đang chạy, marker \`gpu\` dùng bge-m3 thật.

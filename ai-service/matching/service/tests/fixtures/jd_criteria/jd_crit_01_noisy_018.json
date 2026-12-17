@@ -1,0 +1,52 @@
+{
+  "jd_id": "jd-018",
+  "title": "IT System Engineer",
+  "company_intro": "Techtronic Industries (Vietnam) Company Limited is hiring an infrastructure engineer in Ho Chi Minh City.\nThe local team works with regional and global IT teams.\nJoin Our Talent Network.\nApply through the listing with an English CV.",
+  "skills": [
+    {
+      "name": "Windows Server",
+      "required": true
+    },
+    {
+      "name": "Active Directory",
+      "required": true
+    },
+    {
+      "name": "Microsoft 365",
+      "required": true
+    },
+    {
+      "name": "VMware",
+      "required": false
+    }
+  ],
+  "requirements": [
+    "Bachelor's degree in Computer Science, Information Technology, or a related field. Equivalent practical experience is also acceptable.",
+    "Good knowledge of DNS and DHCP.",
+    "Basic knowledge of Linux server administration.",
+    "At least 2 years of professional experience."
+  ],
+  "preferred": [
+    "Familiarity with ServiceNow.",
+    "Familiarity with Microsoft Entra ID.",
+    "Familiarity with Veeam.",
+    "Basic knowledge of PowerShell."
+  ],
+  "responsibilities": [
+    "Support physical and virtual servers, VMware, storage, backup, and disaster recovery systems.",
+    "Not Now Allow",
+    "Provide basic support for Linux servers, including system monitoring and troubleshooting.",
+    "news, updates, and hot jobs through web push notifications",
+    "After allowing it, you will receive our lastest",
+    "Monitor Veeam backup activities and follow up on backup failures.",
+    "Build basic PowerShell scripts to automate daily IT tasks.",
+    "Maintain system documentation and IT asset/configuration records.",
+    "Apply now by uploading your CV."
+  ],
+  "benefits": [
+    "Company laptop",
+    "Shuttle bus",
+    "Health insurance",
+    "Annual leave"
+  ]
+}

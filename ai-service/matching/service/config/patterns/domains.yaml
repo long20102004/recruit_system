@@ -1,0 +1,101 @@
+# Matching v2 (rr-2.0): mien nghiep vu (G3) cua kinh nghiem CV va tieu chi domain cua JD (plan Q-1: dat o day, khong
+# them vao kb-builder). So khop tren ten cong ty + mo ta + bullet (chu thuong, co dau / bo dau).
+# `adjacent`: cap mien ke nhau -> G3 = 0,5. Can nguoi duy tri.
+domains:
+  fintech:
+    - fintech
+    - ngân hàng
+    - thanh toán
+    - ví điện tử
+    - chứng khoán
+    - tín dụng
+    - core banking
+    - banking
+    - payment
+    - e-wallet
+    - securities
+    - lending
+  insurance:
+    - bảo hiểm
+    - insurance
+  ecommerce:
+    - thương mại điện tử
+    - sàn thương mại
+    - bán lẻ
+    - e-commerce
+    - ecommerce
+    - retail
+    - marketplace
+  logistics:
+    - logistics
+    - vận tải
+    - giao hàng
+    - chuỗi cung ứng
+    - kho vận
+    - supply chain
+    - delivery
+    - warehouse
+  healthcare:
+    - y tế
+    - bệnh viện
+    - dược
+    - healthcare
+    - hospital
+    - medical
+    - pharma
+  education:
+    - giáo dục
+    - edtech
+    - học trực tuyến
+    - e-learning
+    - lms
+  telecom:
+    - viễn thông
+    - nhà mạng
+    - telecom
+    - telco
+  gaming:
+    - game
+    - trò chơi
+    - gaming
+  government:
+    - chính phủ
+    - dịch vụ công
+    - cơ quan nhà nước
+    - government
+    - public sector
+  manufacturing:
+    - sản xuất
+    - nhà máy
+    - manufacturing
+    - factory
+    - iot công nghiệp
+  automotive:
+    - ô tô
+    - xe điện
+    - automotive
+    - vehicle
+  media:
+    - truyền thông
+    - báo điện tử
+    - quảng cáo
+    - media
+    - advertising
+    - adtech
+  travel:
+    - du lịch
+    - đặt vé
+    - khách sạn
+    - travel
+    - booking
+    - hospitality
+  realestate:
+    - bất động sản
+    - real estate
+    - proptech
+adjacent:
+  - [fintech, insurance]
+  - [ecommerce, logistics]
+  - [ecommerce, travel]
+  - [media, gaming]
+  - [manufacturing, automotive]

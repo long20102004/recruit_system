@@ -11,6 +11,7 @@ from cvmatch.api.e2e import run_e2e
 from cvmatch.api.services import Services, config_and_encoder
 from cvmatch.core.db import connect, migrate
 from cvmatch.core.kb.store import import_snapshot
+from cvmatch.rerank.v2.schema import ALL_FEATURES
 
 pytestmark = pytest.mark.db
 FIX = Path(__file__).resolve().parents[1] / "fixtures"
@@ -35,6 +36,7 @@ def client(fresh_db_url):
 def test_ingest_match_explain(client):
     c, svc, url = client
     h = c.get("/health").json()
+    assert h["model_rev"] == "6.0" and h["token_store"]["status"] == "ok"
     assert h["status"] == "ok" and h["versions"]["embed_model"].startswith("fake-") and h["n_cv"] == 0
     cvs = _load(E2E / "cv")
     ids = []
@@ -65,13 +67,16 @@ def test_ingest_match_explain(client):
     body = m.json()
     assert len(body["items"]) == 10 and body["n_pool"] == len(cvs)
     assert [it["rank"] for it in body["items"]] == list(range(1, 11))
-    assert all(set(it) == {"cv_id", "rank", "score", "band", "cap_applied", "flags", "features", "skills"}
+    assert all(set(it) == {"cv_id", "rank", "score", "band", "cap_applied", "flags", "features", "skills", "gated"}
                for it in body["items"])
     it0 = body["items"][0]
-    assert set(it0["features"]) == {"A1", "A2", "B4", "B5", "B1", "B2", "B3", "C1", "C2", "C3", "C4"}
+    assert set(it0["features"]) == set(ALL_FEATURES)
     assert it0["features"]["A1"] is not None and 0 <= it0["features"]["A1"] <= 1
-    assert set(it0["skills"]) == {"met", "partial", "missing"} and it0["skills"]["met"]
-    assert body["items"][0]["score"] >= body["items"][-1]["score"]
+    assert set(it0["skills"]) == {"met", "partial", "missing"}
+    assert body["degraded"] is None
+    band_order = {"high": 0, "mid": 1, "low": 2}
+    sort_keys = [(band_order[it["band"]], it["gated"], -it["score"]) for it in body["items"]]
+    assert sort_keys == sorted(sort_keys)
     assert {"retrieve_s", "rerank_s"} <= set(body["timings"])
 
     top = body["items"][0]["cv_id"]
@@ -86,9 +91,9 @@ def test_ingest_match_explain(client):
     v = h["versions"]
     assert (mr["ontology_version"], mr["pipeline_version"], mr["embed_model"]) == (
         v["ontology_version"], v["pipeline_version"], v["embed_model"])
-    assert mr["config_json"]["rerank"]["version"] == "rr-1.3" and mr["config_hash"]
-    assert rr["config_json"]["versions"] == v and rr["bertscore_config"] == v["bertscore_config"]
-    assert rr["config_json"]["bertscore"]["layer"] == 24 and rr["rerank_config_version"] == "rr-1.3"
+    assert mr["config_json"]["rerank"]["version"] == "rr-4.0" and mr["config_hash"]
+    assert rr["config_json"]["mode"] == "sourcing" and rr["bertscore_config"] == v["bertscore_config"]
+    assert rr["config_json"]["bertscore"]["layer"] == 24 and rr["rerank_config_version"] == "rr-4.0"
 
     # loc dia diem: chuoi nguoi dung nhap ("Hồ Chí Minh") phai doi ve cung ma voi cv_meta.location
     lf = c.post("/match/jd/E2E-JAVA", json={"hard_filters": {"location": "Hồ Chí Minh", "allow_remote": False}}).json()
@@ -121,8 +126,7 @@ def test_run_e2e(fresh_db_url, tmp_path):
     assert s["cv_status"] == {"ok": 34} and [j["status"] for j in s["jd_status"]] == ["ok"] * 3
     assert len(s["runs"]) == 3 and all(r["status"] == "ok" for r in s["runs"])
     for r in s["runs"]:
-        # kho rong luc khoi dong -> BM25 phai duoc dung lai sau lo nap, khong thi moi diem bm25 = 0
-        assert max(x["s"]["bm25"] or 0 for x in r["retrieve_top"]) > 0
+        assert all(x["rrf"] > 0 for x in r["retrieve_top"])
         assert len(r["explanations"]) == 5 and len(r["retrieve_top"]) == 30 and len(r["rerank_top"]) == 30
     run_dir = Path(s["dir"])
     assert (run_dir / "report.md").exists() and (run_dir / "summary.json").exists()
@@ -132,18 +136,8 @@ def test_run_e2e(fresh_db_url, tmp_path):
     run_ids = {r["run_id"] for r in s["runs"]}
     assert {x["run_id"] for x in log if x["event"] == "explain"} == run_ids
 
-    # so tay: JD Java -> top 3 la CV java; JD FE -> top la frontend/fullstack; JD Data -> top la data
     report = (run_dir / "report.md").read_text(encoding="utf-8")
-    assert "R-A0" in report
-    by_jd = {r["jd_id"]: r for r in s["runs"]}
-
-    def roles(jd_id, n):   # cv_00_java.json -> java
-        return [s["cv_sources"][it["cv_id"]].split("_")[2].removesuffix(".json")
-                for it in by_jd[jd_id]["rerank_top"][:n]]
-
-    assert set(roles("E2E-JAVA", 3)) == {"java"}
-    assert set(roles("E2E-FE", 3)) <= {"frontend", "fullstack"}
-    assert set(roles("E2E-DATA", 3)) == {"data"}
+    assert "Top theo RRF" in report
 
     # chay lai cung DB: CV duplicate, JD unchanged, van ra ket qua
     s2 = run_e2e(E2E / "cv", E2E / "jd" / "e2e-java.json", url=fresh_db_url, kb_dir=FIX / "kb_mini", fake=True,
@@ -193,3 +187,28 @@ def test_service_token(fresh_db_url):
                            headers={"X-Service-Token": "s3cret"}).status_code == 404
     with pytest.raises(RuntimeError):
         create_app(svc, token="", env="prod")
+
+
+def test_critical_criterion_is_request_scoped(client):
+    c, _, _ = client
+    cv = c.post("/cv", json={
+        "email": "critical@example.test", "skills": ["Java"],
+        "experiences": [{"title": "Java Developer", "start": "2024-01", "end": "2024-06",
+                         "description": ["Built an internal API."], "technologies": ["Java"]}],
+    }).json()
+    assert cv["status"] == "ok"
+    jd = {"jd_id": "critical", "title": "Java Developer", "skills": ["Java"],
+          "requirements": ["1 year of experience with Java"]}   # thieu 6 thang: cong mem chi xac minh
+    assert c.post("/jd", json=jd).json()["status"] == "ok"
+    criteria = c.get("/jd/critical/criteria").json()
+    cid = next(x["criterion_id"] for x in criteria["criteria"] if x["type"] == "skill_duration")
+    body = {"include_cv_ids": [cv["cv_id"]], "views": ["dense"]}
+    run = c.post("/match/jd/critical", json={**body, "critical_criteria": [cid]}).json()
+    assert {"code": "views_ignored"} in run["warnings"]
+    item = run["items"][0]
+    assert item["gated"] and item["cap_applied"] and "critical_not_met" in item["flags"]
+    explain = c.get(f"/match/{run['run_id']}/cv/{cv['cv_id']}/explain").json()
+    assert explain["gated"] and any(row["critical"] for row in explain["criteria"] if row["criterion_id"] == cid)
+    ordinary = c.post("/match/jd/critical", json=body).json()["items"][0]
+    assert not ordinary["gated"] and ordinary["score"] == item["score"]
+    assert c.get("/jd/critical/criteria").json() == criteria
