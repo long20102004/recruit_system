@@ -20,7 +20,7 @@ const TABS: ReadonlyArray<{ key: NotifTab; label: string }> = [
   { key: "unread", label: "Chưa đọc" },
   { key: "application", label: "Ứng tuyển" },
   { key: "interview", label: "Phỏng vấn" },
-  { key: "alert", label: "Job alert" },
+  { key: "alert", label: "Cảnh báo việc làm" },
   { key: "company", label: "Công ty" },
 ];
 

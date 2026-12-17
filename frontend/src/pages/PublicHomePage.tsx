@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ApplyModal, Button, EmptyNote, JobCard, JobLogo, SiteHeader } from "../components/common";
+import { ApplyModal, Button, EmptyNote, JobCard, JobLogo, LoginPromptModal, SiteHeader } from "../components/common";
 import { MAX_PAGE_SIZE, jobsApi, matchingApi, type JobDto, type MatchDto } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { mapJob, mapMatch } from "../utils/mappers";
 import { filterJobs, jobById, matchForJob } from "../utils/jobs";
 import { pct } from "../utils/format";
-import { accountPath, loginPath } from "../utils/account";
+import { accountPath } from "../utils/account";
 
 type SortMode = "newest" | "match";
 
@@ -120,11 +120,13 @@ export function PublicHomePage() {
   }
 
   const [applying, setApplying] = useState(false);
+  const [loginPrompt, setLoginPrompt] = useState(false);
 
   /** Ứng viên: mở modal ứng tuyển (C05); khách: đăng nhập; recruiter/admin: về trang quản lý. */
   function goApply() {
     if (!user) {
-      navigate(selected ? loginPath(`/candidate/jobs/${selected.id}`) : "/login");
+      if (selected) setLoginPrompt(true);
+      else navigate("/login");
       return;
     }
     if (isCandidate) {
@@ -290,8 +292,7 @@ export function PublicHomePage() {
                     {isRecruiter ? "Trang tuyển dụng" : "Ứng tuyển"}
                   </Button>
                   {!user ? (
-                    // Trang chi tiết chỉ dành cho ứng viên đã đăng nhập.
-                    <Button variant="ghost" to={loginPath(`/candidate/jobs/${selected.id}`)}>Xem chi tiết</Button>
+                    <Button variant="ghost" to={`/jobs/${selected.id}`}>Xem chi tiết</Button>
                   ) : null}
                 </div>
                 <dl style={{ margin: "18px 0 0", display: "grid", gridTemplateColumns: "120px 1fr", gap: "8px 12px", fontSize: 14 }}>
@@ -334,6 +335,9 @@ export function PublicHomePage() {
           onClose={() => setApplying(false)}
           onApplied={() => { setApplying(false); toast("Đã gửi đơn. Nhà tuyển dụng sẽ nhận được thông báo."); }}
         />
+      ) : null}
+      {loginPrompt && selected ? (
+        <LoginPromptModal jobTitle={selected.title} redirect={`/candidate/jobs/${selected.id}`} onClose={() => setLoginPrompt(false)} />
       ) : null}
     </>
   );

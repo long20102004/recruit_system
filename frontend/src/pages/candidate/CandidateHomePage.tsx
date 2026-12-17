@@ -299,7 +299,7 @@ export function CandidateHomePage() {
               )}
             </section>
             <section className="card stack" style={{ gap: 10, background: "var(--brand-soft)", borderColor: "#cdd6f0" }}>
-              <h4>Job alert</h4>
+              <h4>Cảnh báo việc làm</h4>
               <p className="small" style={{ color: "var(--brand-deep)" }}>Nhận thông báo khi có việc mới khớp kỹ năng và khu vực bạn quan tâm.</p>
               <Link to="/candidate/alerts" className="btn btn-p btn-sm" style={{ alignSelf: "flex-start" }}>Quản lý job alert</Link>
             </section>

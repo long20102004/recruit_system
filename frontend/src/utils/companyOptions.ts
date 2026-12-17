@@ -3,6 +3,12 @@ export const INDUSTRIES = ["Fintech", "Thương mại điện tử", "Outsourcin
 export const COMPANY_SIZES = ["Dưới 50", "50 – 100", "100 – 300", "300 – 500 nhân viên", "Trên 500 nhân viên"];
 export const COMPANY_TYPES = ["Product", "Outsourcing", "Agency"];
 
+/** Danh sách lựa chọn kèm giá trị đang lưu nếu nó nằm ngoài danh sách cố định (dữ liệu cũ/seed), để ô chọn không hiện trống. */
+export function withCurrent(options: readonly string[], current: string | null | undefined): string[] {
+  const v = (current ?? "").trim();
+  return v && !options.includes(v) ? [v, ...options] : [...options];
+}
+
 export const EMPTY_COMPANY_INFO = {
   companyName: "", phone: "", businessModel: "IN_HOUSE" as const, companySize: "", industry: "", website: "", description: "", termsAccepted: false,
 };

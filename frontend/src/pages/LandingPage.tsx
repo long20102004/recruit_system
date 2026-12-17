@@ -4,7 +4,6 @@ import { Button, EmptyNote, JobCard, SiteHeader } from "../components/common";
 import { MAX_PAGE_SIZE, jobsApi, type JobDto } from "../api/client";
 import { useToast } from "../context/ToastContext";
 import { mapJob } from "../utils/mappers";
-import { loginPath } from "../utils/account";
 
 const CANDIDATE_STEPS = [
   {
@@ -232,7 +231,7 @@ export function LandingPage() {
                     key={job.id}
                     job={job}
                     delayMs={i * 40}
-                    onClick={() => navigate(loginPath(`/candidate/jobs/${job.id}`))}
+                    onClick={() => navigate(`/jobs/${job.id}`)}
                   />
                 ))}
               </div>

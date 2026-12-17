@@ -28,6 +28,8 @@ export function RecruiterHomePage() {
   const canReadCompany = can("COM_COMPANY:VIEW");
   const [companyStatus, setCompanyStatus] = useState<CompanyVerificationStatus | null>(null);
   const [now] = useState(() => Date.now());
+  /** Chưa tải xong thì hiện "…" thay vì số 0 / "Chưa có", tránh hiểu nhầm. */
+  const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
     const [s, j, a] = await Promise.all([
@@ -41,7 +43,7 @@ export function RecruiterHomePage() {
   }, [days, canReadJobs, canReadApps]);
 
   useEffect(() => {
-    load().catch((e) => toast(e instanceof Error ? e.message : "Không tải được dashboard"));
+    load().catch((e) => toast(e instanceof Error ? e.message : "Không tải được dashboard")).finally(() => setLoaded(true));
   }, [load, toast]);
 
   useEffect(() => {
@@ -113,19 +115,19 @@ export function RecruiterHomePage() {
 
       <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 20 }}>
         <div className="stat"><p className="l">Tin đang mở</p>
-          <p className="v">{stats?.openJobsCount ?? jobs.filter((j) => j.status === "PUBLISHED").length}</p>
+          <p className="v">{loaded ? stats?.openJobsCount ?? jobs.filter((j) => j.status === "PUBLISHED").length : "…"}</p>
           <p className="tiny muted">{drafts ? `${drafts} tin nháp` : "Hiển thị trên trang tìm việc"}</p></div>
         <div className="stat"><p className="l">Đơn mới ({days} ngày)</p>
-          <p className="v">{newApps}</p>
+          <p className="v">{loaded ? newApps : "…"}</p>
           <p className="tiny muted">
             Tổng {stats?.applicationsCount ?? apps.length} đơn
             {stats?.previousPeriodApplicationsCount != null ? ` · Kỳ trước: ${stats.previousPeriodApplicationsCount}` : ""}
           </p></div>
         <div className="stat"><p className="l">Chờ xử lý</p>
-          <p className="v">{stats?.pendingApplicationsCount ?? count("SUBMITTED")}</p>
+          <p className="v">{loaded ? stats?.pendingApplicationsCount ?? count("SUBMITTED") : "…"}</p>
           <p className="tiny muted">Đơn Đã nộp / Đang xem xét</p></div>
         <div className="stat"><p className="l">Phỏng vấn AI</p>
-          <p className="v">{stats?.completedInterviewsCount ?? 0}</p>
+          <p className="v">{loaded ? stats?.completedInterviewsCount ?? 0 : "…"}</p>
           <p className="tiny muted">
             {stats?.averageInterviewScore != null
               ? `Điểm TB ${stats.averageInterviewScore.toFixed(1)}/10 · ${stats?.questionsCount ?? 0} câu hỏi`
@@ -153,7 +155,7 @@ export function RecruiterHomePage() {
               <Link to="/recruiter/jobs" className="small" style={{ color: "var(--brand)", fontWeight: 650 }}>Tất cả tin</Link>
             </Can>
           </div>
-          {jobs.length === 0 ? <p className="small muted">Chưa có tin. Hãy đăng vị trí mới.</p> : jobs.slice(0, 5).map((j) => {
+          {!loaded ? <p className="small muted">Đang tải…</p> : jobs.length === 0 ? <p className="small muted">Chưa có tin. Hãy đăng vị trí mới.</p> : jobs.slice(0, 5).map((j) => {
             const b = jobBadge(j.status);
             return (
               <div key={j.id} className="between" style={{ padding: "10px 0", borderTop: "1px solid var(--line)" }}>
@@ -195,7 +197,9 @@ export function RecruiterHomePage() {
           <h2 style={{ fontSize: 22 }}>Đơn ứng tuyển mới</h2>
           <Link to="/recruiter/candidates" className="btn btn-link">Quản lý đơn →</Link>
         </div>
-        {recent.length === 0 ? (
+        {!loaded ? (
+          <EmptyNote>Đang tải…</EmptyNote>
+        ) : recent.length === 0 ? (
           <EmptyNote>Chưa có đơn ứng tuyển.</EmptyNote>
         ) : (
           <div className="tbl-box">

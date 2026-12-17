@@ -10,7 +10,7 @@ import {
   type CompanyVerificationStatus,
 } from "../../api/mock/recruiterMock";
 import { useToast } from "../../context/ToastContext";
-import { COMPANY_SIZES, COMPANY_TYPES, INDUSTRIES } from "../../utils/companyOptions";
+import { COMPANY_SIZES, COMPANY_TYPES, INDUSTRIES, withCurrent } from "../../utils/companyOptions";
 import { initials } from "../../utils/format";
 
 const OVERTIME_OPTIONS = ["Không OT", "Có OT", "Linh hoạt"];
@@ -269,7 +269,7 @@ export function RecruiterCompanyPage() {
                   onChange={(e) => setForm({ ...form, industry: e.target.value })}
                 >
                   <option value="">Chọn</option>
-                  {INDUSTRIES.map((item) => (
+                  {withCurrent(INDUSTRIES, form.industry).map((item) => (
                     <option key={item} value={item}>
                       {item}
                     </option>
@@ -285,7 +285,7 @@ export function RecruiterCompanyPage() {
                   onChange={(e) => setForm({ ...form, size: e.target.value })}
                 >
                   <option value="">Chọn</option>
-                  {COMPANY_SIZES.map((item) => (
+                  {withCurrent(COMPANY_SIZES, form.size).map((item) => (
                     <option key={item} value={item}>
                       {item}
                     </option>
@@ -301,7 +301,7 @@ export function RecruiterCompanyPage() {
                   onChange={(e) => setForm({ ...form, companyType: e.target.value })}
                 >
                   <option value="">Chọn</option>
-                  {COMPANY_TYPES.map((item) => (
+                  {withCurrent(COMPANY_TYPES, form.companyType).map((item) => (
                     <option key={item} value={item}>
                       {item}
                     </option>

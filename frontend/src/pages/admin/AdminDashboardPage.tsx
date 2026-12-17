@@ -76,7 +76,7 @@ export function AdminDashboardPage() {
               <div className="between" style={{ marginBottom: 8 }}>
                 <h3 style={{ fontSize: 18 }}>
                   Công ty chờ duyệt
-                  <span className="count">{pendingCompanies?.length ?? 0}</span>
+                  <span className="count">{pendingCompanies?.length ?? "…"}</span>
                 </h3>
                 <Link to="/admin/companies" className="small" style={{ color: "var(--brand)", fontWeight: 650 }}>
                   Mở hàng chờ

@@ -216,7 +216,7 @@ export function CandidateJobAlertsPage() {
             }}
           >
             <div>
-              <h1 style={{ fontSize: 34 }}>Job alert</h1>
+              <h1 style={{ fontSize: 34 }}>Cảnh báo việc làm</h1>
               <p className="muted" style={{ marginTop: 6 }}>
                 Nhận thông báo khi có tin mới khớp tiêu chí. Tối đa {MAX_JOB_ALERTS} job alert (
                 {alerts?.length ?? 0}/{MAX_JOB_ALERTS}).

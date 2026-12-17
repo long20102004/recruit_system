@@ -45,5 +45,6 @@ export { GoogleSignInButton } from "./GoogleSignInButton";
 export { GoogleAuthBlock } from "./GoogleAuthBlock";
 export { Pager } from "./Pager";
 export { ApplyModal, type ApplyTarget } from "./ApplyModal";
+export { LoginPromptModal } from "./LoginPromptModal";
 export { MockNote } from "./MockNote";
 export { CompanyInfoFields } from "./CompanyInfoFields";

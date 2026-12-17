@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
@@ -14,6 +14,7 @@ import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { accountPath, loginPath } from "./utils/account";
 import { PublicHomePage } from "./pages/PublicHomePage";
 import { LandingPage } from "./pages/LandingPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 import { CandidateHomePage } from "./pages/candidate/CandidateHomePage";
 import { CandidateCvPage } from "./pages/candidate/CandidateCvPage";
 import { CandidateCvEditorPage } from "./pages/candidate/CandidateCvEditorPage";
@@ -89,6 +90,15 @@ function JobsGate() {
   return <PublicHomePage />;
 }
 
+/** Chi tiết việc làm công khai: khách xem được mô tả đầy đủ; ứng viên đã đăng nhập dùng bản /candidate/jobs/:id. */
+function JobDetailGate() {
+  const { user, loading } = useAuth();
+  const { jobId } = useParams();
+  if (loading) return <main className="page">Đang tải…</main>;
+  if (user?.accountType === "CANDIDATE") return <Navigate to={`/candidate/jobs/${jobId}`} replace />;
+  return <CandidateJobDetailPage />;
+}
+
 function HomeGate() {
   const { user, loading } = useAuth();
   if (loading) return <main className="page">Đang tải…</main>;
@@ -101,6 +111,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<HomeGate />} />
       <Route path="/jobs" element={<JobsGate />} />
+      <Route path="/jobs/:jobId" element={<JobDetailGate />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/register/recruiter" element={<RegisterRecruiterPage />} />
@@ -453,7 +464,7 @@ function AppRoutes() {
           </RequireAuth>
         }
       />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

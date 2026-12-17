@@ -199,7 +199,7 @@ export function CompanyListPage() {
                     <span className="logo" style={{ background: "var(--paper)" }}>{c.logo}</span>
                     <div>
                       <p className="disp" style={{ fontSize: 19 }}>{c.name}</p>
-                      <p className="small muted">{c.industry} · {c.size}</p>
+                      <p className="small muted">{[c.industry, c.size].filter(Boolean).join(" · ") || "Chưa cập nhật lĩnh vực"}</p>
                     </div>
                     <p className="small" style={{ color: "var(--ink-soft)" }}>{c.tagline}</p>
                     <div className="row" style={{ gap: 6 }}>

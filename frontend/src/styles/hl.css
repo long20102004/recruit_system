@@ -81,8 +81,9 @@ textarea.input{height:auto;min-height:110px;padding:10px 12px;resize:vertical;li
 .search .btn{min-height:52px;padding:0 28px;font-size:15px}
 
 /* tabs */
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
-.tab{padding:12px 14px;font-weight:600;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;background:none;border-top:0;border-left:0;border-right:0;cursor:pointer;font-family:var(--font-body)}
+/* Đường kẻ dưới vẽ bằng inset shadow để tab không phải tràn -1px (tràn làm hiện thanh cuộn dọc thừa). */
+.tabs{display:flex;gap:4px;box-shadow:inset 0 -1px 0 var(--line);overflow-x:auto;overflow-y:hidden}
+.tab{padding:12px 14px;font-weight:600;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;background:none;border-top:0;border-left:0;border-right:0;cursor:pointer;font-family:var(--font-body)}
 .tab-on{color:var(--ink);border-bottom-color:var(--brand)}
 .count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--sky);font-size:11.5px;font-weight:700;margin-left:6px;color:var(--ink-soft)}
 
@@ -92,6 +93,12 @@ textarea.input{height:auto;min-height:110px;padding:10px 12px;resize:vertical;li
 .tbl th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--surface)}
 .tbl td{padding:14px;border-bottom:1px solid var(--line);vertical-align:middle}
 .tbl tr:last-child td{border-bottom:0}
+/* Bảng người dùng quản trị: 7 cột, cho cuộn ngang thay vì bóp chữ xuống nhiều dòng. */
+.admin-users-tbl{min-width:1180px}
+.admin-users-tbl th,.admin-users-tbl td.small{white-space:nowrap}
+.admin-users-tbl td:first-child{min-width:240px}
+.admin-users-tbl td:nth-child(3){white-space:normal;min-width:140px}
+.admin-users-tbl td .badge{white-space:nowrap}
 
 /* app shell */
 .app{display:flex;flex-wrap:wrap;align-items:stretch;min-height:100%}

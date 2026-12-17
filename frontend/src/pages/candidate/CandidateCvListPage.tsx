@@ -334,9 +334,11 @@ export function CandidateCvListPage() {
           </div>
         )}
 
-        <div className="note note-warn small">
-          Không thể xóa CV đang đính kèm trong đơn ứng tuyển chưa kết thúc.
-        </div>
+        {cvs?.some((c) => c.inActiveApplication) ? (
+          <div className="note note-warn small">
+            Không thể xóa CV đang đính kèm trong đơn ứng tuyển chưa kết thúc.
+          </div>
+        ) : null}
       </div>
 
       {viewingCv ? (
@@ -351,7 +353,7 @@ export function CandidateCvListPage() {
           className="cvt-dialog"
         >
           <div className="scrim" onClick={() => setPickOpen(false)} />
-          <div className="modal stack cvt-modal-md" style={{ gap: 16 }}>
+          <div className="modal stack cvt-modal-md cvt-modal-pick" style={{ gap: 16 }}>
             <div className="between">
               <div>
                 <h2 id="cv-pick-tpl-title" style={{ fontSize: 22 }}>

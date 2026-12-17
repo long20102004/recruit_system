@@ -244,7 +244,9 @@ export function RecruiterCandidatesPage() {
       ) : null}
 
       <Panel>
-        {filtered.length === 0 ? (
+        {data === null ? (
+          <EmptyNote>Đang tải…</EmptyNote>
+        ) : filtered.length === 0 ? (
           <EmptyNote>
             {apps.length === 0
               ? "Chưa có ứng viên nộp hồ sơ."

@@ -103,8 +103,8 @@ export function AdminUsersPage() {
         <EmptyNote>Không có người dùng phù hợp.</EmptyNote>
       ) : (
         <div className="tbl-box">
-          <table className="tbl">
-            <thead><tr><th>Người dùng</th><th>Loại tài khoản</th><th>Vai trò</th><th>Email</th><th>Đăng ký</th><th>Trạng thái</th><th style={{ textAlign: "right" }}>Thao tác</th></tr></thead>
+          <table className="tbl admin-users-tbl">
+            <thead><tr><th>Người dùng</th><th>Loại tài khoản</th><th>Vai trò</th><th>Xác thực email</th><th>Đăng ký</th><th>Trạng thái</th><th style={{ textAlign: "right" }}>Thao tác</th></tr></thead>
             <tbody>
               {data.content.map((u) => {
                 const st = STATUS[u.status] ?? { label: u.status, cls: "badge" };
@@ -135,7 +135,7 @@ export function AdminUsersPage() {
                           <>
                             <button type="button" className="btn btn-g btn-sm" disabled={busy} onClick={() => setAssigning(u)}>Gán quyền</button>
                             {u.status === "ACTIVE" ? (
-                              <button type="button" className="btn btn-g btn-sm" disabled={busy} onClick={() => void resetPassword(u)}>Reset mật khẩu</button>
+                              <button type="button" className="btn btn-g btn-sm" disabled={busy} onClick={() => void resetPassword(u)}>Đặt lại mật khẩu</button>
                             ) : null}
                           </>
                         )}

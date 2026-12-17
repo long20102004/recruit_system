@@ -93,12 +93,12 @@ export function CompanyDetailPage() {
     }
   }
 
-  function openJob(jobId: string, title: string) {
+  function openJob(jobId: string) {
     if (user?.accountType === "CANDIDATE") {
       navigate(`/candidate/jobs/${jobId}`);
       return;
     }
-    navigate(`/jobs?keyword=${encodeURIComponent(title)}`);
+    navigate(`/jobs/${jobId}`);
   }
 
   return (
@@ -168,7 +168,7 @@ export function CompanyDetailPage() {
                 <p style={{ color: "var(--line)" }}>{company.tagline}</p>
                 <div className="row small" style={{ gap: "6px 18px", color: "var(--line)" }}>
                   <span>{company.city}</span>
-                  <span>{company.size}</span>
+                  {company.size ? <span>{company.size}</span> : null}
                   <span>{company.workMode}</span>
                   <span>{company.website}</span>
                 </div>
@@ -297,7 +297,7 @@ export function CompanyDetailPage() {
                           key={job.id}
                           job={job}
                           delayMs={idx * 40}
-                          onClick={() => openJob(job.id, job.title)}
+                          onClick={() => openJob(job.id)}
                         />
                       ))}
                       <Link to="/jobs" className="btn btn-g" style={{ alignSelf: "center" }}>
@@ -313,9 +313,9 @@ export function CompanyDetailPage() {
                   <h4>Thông tin chung</h4>
                   <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "120px 1fr", gap: 10, fontSize: 14 }}>
                     <dt className="muted">Ngành</dt>
-                    <dd style={{ margin: 0 }}>{company.industry}</dd>
+                    <dd style={{ margin: 0 }}>{company.industry || <span className="muted">Chưa cập nhật</span>}</dd>
                     <dt className="muted">Quy mô</dt>
-                    <dd style={{ margin: 0 }}>{company.size}</dd>
+                    <dd style={{ margin: 0 }}>{company.size || <span className="muted">Chưa cập nhật</span>}</dd>
                     <dt className="muted">Thành lập</dt>
                     <dd style={{ margin: 0 }}>{company.founded}</dd>
                     <dt className="muted">Ngày làm việc</dt>

@@ -468,7 +468,10 @@ public class JobServiceImpl implements JobService {
         if (job.getSalaryMin() == null && job.getSalaryMax() == null) {
             return "Thỏa thuận";
         }
+        // Kiểu Việt Nam: dấu chấm phân cách hàng nghìn (15.000.000), không dùng dấu phẩy kiểu Anh.
         DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.US);
+        symbols.setGroupingSeparator('.');
+        symbols.setDecimalSeparator(',');
         DecimalFormat df = new DecimalFormat("#,###", symbols);
         String currency = job.getCurrency() != null ? job.getCurrency() : "VND";
         if (job.getSalaryMin() != null && job.getSalaryMax() != null) {
