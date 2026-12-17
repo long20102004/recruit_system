@@ -8,6 +8,7 @@ import {
   TextInput,
   TextSelect,
   TextTextarea,
+  Loading,
 } from "../../components/common";
 import { jobsApi } from "../../api/client";
 import { useToast } from "../../context/ToastContext";
@@ -237,7 +238,7 @@ export function RecruiterJobEditorPage() {
       </div>
 
       {loading ? (
-        <p className="muted">Đang tải thông tin tin tuyển dụng…</p>
+        <Loading label="Đang tải thông tin tin tuyển dụng…" />
       ) : null}
 
       <div

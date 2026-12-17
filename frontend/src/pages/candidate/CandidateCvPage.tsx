@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { SiteHeader, UploadZone } from "../../components/common";
+import { SiteHeader, UploadZone, Loading } from "../../components/common";
 import { cvsApi, type CandidateProfileDto, type CvFormDto } from "../../api/client";
 import { useToast } from "../../context/ToastContext";
 import { CvProfileEditor } from "./CvProfileEditor";
@@ -256,7 +256,7 @@ export function CandidateCvPage() {
           </ol>
 
           {!loaded ? (
-            <p className="cvu-muted">Đang tải hồ sơ…</p>
+            <Loading label="Đang tải hồ sơ…" />
           ) : (
             <>
               <section className="cvu-top">

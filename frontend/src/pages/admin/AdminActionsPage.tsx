@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { EmptyNote, Pager, RecruiterLayout, Table } from "../../components/common";
+import { EmptyNote, Pager, RecruiterLayout, Table, Loading } from "../../components/common";
 import { rbacApi, type ActionDto } from "../../api/client";
 import { useToast } from "../../context/ToastContext";
 import { errorText } from "./rbacLabels";
@@ -32,7 +32,7 @@ export function AdminActionsPage() {
           <p className="muted">Ba loại hành động cố định, dùng chung cho mọi màn hình.</p>
         </div>
       </div>
-      {!items ? <EmptyNote>Đang tải…</EmptyNote> : items.length === 0 ? <EmptyNote>Không có hành động phù hợp.</EmptyNote> : (
+      {!items ? <Loading variant="block" label="Đang tải…" /> : items.length === 0 ? <EmptyNote>Không có hành động phù hợp.</EmptyNote> : (
         <div ref={listStart}>
         <Table>
           <thead><tr><th style={{ width: 60 }}>STT</th><th>Mã</th><th>Tên</th><th>Ý nghĩa</th></tr></thead>

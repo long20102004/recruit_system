@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { AuthAside, AuthForm, AuthPage, AuthPanel, Button, Field, TextInput } from "../components/common";
+import { AuthAside, AuthForm, AuthPage, AuthPanel, Button, Field, TextInput, Loading } from "../components/common";
 import { ApiError, invitationApi, PASSWORD_HINT, PASSWORD_RULE, type InvitationInfoDto } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -26,7 +26,7 @@ export function InvitationPage() {
     return () => { active = false; };
   }, [token]);
 
-  if (loading || (!info && !error)) return <main className="wrap page-hl muted">Đang tải…</main>;
+  if (loading || (!info && !error)) return <main className="wrap page-hl"><Loading variant="page" label="Đang tải…" /></main>;
   if (info && user && user.email.toLowerCase() === info.email) return <Navigate to="/invitations" replace />;
 
   async function onRegister() {

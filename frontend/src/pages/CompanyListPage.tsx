@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { EmptyNote, Pager, SiteHeader } from "../components/common";
+import { EmptyNote, Pager, SiteHeader, Loading } from "../components/common";
 import { listCompanies, type CompanyDto } from "../api/mock/companyMock";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -175,7 +175,7 @@ export function CompanyListPage() {
           </div>
 
           {companies === null ? (
-            <p className="muted">Đang tải danh sách công ty…</p>
+            <Loading label="Đang tải danh sách công ty…" />
           ) : paged.length === 0 ? (
             <EmptyNote>
               Không tìm thấy công ty khớp bộ lọc hiện tại.{" "}

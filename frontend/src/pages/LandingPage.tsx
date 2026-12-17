@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Button, EmptyNote, JobCard, SiteHeader } from "../components/common";
+import { Button, EmptyNote, JobCard, SiteHeader, Loading } from "../components/common";
 import { MAX_PAGE_SIZE, jobsApi, type JobDto } from "../api/client";
 import { useToast } from "../context/ToastContext";
 import { mapJob } from "../utils/mappers";
@@ -215,7 +215,7 @@ export function LandingPage() {
               </Link>
             </div>
             {loading ? (
-              <p className="muted small">Đang tải việc làm nổi bật…</p>
+              <Loading label="Đang tải việc làm nổi bật…" />
             ) : featuredJobs.length === 0 ? (
               <EmptyNote>Hiện chưa có việc làm đang tuyển.</EmptyNote>
             ) : (

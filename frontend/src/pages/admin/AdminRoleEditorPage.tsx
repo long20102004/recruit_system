@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { EmptyNote, RecruiterLayout } from "../../components/common";
+import { RecruiterLayout, Loading } from "../../components/common";
 import { rbacApi, type MatrixDto, type RbacRoleDto, type RoleInput } from "../../api/client";
 import type { RecruiterNavKey } from "../../components/common/RecruiterLayout";
 import { useAuth } from "../../context/AuthContext";
@@ -112,7 +112,7 @@ function RoleEditor({ site, roleId }: { site: RoleSite; roleId: number | null })
             : <p className="muted">{site.createHint}</p>}
         </div>
       </div>
-      {loadError ? <div className="note note-warn" role="alert">{loadError}</div> : !matrix ? <EmptyNote>Đang tải…</EmptyNote> : (
+      {loadError ? <div className="note note-warn" role="alert">{loadError}</div> : !matrix ? <Loading variant="block" label="Đang tải…" /> : (
         <form style={{ display: "flex", flexDirection: "column", gap: 20 }} onSubmit={(e) => { e.preventDefault(); void save(); }}>
           <section className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <h2 style={{ fontSize: 20 }}>Thông tin vai trò</h2>

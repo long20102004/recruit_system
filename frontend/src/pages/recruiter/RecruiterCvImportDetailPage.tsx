@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, cvImportsApi } from "../../api/client";
-import { Button, Chip, EmptyNote, PageHead, Panel, RecruiterLayout } from "../../components/common";
+import { Button, Chip, EmptyNote, PageHead, Panel, RecruiterLayout, Loading } from "../../components/common";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import type { CvImportBatchDetailDto, CvImportErrorCode, CvImportItemDto, CvImportItemStatus } from "../../types";
@@ -323,7 +323,7 @@ function Detail({ id }: { id: number }) {
         description={batch && <>{batch.createdByName ?? `Người dùng #${batch.createdById}`} · {new Date(batch.createdAt).toLocaleString("vi-VN")} · CV tự xoá sau 90 ngày kể từ ngày tải</>}
         actions={batch && canDelete && <Button variant="soft" className="btn-d" disabled={itemActionsLocked || busyItems.length > 0 || pendingUploads > 0 || starting} onClick={() => void removeBatch()}>{deletingBatch ? "Đang xoá…" : "Xoá đợt"}</Button>}
       />
-      {loading && <p role="status">Đang tải đợt nhập CV…</p>}
+      {loading && <Loading label="Đang tải đợt nhập CV…" />}
       {notFound && <p role="alert">Không tìm thấy đợt</p>}
       {loadError && <div role="alert"><p>{loadError}</p><Button variant="soft" onClick={() => void loadDetail()}>Thử tải lại</Button></div>}
       {batch && !notFound && <>

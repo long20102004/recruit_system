@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { EmptyNote, Pager, RecruiterLayout } from "../../components/common";
+import { EmptyNote, Pager, RecruiterLayout, Loading } from "../../components/common";
 import { useToast } from "../../context/ToastContext";
 import { usePagedQuery } from "../../hooks/usePagedQuery";
 import {
@@ -197,7 +197,7 @@ export function AdminQuestionBankPage() {
       </div>
 
       {data === null ? (
-        <p className="muted">Đang tải…</p>
+        <Loading label="Đang tải…" />
       ) : (
         <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
           <div ref={listRef} style={{ flex: "1 1 480px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>

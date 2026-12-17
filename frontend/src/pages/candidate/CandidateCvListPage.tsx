@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { CvTemplateThumb } from "../../components/CvTemplateThumb";
 import { CvPreviewThumb } from "../../components/CvPreviewThumb";
 import { CvViewerModal } from "../../components/CvViewerModal";
-import { SiteHeader } from "../../components/common";
+import { SiteHeader, Loading } from "../../components/common";
 import {
   MAX_CANDIDATE_CVS,
   cvTemplatesApi,
@@ -221,7 +221,7 @@ export function CandidateCvListPage() {
         </div>
 
         {cvs === null ? (
-          <p className="muted">Đang tải…</p>
+          <Loading label="Đang tải…" />
         ) : (
           <div
             style={{
@@ -396,7 +396,7 @@ export function CandidateCvListPage() {
             </div>
 
             {loadingTemplates ? (
-              <p className="muted">Đang tải danh sách mẫu CV…</p>
+              <Loading label="Đang tải danh sách mẫu CV…" />
             ) : !templates || templates.length === 0 ? (
               <p className="note note-warn small">
                 Hiện chưa có mẫu CV nào đang bật. Bạn vẫn có thể tiếp tục tạo CV.

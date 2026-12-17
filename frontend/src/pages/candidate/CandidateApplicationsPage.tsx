@@ -5,7 +5,7 @@ import {
   type ApplicationDto,
   type ApplicationHistoryDto,
 } from "../../api/client";
-import { Pager, SiteHeader } from "../../components/common";
+import { Pager, SiteHeader, Loading } from "../../components/common";
 import { useToast } from "../../context/ToastContext";
 import { usePagedQuery } from "../../hooks/usePagedQuery";
 import { applicationBadge, initials, shortDate } from "../../utils/format";
@@ -119,7 +119,7 @@ export function CandidateApplicationsPage() {
         </div>
 
         {data === null ? (
-          <p className="muted">Đang tải…</p>
+          <Loading label="Đang tải…" />
         ) : (
           <div ref={listRef} className={loading ? "list-loading" : undefined}>
             {shown.length === 0 ? (

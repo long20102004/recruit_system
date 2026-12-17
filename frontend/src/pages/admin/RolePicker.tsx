@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Loading } from "../../components/common";
 import type { RbacRoleDto } from "../../api/client";
 import { matchText } from "./listFilter";
 
@@ -51,7 +52,7 @@ export function RolePicker({ roles, picked, onChange }: {
                 <td>{r.name}{r.status === "HIDDEN" ? <span className="tiny muted"> (đang ẩn, không cấp quyền)</span> : null}</td>
               </tr>
             ))}
-            {rows.length === 0 ? <tr><td colSpan={4} className="small muted">{roles ? "Không có vai trò phù hợp." : "Đang tải…"}</td></tr> : null}
+            {rows.length === 0 ? <tr><td colSpan={4} className="small muted">{roles ? "Không có vai trò phù hợp." : <Loading label="Đang tải vai trò…" />}</td></tr> : null}
           </tbody>
         </table>
       </div>

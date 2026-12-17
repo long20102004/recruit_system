@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { Brand, Button, CompanyInfoFields, Field, TextInput } from "../components/common";
+import { Brand, Button, CompanyInfoFields, Field, TextInput, Loading } from "../components/common";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { ApiError, invitationApi, type AccountType, type CompanyInfoInput } from "../api/client";
@@ -24,7 +24,7 @@ export function ChooseRolePage() {
     return () => { active = false; };
   }, [userId]);
 
-  if (loading) return <main className="wrap page-hl muted">Đang tải…</main>;
+  if (loading) return <main className="wrap page-hl"><Loading variant="page" label="Đang tải…" /></main>;
   if (!user) return <Navigate to="/login" replace />;
   if (user.roleChosen !== false) return <Navigate to={accountPath(user)} replace />;
 

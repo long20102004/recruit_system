@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { CvTemplateThumb } from "../../components/CvTemplateThumb";
-import { SiteHeader } from "../../components/common";
+import { SiteHeader, Loading } from "../../components/common";
 import {
   cvTemplatesApi,
   cvsApi,
@@ -357,7 +357,7 @@ export function CandidateCvEditorPage() {
           </div>
 
           {!loaded ? (
-            <p className="cvu-muted">Đang tải CV…</p>
+            <Loading label="Đang tải CV…" />
           ) : loadError ? (
             <div className="cvu-card cvu-stack">
               <p>{loadError}</p>
@@ -437,7 +437,7 @@ export function CandidateCvEditorPage() {
                     {switchingTemplate ? <span className="cvu-tiny cvu-muted">Đang đổi…</span> : null}
                   </div>
                   {!templatesLoaded ? (
-                    <p className="cvu-tiny cvu-muted">Đang tải danh sách mẫu…</p>
+                    <Loading label="Đang tải danh sách mẫu…" />
                   ) : templates.length === 0 ? (
                     <p className="cvu-help">Chưa có mẫu CV khả dụng.</p>
                   ) : (

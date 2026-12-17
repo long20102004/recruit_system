@@ -7,7 +7,7 @@ import {
   type NotificationType,
   type ProfileDto,
 } from "../api/client";
-import { SiteHeader } from "../components/common";
+import { SiteHeader, Loading } from "../components/common";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { initials } from "../utils/format";
@@ -108,7 +108,7 @@ export function AccountSettingsPage() {
 
         <main style={{ flex: "999 1 520px", minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
           {loadError ? <p className="note note-warn">{loadError}</p> : null}
-          {!profile && !loadError ? <p className="muted">Đang tải…</p> : null}
+          {!profile && !loadError ? <Loading label="Đang tải…" /> : null}
           {profile ? (
             <>
               <InfoSection profile={profile} onSaved={(p) => { setProfile(p); void refreshUser(); }} />
@@ -344,7 +344,7 @@ function NotificationSection() {
             </tbody>
           </table>
         </div>
-      ) : !error ? <p className="muted">Đang tải…</p> : null}
+      ) : !error ? <Loading label="Đang tải…" /> : null}
       {error ? <p className="note note-warn" role="alert">{error}</p> : null}
       <div className="row" style={{ justifyContent: "flex-end" }}>
         <button type="submit" className="btn btn-p" disabled={!dirty || saving}>

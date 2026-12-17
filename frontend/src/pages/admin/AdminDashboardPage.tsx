@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getAdminDashboard, type AdminDashboardData } from "../../api/mock/adminMock";
 import { listCompanies, type CompanyDto } from "../../api/mock/companyMock";
-import { EmptyNote, RecruiterLayout } from "../../components/common";
+import { EmptyNote, RecruiterLayout, Loading } from "../../components/common";
 import { useToast } from "../../context/ToastContext";
 import { shortDate } from "../../utils/format";
 
@@ -48,7 +48,7 @@ export function AdminDashboardPage() {
       </div>
 
       {dashboard === null ? (
-        <p className="muted">Đang tải số liệu…</p>
+        <Loading label="Đang tải số liệu…" />
       ) : (
         <>
           <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 20 }}>
@@ -83,7 +83,7 @@ export function AdminDashboardPage() {
                 </Link>
               </div>
               {pendingCompanies === null ? (
-                <p className="muted small">Đang tải…</p>
+                <Loading label="Đang tải…" />
               ) : pendingCompanies.length === 0 ? (
                 <EmptyNote>Không có công ty nào đang chờ duyệt.</EmptyNote>
               ) : (

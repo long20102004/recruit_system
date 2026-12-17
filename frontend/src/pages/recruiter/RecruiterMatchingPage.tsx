@@ -9,7 +9,8 @@ import {
   PageHead,
   Panel,
   RecruiterLayout,
-  TextSelect, Can
+  TextSelect, Can,
+  Loading,
 } from "../../components/common";
 import {
   MAX_PAGE_SIZE,
@@ -30,6 +31,8 @@ export function RecruiterMatchingPage() {
   const [jobId, setJobId] = useState<number | "">("");
   const [matches, setMatches] = useState<MatchDto[]>([]);
   const [busy, setBusy] = useState(false);
+  const [jobsLoading, setJobsLoading] = useState(true);
+  const [matchesLoading, setMatchesLoading] = useState(false);
 
   useEffect(() => {
     (canReadOwnJobs ? jobsApi.mine({ size: MAX_PAGE_SIZE }) : jobsApi.list({ size: MAX_PAGE_SIZE }))
@@ -37,15 +40,18 @@ export function RecruiterMatchingPage() {
         setJobs(list);
         if (list[0]) setJobId(list[0].id);
       })
-      .catch((e) => toast(e.message));
+      .catch((e) => toast(e.message))
+      .finally(() => setJobsLoading(false));
   }, [toast, canReadOwnJobs]);
 
   useEffect(() => {
     if (!jobId) return;
+    setMatchesLoading(true);
     matchingApi
       .forJob(Number(jobId), { size: MAX_PAGE_SIZE })
       .then((p) => setMatches(p.content))
-      .catch(() => setMatches([]));
+      .catch(() => setMatches([]))
+      .finally(() => setMatchesLoading(false));
   }, [jobId]);
 
   async function run() {
@@ -81,10 +87,12 @@ export function RecruiterMatchingPage() {
           <Field label="Chọn tin tuyển dụng">
             <TextSelect
               value={jobId}
+              disabled={jobsLoading}
               onChange={(e) =>
                 setJobId(e.target.value ? Number(e.target.value) : "")
               }
             >
+              {jobsLoading ? <option value="">Đang tải tin tuyển dụng…</option> : null}
               {jobs.map((j) => (
                 <option key={j.id} value={j.id}>
                   {j.title}
@@ -93,7 +101,9 @@ export function RecruiterMatchingPage() {
             </TextSelect>
           </Field>
 
-          {matches.length === 0 ? (
+          {jobsLoading || matchesLoading ? (
+            <Loading variant="block" label="Đang tải kết quả matching…" />
+          ) : matches.length === 0 ? (
             <EmptyNote>
               Chưa có kết quả. Bấm “Chạy matching” để ghép ứng viên với tin đã
               chọn.

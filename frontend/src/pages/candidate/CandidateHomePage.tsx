@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ApplyModal, Button, EmptyNote, JobCard, JobLogo, SiteHeader, type ApplyTarget } from "../../components/common";
+import { ApplyModal, Button, EmptyNote, JobCard, JobLogo, SiteHeader, type ApplyTarget, Loading } from "../../components/common";
 import {
   MAX_PAGE_SIZE,
   applicationsApi,
@@ -340,7 +340,7 @@ export function CandidateHomePage() {
                 </div>
               </EmptyNote>
             ) : list.length === 0 && (loadingMore || (!showingMatches && !near.loaded)) ? (
-              <EmptyNote>Đang tải việc làm…</EmptyNote>
+              <Loading variant="block" label="Đang tải việc làm…" />
             ) : list.length === 0 ? (
               <EmptyNote>Chưa có tin phù hợp.</EmptyNote>
             ) : (

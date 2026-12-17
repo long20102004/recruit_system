@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { applicationsApi, type ApplicationDto, type PageDto } from "../../api/client";
-import { EmptyNote, Pager, RecruiterLayout, Table } from "../../components/common";
+import { EmptyNote, Pager, RecruiterLayout, Table, Loading } from "../../components/common";
 
 export function RecruiterInterviewResultsPage() {
   const [page, setPage] = useState(0);
@@ -25,7 +25,7 @@ export function RecruiterInterviewResultsPage() {
     <RecruiterLayout active="interviewResults">
       <h1>Kết quả phỏng vấn</h1>
       {error ? <p role="alert">{error}</p> : results == null ? (
-        <p role="status">Đang tải kết quả…</p>
+        <Loading label="Đang tải kết quả…" />
       ) : results.totalElements === 0 ? (
         <EmptyNote>Chưa có đơn ứng tuyển nào có kết quả phỏng vấn.</EmptyNote>
       ) : (

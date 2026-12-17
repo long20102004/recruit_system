@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { EmptyNote, MockNote, SiteHeader } from "../../components/common";
+import { EmptyNote, MockNote, SiteHeader, Loading } from "../../components/common";
 import {
   MAX_JOB_ALERTS,
   jobAlertsMock,
@@ -224,7 +224,7 @@ export function CandidateJobAlertsPage() {
             </div>
 
             {alerts === null ? (
-              <p className="muted">Đang tải…</p>
+              <Loading label="Đang tải…" />
             ) : alerts.length === 0 ? (
               <EmptyNote>
                 Bạn chưa có job alert nào. Tạo alert ở biểu mẫu bên cạnh để nhận thông báo việc mới.

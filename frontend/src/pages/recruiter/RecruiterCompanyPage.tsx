@@ -1,6 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
-import { RecruiterLayout } from "../../components/common";
+import { RecruiterLayout, Loading } from "../../components/common";
 import {
   getCompanyProfile,
   updateCompanyProfile,
@@ -134,7 +134,7 @@ export function RecruiterCompanyPage() {
   return (
     <RecruiterLayout active="company">
       {!company || !form ? (
-        <p className="muted">Đang tải hồ sơ công ty…</p>
+        <Loading label="Đang tải hồ sơ công ty…" />
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div className="page-head" style={{ marginBottom: 0 }}>

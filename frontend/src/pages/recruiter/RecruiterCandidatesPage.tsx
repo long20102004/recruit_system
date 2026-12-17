@@ -10,6 +10,7 @@ import {
   SplitActions,
   Table,
   TextSelect,
+  Loading,
 } from "../../components/common";
 import {
   applicationsApi,
@@ -245,7 +246,7 @@ export function RecruiterCandidatesPage() {
 
       <Panel>
         {data === null ? (
-          <EmptyNote>Đang tải…</EmptyNote>
+          <Loading variant="block" label="Đang tải…" />
         ) : filtered.length === 0 ? (
           <EmptyNote>
             {apps.length === 0

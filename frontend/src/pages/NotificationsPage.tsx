@@ -5,7 +5,7 @@ import {
   type NotificationCategory,
   type NotificationDto,
 } from "../api/client";
-import { EmptyNote, Pager, RecruiterLayout, SiteHeader } from "../components/common";
+import { EmptyNote, Pager, RecruiterLayout, SiteHeader, Loading } from "../components/common";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useNotificationStream } from "../hooks/useNotificationStream";
@@ -197,7 +197,7 @@ export function NotificationsPage() {
       </div>
 
       {items === null ? (
-        <p className="muted">Đang tải…</p>
+        <Loading label="Đang tải…" />
       ) : items.length === 0 ? (
         <EmptyNote>
           {tab === "unread"

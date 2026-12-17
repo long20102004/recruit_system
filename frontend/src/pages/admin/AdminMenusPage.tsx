@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { Can, EmptyNote, Pager, RecruiterLayout, Table } from "../../components/common";
+import { Can, EmptyNote, Pager, RecruiterLayout, Table, Loading } from "../../components/common";
 import { rbacApi, type AccountType, type MenuDto, type MenuInput, type ScreenDto } from "../../api/client";
 import { useToast } from "../../context/ToastContext";
 import { notifyMenusChanged } from "../../hooks/useMenus";
@@ -144,7 +144,7 @@ export function AdminMenusPage() {
             options: [{ value: "NONE", label: "Không thuộc nhóm" }, ...groups.map((g) => ({ value: String(g.id), label: g.name }))] },
           { label: "Trạng thái", value: status, onChange: setStatus, options: [{ value: "ACTIVE", label: "Hiện" }, { value: "HIDDEN", label: "Ẩn" }] },
         ]} />
-      {!items ? <EmptyNote>Đang tải…</EmptyNote> : topRows.length === 0 ? <EmptyNote>Không có menu phù hợp.</EmptyNote> : (
+      {!items ? <Loading variant="block" label="Đang tải…" /> : topRows.length === 0 ? <EmptyNote>Không có menu phù hợp.</EmptyNote> : (
         <div ref={listStart}>
         <Table>
           <thead><tr><th>Menu</th><th>Loại</th><th>Đích</th><th>Thứ tự</th><th>Trạng thái</th><th style={{ textAlign: "right" }}>Thao tác</th></tr></thead>

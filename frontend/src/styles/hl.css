@@ -437,3 +437,13 @@ html:has([aria-modal="true"]),html:has([aria-modal="true"]) body{overflow:hidden
 /* Khối chữ nằm sát đáy (vùng gradient tối nhất), phần trên để lộ ảnh. */
 .auth-split-aside-photo{justify-content:flex-start}
 .auth-split-aside-photo > div{margin-top:auto}
+
+/* Loading dùng chung (components/common/Loading.tsx). */
+.loading{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}
+.loading-inline{padding:6px 0}
+.loading-block{justify-content:center;padding:28px;border:1px dashed var(--line-strong);background:var(--surface)}
+.loading-page{justify-content:center;min-height:50vh}
+.loading-spinner{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid var(--line-strong);border-top-color:var(--brand);animation:loading-spin .8s linear infinite}
+@keyframes loading-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.loading-spinner{animation:loading-pulse 1.4s ease-in-out infinite alternate}}
+@keyframes loading-pulse{from{opacity:.35}to{opacity:1}}

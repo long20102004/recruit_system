@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Link } from "react-router-dom";
-import { EmptyNote, Pager, SiteHeader } from "../../components/common";
+import { EmptyNote, Loading, Pager, SiteHeader } from "../../components/common";
 import { interviewsApi, type EvaluationDto, type PageDto, type SessionDto, type SessionSummaryDto } from "../../api/client";
 import { useToast } from "../../context/ToastContext";
 import { shortDate } from "../../utils/format";
@@ -121,8 +121,10 @@ export function CandidateInterviewPage() {
               <button type="submit" className="btn btn-p" disabled={busy}>{busy ? "Đang tạo…" : linkedApplication ? "Bắt đầu phỏng vấn" : "Bắt đầu phiên luyện"}</button>
             </form>
             <div style={{ flex: "999 1 520px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-              <h2 style={{ fontSize: 22 }}>Lịch sử phiên<span className="count">{historyData?.totalElements ?? 0}</span></h2>
-              {history.length === 0 ? (
+              <h2 style={{ fontSize: 22 }}>Lịch sử phiên<span className="count">{historyData ? historyData.totalElements : "…"}</span></h2>
+              {historyData === null ? (
+                <Loading variant="block" label="Đang tải lịch sử phiên…" />
+              ) : history.length === 0 ? (
                 <EmptyNote>Chưa có phiên nào. Bắt đầu một phiên luyện ở bên trái.</EmptyNote>
               ) : (
                 <div className="tbl-box">

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EmptyNote, Pager, RecruiterLayout } from "../../components/common";
+import { EmptyNote, Pager, RecruiterLayout, Loading } from "../../components/common";
 import { interviewsApi } from "../../api/client";
 import { usePagedQuery } from "../../hooks/usePagedQuery";
 
@@ -68,7 +68,7 @@ export function RecruiterInterviewsPage() {
       </div>
 
       {data === null ? (
-        <p className="muted">Đang tải…</p>
+        <Loading label="Đang tải…" />
       ) : shown.length === 0 ? (
         <EmptyNote>{debouncedQ || topic || level ? "Không có câu hỏi khớp bộ lọc." : "Chưa có câu hỏi trong hệ thống."}</EmptyNote>
       ) : (

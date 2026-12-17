@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { EmptyNote, RecruiterLayout } from "../../components/common";
+import { EmptyNote, RecruiterLayout, Loading } from "../../components/common";
 import { MAX_PAGE_SIZE, applicationsApi, type ApplicationDto } from "../../api/client";
 import {
   getApplicationDetailMock,
@@ -172,7 +172,7 @@ export function RecruiterApplicationDetailPage() {
   return (
     <RecruiterLayout active="candidates">
       {loading ? (
-        <p className="muted">Đang tải chi tiết đơn ứng tuyển…</p>
+        <Loading label="Đang tải chi tiết đơn ứng tuyển…" />
       ) : !app || !detail ? (
         <EmptyNote>
           <p>Không tìm thấy đơn ứng tuyển.</p>

@@ -8,6 +8,7 @@ import {
   Pager,
   RecruiterLayout,
   Table,
+  Loading,
 } from "../../components/common";
 import { jobsApi, type JobDto } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
@@ -165,7 +166,7 @@ export function RecruiterJobsPage() {
       </div>
 
       {data === null ? (
-        <EmptyNote>Đang tải…</EmptyNote>
+        <Loading variant="block" label="Đang tải…" />
       ) : (
         <div ref={listRef} className={loading ? "list-loading" : undefined}>
           {jobs.length === 0 ? (

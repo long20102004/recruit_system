@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { RecruiterLayout } from "../../components/common";
+import { RecruiterLayout, Loading } from "../../components/common";
 import {
   getCompanyProfile,
   saveCompanyDraft,
@@ -127,7 +127,7 @@ export function CompanyRegisterPage() {
   return (
     <RecruiterLayout active="company">
       {!company || !form ? (
-        <p className="muted">Đang tải thông tin đăng ký công ty…</p>
+        <Loading label="Đang tải thông tin đăng ký công ty…" />
       ) : (
         <div style={{ display: "flex", gap: 28, flexWrap: "wrap", alignItems: "flex-start" }}>
           <form

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Loading } from "./Loading";
 import { Link } from "react-router-dom";
 import { ApiError, MAX_CANDIDATE_CVS, applicationsApi, cvsApi, type CvDocumentDto } from "../../api/client";
 
@@ -86,7 +87,7 @@ export function ApplyModal({
           <fieldset style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
             <legend className="lbl" style={{ marginBottom: 8 }}>CV gửi kèm</legend>
             {!cvLoaded ? (
-              <p className="small muted">Đang tải CV…</p>
+              <Loading label="Đang tải CV…" />
             ) : hasCv ? (
               cvs.map((c) => {
                 const selected = c.id === cvId;

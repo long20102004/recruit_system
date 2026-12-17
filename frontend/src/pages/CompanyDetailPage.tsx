@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { MAX_PAGE_SIZE, jobsApi, type JobDto } from "../api/client";
 import { followCompany, getCompany, unfollowCompany, type CompanyDto } from "../api/mock/companyMock";
-import { EmptyNote, JobCard, SiteHeader } from "../components/common";
+import { EmptyNote, JobCard, SiteHeader, Loading } from "../components/common";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { mapJob } from "../utils/mappers";
@@ -116,7 +116,7 @@ export function CompanyDetailPage() {
         </div>
       ) : company === null ? (
         <div className="wrap page-hl">
-          <p className="muted">Đang tải thông tin công ty…</p>
+          <Loading label="Đang tải thông tin công ty…" />
         </div>
       ) : (
         <>
@@ -282,7 +282,7 @@ export function CompanyDetailPage() {
                   </div>
 
                   {remoteJobs === null ? (
-                    <p className="muted">Đang tải danh sách việc làm…</p>
+                    <Loading label="Đang tải danh sách việc làm…" />
                   ) : visibleJobs.length === 0 ? (
                     <EmptyNote>
                       Hiện chưa có tin tuyển dụng phù hợp cho {company.name}.{" "}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { cvImportsApi } from "../../api/client";
-import { Button, EmptyNote, PageHead, Panel, RecruiterLayout } from "../../components/common";
+import { Button, EmptyNote, PageHead, Panel, RecruiterLayout, Loading } from "../../components/common";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import type { CvImportBatchDto, CvImportRunStatus } from "../../types";
@@ -82,7 +82,7 @@ export function RecruiterCvImportPage() {
         ))}
       </div>
       {loading || loadError || batches.length === 0 ? <Panel>
-        {loading ? <p className="muted" role="status">Đang tải danh sách đợt…</p> : null}
+        {loading ? <Loading label="Đang tải danh sách đợt…" /> : null}
         {!loading && loadError ? (
           <div role="alert"><p>{loadError}</p><Button variant="soft" onClick={() => void loadBatches()}>Thử tải lại</Button></div>
         ) : null}

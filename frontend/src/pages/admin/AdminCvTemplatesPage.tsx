@@ -8,7 +8,7 @@ import {
   type CvTemplateType,
 } from "../../api/client";
 import { CvTemplateThumb } from "../../components/CvTemplateThumb";
-import { EmptyNote, RecruiterLayout } from "../../components/common";
+import { EmptyNote, RecruiterLayout, Loading } from "../../components/common";
 import { useToast } from "../../context/ToastContext";
 import { shortDate } from "../../utils/format";
 
@@ -411,7 +411,7 @@ export function AdminCvTemplatesPage() {
       </div>
 
       {templates === null ? (
-        <p className="muted">Đang tải danh sách mẫu CV…</p>
+        <Loading label="Đang tải danh sách mẫu CV…" />
       ) : templates.length === 0 ? (
         <EmptyNote>Chưa có mẫu CV nào. Nhấn “+ Thêm mẫu” để tạo mới.</EmptyNote>
       ) : (

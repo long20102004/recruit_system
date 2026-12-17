@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { Loading } from "./components/common";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
@@ -69,7 +70,7 @@ function RequireAuth({
 }) {
   const { user, loading, can, loggedOut } = useAuth();
   const location = useLocation();
-  if (loading) return <main className="wrap page-hl muted">Đang tải…</main>;
+  if (loading) return <main className="wrap page-hl"><Loading variant="page" label="Đang tải…" /></main>;
   // Vừa bấm đăng xuất: về trang chủ, không mở trang đăng nhập kèm ?redirect.
   if (!user) return <Navigate to={loggedOut ? "/" : loginPath(location.pathname + location.search)} replace />;
   if (user.roleChosen === false) return <Navigate to="/choose-role" replace />;
@@ -85,7 +86,7 @@ function RequireAuth({
 function JobsGate() {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <main className="page">Đang tải…</main>;
+  if (loading) return <main className="page"><Loading variant="page" label="Đang tải…" /></main>;
   if (user?.accountType === "CANDIDATE") return <Navigate to={`/candidate${location.search}`} replace />;
   return <PublicHomePage />;
 }
@@ -94,14 +95,14 @@ function JobsGate() {
 function JobDetailGate() {
   const { user, loading } = useAuth();
   const { jobId } = useParams();
-  if (loading) return <main className="page">Đang tải…</main>;
+  if (loading) return <main className="page"><Loading variant="page" label="Đang tải…" /></main>;
   if (user?.accountType === "CANDIDATE") return <Navigate to={`/candidate/jobs/${jobId}`} replace />;
   return <CandidateJobDetailPage />;
 }
 
 function HomeGate() {
   const { user, loading } = useAuth();
-  if (loading) return <main className="page">Đang tải…</main>;
+  if (loading) return <main className="page"><Loading variant="page" label="Đang tải…" /></main>;
   if (user) return <Navigate to={accountPath(user)} replace />;
   return <LandingPage />;
 }

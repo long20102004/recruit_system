@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Can, EmptyNote, Pager, RecruiterLayout, Table } from "../../components/common";
+import { Can, EmptyNote, Pager, RecruiterLayout, Table, Loading } from "../../components/common";
 import { rbacApi, type AccountType, type ActionCode, type ActionDto, type ScreenDto, type ScreenInput } from "../../api/client";
 import { useToast } from "../../context/ToastContext";
 import { notifyMenusChanged } from "../../hooks/useMenus";
@@ -106,7 +106,7 @@ export function AdminScreensPage() {
             options: [{ value: "BUILT_IN", label: "Có sẵn" }, { value: "CUSTOM", label: "Tự thêm" }] },
           { label: "Trạng thái", value: status, onChange: setStatus, options: [{ value: "ACTIVE", label: "Đang dùng" }, { value: "HIDDEN", label: "Ẩn" }] },
         ]} />
-      {!items ? <EmptyNote>Đang tải…</EmptyNote> : rows.length === 0 ? <EmptyNote>Không có màn hình phù hợp.</EmptyNote> : (
+      {!items ? <Loading variant="block" label="Đang tải…" /> : rows.length === 0 ? <EmptyNote>Không có màn hình phù hợp.</EmptyNote> : (
         <div ref={listStart}>
         <Table>
           <thead><tr><th style={{ width: 60 }}>STT</th><th>Màn hình</th><th>Hành động</th><th>Đường dẫn</th><th>Trạng thái</th><th style={{ textAlign: "right" }}>Thao tác</th></tr></thead>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ApplyModal, Button, Can, EmptyNote, JobLogo, LoginPromptModal, SiteHeader } from "../../components/common";
+import { ApplyModal, Button, Can, EmptyNote, JobLogo, LoginPromptModal, SiteHeader, Loading } from "../../components/common";
 import { MAX_PAGE_SIZE, jobsApi, matchingApi } from "../../api/client";
 import { savedJobsMock } from "../../api/mock/candidateMock";
 import { useAuth } from "../../context/AuthContext";
@@ -149,7 +149,7 @@ export function CandidateJobDetailPage() {
         </nav>
 
         {loading ? (
-          <EmptyNote>Đang tải tin tuyển dụng…</EmptyNote>
+          <Loading variant="block" label="Đang tải tin tuyển dụng…" />
         ) : !job ? (
           <EmptyNote>Không tìm thấy tin tuyển dụng này.</EmptyNote>
         ) : (

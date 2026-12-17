@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { EmptyNote, JobLogo, SiteHeader } from "../../components/common";
+import { EmptyNote, JobLogo, SiteHeader, Loading } from "../../components/common";
 import { savedJobsMock, type SavedJobItem } from "../../api/mock/candidateMock";
 import { useToast } from "../../context/ToastContext";
 
@@ -95,7 +95,7 @@ export function CandidateSavedJobsPage() {
         </div>
 
         {jobs === null ? (
-          <p className="muted">Đang tải…</p>
+          <Loading label="Đang tải…" />
         ) : shown.length === 0 ? (
           <EmptyNote>
             <p style={{ fontWeight: 650 }}>

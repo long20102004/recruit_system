@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Button, EmptyNote, RecruiterLayout, Can } from "../../components/common";
+import { Button, EmptyNote, RecruiterLayout, Can, Loading } from "../../components/common";
 import {
   MAX_PAGE_SIZE,
   applicationsApi,
@@ -155,7 +155,7 @@ export function RecruiterHomePage() {
               <Link to="/recruiter/jobs" className="small" style={{ color: "var(--brand)", fontWeight: 650 }}>Tất cả tin</Link>
             </Can>
           </div>
-          {!loaded ? <p className="small muted">Đang tải…</p> : jobs.length === 0 ? <p className="small muted">Chưa có tin. Hãy đăng vị trí mới.</p> : jobs.slice(0, 5).map((j) => {
+          {!loaded ? <Loading label="Đang tải…" /> : jobs.length === 0 ? <p className="small muted">Chưa có tin. Hãy đăng vị trí mới.</p> : jobs.slice(0, 5).map((j) => {
             const b = jobBadge(j.status);
             return (
               <div key={j.id} className="between" style={{ padding: "10px 0", borderTop: "1px solid var(--line)" }}>
@@ -198,7 +198,7 @@ export function RecruiterHomePage() {
           <Link to="/recruiter/candidates" className="btn btn-link">Quản lý đơn →</Link>
         </div>
         {!loaded ? (
-          <EmptyNote>Đang tải…</EmptyNote>
+          <Loading variant="block" label="Đang tải…" />
         ) : recent.length === 0 ? (
           <EmptyNote>Chưa có đơn ứng tuyển.</EmptyNote>
         ) : (

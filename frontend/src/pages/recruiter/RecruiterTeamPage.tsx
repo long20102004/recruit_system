@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Can, EmptyNote, RecruiterLayout, Table } from "../../components/common";
+import { Can, EmptyNote, RecruiterLayout, Table, Loading } from "../../components/common";
 import { companyMemberApi, companyMembershipApi, type InvitationDto, type InvitationStatus, type MemberDto } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
@@ -94,7 +94,7 @@ export function RecruiterTeamPage() {
         </div>
       </div>
 
-      {loadError ? <div className="note note-warn" role="alert">{loadError}</div> : !members ? <EmptyNote>Đang tải…</EmptyNote> : (
+      {loadError ? <div className="note note-warn" role="alert">{loadError}</div> : !members ? <Loading variant="block" label="Đang tải…" /> : (
         <>
           <ListFilters keyword={keyword} onKeyword={setKeyword} placeholder="Tìm theo tên hoặc email" shown={rows.length} total={members.length}
             onClear={() => { setKeyword(""); setRoleId(""); }}

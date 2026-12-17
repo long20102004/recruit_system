@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { Brand } from "../components/common";
+import { Brand, Loading } from "../components/common";
 import { ApiError, invitationApi, type InvitationDto } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -23,7 +23,7 @@ export function InvitationsPage() {
     return () => { active = false; };
   }, [userId, toast]);
 
-  if (loading) return <main className="wrap page-hl muted">Đang tải…</main>;
+  if (loading) return <main className="wrap page-hl"><Loading variant="page" label="Đang tải…" /></main>;
   if (!user) return <Navigate to={loginPath("/invitations")} replace />;
 
   async function accept(i: InvitationDto) {
@@ -65,7 +65,7 @@ export function InvitationsPage() {
           <p className="kicker">{user.email}</p>
           <h1 style={{ fontSize: 32, marginTop: 4 }}>Lời mời vào công ty</h1>
         </div>
-        {items === null ? <p className="muted">Đang tải…</p> : items.length === 0 ? (
+        {items === null ? <Loading label="Đang tải…" /> : items.length === 0 ? (
           <div className="card stack" style={{ gap: 8 }}>
             <p style={{ fontWeight: 650 }}>Không có lời mời nào đang chờ.</p>
             {user.accountType === "COMPANY" && user.companyId == null && user.roleChosen !== false && home === "/invitations"

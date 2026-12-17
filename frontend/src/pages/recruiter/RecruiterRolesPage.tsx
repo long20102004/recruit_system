@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Can, EmptyNote, RecruiterLayout, Table } from "../../components/common";
+import { Can, EmptyNote, RecruiterLayout, Table, Loading } from "../../components/common";
 import { companyRoleApi, type RbacRoleDto } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
@@ -56,7 +56,7 @@ export function RecruiterRolesPage() {
           { label: "Trạng thái", value: status, onChange: setStatus, options: [{ value: "ACTIVE", label: "Đang dùng" }, { value: "HIDDEN", label: "Ẩn" }] },
         ]} />
       {loadError ? <div className="note note-warn" role="alert">{loadError}</div>
-        : !roles ? <EmptyNote>Đang tải…</EmptyNote> : rows.length === 0 ? <EmptyNote>Không có vai trò phù hợp.</EmptyNote> : (
+        : !roles ? <Loading variant="block" label="Đang tải…" /> : rows.length === 0 ? <EmptyNote>Không có vai trò phù hợp.</EmptyNote> : (
         <Table>
           <thead><tr><th style={{ width: 60 }}>STT</th><th>Vai trò</th><th>Phạm vi</th><th>Thành viên</th><th>Trạng thái</th><th style={{ textAlign: "right" }}>Thao tác</th></tr></thead>
           <tbody>

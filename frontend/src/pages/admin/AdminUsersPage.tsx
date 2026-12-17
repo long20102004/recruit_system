@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Can, EmptyNote, Pager, RecruiterLayout } from "../../components/common";
+import { Can, EmptyNote, Pager, RecruiterLayout, Loading } from "../../components/common";
 import { adminApi, ApiError, type AdminUserDto, type PageDto } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
@@ -98,7 +98,7 @@ export function AdminUsersPage() {
         </select>
       </div>
       {!data ? (
-        <EmptyNote>Đang tải…</EmptyNote>
+        <Loading variant="block" label="Đang tải…" />
       ) : data.content.length === 0 ? (
         <EmptyNote>Không có người dùng phù hợp.</EmptyNote>
       ) : (

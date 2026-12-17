@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { cvImportsApi, type MatchBand } from "../../api/client";
-import { BandBadge, Button, EmptyNote, MatchExplain } from "../../components/common";
+import { BandBadge, Button, EmptyNote, MatchExplain, Loading } from "../../components/common";
 import { useToast } from "../../context/ToastContext";
 import type { CvImportBatchDetailDto, CvImportJobSummaryDto, CvImportMatchDto } from "../../types";
 
@@ -184,7 +184,7 @@ function ResultTables({ id, byCv }: { id: number; byCv: boolean }) {
 
   if (byCv) return <CvRanks id={id} />;
   if (error) return <LoadError message={error} retry={() => { setError(""); setAttempt((n) => n + 1); }} />;
-  if (!jobs) return <p role="status">Đang tải danh sách tin…</p>;
+  if (!jobs) return <Loading label="Đang tải danh sách tin…" />;
   const job = jobs.find((item) => item.jobId === jobId) ?? jobs[0];
   if (!job) return <EmptyNote>Chưa có kết quả matching cho tin đang mở.</EmptyNote>;
 

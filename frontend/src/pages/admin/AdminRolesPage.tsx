@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Can, EmptyNote, Pager, RecruiterLayout, Table } from "../../components/common";
+import { Can, EmptyNote, Pager, RecruiterLayout, Table, Loading } from "../../components/common";
 import { rbacApi, type RbacRoleDto } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
@@ -63,7 +63,7 @@ export function AdminRolesPage() {
           { label: "Khu", value: portal, onChange: setPortal, options: PORTALS.map((p) => ({ value: p, label: PORTAL_LABEL[p] })) },
           { label: "Trạng thái", value: status, onChange: setStatus, options: [{ value: "ACTIVE", label: "Đang dùng" }, { value: "HIDDEN", label: "Ẩn" }] },
         ]} />
-      {!roles ? <EmptyNote>Đang tải…</EmptyNote> : rows.length === 0 ? <EmptyNote>Không có vai trò phù hợp.</EmptyNote> : (
+      {!roles ? <Loading variant="block" label="Đang tải…" /> : rows.length === 0 ? <EmptyNote>Không có vai trò phù hợp.</EmptyNote> : (
         <div ref={listStart}>
         <Table>
           <thead><tr><th style={{ width: 60 }}>STT</th><th>Vai trò</th><th>Phạm vi</th><th>Khu</th><th>Tài khoản</th><th>Trạng thái</th><th style={{ textAlign: "right" }}>Thao tác</th></tr></thead>
