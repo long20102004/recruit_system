@@ -411,3 +411,13 @@ textarea.cvu-input{min-height:calc(3lh + 22px)}
 
 /* Đang mở popup (role=dialog, aria-modal): khoá cuộn trang phía sau để chỉ còn một thanh cuộn của popup. */
 html:has([aria-modal="true"]),html:has([aria-modal="true"]) body{overflow:hidden}
+
+/* Mô tả việc làm có cấu trúc (utils/jobText.ts): tiêu đề mục, đoạn văn, danh sách lồng nhau. */
+.jd-rich{display:flex;flex-direction:column;gap:10px;color:var(--ink-soft);line-height:1.65;max-width:72ch}
+.jd-rich p{margin:0}
+.jd-rich .jd-h1{margin:14px 0 2px;color:var(--ink);font-size:17px}
+.jd-rich .jd-h2{margin-top:6px;color:var(--ink);font-weight:650}
+.jd-rich > :first-child{margin-top:0}
+.jd-rich ul{margin:0;padding-left:22px;display:grid;gap:6px}
+.jd-rich li::marker{color:var(--brand)}
+.jd-rich li ul{margin-top:6px;gap:4px;list-style:circle}

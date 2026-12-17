@@ -362,36 +362,9 @@ export function CandidateHomePage() {
             )}
           </div>
 
+          {/* Không cuộn riêng (tránh hai thanh cuộn): khối phụ cuộn theo trang, khung tóm tắt dính ở mép trên. */}
           <aside style={{ flex: "1 1 300px", minWidth: 0, maxWidth: 400, display: "flex", flexDirection: "column", gap: 20,
-            position: "sticky", top: 16, maxHeight: "calc(100vh - 32px)", overflowY: "auto" }}>
-            {selected ? (
-              <section className="card stack" style={{ gap: 12 }}>
-                <div className="row" style={{ gap: 12, flexWrap: "nowrap", alignItems: "flex-start" }}>
-                  <JobLogo initials={selected.logo} />
-                  <div style={{ minWidth: 0 }}>
-                    <h4>{selected.title}</h4>
-                    <p className="small muted">{selected.company} · {selected.location}</p>
-                  </div>
-                </div>
-                <p className="salary-hl">{selected.salary}</p>
-                {cvReady && selectedMatch ? <p className="match">{pct(selectedMatch.score)}% phù hợp</p> : null}
-                {/* Nút đặt trước mô tả để luôn thấy mà không phải cuộn; mô tả chỉ hiện vài dòng đầu. */}
-                <div className="row" style={{ gap: 8 }}>
-                  <Button variant="primary" size="sm" onClick={() => apply(selected.id)}>Ứng tuyển</Button>
-                  <Button variant="ghost" size="sm" to={`/candidate/jobs/${selected.id}`}>Chi tiết</Button>
-                </div>
-                {selected.description ? (
-                  <div className="stack" style={{ gap: 4 }}>
-                    <p className="small job-sum-desc" style={{ color: "var(--ink-soft)" }}>{selected.description}</p>
-                    <Link to={`/candidate/jobs/${selected.id}`} className="small" style={{ fontWeight: 600 }}>Xem mô tả đầy đủ →</Link>
-                  </div>
-                ) : null}
-                <div className="row" style={{ gap: 6 }}>
-                  {selected.requiredSkills.map((s) => <span key={s} className="tag tag-on">{s}</span>)}
-                  {selected.preferredSkills.map((s) => <span key={s} className="tag">{s}</span>)}
-                </div>
-              </section>
-            ) : null}
+            alignSelf: "stretch" }}>
             <section className="card stack" style={{ gap: 4 }}>
               <div className="between" style={{ marginBottom: 6 }}>
                 <h4>Đơn gần đây</h4>
@@ -417,8 +390,38 @@ export function CandidateHomePage() {
             <section className="card stack" style={{ gap: 10, background: "var(--brand-soft)", borderColor: "#cdd6f0" }}>
               <h4>Cảnh báo việc làm</h4>
               <p className="small" style={{ color: "var(--brand-deep)" }}>Nhận thông báo khi có việc mới khớp kỹ năng và khu vực bạn quan tâm.</p>
-              <Link to="/candidate/alerts" className="btn btn-p btn-sm" style={{ alignSelf: "flex-start" }}>Quản lý job alert</Link>
+              <Link to="/candidate/alerts" className="btn btn-p btn-sm" style={{ alignSelf: "flex-start" }}>Quản lý cảnh báo việc làm</Link>
             </section>
+            {selected ? (
+              <div style={{ position: "sticky", top: 16 }}>
+                <section className="card stack" style={{ gap: 12 }}>
+                  <div className="row" style={{ gap: 12, flexWrap: "nowrap", alignItems: "flex-start" }}>
+                    <JobLogo initials={selected.logo} />
+                    <div style={{ minWidth: 0 }}>
+                      <h4>{selected.title}</h4>
+                      <p className="small muted">{selected.company} · {selected.location}</p>
+                    </div>
+                  </div>
+                  <p className="salary-hl">{selected.salary}</p>
+                  {cvReady && selectedMatch ? <p className="match">{pct(selectedMatch.score)}% phù hợp</p> : null}
+                  {/* Nút đặt trước mô tả để luôn thấy mà không phải cuộn; mô tả chỉ hiện vài dòng đầu. */}
+                  <div className="row" style={{ gap: 8 }}>
+                    <Button variant="primary" size="sm" onClick={() => apply(selected.id)}>Ứng tuyển</Button>
+                    <Button variant="ghost" size="sm" to={`/candidate/jobs/${selected.id}`}>Chi tiết</Button>
+                  </div>
+                  {selected.description ? (
+                    <div className="stack" style={{ gap: 4 }}>
+                      <p className="small job-sum-desc" style={{ color: "var(--ink-soft)" }}>{selected.description}</p>
+                      <Link to={`/candidate/jobs/${selected.id}`} className="small" style={{ fontWeight: 600 }}>Xem mô tả đầy đủ →</Link>
+                    </div>
+                  ) : null}
+                  <div className="row" style={{ gap: 6 }}>
+                    {selected.requiredSkills.map((s) => <span key={s} className="tag tag-on">{s}</span>)}
+                    {selected.preferredSkills.map((s) => <span key={s} className="tag">{s}</span>)}
+                  </div>
+                </section>
+              </div>
+            ) : null}
           </aside>
         </section>
       </div>

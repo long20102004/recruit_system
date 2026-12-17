@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CvTemplateThumb } from "../../components/CvTemplateThumb";
 import { CvPreviewThumb } from "../../components/CvPreviewThumb";
@@ -18,10 +18,14 @@ type CandidateCvItem = CvDocumentDto;
 
 /** Màn C02 · Danh sách CV của tôi (design canvas CvList.dc.html). */
 
+/** Cột title (cv_documents) dài 255; giới hạn ngắn hơn cho dễ đọc trên thẻ CV. */
+const CV_TITLE_MAX = 120;
+
 export function CandidateCvListPage() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [cvs, setCvs] = useState<CandidateCvItem[] | null>(null);
+  const [renaming, setRenaming] = useState<{ cv: CandidateCvItem; title: string } | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<CandidateCvItem | null>(null);
   const [viewingCv, setViewingCv] = useState<CandidateCvItem | null>(null);
@@ -137,20 +141,39 @@ export function CandidateCvListPage() {
     }
   }
 
-  async function onRename(cv: CandidateCvItem) {
-    const title = window.prompt("Tên CV", cv.title)?.trim();
-    if (!title || title === cv.title) return;
+  function onRename(cv: CandidateCvItem) {
+    setRenaming({ cv, title: cv.title ?? "" });
+  }
+
+  async function submitRename(e: FormEvent) {
+    e.preventDefault();
+    if (!renaming) return;
+    const { cv } = renaming;
+    const title = renaming.title.trim();
+    if (!title) return;
+    if (title === cv.title) {
+      setRenaming(null);
+      return;
+    }
     setBusyId(cv.id);
     try {
       const updated = await cvsApi.rename(cv.id, title);
       setCvs((list) => (list ?? []).map((item) => (item.id === updated.id ? updated : item)));
+      setRenaming(null);
       toast("Đã đổi tên CV.");
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "Không đổi được tên CV");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Không đổi được tên CV");
     } finally {
       setBusyId(null);
     }
   }
+
+  useEffect(() => {
+    if (!renaming) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setRenaming(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [renaming]);
 
   const count = cvs?.length ?? 0;
   const remaining = Math.max(0, MAX_CANDIDATE_CVS - count);
@@ -436,6 +459,54 @@ export function CandidateCvListPage() {
               </button>
             </div>
           </div>
+        </div>
+      ) : null}
+
+      {renaming ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cv-rename-title"
+          style={{ position: "fixed", inset: 0, zIndex: 50, display: "grid", placeItems: "center", padding: 16 }}
+        >
+          <div className="scrim" onClick={() => setRenaming(null)} />
+          <form className="modal stack" style={{ gap: 16, width: "min(480px, 100%)" }} onSubmit={submitRename}>
+            <div>
+              <h2 id="cv-rename-title" style={{ fontSize: 22 }}>Đổi tên CV</h2>
+              {renaming.cv.fileName ? (
+                <p className="small muted" style={{ marginTop: 4 }}>Tệp: {renaming.cv.fileName}</p>
+              ) : null}
+            </div>
+            <div className="field">
+              <label htmlFor="cv-rename-input">Tên CV</label>
+              <input
+                id="cv-rename-input"
+                className="input"
+                autoFocus
+                onFocus={(e) => e.currentTarget.select()}
+                maxLength={CV_TITLE_MAX}
+                value={renaming.title}
+                placeholder="Ví dụ: CV Backend Java"
+                onChange={(e) => setRenaming({ ...renaming, title: e.target.value })}
+                aria-invalid={!renaming.title.trim()}
+                aria-describedby="cv-rename-help"
+              />
+              <p id="cv-rename-help" className="small muted" style={{ marginTop: 6, display: "flex", justifyContent: "space-between", gap: 12 }}>
+                <span>{renaming.title.trim() ? "Tên chỉ để bạn phân biệt các CV, không ảnh hưởng kết quả matching." : <span style={{ color: "var(--danger)" }}>Tên CV không được để trống.</span>}</span>
+                <span>{renaming.title.length}/{CV_TITLE_MAX}</span>
+              </p>
+            </div>
+            <div className="row" style={{ justifyContent: "flex-end", gap: 10 }}>
+              <button type="button" className="btn btn-g btn-sm" onClick={() => setRenaming(null)}>Hủy</button>
+              <button
+                type="submit"
+                className="btn btn-p btn-sm"
+                disabled={!renaming.title.trim() || busyId === renaming.cv.id}
+              >
+                {busyId === renaming.cv.id ? "Đang lưu…" : "Lưu"}
+              </button>
+            </div>
+          </form>
         </div>
       ) : null}
 
