@@ -1,0 +1,19 @@
+{
+	admin off
+	auto_https off
+}
+
+# Cong 8000 cua container = cong "vLLM API" ma ckey public ra ngoai (vd 171.235.163.188:10042).
+# Khong kiem tra token: URL khong cong khai; cvmatch-ai tu kiem SERVICE_TOKEN.
+:8000 {
+	handle_path /interview/* {
+		reverse_proxy 127.0.0.1:8100
+	}
+	handle_path /extraction/* {
+		reverse_proxy 127.0.0.1:8101
+	}
+	handle_path /cvmatch/* {
+		reverse_proxy 127.0.0.1:8103
+	}
+	respond "not found" 404
+}
