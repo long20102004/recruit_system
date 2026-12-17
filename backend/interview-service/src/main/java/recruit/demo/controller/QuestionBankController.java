@@ -10,6 +10,8 @@ import recruit.demo.dto.Paging;
 import recruit.demo.dto.QuestionBankDtos.*;
 import recruit.demo.service.QuestionBankService;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/interviews/admin/questions")
 @RequiredArgsConstructor
@@ -18,9 +20,20 @@ public class QuestionBankController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('SYS_QUESTIONS:VIEW')")
-    public PageResponse<Question> list(@RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "100") int size) {
-        return bank.list(Paging.of(page, size));
+    public PageResponse<Question> list(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String topic,
+            @RequestParam(required = false) String level,
+            @RequestParam(required = false) String review,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return bank.list(q, topic, level, review, Paging.of(page, size));
+    }
+
+    @GetMapping("/topics")
+    @PreAuthorize("hasAuthority('SYS_QUESTIONS:VIEW')")
+    public List<String> topics() {
+        return bank.topics();
     }
 
     @PostMapping

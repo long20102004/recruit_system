@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
-import { Can, EmptyNote, RecruiterLayout, Table } from "../../components/common";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Can, EmptyNote, Pager, RecruiterLayout, Table } from "../../components/common";
 import { rbacApi, type AccountType, type ActionCode, type ActionDto, type ScreenDto, type ScreenInput } from "../../api/client";
 import { useToast } from "../../context/ToastContext";
 import { notifyMenusChanged } from "../../hooks/useMenus";
 import { FormDialog } from "./FormDialog";
 import { ListFilters } from "./ListFilters";
-import { matchText } from "./listFilter";
+import { matchText, paginate } from "./listFilter";
 import { errorText, PORTAL_LABEL, PORTALS } from "./rbacLabels";
 
 type Form = ScreenInput & { id: number | null; builtIn: boolean };
@@ -22,6 +22,8 @@ export function AdminScreensPage() {
   const [action, setAction] = useState("");
   const [kind, setKind] = useState("");
   const [status, setStatus] = useState("");
+  const [page, setPage] = useState(0);
+  const listStart = useRef<HTMLDivElement>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +77,8 @@ export function AdminScreensPage() {
     && (!status || s.active === (status === "ACTIVE")));
   const filtering = [keyword.trim(), action, kind, status].some(Boolean);
   const rows = matched.filter((s) => s.portal === portal);
+  useEffect(() => { setPage(0); }, [portal, keyword, action, kind, status]);
+  const data = paginate(rows, page);
   return (
     <RecruiterLayout active="screens">
       <div className="page-head">
@@ -103,12 +107,13 @@ export function AdminScreensPage() {
           { label: "Trạng thái", value: status, onChange: setStatus, options: [{ value: "ACTIVE", label: "Đang dùng" }, { value: "HIDDEN", label: "Ẩn" }] },
         ]} />
       {!items ? <EmptyNote>Đang tải…</EmptyNote> : rows.length === 0 ? <EmptyNote>Không có màn hình phù hợp.</EmptyNote> : (
+        <div ref={listStart}>
         <Table>
           <thead><tr><th style={{ width: 60 }}>STT</th><th>Màn hình</th><th>Hành động</th><th>Đường dẫn</th><th>Trạng thái</th><th style={{ textAlign: "right" }}>Thao tác</th></tr></thead>
           <tbody>
-            {rows.map((s, i) => (
+            {data.content.map((s, i) => (
               <tr key={s.id}>
-                <td>{i + 1}</td>
+                <td>{data.pageNumber * data.pageSize + i + 1}</td>
                 <td><p style={{ fontWeight: 600 }}>{s.name}</p><code className="tiny muted">{s.code}</code></td>
                 <td className="small">{actions.filter((a) => s.actions.includes(a.code)).map((a) => a.name).join(", ")}</td>
                 <td className="tiny muted">{s.routes.map((r) => <div key={r.path}>{r.path}</div>)}</td>
@@ -125,6 +130,8 @@ export function AdminScreensPage() {
             ))}
           </tbody>
         </Table>
+        <Pager data={data} onPage={setPage} scrollTo={listStart} />
+        </div>
       )}
       {form ? (
         <FormDialog title={form.id == null ? "Thêm màn hình" : `Sửa màn hình ${form.code}`} error={error} busy={busy} onClose={close} onSubmit={() => void save()}>

@@ -33,7 +33,7 @@ export function ForgotPasswordPage() {
   return (
     <AuthPage>
       <AuthPanel>
-        <AuthAside
+        <AuthAside image="account"
           kicker="Bước 1 / 2"
           title="Quên mật khẩu"
           description="Nhập email đã đăng ký, chúng tôi sẽ gửi link để bạn đặt mật khẩu mới."

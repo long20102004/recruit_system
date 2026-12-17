@@ -1,43 +1,45 @@
-import { useEffect, useMemo, useState } from "react";
-import { EmptyNote, RecruiterLayout } from "../../components/common";
-import { MAX_PAGE_SIZE, interviewsApi, type QuestionDto } from "../../api/client";
-import { useToast } from "../../context/ToastContext";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { EmptyNote, Pager, RecruiterLayout } from "../../components/common";
+import { interviewsApi } from "../../api/client";
+import { usePagedQuery } from "../../hooks/usePagedQuery";
 
 /** Màn AD05 · Ngân hàng câu hỏi (design canvas QuestionBank.dc.html), chế độ chỉ xem. */
 
 const DIFF_CLS: Record<string, string> = { Hard: "badge b-danger", Medium: "badge b-gold", Easy: "badge b-ok" };
 
 export function RecruiterInterviewsPage() {
-  const { toast } = useToast();
-  const [questions, setQuestions] = useState<QuestionDto[] | null>(null);
-  const [total, setTotal] = useState(0);
   const [q, setQ] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
   const [topic, setTopic] = useState("");
   const [level, setLevel] = useState("");
+  const [topics, setTopics] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    interviewsApi
-      .questions({ size: MAX_PAGE_SIZE })
-      .then((p) => { setQuestions(p.content); setTotal(p.totalElements); })
-      .catch((e) => { setQuestions([]); toast(e.message); });
-  }, [toast]);
+    const timer = window.setTimeout(() => setDebouncedQ(q.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [q]);
 
-  const topics = useMemo(
-    () => [...new Set((questions ?? []).map((x) => x.topic).filter((x): x is string => !!x))].sort(),
-    [questions]
+  const { data, loading, setPage } = usePagedQuery(
+    (currentPage) => interviewsApi.questions({ q: debouncedQ, topic, level, page: currentPage, size: 10 }),
+    [debouncedQ, topic, level],
   );
+
+  useEffect(() => {
+    let active = true;
+    interviewsApi.questionTopics()
+      .then((list) => { if (active) setTopics(list); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const shown = useMemo(() => data?.content ?? [], [data]);
+  const total = data?.totalElements ?? 0;
   const levels = useMemo(
-    () => [...new Set((questions ?? []).map((x) => x.difficulty).filter((x): x is string => !!x))],
-    [questions]
+    () => Array.from(new Set(["Easy", "Medium", "Hard", ...shown.map((x) => x.difficulty).filter((x): x is string => !!x)])),
+    [shown],
   );
-  const shown = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    return (questions ?? []).filter((x) =>
-      (!needle || x.questionText.toLowerCase().includes(needle))
-      && (!topic || x.topic === topic)
-      && (!level || x.difficulty === level));
-  }, [questions, q, topic, level]);
 
   const selected = shown.find((x) => x.id === selectedId) ?? shown[0] ?? null;
 
@@ -47,7 +49,7 @@ export function RecruiterInterviewsPage() {
         <div>
           <h1 style={{ fontSize: 32 }}>Ngân hàng câu hỏi</h1>
           <p className="muted">
-            {total} câu · {topics.length} chủ đề. Dùng cho phiên luyện và đánh giá phỏng vấn. Nhà tuyển dụng chỉ xem.
+            {data ? `${total} câu · ${topics.length} chủ đề. Dùng cho phiên luyện và đánh giá phỏng vấn. Nhà tuyển dụng chỉ xem.` : "Đang tải…"}
           </p>
         </div>
       </div>
@@ -65,32 +67,35 @@ export function RecruiterInterviewsPage() {
         </select>
       </div>
 
-      {questions === null ? (
+      {data === null ? (
         <p className="muted">Đang tải…</p>
       ) : shown.length === 0 ? (
-        <EmptyNote>{questions.length === 0 ? "Chưa có câu hỏi trong hệ thống." : "Không có câu hỏi khớp bộ lọc."}</EmptyNote>
+        <EmptyNote>{debouncedQ || topic || level ? "Không có câu hỏi khớp bộ lọc." : "Chưa có câu hỏi trong hệ thống."}</EmptyNote>
       ) : (
         <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
-          <div className="tbl-box" style={{ flex: "1 1 480px", minWidth: 0 }}>
-            <table className="tbl" style={{ minWidth: 520 }}>
-              <thead><tr><th>Câu hỏi</th><th>Chủ đề</th><th>Cấp</th></tr></thead>
-              <tbody>
-                {shown.map((x) => (
-                  <tr key={x.id} onClick={() => setSelectedId(x.id)} aria-selected={selected?.id === x.id}
-                    style={{ cursor: "pointer", background: selected?.id === x.id ? "var(--brand-soft)" : undefined }}>
-                    <td style={{ maxWidth: 320 }}>
-                      <button type="button" onClick={() => setSelectedId(x.id)}
-                        style={{ all: "unset", cursor: "pointer", fontWeight: 600, fontSize: 13.5 }}>
-                        {x.questionText}
-                      </button>
-                      {x.skill ? <p className="tiny muted">{x.skill}</p> : null}
-                    </td>
-                    <td className="small">{x.topic ?? "—"}</td>
-                    <td>{x.difficulty ? <span className={DIFF_CLS[x.difficulty] ?? "badge"}>{x.difficulty}</span> : "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div ref={listRef} style={{ flex: "1 1 480px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+            <div className={`tbl-box${loading ? " list-loading" : ""}`}>
+              <table className="tbl" style={{ minWidth: 520 }}>
+                <thead><tr><th>Câu hỏi</th><th>Chủ đề</th><th>Cấp</th></tr></thead>
+                <tbody>
+                  {shown.map((x) => (
+                    <tr key={x.id} onClick={() => setSelectedId(x.id)} aria-selected={selected?.id === x.id}
+                      style={{ cursor: "pointer", background: selected?.id === x.id ? "var(--brand-soft)" : undefined }}>
+                      <td style={{ maxWidth: 320 }}>
+                        <button type="button" onClick={() => setSelectedId(x.id)}
+                          style={{ all: "unset", cursor: "pointer", fontWeight: 600, fontSize: 13.5 }}>
+                          {x.questionText}
+                        </button>
+                        {x.skill ? <p className="tiny muted">{x.skill}</p> : null}
+                      </td>
+                      <td className="small">{x.topic ?? "—"}</td>
+                      <td>{x.difficulty ? <span className={DIFF_CLS[x.difficulty] ?? "badge"}>{x.difficulty}</span> : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pager data={data} onPage={setPage} loading={loading} scrollTo={listRef} />
           </div>
 
           {selected ? (

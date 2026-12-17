@@ -27,17 +27,30 @@ export interface BankQuestion {
 
 export type BankQuestionInput = Omit<BankQuestion, "id" | "approved" | "enabled">;
 
+export interface QuestionBankListParams {
+  q?: string;
+  topic?: string;
+  level?: string;
+  review?: "" | "pending" | "approved";
+  page?: number;
+  size?: number;
+}
+
 const base = "/interviews/admin/questions";
 
 export const questionBankApi = {
-  async list() {
-    const first = await api<PageDto<BankQuestion>>(`${base}?page=0&size=100`);
-    const pages = [];
-    for (let page = 1; page < first.totalPages; page++) {
-      pages.push(await api<PageDto<BankQuestion>>(`${base}?page=${page}&size=100`));
-    }
-    return [first, ...pages].flatMap((page) => page.content);
+  list(params?: QuestionBankListParams) {
+    const query = new URLSearchParams();
+    const q = params?.q?.trim();
+    if (q) query.set("q", q);
+    if (params?.topic && params.topic !== "ALL") query.set("topic", params.topic);
+    if (params?.level && params.level !== "ALL") query.set("level", params.level);
+    if (params?.review) query.set("review", params.review);
+    query.set("page", String(params?.page ?? 0));
+    query.set("size", String(params?.size ?? 10));
+    return api<PageDto<BankQuestion>>(`${base}?${query.toString()}`);
   },
+  topics: () => api<string[]>(`${base}/topics`),
   create: (input: BankQuestionInput) =>
     api<BankQuestion>(base, { method: "POST", body: JSON.stringify(input) }),
   update: (id: number, input: BankQuestionInput) =>

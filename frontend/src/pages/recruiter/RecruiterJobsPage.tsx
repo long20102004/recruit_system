@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Button,
   Can,
   EmptyNote,
   PageHead,
+  Pager,
   RecruiterLayout,
   Table,
 } from "../../components/common";
-import { MAX_PAGE_SIZE, applicationsApi, jobsApi, type JobDto } from "../../api/client";
+import { jobsApi, type JobDto } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import { usePagedQuery } from "../../hooks/usePagedQuery";
 import { jobBadge, shortDate } from "../../utils/format";
 import { mapJob } from "../../utils/mappers";
 
@@ -27,64 +29,48 @@ const STATUS_TABS: ReadonlyArray<{ key: JobStatusTab; label: string }> = [
 
 export function RecruiterJobsPage() {
   const { toast } = useToast();
-  const [jobs, setJobs] = useState<JobDto[]>([]);
-  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<JobStatusTab>("ALL");
   const [keyword, setKeyword] = useState("");
+  const [debouncedKeyword, setDebouncedKeyword] = useState("");
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [countsVersion, setCountsVersion] = useState(0);
   const [busyId, setBusyId] = useState<number | null>(null);
-  const [appCount, setAppCount] = useState<Map<number, number> | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
   const { can } = useAuth();
   const canReadApps = can("COM_APPLICATIONS:VIEW");
 
-  const load = useCallback(async () => {
-    const page = await jobsApi.mine({ size: MAX_PAGE_SIZE });
-    setJobs(page.content);
-    if (canReadApps) {
-      const apps = await applicationsApi.recruiter({ size: MAX_PAGE_SIZE });
-      const counts = new Map<number, number>();
-      for (const a of apps.content) counts.set(a.jobId, (counts.get(a.jobId) ?? 0) + 1);
-      setAppCount(counts);
-    }
-  }, [canReadApps]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedKeyword(keyword.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [keyword]);
+
+  const { data, loading, page, setPage, reload } = usePagedQuery(
+    (currentPage) => jobsApi.mine({ status: tab, keyword: debouncedKeyword, page: currentPage, size: 10 }),
+    [tab, debouncedKeyword],
+  );
 
   useEffect(() => {
-    load()
-      .catch((e) =>
-        toast(e instanceof Error ? e.message : "Không tải được danh sách tin")
-      )
-      .finally(() => setLoading(false));
-  }, [load, toast]);
-
-  const counts = useMemo(() => {
-    const map: Record<JobStatusTab, number> = {
-      ALL: jobs.length,
-      PUBLISHED: 0,
-      DRAFT: 0,
-      CLOSED: 0,
-      EXPIRED: 0,
-      LOCKED: 0,
-    };
-    for (const j of jobs) {
-      const s = (j.status ?? "").toUpperCase();
-      if (s === "PUBLISHED" || s === "DRAFT" || s === "CLOSED" || s === "EXPIRED" || s === "LOCKED") {
-        map[s] += 1;
-      }
-    }
-    return map;
-  }, [jobs]);
-
-  const filtered = useMemo(() => {
-    const q = keyword.trim().toLowerCase();
-    return jobs.filter((j) => {
-      if (tab !== "ALL" && (j.status ?? "").toUpperCase() !== tab) {
-        return false;
-      }
-      if (q && !j.title.toLowerCase().includes(q)) {
-        return false;
-      }
-      return true;
+    let active = true;
+    jobsApi.mineCounts({ keyword: debouncedKeyword }).then((result) => {
+      if (active) setCounts(result);
+    }).catch((e) => {
+      if (active) toast(e instanceof Error ? e.message : "Không tải được số lượng tin");
     });
-  }, [jobs, tab, keyword]);
+    return () => { active = false; };
+  }, [debouncedKeyword, countsVersion, toast]);
+
+  useEffect(() => {
+    if (!loading && data && data.content.length === 0 && page > 0 && data.pageNumber === page) {
+      setPage(page - 1);
+    }
+  }, [data, loading, page, setPage]);
+
+  function reloadJobs() {
+    reload();
+    setCountsVersion((v) => v + 1);
+  }
+
+  const jobs = data?.content ?? [];
 
   async function handleStatusChange(
     jobId: number,
@@ -98,7 +84,7 @@ export function RecruiterJobsPage() {
           ? "Đã đóng tin tuyển dụng"
           : "Đã mở lại tin tuyển dụng"
       );
-      await load();
+      reloadJobs();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Cập nhật trạng thái thất bại");
     } finally {
@@ -111,7 +97,7 @@ export function RecruiterJobsPage() {
     try {
       await jobsApi.renew(job.id);
       toast(`Đã gia hạn tin “${job.title}” thêm 30 ngày`);
-      await load();
+      reloadJobs();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Gia hạn tin thất bại");
     } finally {
@@ -124,7 +110,7 @@ export function RecruiterJobsPage() {
     try {
       await jobsApi.remove(job.id);
       toast(`Đã xoá tin nháp “${job.title}”`);
-      await load();
+      reloadJobs();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Không xoá được tin nháp");
     } finally {
@@ -159,7 +145,7 @@ export function RecruiterJobsPage() {
               onClick={() => setTab(t.key)}
             >
               {t.label}
-              <span className="count">{counts[t.key]}</span>
+              <span className="count">{counts[t.key] ?? 0}</span>
             </button>
           );
         })}
@@ -178,46 +164,48 @@ export function RecruiterJobsPage() {
         </div>
       </div>
 
-      {loading ? (
-        <EmptyNote>Đang tải danh sách tin tuyển dụng…</EmptyNote>
-      ) : filtered.length === 0 ? (
-        <EmptyNote>
-          {jobs.length === 0
-            ? "Chưa có tin tuyển dụng nào. Nhấn “+ Đăng tin mới” để bắt đầu."
-            : "Không có tin nào khớp bộ lọc hiện tại."}
-        </EmptyNote>
+      {data === null ? (
+        <EmptyNote>Đang tải…</EmptyNote>
       ) : (
-        <Table>
-          <thead>
-            <tr>
-              <th>Tin</th>
-              {appCount ? <th>Ứng viên</th> : null}
-              <th>Ngày đăng</th>
-              <th>Trạng thái</th>
-              <th style={{ textAlign: "right" }}>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((j) => {
-              const badge = jobBadge(j.status);
-              const mapped = mapJob(j);
-              const status = (j.status ?? "").toUpperCase();
-              const isBusy = busyId === j.id;
-              return (
-                <tr key={j.id}>
-                  <td>
-                    <p style={{ fontWeight: 650 }}>{j.title}</p>
-                    <p className="tiny muted">
-                      {[mapped.location, mapped.salary].filter(Boolean).join(" · ")}
-                      {j.deadline ? ` · Hạn ${shortDate(j.deadline)}` : ""}
-                    </p>
-                    {status === "LOCKED" && j.lockReason ? (
-                      <p className="tiny" style={{ color: "var(--danger)", marginTop: 2 }}>
-                        Khoá: {j.lockReason}{j.lockNote ? ` — ${j.lockNote}` : ""}
-                      </p>
-                    ) : null}
-                  </td>
-                  {appCount ? <td>{appCount.get(j.id) ?? 0}</td> : null}
+        <div ref={listRef} className={loading ? "list-loading" : undefined}>
+          {jobs.length === 0 ? (
+            <EmptyNote>
+              {tab === "ALL" && !debouncedKeyword
+                ? "Chưa có tin tuyển dụng nào. Nhấn “+ Đăng tin mới” để bắt đầu."
+                : "Không có tin nào khớp bộ lọc hiện tại."}
+            </EmptyNote>
+          ) : (
+            <Table>
+              <thead>
+                <tr>
+                  <th>Tin</th>
+                  {canReadApps ? <th>Ứng viên</th> : null}
+                  <th>Ngày đăng</th>
+                  <th>Trạng thái</th>
+                  <th style={{ textAlign: "right" }}>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {jobs.map((j) => {
+                  const badge = jobBadge(j.status);
+                  const mapped = mapJob(j);
+                  const status = (j.status ?? "").toUpperCase();
+                  const isBusy = busyId === j.id;
+                  return (
+                    <tr key={j.id}>
+                      <td>
+                        <p style={{ fontWeight: 650 }}>{j.title}</p>
+                        <p className="tiny muted">
+                          {[mapped.location, mapped.salary].filter(Boolean).join(" · ")}
+                          {j.deadline ? ` · Hạn ${shortDate(j.deadline)}` : ""}
+                        </p>
+                        {status === "LOCKED" && j.lockReason ? (
+                          <p className="tiny" style={{ color: "var(--danger)", marginTop: 2 }}>
+                            Khoá: {j.lockReason}{j.lockNote ? ` — ${j.lockNote}` : ""}
+                          </p>
+                        ) : null}
+                      </td>
+                      {canReadApps ? <td>{j.applicantsCount ?? 0}</td> : null}
                   <td className="small muted">{shortDate(j.postedAt) || "—"}</td>
                   <td>
                     <span className={badge.cls}>{badge.label}</span>
@@ -296,7 +284,10 @@ export function RecruiterJobsPage() {
             })}
           </tbody>
         </Table>
+          )}
+        </div>
       )}
+      <Pager data={data} onPage={setPage} loading={loading} scrollTo={listRef} />
     </RecruiterLayout>
   );
 }

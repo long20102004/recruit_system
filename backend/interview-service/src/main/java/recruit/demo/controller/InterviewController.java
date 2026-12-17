@@ -10,6 +10,8 @@ import recruit.demo.dto.PageResponse;
 import recruit.demo.dto.Paging;
 import recruit.demo.service.InterviewService;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/interviews")
 @RequiredArgsConstructor
@@ -20,10 +22,19 @@ public class InterviewController {
     @GetMapping("/questions")
     @PreAuthorize("hasAnyAuthority('COM_QUESTIONS:VIEW', 'SYS_QUESTIONS:VIEW')")
     public BaseResponse<PageResponse<InterviewDtos.QuestionResponse>> listQuestions(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String topic,
+            @RequestParam(required = false) String level,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "10") int size
     ) {
-        return BaseResponse.success(interviewService.listQuestions(Paging.of(page, size)));
+        return BaseResponse.success(interviewService.listQuestions(q, topic, level, Paging.of(page, size)));
+    }
+
+    @GetMapping("/questions/topics")
+    @PreAuthorize("hasAnyAuthority('COM_QUESTIONS:VIEW', 'SYS_QUESTIONS:VIEW')")
+    public BaseResponse<List<String>> questionTopics() {
+        return BaseResponse.success(interviewService.questionTopics());
     }
 
     @PostMapping("/sessions")

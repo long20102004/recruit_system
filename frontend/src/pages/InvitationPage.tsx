@@ -47,7 +47,7 @@ export function InvitationPage() {
   return (
     <AuthPage>
       <AuthPanel>
-        <AuthAside kicker="Lời mời vào công ty" title={info ? info.companyName : "Lời mời"}
+        <AuthAside image="recruiter" kicker="Lời mời vào công ty" title={info ? info.companyName : "Lời mời"}
           description="Sau khi đăng nhập bằng đúng email được mời, bạn chấp nhận hoặc từ chối lời mời." />
         {!info ? (
           <AuthForm title="Lời mời không dùng được" subtitle={error ?? ""}>

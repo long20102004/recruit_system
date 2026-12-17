@@ -57,7 +57,7 @@ export function ResetPasswordPage() {
   return (
     <AuthPage>
       <AuthPanel>
-        <AuthAside
+        <AuthAside image="account"
           kicker="Bước 2 / 2 · mở từ email"
           title="Mật khẩu mới"
           description="Sau khi đổi, mọi phiên đăng nhập cũ trên các thiết bị khác sẽ bị đăng xuất."

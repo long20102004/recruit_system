@@ -47,7 +47,7 @@ export function RegisterRecruiterPage() {
     return (
       <AuthPage>
         <AuthPanel>
-          <AuthAside kicker="Gần xong rồi" title="Kiểm tra hộp thư" description="Tài khoản chỉ đăng nhập được sau khi bạn xác thực email." />
+          <AuthAside image="recruiter" kicker="Gần xong rồi" title="Kiểm tra hộp thư" description="Tài khoản chỉ đăng nhập được sau khi bạn xác thực email." />
           <AuthForm title="Xác thực email" subtitle={<>Đã gửi link xác thực tới <strong>{sentTo}</strong>. Bấm vào link trong email để kích hoạt tài khoản và tạo công ty. Link có hiệu lực 24 giờ.</>}>
             <ResendVerificationButton email={sentTo} />
             <p className="small muted" style={{ textAlign: "center" }}>
@@ -62,7 +62,7 @@ export function RegisterRecruiterPage() {
   return (
     <AuthPage>
       <AuthPanel>
-        <AuthAside kicker="Dành cho nhà tuyển dụng" title="Đăng và quản lý tin tuyển dụng ở một nơi." description="" points={POINTS} />
+        <AuthAside image="recruiter" kicker="Dành cho nhà tuyển dụng" title="Đăng và quản lý tin tuyển dụng ở một nơi." description="" points={POINTS} />
         <AuthForm wide title="Tạo tài khoản nhà tuyển dụng" subtitle={<>Đã có tài khoản? <Link to="/login" style={{ fontWeight: 650, textDecoration: "underline" }}>Đăng nhập</Link></>} onSubmit={() => void onSubmit()}>
           <div className="form-grid">
             <Field label="Họ tên *" htmlFor="rr-name">

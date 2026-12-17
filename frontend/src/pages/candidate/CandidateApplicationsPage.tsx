@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  MAX_PAGE_SIZE,
   applicationsApi,
   type ApplicationDto,
   type ApplicationHistoryDto,
 } from "../../api/client";
-import { SiteHeader } from "../../components/common";
+import { Pager, SiteHeader } from "../../components/common";
 import { useToast } from "../../context/ToastContext";
+import { usePagedQuery } from "../../hooks/usePagedQuery";
 import { applicationBadge, initials, shortDate } from "../../utils/format";
 
 /** Màn C06 · Đơn ứng tuyển của tôi (design canvas MyApplications.dc.html). */
@@ -24,31 +24,43 @@ const TABS: { key: string; label: string }[] = [
 
 export function CandidateApplicationsPage() {
   const { toast } = useToast();
-  const [apps, setApps] = useState<ApplicationDto[] | null>(null);
   const [tab, setTab] = useState("ALL");
   const [order, setOrder] = useState<"new" | "old">("new");
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [countsVersion, setCountsVersion] = useState(0);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [openHistoryId, setOpenHistoryId] = useState<number | null>(null);
   const [historyMap, setHistoryMap] = useState<Record<number, ApplicationHistoryDto[]>>({});
+  const listRef = useRef<HTMLDivElement | null>(null);
 
-  const load = useCallback(() => {
-    applicationsApi.mine({ size: MAX_PAGE_SIZE })
-      .then((p) => setApps(p.content))
-      .catch((e) => { setApps([]); toast(e instanceof Error ? e.message : "Không tải được đơn ứng tuyển"); });
-  }, [toast]);
+  const { data, loading, page, setPage, reload } = usePagedQuery(
+    (currentPage) => applicationsApi.mine({ status: tab, sort: order, page: currentPage, size: 10 }),
+    [tab, order],
+  );
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+    applicationsApi.mineCounts().then((result) => {
+      if (active) setCounts(result);
+    }).catch((e) => {
+      if (active) toast(e instanceof Error ? e.message : "Không tải được số lượng đơn");
+    });
+    return () => { active = false; };
+  }, [countsVersion, toast]);
+
+  useEffect(() => {
+    if (!loading && data && data.content.length === 0 && page > 0 && data.pageNumber === page) {
+      setPage(page - 1);
+    }
+  }, [data, loading, page, setPage]);
 
   async function handleWithdraw(app: ApplicationDto) {
     setBusyId(app.id);
     try {
       await applicationsApi.withdraw(app.id);
       toast(`Đã rút đơn ứng tuyển vị trí “${app.jobTitle}”.`);
-      setApps((prev) =>
-        prev ? prev.map((x) => (x.id === app.id ? { ...x, status: "WITHDRAWN" } : x)) : prev
-      );
+      reload();
+      setCountsVersion((v) => v + 1);
       if (openHistoryId === app.id) {
         const h = await applicationsApi.history(app.id);
         setHistoryMap((m) => ({ ...m, [app.id]: h }));
@@ -76,19 +88,7 @@ export function CandidateApplicationsPage() {
     }
   }
 
-  const counts = useMemo(() => {
-    const c: Record<string, number> = { ALL: apps?.length ?? 0 };
-    for (const a of apps ?? []) c[a.status] = (c[a.status] ?? 0) + 1;
-    return c;
-  }, [apps]);
-
-  const shown = useMemo(() => {
-    const list = (apps ?? []).filter((a) => tab === "ALL" || a.status === tab);
-    return [...list].sort((a, b) => {
-      const d = (b.appliedAt ?? "").localeCompare(a.appliedAt ?? "");
-      return order === "new" ? d : -d;
-    });
-  }, [apps, tab, order]);
+  const shown = data?.content ?? [];
 
   return (
     <>
@@ -118,17 +118,19 @@ export function CandidateApplicationsPage() {
           ))}
         </div>
 
-        {apps === null ? (
+        {data === null ? (
           <p className="muted">Đang tải…</p>
-        ) : shown.length === 0 ? (
-          <div className="card" style={{ textAlign: "center", padding: 40, background: "transparent", borderStyle: "dashed" }}>
-            <p style={{ fontWeight: 650 }}>
-              {apps.length === 0 ? "Bạn chưa nộp đơn nào." : "Chưa có đơn nào ở trạng thái này."}
-            </p>
-            <Link to="/candidate" className="btn btn-g btn-sm" style={{ marginTop: 12 }}>Tìm việc làm</Link>
-          </div>
         ) : (
-          <section className="card" style={{ padding: 0 }}>
+          <div ref={listRef} className={loading ? "list-loading" : undefined}>
+            {shown.length === 0 ? (
+              <div className="card" style={{ textAlign: "center", padding: 40, background: "transparent", borderStyle: "dashed" }}>
+                <p style={{ fontWeight: 650 }}>
+                  {tab === "ALL" ? "Bạn chưa nộp đơn nào." : "Chưa có đơn nào ở trạng thái này."}
+                </p>
+                <Link to="/candidate" className="btn btn-g btn-sm" style={{ marginTop: 12 }}>Tìm việc làm</Link>
+              </div>
+            ) : (
+              <section className="card" style={{ padding: 0 }}>
             {shown.map((a) => {
               const b = applicationBadge(a.status);
               const st = (a.status ?? "").toUpperCase();
@@ -192,10 +194,10 @@ export function CandidateApplicationsPage() {
               );
             })}
           </section>
+            )}
+          </div>
         )}
-        {apps && apps.length >= MAX_PAGE_SIZE ? (
-          <p className="help">Đang hiển thị {MAX_PAGE_SIZE} đơn gần nhất.</p>
-        ) : null}
+        <Pager data={data} onPage={setPage} loading={loading} scrollTo={listRef} />
       </div>
     </>
   );

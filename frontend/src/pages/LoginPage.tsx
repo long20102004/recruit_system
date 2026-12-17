@@ -62,7 +62,7 @@ export function LoginPage() {
   return (
     <AuthPage>
       <AuthPanel>
-        <AuthAside
+        <AuthAside image="login"
           kicker="Tuyển dụng IT có AI hỗ trợ"
           title="Một tài khoản cho cả tìm việc và tuyển dụng."
           description=""

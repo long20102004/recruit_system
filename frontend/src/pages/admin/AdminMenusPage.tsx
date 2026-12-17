@@ -1,11 +1,11 @@
-import { Fragment, useCallback, useEffect, useState } from "react";
-import { Can, EmptyNote, RecruiterLayout, Table } from "../../components/common";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Can, EmptyNote, Pager, RecruiterLayout, Table } from "../../components/common";
 import { rbacApi, type AccountType, type MenuDto, type MenuInput, type ScreenDto } from "../../api/client";
 import { useToast } from "../../context/ToastContext";
 import { notifyMenusChanged } from "../../hooks/useMenus";
 import { FormDialog } from "./FormDialog";
 import { ListFilters } from "./ListFilters";
-import { matchText } from "./listFilter";
+import { matchText, paginate } from "./listFilter";
 import { errorText, PORTAL_LABEL, PORTALS } from "./rbacLabels";
 
 type Kind = "GROUP" | "SCREEN" | "LINK";
@@ -28,6 +28,8 @@ export function AdminMenusPage() {
   const [kind, setKind] = useState("");
   const [parent, setParent] = useState("");
   const [status, setStatus] = useState("");
+  const [page, setPage] = useState(0);
+  const listStart = useRef<HTMLDivElement>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +54,8 @@ export function AdminMenusPage() {
   const shownCount = matched.filter((m) => m.portal === portal).length;
   // Giữ dòng nhóm của mục khớp để thấy mục nằm ở đâu.
   const topRows = rows.filter((m) => m.parentId == null && (shown.has(m.id) || rows.some((c) => c.parentId === m.id && shown.has(c.id))));
+  useEffect(() => { setPage(0); }, [portal, keyword, kind, parent, status]);
+  const data = paginate(topRows, page);
   const groups = rows.filter((m) => m.parentId == null && kindOf(m) === "GROUP");
   const portalScreens = screens.filter((s) => s.portal === portal);
 
@@ -141,10 +145,11 @@ export function AdminMenusPage() {
           { label: "Trạng thái", value: status, onChange: setStatus, options: [{ value: "ACTIVE", label: "Hiện" }, { value: "HIDDEN", label: "Ẩn" }] },
         ]} />
       {!items ? <EmptyNote>Đang tải…</EmptyNote> : topRows.length === 0 ? <EmptyNote>Không có menu phù hợp.</EmptyNote> : (
+        <div ref={listStart}>
         <Table>
           <thead><tr><th>Menu</th><th>Loại</th><th>Đích</th><th>Thứ tự</th><th>Trạng thái</th><th style={{ textAlign: "right" }}>Thao tác</th></tr></thead>
           <tbody>
-            {topRows.map((m) => (
+            {data.content.map((m) => (
               <Fragment key={m.id}>
                 {row(m, false)}
                 {rows.filter((c) => c.parentId === m.id && shown.has(c.id)).map((c) => row(c, true))}
@@ -152,6 +157,8 @@ export function AdminMenusPage() {
             ))}
           </tbody>
         </Table>
+        <Pager data={data} onPage={setPage} scrollTo={listStart} />
+        </div>
       )}
       {form ? (
         <FormDialog title={form.id == null ? "Thêm menu" : "Sửa menu"} error={error} busy={busy} onClose={close}

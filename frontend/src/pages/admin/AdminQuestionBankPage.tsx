@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { EmptyNote, RecruiterLayout } from "../../components/common";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { EmptyNote, Pager, RecruiterLayout } from "../../components/common";
 import { useToast } from "../../context/ToastContext";
+import { usePagedQuery } from "../../hooks/usePagedQuery";
 import {
   QUESTION_LEVELS,
   QUESTION_TYPES,
@@ -35,11 +36,15 @@ const toDraft = (q: BankQuestion): BankQuestionInput => ({
 
 export function AdminQuestionBankPage() {
   const { toast } = useToast();
-  const [items, setItems] = useState<BankQuestion[] | null>(null);
   const [q, setQ] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
   const [topic, setTopic] = useState("");
   const [level, setLevel] = useState("");
   const [review, setReview] = useState<"" | "pending" | "approved">("");
+  const [topics, setTopics] = useState<string[]>([]);
+  const [topicsVersion, setTopicsVersion] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
+  const initializedRef = useRef(false);
   /** null = đang thêm câu hỏi mới. */
   const [editingId, setEditingId] = useState<number | null>(null);
   const [draft, setDraft] = useState<BankQuestionInput>(emptyDraft);
@@ -47,29 +52,47 @@ export function AdminQuestionBankPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    questionBankApi.list()
-      .then((list) => {
-        setItems(list);
-        if (list[0]) { setEditingId(list[0].id); setDraft(toDraft(list[0])); }
-      })
-      .catch((e) => { setItems([]); toast(e instanceof Error ? e.message : "Không tải được câu hỏi"); });
-  }, [toast]);
+    const timer = window.setTimeout(() => setDebouncedQ(q.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [q]);
 
-  const topics = useMemo(() => [...new Set((items ?? []).map((x) => x.topic))].sort(), [items]);
-  const shown = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    return (items ?? []).filter((x) =>
-      (!needle || x.questionText.toLowerCase().includes(needle))
-      && (!topic || x.topic === topic)
-      && (!level || x.level === level)
-      && (!review || (review === "approved") === x.approved));
-  }, [items, q, topic, level, review]);
+  const { data, loading, page, setPage, reload } = usePagedQuery(
+    async (currentPage) => {
+      const result = await questionBankApi.list({ q: debouncedQ, topic, level, review, page: currentPage, size: 10 });
+      if (!initializedRef.current) {
+        initializedRef.current = true;
+        const first = result.content[0];
+        if (first) {
+          setEditingId(first.id);
+          setDraft(toDraft(first));
+        }
+      }
+      return result;
+    },
+    [debouncedQ, topic, level, review],
+  );
 
-  const editing = editingId == null ? null : (items ?? []).find((x) => x.id === editingId) ?? null;
+  useEffect(() => {
+    let active = true;
+    questionBankApi.topics()
+      .then((list) => { if (active) setTopics(list); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [topicsVersion]);
+
+  useEffect(() => {
+    if (!loading && data && data.content.length === 0 && page > 0 && data.pageNumber === page) {
+      setPage(page - 1);
+    }
+  }, [data, loading, page, setPage]);
+
+  const items = data?.content ?? [];
+  const editing = editingId == null ? null : items.find((x) => x.id === editingId) ?? null;
   const totalWeight = draft.rubric.reduce((s, r) => s + (Number(r.weight) || 0), 0);
 
-  function replace(updated: BankQuestion) {
-    setItems((xs) => (xs ?? []).map((x) => (x.id === updated.id ? updated : x)));
+  function reloadAll() {
+    reload();
+    setTopicsVersion((v) => v + 1);
   }
 
   function select(x: BankQuestion) {
@@ -94,13 +117,14 @@ export function AdminQuestionBankPage() {
     try {
       if (editingId == null) {
         const created = await questionBankApi.create(draft);
-        setItems((xs) => [created, ...(xs ?? [])]);
         setEditingId(created.id);
+        setDraft(toDraft(created));
+        reloadAll();
         toast("Đã thêm câu hỏi, chờ chuyên gia duyệt");
       } else {
         const updated = await questionBankApi.update(editingId, draft);
-        setItems((rows) => (rows ?? []).map((row) => row.id === editingId ? updated : row));
         select(updated);
+        reloadAll();
         toast("Đã lưu câu hỏi. Câu hỏi đã sửa cần duyệt lại.");
       }
     } catch (err) {
@@ -114,8 +138,8 @@ export function AdminQuestionBankPage() {
     if (!window.confirm("Xóa câu hỏi khỏi ngân hàng? Các phiên đã tạo vẫn giữ câu hỏi này.")) return;
     try {
       await questionBankApi.archive(question.id);
-      setItems((rows) => (rows ?? []).filter((row) => row.id !== question.id));
       if (editingId === question.id) startNew();
+      reloadAll();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Không xóa được câu hỏi");
     }
@@ -123,7 +147,8 @@ export function AdminQuestionBankPage() {
 
   async function toggleEnabled(x: BankQuestion) {
     try {
-      replace(await questionBankApi.setEnabled(x.id, !x.enabled));
+      await questionBankApi.setEnabled(x.id, !x.enabled);
+      reload();
       toast(x.enabled ? "Đã tắt câu hỏi" : "Đã bật câu hỏi");
     } catch (err) {
       toast(err instanceof Error ? err.message : "Không cập nhật được");
@@ -132,7 +157,8 @@ export function AdminQuestionBankPage() {
 
   async function toggleApproved(x: BankQuestion) {
     try {
-      replace(await questionBankApi.setApproved(x.id, !x.approved));
+      await questionBankApi.setApproved(x.id, !x.approved);
+      reload();
       toast(x.approved ? "Đã chuyển về Cần duyệt" : "Đã đánh dấu đã duyệt");
     } catch (err) {
       toast(err instanceof Error ? err.message : "Không cập nhật được");
@@ -145,7 +171,7 @@ export function AdminQuestionBankPage() {
         <div>
           <h1 style={{ fontSize: 32 }}>Ngân hàng câu hỏi</h1>
           <p className="muted">
-            {items ? `${items.length} câu · ${topics.length} chủ đề · rubric theo tiêu chí. Nhà tuyển dụng chỉ xem.` : "Đang tải…"}
+            {data ? `${data.totalElements} câu · ${topics.length} chủ đề · rubric theo tiêu chí. Nhà tuyển dụng chỉ xem.` : "Đang tải…"}
           </p>
         </div>
         <button type="button" className="btn btn-p" onClick={startNew}>+ Thêm câu hỏi</button>
@@ -170,18 +196,19 @@ export function AdminQuestionBankPage() {
         </select>
       </div>
 
-      {items === null ? (
+      {data === null ? (
         <p className="muted">Đang tải…</p>
       ) : (
         <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
-          <div className="tbl-box" style={{ flex: "1 1 480px", minWidth: 0 }}>
-            {shown.length === 0 ? (
-              <EmptyNote>Không có câu hỏi khớp bộ lọc.</EmptyNote>
-            ) : (
-              <table className="tbl" style={{ minWidth: 560 }}>
-                <thead><tr><th>Câu hỏi</th><th>Chủ đề</th><th>Cấp</th><th>Duyệt</th><th>Bật</th></tr></thead>
-                <tbody>
-                  {shown.map((x) => (
+          <div ref={listRef} style={{ flex: "1 1 480px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+            <div className={`tbl-box${loading ? " list-loading" : ""}`}>
+              {items.length === 0 ? (
+                <EmptyNote>Không có câu hỏi khớp bộ lọc.</EmptyNote>
+              ) : (
+                <table className="tbl" style={{ minWidth: 560 }}>
+                  <thead><tr><th>Câu hỏi</th><th>Chủ đề</th><th>Cấp</th><th>Duyệt</th><th>Bật</th></tr></thead>
+                  <tbody>
+                    {items.map((x) => (
                     <tr key={x.id} style={{ background: x.id === editingId ? "var(--brand-soft)" : undefined, opacity: x.enabled ? 1 : 0.6 }}>
                       <td style={{ maxWidth: 300 }}>
                         <button type="button" onClick={() => select(x)}
@@ -199,9 +226,11 @@ export function AdminQuestionBankPage() {
                       </td>
                     </tr>
                   ))}
-                </tbody>
-              </table>
-            )}
+                  </tbody>
+                </table>
+              )}
+            </div>
+            <Pager data={data} onPage={setPage} loading={loading} scrollTo={listRef} />
           </div>
 
           <form className="card" onSubmit={onSave}

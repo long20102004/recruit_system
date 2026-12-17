@@ -44,7 +44,7 @@ export function VerifyEmailPage() {
   return (
     <AuthPage>
       <AuthPanel>
-        <AuthAside
+        <AuthAside image="account"
           kicker="Bước cuối"
           title="Xác thực email"
           description="Bước cuối trước khi bạn chọn vai trò và bắt đầu dùng HireLens."

@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Can, EmptyNote, RecruiterLayout, Table } from "../../components/common";
+import { Can, EmptyNote, Pager, RecruiterLayout, Table } from "../../components/common";
 import { rbacApi, type RbacRoleDto } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { ListFilters } from "./ListFilters";
 import { matchText } from "./listFilter";
 import { errorText, PORTAL_LABEL, PORTALS, SCOPE_LABEL } from "./rbacLabels";
+import { paginate } from "./listFilter";
 
 /** Danh sách vai trò mặc định và vai trò hệ thống; tạo / sửa ở màn riêng (specs/012). */
 export function AdminRolesPage() {
@@ -19,9 +20,13 @@ export function AdminRolesPage() {
   const [scope, setScope] = useState("");
   const [portal, setPortal] = useState("");
   const [status, setStatus] = useState("");
+  const [page, setPage] = useState(0);
+  const listStart = useRef<HTMLDivElement>(null);
 
   const rows = (roles ?? []).filter((r) => matchText(keyword, r.name, r.code, r.description)
     && (!scope || r.scope === scope) && (!portal || r.portal === portal) && (!status || r.status === status));
+  useEffect(() => { setPage(0); }, [keyword, scope, portal, status]);
+  const data = paginate(rows, page);
 
   const load = useCallback(() => {
     rbacApi.roles.list().then(setRoles).catch((e) => toast(errorText(e, "Không tải được vai trò")));
@@ -59,14 +64,15 @@ export function AdminRolesPage() {
           { label: "Trạng thái", value: status, onChange: setStatus, options: [{ value: "ACTIVE", label: "Đang dùng" }, { value: "HIDDEN", label: "Ẩn" }] },
         ]} />
       {!roles ? <EmptyNote>Đang tải…</EmptyNote> : rows.length === 0 ? <EmptyNote>Không có vai trò phù hợp.</EmptyNote> : (
+        <div ref={listStart}>
         <Table>
           <thead><tr><th style={{ width: 60 }}>STT</th><th>Vai trò</th><th>Phạm vi</th><th>Khu</th><th>Tài khoản</th><th>Trạng thái</th><th style={{ textAlign: "right" }}>Thao tác</th></tr></thead>
           <tbody>
-            {rows.map((r, i) => {
+            {data.content.map((r, i) => {
               const editable = can("SYS_ROLES:EDIT");
               return (
                 <tr key={r.id}>
-                  <td>{i + 1}</td>
+                  <td>{data.pageNumber * data.pageSize + i + 1}</td>
                   <td>
                     <p style={{ fontWeight: 600 }}>{r.name} <code className="tiny muted">{r.code}</code></p>
                     {r.description ? <p className="tiny muted">{r.description}</p> : null}
@@ -86,6 +92,8 @@ export function AdminRolesPage() {
             })}
           </tbody>
         </Table>
+        <Pager data={data} onPage={setPage} scrollTo={listStart} />
+        </div>
       )}
     </RecruiterLayout>
   );

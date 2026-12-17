@@ -103,6 +103,40 @@ public class ApplicationServiceImpl implements ApplicationService {
 
     @Override
     @Transactional(readOnly = true)
+    public PageResponse<ApplicationResponse> myApplications(String status, String sort, Pageable pageable) {
+        List<ApplicationStatus> statuses;
+        if (status == null || status.isBlank() || "ALL".equalsIgnoreCase(status.trim())) {
+            statuses = Arrays.asList(ApplicationStatus.values());
+        } else {
+            statuses = Arrays.stream(status.split(",", -1)).map(this::parseStatus).distinct().toList();
+        }
+        boolean old = false;
+        if (sort != null && !sort.isBlank()) {
+            if (!"new".equalsIgnoreCase(sort.trim()) && !"old".equalsIgnoreCase(sort.trim())) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Thứ tự sắp xếp không hợp lệ.");
+            }
+            old = "old".equalsIgnoreCase(sort.trim());
+        }
+        return PageResponse.toPageResponse(applicationRepository.searchMine(requireCandidate().getId(), statuses, old, pageable),
+                this::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, Long> myApplicationCounts() {
+        Map<String, Long> counts = new LinkedHashMap<>();
+        counts.put("ALL", 0L);
+        for (ApplicationStatus status : ApplicationStatus.values()) counts.put(status.name(), 0L);
+        for (Object[] row : applicationRepository.countMine(requireCandidate().getId())) {
+            long count = ((Number) row[1]).longValue();
+            counts.put(((ApplicationStatus) row[0]).name(), count);
+            counts.put("ALL", counts.get("ALL") + count);
+        }
+        return counts;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public PageResponse<ApplicationResponse> recruiterApplications(Pageable pageable) {
         return recruiterApplications(null, null, null, pageable);
     }

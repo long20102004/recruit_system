@@ -59,10 +59,18 @@ public class JobsController {
     @GetMapping("/mine")
     @PreAuthorize("hasAnyAuthority('COM_JOBS:VIEW', 'COM_HOME:VIEW', 'COM_MATCHING:VIEW')")
     public BaseResponse<PageResponse<JobDtos.JobResponse>> myJobs(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "10") int size
     ) {
-        return BaseResponse.success(jobService.myJobs(Paging.of(page, size)));
+        return BaseResponse.success(jobService.myJobs(status, keyword, Paging.of(page, size)));
+    }
+
+    @GetMapping("/mine/counts")
+    @PreAuthorize("hasAnyAuthority('COM_JOBS:VIEW', 'COM_HOME:VIEW', 'COM_MATCHING:VIEW')")
+    public BaseResponse<java.util.Map<String, Long>> myJobCounts(@RequestParam(required = false) String keyword) {
+        return BaseResponse.success(jobService.myJobCounts(keyword));
     }
 
     @GetMapping("/{id}/similar")

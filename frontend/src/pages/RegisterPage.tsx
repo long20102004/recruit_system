@@ -54,7 +54,7 @@ export function RegisterPage() {
     return (
       <AuthPage>
         <AuthPanel>
-          <AuthAside
+          <AuthAside image="candidate"
             kicker="Gần xong rồi"
             title="Kiểm tra hộp thư"
             description="Tài khoản chỉ đăng nhập được sau khi bạn xác thực email."
@@ -83,7 +83,7 @@ export function RegisterPage() {
   return (
     <AuthPage>
       <AuthPanel>
-        <AuthAside
+        <AuthAside image="candidate"
           kicker="Bắt đầu miễn phí"
           title="Tạo tài khoản, chọn vai trò sau."
           description="Sau khi xác thực email, bạn chọn là ứng viên hay nhà tuyển dụng. Nhà tuyển dụng đăng tin và xem xếp hạng ứng viên theo CV."

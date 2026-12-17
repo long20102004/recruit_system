@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { MAX_PAGE_SIZE, type JobDto } from "../../api/client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { adminJobsApi, type JobDto } from "../../api/client";
 import {
   JOB_LOCK_REASONS,
   getJobLockStates,
-  listAdminJobs,
   lockAdminJob,
   unlockAdminJob,
   type JobLockState,
 } from "../../api/mock/adminMock";
-import { EmptyNote, RecruiterLayout } from "../../components/common";
+import { EmptyNote, Pager, RecruiterLayout } from "../../components/common";
 import { useToast } from "../../context/ToastContext";
+import { usePagedQuery } from "../../hooks/usePagedQuery";
 import { jobBadge, shortDate } from "../../utils/format";
 
 type JobTabKey = "ALL" | "PUBLISHED" | "LOCKED" | "EXPIRED";
@@ -24,69 +24,57 @@ const JOB_TABS: { key: JobTabKey; label: string }[] = [
 /** Màn AD04 · Quản lý tin tuyển dụng (design canvas AdminJobs.dc.html). */
 export function AdminJobsPage() {
   const { toast } = useToast();
-  const [jobs, setJobs] = useState<JobDto[] | null>(null);
   const [lockMap, setLockMap] = useState<Record<number, JobLockState>>({});
   const [tab, setTab] = useState<JobTabKey>("ALL");
   const [query, setQuery] = useState("");
+  const [keyword, setKeyword] = useState("");
   const [companyFilter, setCompanyFilter] = useState("all");
+  const [companies, setCompanies] = useState<{ id: number; name: string }[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [countsVersion, setCountsVersion] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [listError, setListError] = useState(false);
   const [lockingJob, setLockingJob] = useState<JobDto | null>(null);
   const [lockReason, setLockReason] = useState(JOB_LOCK_REASONS[0]);
   const [lockNote, setLockNote] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const companyId = companyFilter === "all" ? undefined : Number(companyFilter);
+  const { data, loading, setPage, reload } = usePagedQuery<JobDto>(
+    (page) => adminJobsApi.list({ status: tab, companyId, keyword, page, size: 10 })
+      .catch((error: unknown) => { setListError(true); throw error; }),
+    [tab, companyId, keyword],
+  );
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setKeyword(query.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
   const refreshLocks = useCallback(async () => {
-    const [page, locks] = await Promise.all([listAdminJobs({ size: MAX_PAGE_SIZE }), getJobLockStates()]);
-    setJobs(page.content);
-    setLockMap(locks);
+    setLockMap(await getJobLockStates());
   }, []);
 
   useEffect(() => {
-    Promise.all([listAdminJobs({ size: MAX_PAGE_SIZE }), getJobLockStates()])
-      .then(([page, locks]) => {
-        setJobs(page.content);
-        setLockMap(locks);
-      })
-      .catch((e: unknown) => {
-        setJobs([]);
-        toast(e instanceof Error ? e.message : "Không tải được danh sách tin tuyển dụng.");
-      });
+    let active = true;
+    getJobLockStates().then((locks) => { if (active) setLockMap(locks); })
+      .catch((e: unknown) => { if (active) toast(e instanceof Error ? e.message : "Không tải được trạng thái khoá."); });
+    adminJobsApi.companyOptions().then((options) => { if (active) setCompanies(options); })
+      .catch((e: unknown) => { if (active) toast(e instanceof Error ? e.message : "Không tải được danh sách công ty."); });
+    return () => { active = false; };
   }, [toast]);
+
+  useEffect(() => {
+    let active = true;
+    adminJobsApi.counts({ companyId, keyword }).then((result) => { if (active) setCounts(result); })
+      .catch((e: unknown) => { if (active) toast(e instanceof Error ? e.message : "Không tải được số lượng tin."); });
+    return () => { active = false; };
+  }, [companyId, keyword, countsVersion, toast]);
 
   function effectiveStatus(job: JobDto): string {
     if (lockMap[job.id]?.locked) return "LOCKED";
     return (job.status || "PUBLISHED").toUpperCase();
   }
-
-  const companies = useMemo(
-    () => [...new Set((jobs ?? []).map((j) => j.company).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi")),
-    [jobs]
-  );
-
-  const counts = useMemo(() => {
-    const c: Record<JobTabKey, number> = { ALL: 0, PUBLISHED: 0, LOCKED: 0, EXPIRED: 0 };
-    for (const j of jobs ?? []) {
-      c.ALL += 1;
-      const st = lockMap[j.id]?.locked ? "LOCKED" : (j.status || "PUBLISHED").toUpperCase();
-      if (st === "PUBLISHED") c.PUBLISHED += 1;
-      else if (st === "LOCKED") c.LOCKED += 1;
-      else if (st === "EXPIRED") c.EXPIRED += 1;
-    }
-    return c;
-  }, [jobs, lockMap]);
-
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return (jobs ?? []).filter((j) => {
-      const st = lockMap[j.id]?.locked ? "LOCKED" : (j.status || "PUBLISHED").toUpperCase();
-      if (tab !== "ALL" && st !== tab) return false;
-      if (companyFilter !== "all" && j.company !== companyFilter) return false;
-      if (needle) {
-        const hay = `${j.title} ${j.company}`.toLowerCase();
-        if (!hay.includes(needle)) return false;
-      }
-      return true;
-    });
-  }, [jobs, lockMap, tab, companyFilter, query]);
 
   function startLock(job: JobDto) {
     setLockingJob(job);
@@ -99,6 +87,8 @@ export function AdminJobsPage() {
     setBusy(true);
     try {
       await lockAdminJob(lockingJob.id, lockReason, lockNote, lockingJob.title);
+      reload();
+      setCountsVersion((version) => version + 1);
       await refreshLocks();
       toast(`Đã khoá tin “${lockingJob.title}”`);
       setLockingJob(null);
@@ -114,6 +104,8 @@ export function AdminJobsPage() {
     setBusy(true);
     try {
       await unlockAdminJob(job.id, job.title);
+      reload();
+      setCountsVersion((version) => version + 1);
       await refreshLocks();
       toast(`Đã mở khoá tin “${job.title}”`);
     } catch (e: unknown) {
@@ -143,7 +135,7 @@ export function AdminJobsPage() {
             onClick={() => setTab(t.key)}
           >
             {t.label}
-            <span className="count">{counts[t.key]}</span>
+            <span className="count">{counts[t.key] ?? 0}</span>
           </button>
         ))}
       </div>
@@ -167,16 +159,19 @@ export function AdminJobsPage() {
         >
           <option value="all">Mọi công ty</option>
           {companies.map((c) => (
-            <option key={c} value={c}>{c}</option>
+            <option key={c.id} value={c.id}>{c.name}</option>
           ))}
         </select>
       </div>
 
-      {jobs === null ? (
-        <p className="muted">Đang tải danh sách tin tuyển dụng…</p>
-      ) : filtered.length === 0 ? (
+      <div ref={listRef}>
+      {!data ? (
+        <p className="muted">{listError && !loading ? "Không tải được danh sách tin tuyển dụng." : "Đang tải…"}</p>
+      ) : (
+      <div className={loading ? "list-loading" : undefined}>
+      {data.content.length === 0 ? (
         <EmptyNote>
-          {jobs.length === 0 ? "Hệ thống chưa có tin tuyển dụng nào." : "Không có tin tuyển dụng khớp bộ lọc."}
+          {tab === "ALL" && companyFilter === "all" && !keyword ? "Hệ thống chưa có tin tuyển dụng nào." : "Không có tin tuyển dụng khớp bộ lọc."}
         </EmptyNote>
       ) : (
         <div className="tbl-box">
@@ -192,7 +187,7 @@ export function AdminJobsPage() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((job) => {
+              {data.content.map((job) => {
                 const lockInfo = lockMap[job.id];
                 const isLocked = Boolean(lockInfo?.locked);
                 const status = effectiveStatus(job);
@@ -243,6 +238,10 @@ export function AdminJobsPage() {
           </table>
         </div>
       )}
+      </div>
+      )}
+      </div>
+      <Pager data={data} onPage={setPage} loading={loading} scrollTo={listRef} />
 
       {lockingJob ? (
         <section className="card stack" style={{ gap: 12, maxWidth: 560 }}>

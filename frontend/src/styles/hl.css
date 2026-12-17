@@ -421,3 +421,19 @@ html:has([aria-modal="true"]),html:has([aria-modal="true"]) body{overflow:hidden
 .jd-rich ul{margin:0;padding-left:22px;display:grid;gap:6px}
 .jd-rich li::marker{color:var(--brand)}
 .jd-rich li ul{margin-top:6px;gap:4px;list-style:circle}
+
+.list-loading{opacity:.55;pointer-events:none;transition:opacity .2s ease}
+
+/* Cột trái màn đăng nhập / đăng ký: ảnh nền phủ kín, gradient tối (đậm ở dưới cho chữ, nhẹ ở trên cho logo). */
+.auth-split-aside-photo{background:
+  linear-gradient(180deg,rgba(28,24,21,.72) 0%,rgba(28,24,21,.30) 22%,rgba(28,24,21,.55) 50%,rgba(28,24,21,.94) 78%,rgba(28,24,21,.97) 100%),
+  var(--auth-photo) center/cover no-repeat,var(--ink)}
+.auth-split-aside-photo h1,.auth-split-aside-photo li,.auth-split-aside-photo p{text-shadow:0 1px 2px rgba(0,0,0,.35)}
+/* Hai cột cạnh nhau: cột trái cao đúng một màn hình và đứng yên khi form dài cuộn, để ảnh + tiêu đề luôn trong khung nhìn. */
+@media (min-width:961px){.auth-split{align-items:flex-start}.auth-split-aside{position:sticky;top:0;height:100vh;overflow:hidden;gap:28px;padding-top:40px;padding-bottom:32px}}
+/* Danh sách lợi ích ở cột trái: dấu ✓ đầu dòng để dễ quét. */
+.auth-split-aside li{position:relative;padding-left:28px}
+.auth-split-aside li::before{content:"";position:absolute;left:2px;top:.35em;width:14px;height:8px;border-left:2px solid #8fd19e;border-bottom:2px solid #8fd19e;transform:rotate(-45deg)}
+/* Khối chữ nằm sát đáy (vùng gradient tối nhất), phần trên để lộ ảnh. */
+.auth-split-aside-photo{justify-content:flex-start}
+.auth-split-aside-photo > div{margin-top:auto}

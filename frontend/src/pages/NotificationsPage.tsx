@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   notificationsApi,
   type NotificationCategory,
   type NotificationDto,
 } from "../api/client";
-import { EmptyNote, RecruiterLayout, SiteHeader } from "../components/common";
+import { EmptyNote, Pager, RecruiterLayout, SiteHeader } from "../components/common";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useNotificationStream } from "../hooks/useNotificationStream";
+import { usePagedQuery } from "../hooks/usePagedQuery";
 import { shortDate } from "../utils/format";
 
 /** Màn C13 · Trung tâm thông báo (design canvas Notifications.dc.html), specs/009-notification-service. */
@@ -66,48 +67,40 @@ export function NotificationsPage() {
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  const [items, setItems] = useState<NotificationDto[] | null>(null);
   const [tab, setTab] = useState<NotifTab>("all");
-  const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [streamed, setStreamed] = useState<NotificationDto[]>([]);
+  const [hasNewOnOtherPage, setHasNewOnOtherPage] = useState(false);
   const [busyAll, setBusyAll] = useState(false);
+  const listRef = useRef<HTMLElement | null>(null);
+
+  const fetchNotifications = useCallback(
+    (page: number) => notificationsApi.list(listParams(tab, page)),
+    [tab]
+  );
+  const { data, loading, page, setPage, reload } = usePagedQuery(fetchNotifications, [tab]);
 
   useEffect(() => {
-    let active = true;
-    Promise.all([
-      notificationsApi.list(listParams(tab, 0)),
-      notificationsApi.unreadCount(),
-    ])
-      .then(([pageRes, unreadRes]) => {
-        if (!active) return;
-        setItems(pageRes.content);
-        setPage(pageRes.pageNumber);
-        setHasMore(!pageRes.last);
-        setUnreadCount(unreadRes.count);
-      })
-      .catch((e) => {
-        if (!active) return;
-        setItems([]);
-        setHasMore(false);
-        toast(e instanceof Error ? e.message : "Không tải được thông báo");
-      });
-    return () => {
-      active = false;
-    };
-  }, [tab, toast]);
+    notificationsApi.unreadCount().then(({ count }) => setUnreadCount(count)).catch((e) =>
+      toast(e instanceof Error ? e.message : "Không tải được thông báo")
+    );
+  }, [toast]);
+
+  useEffect(() => {
+    setStreamed([]);
+    setHasNewOnOtherPage(false);
+  }, [tab]);
 
   const handleStreamNotification = useCallback(
     (dto: NotificationDto) => {
       if (!matchesTab(dto, tab)) return;
-      setItems((prev) => {
-        if (!prev) return [dto];
-        if (prev.some((x) => x.id === dto.id)) return prev;
-        return [dto, ...prev];
-      });
+      if (page !== 0) {
+        setHasNewOnOtherPage(true);
+        return;
+      }
+      setStreamed((prev) => [dto, ...prev.filter((x) => x.id !== dto.id)].slice(0, PAGE_SIZE));
     },
-    [tab]
+    [page, tab]
   );
 
   useNotificationStream({
@@ -119,39 +112,20 @@ export function NotificationsPage() {
   function onSelectTab(next: NotifTab) {
     if (next === tab) return;
     setTab(next);
-    setPage(0);
-    setHasMore(false);
-    setItems(null);
+    setStreamed([]);
+    setHasNewOnOtherPage(false);
   }
 
-  async function onLoadMore() {
-    if (loadingMore || !hasMore) return;
-    setLoadingMore(true);
-    try {
-      const nextPage = page + 1;
-      const pageRes = await notificationsApi.list(listParams(tab, nextPage));
-      setItems((prev) => {
-        const existing = prev ?? [];
-        const seen = new Set(existing.map((x) => x.id));
-        const appended = pageRes.content.filter((x) => !seen.has(x.id));
-        return [...existing, ...appended];
-      });
-      setPage(pageRes.pageNumber);
-      setHasMore(!pageRes.last && pageRes.content.length > 0);
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "Không tải thêm được thông báo");
-    } finally {
-      setLoadingMore(false);
-    }
-  }
+  const items = data?.content
+    ? [...(page === 0 ? streamed.filter((n) => !data.content.some((item) => item.id === n.id)) : []), ...data.content].slice(0, PAGE_SIZE)
+    : null;
 
   async function onMarkRead(item: NotificationDto) {
     if (item.read) return;
     try {
       const updated = await notificationsApi.markRead(item.id);
-      setItems((prev) =>
-        prev ? prev.map((n) => (n.id === updated.id ? updated : n)) : prev
-      );
+      setStreamed((prev) => prev.map((n) => (n.id === updated.id ? updated : n)));
+      reload();
       setUnreadCount((c) => Math.max(0, c - 1));
     } catch (e) {
       toast(e instanceof Error ? e.message : "Không thể đánh dấu đã đọc");
@@ -171,8 +145,9 @@ export function NotificationsPage() {
     setBusyAll(true);
     try {
       const res = await notificationsApi.markAllRead();
-      setItems((prev) => (prev ? prev.map((n) => ({ ...n, read: true })) : prev));
       setUnreadCount(res.count);
+      setStreamed((prev) => prev.map((n) => ({ ...n, read: true })));
+      reload();
       toast("Đã đánh dấu đọc tất cả thông báo.");
     } catch (e) {
       toast(e instanceof Error ? e.message : "Không thể đánh dấu tất cả");
@@ -230,7 +205,7 @@ export function NotificationsPage() {
             : "Chưa có thông báo nào trong mục này."}
         </EmptyNote>
       ) : (
-        <section className="card" style={{ padding: 0 }}>
+        <section ref={listRef} className={`card${loading ? " list-loading" : ""}`} style={{ padding: 0 }}>
           {items.map((n) => {
             const meta = CATEGORY_META[n.category] ?? { icon: "TB", iconCls: "b-plain" };
             const internalLink = isInternalLink(n.link);
@@ -316,17 +291,12 @@ export function NotificationsPage() {
         </section>
       )}
 
-      {hasMore ? (
-        <button
-          type="button"
-          className="btn btn-g"
-          style={{ alignSelf: "center" }}
-          disabled={loadingMore}
-          onClick={onLoadMore}
-        >
-          {loadingMore ? "Đang tải…" : "Xem thêm"}
+      {hasNewOnOtherPage ? (
+        <button type="button" className="btn btn-g" onClick={() => { setHasNewOnOtherPage(false); setPage(0); reload(); }}>
+          Có thông báo mới · Xem trang đầu
         </button>
       ) : null}
+      <Pager data={data} onPage={setPage} loading={loading} scrollTo={listRef} />
     </>
   );
 

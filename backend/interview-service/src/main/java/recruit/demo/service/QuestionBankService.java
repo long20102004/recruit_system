@@ -32,7 +32,23 @@ public class QuestionBankService {
 
     @Transactional(readOnly = true)
     public PageResponse<Question> list(Pageable pageable) {
-        return PageResponse.toPageResponse(questions.findByArchivedFalseOrderByIdDesc(pageable), this::toQuestion);
+        return list(null, null, null, null, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<Question> list(String q, String topic, String level, String review, Pageable pageable) {
+        String keyword = normalizeFilter(q, false);
+        String topicFilter = normalizeFilter(topic, true);
+        String levelFilter = normalizeFilter(level, true);
+        Boolean reviewed = parseReview(review);
+        return PageResponse.toPageResponse(
+                questions.searchAdmin(keyword, topicFilter, levelFilter, reviewed, pageable),
+                this::toQuestion);
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> topics() {
+        return questions.findDistinctAdminTopics();
     }
 
     @Transactional
@@ -133,5 +149,20 @@ public class QuestionBankService {
 
     private static String join(List<String> values, String separator) {
         return values == null ? "" : String.join(separator, values);
+    }
+
+    private static String normalizeFilter(String value, boolean treatAllAsEmpty) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        if (trimmed.isEmpty() || (treatAllAsEmpty && "ALL".equalsIgnoreCase(trimmed))) return null;
+        return trimmed;
+    }
+
+    private static Boolean parseReview(String review) {
+        String normalized = normalizeFilter(review, true);
+        if (normalized == null) return null;
+        if ("approved".equalsIgnoreCase(normalized)) return Boolean.TRUE;
+        if ("pending".equalsIgnoreCase(normalized)) return Boolean.FALSE;
+        return null;
     }
 }

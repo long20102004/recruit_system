@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -79,6 +81,36 @@ class JobLifecycleAndModerationTest {
         var p = new UserPrincipal(id, "u" + id + "@x.test", "", "User " + id, role, UserStatus.ACTIVE).withCompany(role == AccountType.COMPANY ? 1 : null);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(p, null, p.getAuthorities()));
+    }
+
+    @Test
+    void myJobsFiltersStatusAndKeywordWithinCompany() {
+        loginAs(10, AccountType.COMPANY);
+        var pageable = PageRequest.of(1, 10);
+        when(jobRepo.searchMine(1, JobStatus.PUBLISHED, "Java", pageable)).thenReturn(Page.empty(pageable));
+        service.myJobs(" published ", " Java ", pageable);
+        verify(jobRepo).searchMine(1, JobStatus.PUBLISHED, "Java", pageable);
+        when(jobRepo.searchMine(1, null, null, pageable)).thenReturn(Page.empty(pageable));
+        service.myJobs("ALL", " ", pageable);
+        verify(jobRepo).searchMine(1, null, null, pageable);
+        assertThrows(ApiException.class, () -> service.myJobs("unknown", null, pageable));
+    }
+
+    @Test
+    void jobCountsUseFilteredGroupsAndIncludeOtherStatusesInAll() {
+        loginAs(10, AccountType.COMPANY);
+        when(jobRepo.countMine(1, "java")).thenReturn(List.of(
+                new Object[]{JobStatus.PUBLISHED, 2L}, new Object[]{JobStatus.LOCKED, 1L}));
+        var mine = service.myJobCounts(" java ");
+        assertEquals(3L, mine.get("ALL"));
+        assertEquals(1L, mine.get("LOCKED"));
+        assertEquals(0L, mine.get("DRAFT"));
+        when(jobRepo.countAdmin(1, "java")).thenReturn(List.of(
+                new Object[]{JobStatus.DRAFT, 3L}, new Object[]{JobStatus.LOCKED, 2L}));
+        var admin = service.adminCounts(1, " java ");
+        assertEquals(5L, admin.get("ALL"));
+        assertEquals(2L, admin.get("LOCKED"));
+        assertEquals(0L, admin.get("PUBLISHED"));
     }
 
     /** specs/012: đồng nghiệp cùng công ty thao tác được tin không do mình tạo, công ty khác thì không thấy. */

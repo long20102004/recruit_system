@@ -6,10 +6,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import recruit.demo.dto.BaseResponse;
+import recruit.demo.dto.PageResponse;
+import recruit.demo.dto.Paging;
 import recruit.demo.dto.CompanyDtos.*;
 import recruit.demo.service.CompanyService;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/companies")
@@ -20,13 +23,21 @@ public class AdminCompanyController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('SYS_COMPANIES:VIEW')")
-    public BaseResponse<List<CompanyDto>> list(
+    public BaseResponse<PageResponse<CompanyDto>> list(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String city,
-            @RequestParam(required = false) String industry
+            @RequestParam(required = false) String industry,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
     ) {
-        return BaseResponse.success(companyService.listAdmin(status, q, city, industry));
+        return BaseResponse.success(companyService.listAdmin(status, q, city, industry, Paging.of(page, size)));
+    }
+
+    @GetMapping("/counts")
+    @PreAuthorize("hasAuthority('SYS_COMPANIES:VIEW')")
+    public BaseResponse<Map<String, Long>> counts(@RequestParam(required = false) String q) {
+        return BaseResponse.success(companyService.adminCounts(q));
     }
 
     @GetMapping("/{id}")

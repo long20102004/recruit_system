@@ -40,8 +40,21 @@ public class InterviewServiceImpl implements InterviewService {
 
     @Transactional(readOnly = true)
     public PageResponse<InterviewDtos.QuestionResponse> listQuestions(Pageable pageable) {
-        Page<InterviewQuestion> page = questionRepository.findByActiveTrueOrderByIdAsc(pageable);
+        return listQuestions(null, null, null, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<InterviewDtos.QuestionResponse> listQuestions(String q, String topic, String level, Pageable pageable) {
+        String keyword = normalizeFilter(q, false);
+        String topicFilter = normalizeFilter(topic, true);
+        String levelFilter = normalizeFilter(level, true);
+        Page<InterviewQuestion> page = questionRepository.searchActive(keyword, topicFilter, levelFilter, pageable);
         return PageResponse.toPageResponse(page, this::toQuestionResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> questionTopics() {
+        return questionRepository.findDistinctActiveTopics();
     }
 
     @Transactional
@@ -417,5 +430,12 @@ public class InterviewServiceImpl implements InterviewService {
         if (!session.getCandidateUserId().equals(principal.getId())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Not your interview session");
         }
+    }
+
+    private static String normalizeFilter(String value, boolean treatAllAsEmpty) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        if (trimmed.isEmpty() || (treatAllAsEmpty && "ALL".equalsIgnoreCase(trimmed))) return null;
+        return trimmed;
     }
 }

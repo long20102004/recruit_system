@@ -35,6 +35,22 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     Page<JobApplication> findByCandidateIdOrderByAppliedAtDesc(@Param("candidateId") Integer candidateId, Pageable pageable);
 
     @Query(value = """
+            SELECT a FROM JobApplication a JOIN FETCH a.job j JOIN FETCH j.company JOIN FETCH a.candidate
+            WHERE a.candidate.id = :candidateId AND a.status IN :statuses
+            ORDER BY CASE WHEN :old = true THEN a.appliedAt END ASC,
+                     CASE WHEN :old = false THEN a.appliedAt END DESC, a.id DESC
+            """, countQuery = """
+            SELECT count(a) FROM JobApplication a
+            WHERE a.candidate.id = :candidateId AND a.status IN :statuses
+            """)
+    Page<JobApplication> searchMine(@Param("candidateId") Integer candidateId,
+                                    @Param("statuses") List<ApplicationStatus> statuses,
+                                    @Param("old") boolean old, Pageable pageable);
+
+    @Query("SELECT a.status, count(a) FROM JobApplication a WHERE a.candidate.id = :candidateId GROUP BY a.status")
+    List<Object[]> countMine(@Param("candidateId") Integer candidateId);
+
+    @Query(value = """
             SELECT a FROM JobApplication a
             JOIN FETCH a.job j
             JOIN FETCH j.company

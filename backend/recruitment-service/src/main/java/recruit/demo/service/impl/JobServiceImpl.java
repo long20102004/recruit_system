@@ -312,10 +312,52 @@ public class JobServiceImpl implements JobService {
 
     @Override
     @Transactional(readOnly = true)
+    public PageResponse<JobDtos.JobResponse> myJobs(String status, String keyword, Pageable pageable) {
+        Integer companyId = SecurityUtils.currentUser().getCompanyId();
+        return PageResponse.toPageResponse(jobRepository.searchMine(companyId, parseStatusOrNull(status),
+                blankToNull(keyword), pageable), this::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, Long> myJobCounts(String keyword) {
+        return jobCounts(jobRepository.countMine(SecurityUtils.currentUser().getCompanyId(), blankToNull(keyword)),
+                List.of("PUBLISHED", "DRAFT", "CLOSED", "EXPIRED", "LOCKED"));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public PageResponse<JobDtos.JobResponse> adminList(String status, Integer companyId, String keyword, Pageable pageable) {
         JobStatus parsed = parseStatusOrNull(status);
         Page<Job> page = jobRepository.adminSearch(parsed, companyId, blankToNull(keyword), pageable);
         return PageResponse.toPageResponse(page, this::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, Long> adminCounts(Integer companyId, String keyword) {
+        return jobCounts(jobRepository.countAdmin(companyId, blankToNull(keyword)),
+                List.of("PUBLISHED", "LOCKED", "EXPIRED"));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> adminCompanyOptions() {
+        return jobRepository.adminCompanyOptions().stream()
+                .map(row -> Map.of("id", row[0], "name", row[1])).toList();
+    }
+
+    private Map<String, Long> jobCounts(List<Object[]> rows, List<String> keys) {
+        Map<String, Long> counts = new LinkedHashMap<>();
+        counts.put("ALL", 0L);
+        keys.forEach(key -> counts.put(key, 0L));
+        for (Object[] row : rows) {
+            String key = ((JobStatus) row[0]).name();
+            long count = ((Number) row[1]).longValue();
+            counts.put("ALL", counts.get("ALL") + count);
+            if (counts.containsKey(key)) counts.put(key, count);
+        }
+        return counts;
     }
 
     @Override

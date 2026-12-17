@@ -1,5 +1,6 @@
-import type { FormEvent, ReactNode } from "react";
+import type { CSSProperties, FormEvent, ReactNode } from "react";
 import { Brand } from "./Brand";
+import { AUTH_IMAGES, type AuthImageKey } from "../../assets/auth/images";
 
 /** Layout trang đăng nhập / đăng ký (design canvas: Login, Register): cột tối bên trái, form bên phải. */
 
@@ -19,11 +20,17 @@ interface AuthAsideProps {
   points?: ReactNode[];
   footer?: ReactNode;
   brandTo?: string;
+  /** Ảnh minh hoạ lấp khoảng trống giữa logo và tiêu đề (mặc định: ảnh đăng nhập). */
+  image?: AuthImageKey;
 }
 
-export function AuthAside({ title, description, kicker, points, footer, brandTo = "/" }: AuthAsideProps) {
+export function AuthAside({ title, description, kicker, points, footer, brandTo = "/", image = "login" }: AuthAsideProps) {
+  const photo = AUTH_IMAGES[image];
   return (
-    <section className="auth-split-aside">
+    <section
+      className="auth-split-aside auth-split-aside-photo"
+      style={{ "--auth-photo": `url(${photo.src})` } as CSSProperties}
+    >
       <Brand to={brandTo} />
       <div style={{ display: "flex", flexDirection: "column", gap: 18, maxWidth: 460 }}>
         {kicker ? <p className="kicker" style={{ color: "#b8c5f0" }}>{kicker}</p> : null}

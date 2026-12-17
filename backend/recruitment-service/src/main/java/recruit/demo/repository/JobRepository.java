@@ -26,6 +26,26 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
             """)
     Page<Job> findByCompanyIdOrderByCreatedAtDesc(@Param("companyId") Integer companyId, Pageable pageable);
 
+    @Query(value = """
+            SELECT j FROM Job j JOIN FETCH j.company
+            WHERE j.company.id = :companyId AND (:status IS NULL OR j.status = :status)
+              AND (:keyword IS NULL OR LOWER(j.title) LIKE LOWER(CONCAT('%', :keyword, '%')))
+            ORDER BY j.createdAt DESC
+            """, countQuery = """
+            SELECT count(j) FROM Job j WHERE j.company.id = :companyId
+              AND (:status IS NULL OR j.status = :status)
+              AND (:keyword IS NULL OR LOWER(j.title) LIKE LOWER(CONCAT('%', :keyword, '%')))
+            """)
+    Page<Job> searchMine(@Param("companyId") Integer companyId, @Param("status") JobStatus status,
+                         @Param("keyword") String keyword, Pageable pageable);
+
+    @Query("""
+            SELECT j.status, count(j) FROM Job j WHERE j.company.id = :companyId
+              AND (:keyword IS NULL OR LOWER(j.title) LIKE LOWER(CONCAT('%', :keyword, '%')))
+            GROUP BY j.status
+            """)
+    List<Object[]> countMine(@Param("companyId") Integer companyId, @Param("keyword") String keyword);
+
     long countByCompanyIdAndStatus(Integer companyId, JobStatus status);
 
     @Query("SELECT j.id FROM Job j WHERE j.company.id = :companyId")
@@ -115,6 +135,18 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
                           @Param("companyId") Integer companyId,
                           @Param("keyword") String keyword,
                           Pageable pageable);
+
+    @Query("""
+            SELECT j.status, count(j) FROM Job j JOIN j.company c
+            WHERE (:companyId IS NULL OR c.id = :companyId)
+              AND (:keyword IS NULL OR LOWER(j.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(c.name) LIKE LOWER(CONCAT('%', :keyword, '%')))
+            GROUP BY j.status
+            """)
+    List<Object[]> countAdmin(@Param("companyId") Integer companyId, @Param("keyword") String keyword);
+
+    @Query("SELECT DISTINCT c.id, c.name FROM Job j JOIN j.company c ORDER BY c.name, c.id")
+    List<Object[]> adminCompanyOptions();
 
     @Query("""
             SELECT js.job.id FROM JobSkill js

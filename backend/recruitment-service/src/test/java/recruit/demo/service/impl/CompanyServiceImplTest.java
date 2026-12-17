@@ -71,6 +71,21 @@ class CompanyServiceImplTest {
     }
 
     @Test
+    void adminCountsIncludesDraftInAllAndKeepsEmptyTabs() {
+        when(companyRepo.countAdmin(null, null, null, "acme"))
+                .thenReturn(List.of(new Object[]{CompanyStatus.ACTIVE, 2L},
+                        new Object[]{CompanyStatus.DRAFT, 1L}));
+
+        var counts = service.adminCounts(" acme ");
+
+        assertEquals(3L, counts.get("ALL"));
+        assertEquals(2L, counts.get("ACTIVE"));
+        assertEquals(0L, counts.get("PENDING"));
+        assertEquals(0L, counts.get("REJECTED"));
+        assertEquals(0L, counts.get("LOCKED"));
+    }
+
+    @Test
     void approveThrowsConflictWhenNotPending() {
         loginAs(1, AccountType.SYSTEM);
         Company c = Company.builder().id(10).name("Lumen").status(CompanyStatus.ACTIVE).build();

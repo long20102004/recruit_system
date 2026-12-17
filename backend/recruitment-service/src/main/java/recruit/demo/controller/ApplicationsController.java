@@ -12,6 +12,7 @@ import recruit.demo.dto.Paging;
 import recruit.demo.service.ApplicationService;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/applications")
@@ -30,10 +31,18 @@ public class ApplicationsController {
     @GetMapping("/mine")
     @PreAuthorize("hasAnyAuthority('CAN_APPLICATIONS:VIEW', 'CAN_HOME:VIEW')")
     public BaseResponse<PageResponse<ApplicationResponse>> myApplications(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String sort,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "10") int size
     ) {
-        return BaseResponse.success(applicationService.myApplications(Paging.of(page, size)));
+        return BaseResponse.success(applicationService.myApplications(status, sort, Paging.of(page, size)));
+    }
+
+    @GetMapping("/mine/counts")
+    @PreAuthorize("hasAnyAuthority('CAN_APPLICATIONS:VIEW', 'CAN_HOME:VIEW')")
+    public BaseResponse<Map<String, Long>> myCounts() {
+        return BaseResponse.success(applicationService.myApplicationCounts());
     }
 
     @GetMapping("/recruiter")

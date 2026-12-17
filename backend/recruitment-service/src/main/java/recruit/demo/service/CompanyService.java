@@ -5,6 +5,9 @@ import org.springframework.web.multipart.MultipartFile;
 import recruit.demo.dto.CompanyDtos.*;
 
 import java.util.List;
+import java.util.Map;
+import org.springframework.data.domain.Pageable;
+import recruit.demo.dto.PageResponse;
 
 public interface CompanyService {
     List<CompanyDto> listPublic(String q, String city, String industry, String sort);
@@ -19,6 +22,8 @@ public interface CompanyService {
     RecruiterCompanyProfileDto uploadFile(String kind, MultipartFile file);
 
     List<CompanyDto> listAdmin(String status, String q, String city, String industry);
+    PageResponse<CompanyDto> listAdmin(String status, String q, String city, String industry, Pageable pageable);
+    Map<String, Long> adminCounts(String q);
     CompanyDto getAdmin(Integer id);
     CompanyDto approve(Integer id);
     CompanyDto reject(Integer id, String reason);

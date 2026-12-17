@@ -6,6 +6,8 @@ import type {
   CvImportMatchDto,
   CvImportRunDto,
 } from "../types";
+import type { CompanyDto } from "./mock/companyMock";
+export type { CompanyDto } from "./mock/companyMock";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "/api";
 
@@ -313,6 +315,35 @@ export const companiesApi = {
   jobs: (id: number, page: number) => apiData<PageDto<JobDto>>(`/companies/${id}/jobs${pageQuery({ page })}`),
 };
 
+export const adminCompaniesApi = {
+  list: (params?: PageParams & { status?: string; q?: string }) =>
+    apiData<PageDto<CompanyDto>>(`/admin/companies${pageQuery({ size: 10, ...params }, {
+      status: params?.status && params.status !== "ALL" ? params.status : undefined,
+      q: params?.q?.trim() || undefined,
+    })}`),
+  counts: (params?: { q?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.q?.trim()) q.set("q", params.q.trim());
+    return apiData<Record<string, number>>(`/admin/companies/counts${q.size ? `?${q}` : ""}`);
+  },
+};
+
+export const adminJobsApi = {
+  list: (params?: PageParams & { status?: string; companyId?: number; keyword?: string }) =>
+    apiData<PageDto<JobDto>>(`/admin/jobs${pageQuery({ size: 10, ...params }, {
+      status: params?.status && params.status !== "ALL" ? params.status : undefined,
+      companyId: params?.companyId != null ? String(params.companyId) : undefined,
+      keyword: params?.keyword?.trim() || undefined,
+    })}`),
+  counts: (params?: { companyId?: number; keyword?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.companyId != null) q.set("companyId", String(params.companyId));
+    if (params?.keyword?.trim()) q.set("keyword", params.keyword.trim());
+    return apiData<Record<string, number>>(`/admin/jobs/counts${q.size ? `?${q}` : ""}`);
+  },
+  companyOptions: () => apiData<{ id: number; name: string }[]>("/admin/jobs/company-options"),
+};
+
 export interface ModeratedJobDto {
   job: JobDto;
   lockedAt: string | null;
@@ -335,7 +366,15 @@ export const jobsApi = {
       level: params?.level && params.level !== "all" ? params.level : undefined,
       workType: params?.workType && params.workType !== "all" ? params.workType : undefined,
     })}`),
-  mine: (params?: PageParams) => apiData<PageDto<JobDto>>(`/jobs/mine${pageQuery(params)}`),
+  mine: (params?: PageParams & { status?: string; keyword?: string }) => apiData<PageDto<JobDto>>(`/jobs/mine${pageQuery(params, {
+    status: params?.status && params.status !== "ALL" ? params.status : undefined,
+    keyword: params?.keyword?.trim() || undefined,
+  })}`),
+  mineCounts: (params?: { keyword?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.keyword?.trim()) q.set("keyword", params.keyword.trim());
+    return apiData<Record<string, number>>(`/jobs/mine/counts${q.size ? `?${q}` : ""}`);
+  },
   get: (id: number) => api<JobDto>(`/jobs/${id}`),
   create: (body: CreateJobBody) =>
     api<JobDto>("/jobs", { method: "POST", body: JSON.stringify(body) }),
@@ -361,7 +400,11 @@ export const applicationsApi = {
       method: "POST",
       body: JSON.stringify(body ?? {}),
     }),
-  mine: (params?: PageParams) => apiData<PageDto<ApplicationDto>>(`/applications/mine${pageQuery(params)}`),
+  mine: (params?: PageParams & { status?: string; sort?: "new" | "old" }) => apiData<PageDto<ApplicationDto>>(`/applications/mine${pageQuery(params, {
+    status: params?.status && params.status !== "ALL" ? params.status : undefined,
+    sort: params?.sort,
+  })}`),
+  mineCounts: () => apiData<Record<string, number>>("/applications/mine/counts"),
   recruiter: (params?: PageParams & { status?: string; jobId?: number; minMatchScore?: number; rank?: boolean; resultsOnly?: boolean }) =>
     apiData<PageDto<ApplicationDto>>(`/applications/recruiter${pageQuery(params, {
       status: params?.status && params.status !== "ALL" ? params.status : undefined,
@@ -556,7 +599,12 @@ export const cvImportsApi = {
 };
 
 export const interviewsApi = {
-  questions: (params?: PageParams) => apiData<PageDto<QuestionDto>>(`/interviews/questions${pageQuery(params)}`),
+  questions: (params?: PageParams & { q?: string; topic?: string; level?: string }) => apiData<PageDto<QuestionDto>>(`/interviews/questions${pageQuery(params, {
+    q: params?.q?.trim() || undefined,
+    topic: params?.topic && params.topic !== "ALL" ? params.topic : undefined,
+    level: params?.level && params.level !== "ALL" ? params.level : undefined,
+  })}`),
+  questionTopics: () => apiData<string[]>("/interviews/questions/topics"),
   mine: (params?: PageParams) => apiData<PageDto<SessionDto>>(`/interviews/sessions/mine${pageQuery(params)}`),
   summary: (id: number) => api<SessionSummaryDto>(`/interviews/sessions/${id}/summary`),
   createSession: (body?: {

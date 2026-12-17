@@ -1,17 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { openFileLink } from "../../api/client";
+import { adminCompaniesApi, openFileLink } from "../../api/client";
 import {
   approveCompany,
-  listCompanies,
   lockCompany,
   rejectCompany,
   unlockCompany,
   type CompanyDto,
   type CompanyStatus,
 } from "../../api/mock/companyMock";
-import { EmptyNote, RecruiterLayout } from "../../components/common";
+import { EmptyNote, Pager, RecruiterLayout } from "../../components/common";
 import { useToast } from "../../context/ToastContext";
+import { usePagedQuery } from "../../hooks/usePagedQuery";
 import { BUSINESS_MODELS } from "../../utils/companyOptions";
 import { shortDate } from "../../utils/format";
 
@@ -43,52 +43,53 @@ export function AdminCompaniesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedId = Number(searchParams.get("id") || 0) || null;
 
-  const [companies, setCompanies] = useState<CompanyDto[] | null>(null);
   const [tab, setTab] = useState<CompanyStatus>("PENDING");
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [countsVersion, setCountsVersion] = useState(0);
+  const [started, setStarted] = useState(false);
+  const listRef = useRef<HTMLElement>(null);
   const [selectedId, setSelectedId] = useState<number | null>(requestedId);
   const [rejectReason, setRejectReason] = useState("");
   const [lockReason, setLockReason] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const loadCompanies = useCallback(async () => {
-    try {
-      const list = await listCompanies({ status: "ALL" });
-      setCompanies(list);
-    } catch (e: unknown) {
-      setCompanies([]);
-      toast(e instanceof Error ? e.message : "Không tải được danh sách công ty.");
-    }
-  }, [toast]);
+  const { data, loading, page, setPage, reload } = usePagedQuery(
+    (currentPage) => {
+      setStarted(true);
+      return adminCompaniesApi.list({ status: tab, q: debouncedQuery, page: currentPage, size: 10 });
+    },
+    [tab, debouncedQuery],
+  );
 
   useEffect(() => {
-    void loadCompanies();
-  }, [loadCompanies]);
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
   useEffect(() => {
-    if (!companies || !requestedId) return;
-    const match = companies.find((c) => c.id === requestedId);
-    if (match) {
-      setTab(match.status);
-      setSelectedId(match.id);
-    }
-  }, [companies, requestedId]);
-
-  const counts = useMemo(() => {
-    const map: Record<CompanyStatus, number> = { PENDING: 0, ACTIVE: 0, REJECTED: 0, LOCKED: 0 };
-    for (const c of companies ?? []) map[c.status] += 1;
-    return map;
-  }, [companies]);
-
-  const tabItems = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return (companies ?? []).filter((c) => {
-      if (c.status !== tab) return false;
-      if (!needle) return true;
-      return `${c.name} ${c.legalName} ${c.taxCode}`.toLowerCase().includes(needle);
+    let active = true;
+    adminCompaniesApi.counts({ q: debouncedQuery }).then((result) => {
+      if (active) setCounts(result);
+    }).catch((error: unknown) => {
+      if (active) toast(error instanceof Error ? error.message : "Không tải được số lượng công ty.");
     });
-  }, [companies, tab, query]);
+    return () => { active = false; };
+  }, [debouncedQuery, countsVersion, toast]);
 
+  useEffect(() => {
+    if (!loading && data && data.content.length === 0 && page > 0 && data.pageNumber === page) {
+      setPage(page - 1);
+    }
+  }, [data, loading, page, setPage]);
+
+  function reloadCompanies() {
+    reload();
+    setCountsVersion((version) => version + 1);
+  }
+
+  const tabItems = data?.content ?? [];
   const selected = tabItems.find((c) => c.id === selectedId) ?? tabItems[0] ?? null;
 
   function selectCompany(companyId: number) {
@@ -106,7 +107,7 @@ export function AdminCompaniesPage() {
       await approveCompany(company.id);
       toast(`Đã duyệt công ty ${company.name}`);
       setRejectReason("");
-      await loadCompanies();
+      reloadCompanies();
     } catch (e: unknown) {
       toast(e instanceof Error ? e.message : "Không duyệt được công ty.");
     } finally {
@@ -124,7 +125,7 @@ export function AdminCompaniesPage() {
       await rejectCompany(company.id, rejectReason);
       toast(`Đã từ chối hồ sơ ${company.name}`);
       setRejectReason("");
-      await loadCompanies();
+      reloadCompanies();
     } catch (e: unknown) {
       toast(e instanceof Error ? e.message : "Không từ chối được công ty.");
     } finally {
@@ -138,7 +139,7 @@ export function AdminCompaniesPage() {
       await lockCompany(company.id, lockReason);
       toast(`Đã khoá công ty ${company.name}`);
       setLockReason("");
-      await loadCompanies();
+      reloadCompanies();
     } catch (e: unknown) {
       toast(e instanceof Error ? e.message : "Không khoá được công ty.");
     } finally {
@@ -151,7 +152,7 @@ export function AdminCompaniesPage() {
     try {
       await unlockCompany(company.id);
       toast(`Đã mở khoá công ty ${company.name}`);
-      await loadCompanies();
+      reloadCompanies();
     } catch (e: unknown) {
       toast(e instanceof Error ? e.message : "Không mở khoá được công ty.");
     } finally {
@@ -193,16 +194,16 @@ export function AdminCompaniesPage() {
             }}
           >
             {t.label}
-            <span className="count">{counts[t.key]}</span>
+            <span className="count">{counts[t.key] ?? 0}</span>
           </button>
         ))}
       </div>
 
-      {companies === null ? (
-        <p className="muted">Đang tải danh sách công ty…</p>
+      {data === null ? (
+        <p className="muted">{loading || !started ? "Đang tải…" : "Không tải được danh sách công ty."}</p>
       ) : (
         <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
-          <section className="card" style={{ flex: "1 1 320px", maxWidth: 400, padding: 0 }}>
+          <section ref={listRef} className="card" style={{ flex: "1 1 320px", maxWidth: 400, padding: 0 }}>
             <div style={{ padding: 12 }}>
               <input
                 className="input"
@@ -214,6 +215,7 @@ export function AdminCompaniesPage() {
               />
             </div>
 
+            <div className={loading ? "list-loading" : undefined}>
             {tabItems.length === 0 ? (
               <div style={{ padding: 16 }}>
                 <EmptyNote>Không có công ty nào khớp bộ lọc.</EmptyNote>
@@ -255,6 +257,8 @@ export function AdminCompaniesPage() {
                 );
               })
             )}
+            </div>
+            <Pager data={data} onPage={setPage} loading={loading} scrollTo={listRef} />
           </section>
 
           {selected && badge ? (
@@ -360,8 +364,8 @@ export function AdminCompaniesPage() {
                     PDF
                   </div>
                   <div style={{ flex: 1 }}>
-                    <p style={{ fontWeight: 600 }}>{selected.licenseFile.name}</p>
-                    <p className="tiny muted">{selected.licenseFile.meta}</p>
+                    <p style={{ fontWeight: 600 }}>{selected.licenseFile?.name || "GPKD.pdf"}</p>
+                    <p className="tiny muted">{selected.licenseFile?.meta || ""}</p>
                   </div>
                   <button
                     type="button"

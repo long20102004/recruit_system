@@ -11,6 +11,7 @@ import recruit.demo.dto.Paging;
 import recruit.demo.service.JobService;
 
 import java.util.Map;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/admin/jobs")
@@ -26,9 +27,22 @@ public class AdminJobController {
             @RequestParam(required = false) Integer companyId,
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "100") int size
+            @RequestParam(defaultValue = "10") int size
     ) {
         return BaseResponse.success(jobService.adminList(status, companyId, keyword, Paging.of(page, size)));
+    }
+
+    @GetMapping("/counts")
+    @PreAuthorize("hasAuthority('SYS_JOBS:VIEW')")
+    public BaseResponse<Map<String, Long>> counts(@RequestParam(required = false) Integer companyId,
+                                                   @RequestParam(required = false) String keyword) {
+        return BaseResponse.success(jobService.adminCounts(companyId, keyword));
+    }
+
+    @GetMapping("/company-options")
+    @PreAuthorize("hasAuthority('SYS_JOBS:VIEW')")
+    public BaseResponse<List<Map<String, Object>>> companyOptions() {
+        return BaseResponse.success(jobService.adminCompanyOptions());
     }
 
     @GetMapping("/locks")

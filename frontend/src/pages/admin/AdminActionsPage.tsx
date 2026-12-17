@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
-import { EmptyNote, RecruiterLayout, Table } from "../../components/common";
+import { useEffect, useRef, useState } from "react";
+import { EmptyNote, Pager, RecruiterLayout, Table } from "../../components/common";
 import { rbacApi, type ActionDto } from "../../api/client";
 import { useToast } from "../../context/ToastContext";
 import { errorText } from "./rbacLabels";
+import { paginate } from "./listFilter";
 
 const MEANING: Record<string, string> = {
   VIEW: "Mở màn hình và gọi mọi API xem của màn hình.",
@@ -14,6 +15,9 @@ const MEANING: Record<string, string> = {
 export function AdminActionsPage() {
   const { toast } = useToast();
   const [items, setItems] = useState<ActionDto[] | null>(null);
+  const [page, setPage] = useState(0);
+  const listStart = useRef<HTMLDivElement>(null);
+  const data = items ? paginate(items, page) : null;
 
   useEffect(() => {
     rbacApi.actions().then(setItems).catch((e) => toast(errorText(e, "Không tải được hành động")));
@@ -28,15 +32,18 @@ export function AdminActionsPage() {
           <p className="muted">Ba loại hành động cố định, dùng chung cho mọi màn hình.</p>
         </div>
       </div>
-      {!items ? <EmptyNote>Đang tải…</EmptyNote> : (
+      {!items ? <EmptyNote>Đang tải…</EmptyNote> : items.length === 0 ? <EmptyNote>Không có hành động phù hợp.</EmptyNote> : (
+        <div ref={listStart}>
         <Table>
           <thead><tr><th style={{ width: 60 }}>STT</th><th>Mã</th><th>Tên</th><th>Ý nghĩa</th></tr></thead>
           <tbody>
-            {items.map((a, i) => (
-              <tr key={a.code}><td>{i + 1}</td><td><code>{a.code}</code></td><td>{a.name}</td><td className="small muted">{MEANING[a.code]}</td></tr>
+            {data?.content.map((a, i) => (
+              <tr key={a.code}><td>{data.pageNumber * data.pageSize + i + 1}</td><td><code>{a.code}</code></td><td>{a.name}</td><td className="small muted">{MEANING[a.code]}</td></tr>
             ))}
           </tbody>
         </Table>
+        <Pager data={data} onPage={setPage} scrollTo={listStart} />
+        </div>
       )}
     </RecruiterLayout>
   );

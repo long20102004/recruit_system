@@ -6,10 +6,13 @@ import recruit.demo.dto.ApplicationDtos.*;
 import recruit.demo.dto.PageResponse;
 
 import java.util.List;
+import java.util.Map;
 
 public interface ApplicationService {
     ApplicationResponse apply(Integer jobId, ApplyRequest request);
     PageResponse<ApplicationResponse> myApplications(Pageable pageable);
+    PageResponse<ApplicationResponse> myApplications(String status, String sort, Pageable pageable);
+    Map<String, Long> myApplicationCounts();
     PageResponse<ApplicationResponse> recruiterApplications(Pageable pageable);
     PageResponse<ApplicationResponse> recruiterApplications(String status, Integer jobId, Integer minMatchScore, Pageable pageable);
     PageResponse<ApplicationResponse> recruiterApplications(String status, Integer jobId, Integer minMatchScore, Pageable pageable,
