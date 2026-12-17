@@ -12,6 +12,8 @@ import java.util.Map;
 public interface JobService {
     PageResponse<JobDtos.JobResponse> list(String keyword, String city, String status, Pageable pageable);
     PageResponse<JobDtos.JobResponse> list(String keyword, String city, String status, BigDecimal minSalary, Pageable pageable);
+    PageResponse<JobDtos.JobResponse> list(String keyword, String city, String status, BigDecimal minSalary,
+                                           String level, String workType, Pageable pageable);
     PageResponse<JobDtos.JobResponse> companyJobs(int companyId, Pageable pageable);
     List<JobDtos.JobResponse> similar(Integer id);
     JobDtos.JobResponse getById(Integer id);

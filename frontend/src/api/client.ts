@@ -327,11 +327,13 @@ export const jobsApi = {
   unlock: (id: number) => api<ModeratedJobDto>(`/jobs/moderation/${id}/lock`, { method: "DELETE" }),
   similar: (id: number) => api<JobDto[]>(`/jobs/${id}/similar`),
   own: (id: number) => api<JobDto>(`/jobs/mine/${id}`),
-  list: (params?: { keyword?: string; city?: string; minSalary?: number } & PageParams) =>
+  list: (params?: { keyword?: string; city?: string; minSalary?: number; level?: string; workType?: string } & PageParams) =>
     apiData<PageDto<JobDto>>(`/jobs${pageQuery(params, {
       keyword: params?.keyword?.trim() || undefined,
       city: params?.city && params.city !== "all" ? params.city : undefined,
       minSalary: params?.minSalary != null && params.minSalary > 0 ? String(params.minSalary) : undefined,
+      level: params?.level && params.level !== "all" ? params.level : undefined,
+      workType: params?.workType && params.workType !== "all" ? params.workType : undefined,
     })}`),
   mine: (params?: PageParams) => apiData<PageDto<JobDto>>(`/jobs/mine${pageQuery(params)}`),
   get: (id: number) => api<JobDto>(`/jobs/${id}`),

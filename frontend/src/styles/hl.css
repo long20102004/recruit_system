@@ -400,3 +400,14 @@ button.tag{cursor:pointer;font-family:var(--font-body)}
 @media (min-width: 1100px) {
   .cv-import-result-jobs { max-width: 280px; }
 }
+
+/* Ô nhập dài tự giãn theo nội dung (không hiện thanh cuộn); quá 70% màn hình mới cuộn.
+   Trình duyệt chưa hỗ trợ field-sizing dùng phương án JS trong utils/autoGrowTextarea.ts. */
+textarea.input,textarea.cvu-input{field-sizing:content;max-height:70vh;overflow-y:auto}
+textarea.cvu-input{min-height:calc(3lh + 22px)}
+
+/* Khung tóm tắt việc làm: chỉ hiện vài dòng đầu của mô tả, xem đầy đủ ở trang chi tiết. */
+.job-sum-desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;line-clamp:6;overflow:hidden;overflow-wrap:anywhere}
+
+/* Đang mở popup (role=dialog, aria-modal): khoá cuộn trang phía sau để chỉ còn một thanh cuộn của popup. */
+html:has([aria-modal="true"]),html:has([aria-modal="true"]) body{overflow:hidden}

@@ -40,30 +40,58 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
 
     List<Job> findByStatus(JobStatus status);
 
-    @Query(value = """
-            SELECT j FROM Job j
-            JOIN FETCH j.company
+    /*
+     * Điều kiện lọc của trang tìm việc. Thành phố, cấp bậc và hình thức so với đúng giá trị mà API trả ra
+     * (JobServiceImpl.deriveCity / deriveLevel, nhãn hình thức ở frontend), để lọc phía server khớp với
+     * giá trị người dùng thấy trong ô lọc. :city vẫn nhận chuỗi tự do (LIKE trên địa điểm) như trước.
+     */
+    String SEARCH_WHERE = """
             WHERE (:status IS NULL OR j.status = :status)
               AND (:keyword IS NULL OR LOWER(j.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(j.description) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                   OR LOWER(j.company.name) LIKE LOWER(CONCAT('%', :keyword, '%')))
-              AND (:city IS NULL OR LOWER(j.workLocation) LIKE LOWER(CONCAT('%', :city, '%')))
+                   OR LOWER(j.company.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(j.workLocation) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR EXISTS (SELECT 1 FROM JobSkill js WHERE js.job = j
+                              AND LOWER(js.skill.name) LIKE LOWER(CONCAT('%', :keyword, '%'))))
+              AND (:city IS NULL
+                   OR LOWER(j.workLocation) LIKE LOWER(CONCAT('%', :city, '%'))
+                   OR (CASE
+                         WHEN LOWER(j.workLocation) LIKE '%hà nội%' OR LOWER(j.workLocation) LIKE '%ha noi%' THEN 'Hà Nội'
+                         WHEN LOWER(j.workLocation) LIKE '%hồ chí minh%' OR LOWER(j.workLocation) LIKE '%hcm%'
+                              OR LOWER(j.workLocation) LIKE '%sài gòn%' THEN 'TP. Hồ Chí Minh'
+                         WHEN LOWER(j.workLocation) LIKE '%đà nẵng%' OR LOWER(j.workLocation) LIKE '%da nang%' THEN 'Đà Nẵng'
+                         WHEN LOWER(j.workLocation) LIKE '%remote%' THEN 'Remote'
+                         ELSE j.workLocation END) = :city)
               AND (:minSalary IS NULL OR COALESCE(j.salaryMax, j.salaryMin, 0) >= :minSalary)
-            ORDER BY j.postedAt DESC, j.createdAt DESC
-            """,
-            countQuery = """
-            SELECT count(j) FROM Job j
-            WHERE (:status IS NULL OR j.status = :status)
-              AND (:keyword IS NULL OR LOWER(j.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                   OR LOWER(j.description) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                   OR LOWER(j.company.name) LIKE LOWER(CONCAT('%', :keyword, '%')))
-              AND (:city IS NULL OR LOWER(j.workLocation) LIKE LOWER(CONCAT('%', :city, '%')))
-              AND (:minSalary IS NULL OR COALESCE(j.salaryMax, j.salaryMin, 0) >= :minSalary)
-            """)
+              AND (:level IS NULL OR LOWER(CASE
+                     WHEN j.level IS NOT NULL AND TRIM(j.level) <> '' THEN j.level
+                     WHEN LOWER(j.title) LIKE '%intern%' OR LOWER(j.title) LIKE '%thực tập%' THEN 'Intern'
+                     WHEN LOWER(j.title) LIKE '%junior%' OR LOWER(j.title) LIKE '%fresher%' THEN 'Junior'
+                     WHEN LOWER(j.title) LIKE '%senior%' OR LOWER(j.title) LIKE '%lead%' THEN 'Senior'
+                     WHEN LOWER(j.title) LIKE '%mid%' THEN 'Mid'
+                     ELSE 'Junior' END) = LOWER(:level))
+              AND (:workType IS NULL OR LOWER(CASE
+                     WHEN j.employmentType IS NULL OR TRIM(j.employmentType) = '' THEN 'Hybrid'
+                     WHEN UPPER(TRIM(j.employmentType)) = 'FULL_TIME' THEN 'Toàn thời gian'
+                     WHEN UPPER(TRIM(j.employmentType)) = 'PART_TIME' THEN 'Bán thời gian'
+                     WHEN UPPER(TRIM(j.employmentType)) = 'INTERNSHIP' THEN 'Thực tập'
+                     WHEN UPPER(TRIM(j.employmentType)) = 'CONTRACT' THEN 'Hợp đồng'
+                     WHEN UPPER(TRIM(j.employmentType)) = 'FREELANCE' THEN 'Freelance'
+                     WHEN UPPER(TRIM(j.employmentType)) = 'REMOTE' THEN 'Remote'
+                     WHEN UPPER(TRIM(j.employmentType)) = 'HYBRID' THEN 'Hybrid'
+                     WHEN UPPER(TRIM(j.employmentType)) = 'ONSITE' THEN 'Tại văn phòng'
+                     ELSE j.employmentType END) = LOWER(:workType))
+            """;
+
+    @Query(value = "SELECT j FROM Job j JOIN FETCH j.company " + SEARCH_WHERE
+            + " ORDER BY j.postedAt DESC, j.createdAt DESC, j.id DESC",
+            countQuery = "SELECT count(j) FROM Job j " + SEARCH_WHERE)
     Page<Job> search(@Param("keyword") String keyword,
                      @Param("city") String city,
                      @Param("status") JobStatus status,
                      @Param("minSalary") BigDecimal minSalary,
+                     @Param("level") String level,
+                     @Param("workType") String workType,
                      Pageable pageable);
 
     @Query(value = """

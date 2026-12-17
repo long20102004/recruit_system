@@ -51,11 +51,19 @@ public class JobServiceImpl implements JobService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<JobDtos.JobResponse> list(String keyword, String city, String status, BigDecimal minSalary, Pageable pageable) {
+        return list(keyword, city, status, minSalary, null, null, pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<JobDtos.JobResponse> list(String keyword, String city, String status, BigDecimal minSalary,
+                                                  String level, String workType, Pageable pageable) {
         JobStatus jobStatus = parseStatusOrNull(status);
         if (jobStatus == null && (status == null || status.isBlank())) {
             jobStatus = JobStatus.PUBLISHED;
         }
-        Page<Job> page = jobRepository.search(blankToNull(keyword), blankToNull(city), jobStatus, minSalary, pageable);
+        Page<Job> page = jobRepository.search(blankToNull(keyword), blankToNull(city), jobStatus, minSalary,
+                blankToNull(level), blankToNull(workType), pageable);
         return PageResponse.toPageResponse(page, this::toResponse);
     }
 

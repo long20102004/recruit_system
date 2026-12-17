@@ -308,7 +308,7 @@ export function PublicHomePage() {
                 </div>
                 <hr className="hr" style={{ margin: "18px 0" }} />
                 <h4>Mô tả công việc</h4>
-                <p className="small" style={{ marginTop: 8, color: "var(--ink-soft)", whiteSpace: "pre-line" }}>
+                <p className="small job-sum-desc" style={{ marginTop: 8, color: "var(--ink-soft)", whiteSpace: "pre-line" }}>
                   {selected.description || "Nhà tuyển dụng chưa thêm mô tả."}
                 </p>
                 {isCandidate && match?.reasons[0] ? (

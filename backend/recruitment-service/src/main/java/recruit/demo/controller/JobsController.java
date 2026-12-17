@@ -27,11 +27,14 @@ public class JobsController {
             @RequestParam(required = false) String location,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) BigDecimal minSalary,
+            @RequestParam(required = false) String level,
+            @RequestParam(required = false) String workType,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
         String cityOrLocation = city != null ? city : location;
-        return BaseResponse.success(jobService.list(keyword, cityOrLocation, status, minSalary, Paging.of(page, size)));
+        return BaseResponse.success(jobService.list(keyword, cityOrLocation, status, minSalary, level, workType,
+                Paging.of(page, size)));
     }
 
     @GetMapping("/moderation")

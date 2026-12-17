@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApplyModal, Button, EmptyNote, JobCard, JobLogo, SiteHeader, type ApplyTarget } from "../../components/common";
 import {
   MAX_PAGE_SIZE,
@@ -14,9 +14,40 @@ import { savedJobsMock } from "../../api/mock/candidateMock";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { mapJob, mapMatch } from "../../utils/mappers";
-import { filterJobs, jobById, matchForJob } from "../../utils/jobs";
+import { matchForJob } from "../../utils/jobs";
 import { applicationBadge, pct, shortDate } from "../../utils/format";
 import { Link, useSearchParams } from "react-router-dom";
+import type { Job } from "../../types";
+
+const PAGE_SIZE = 10;
+const CITY_OPTIONS = ["TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Remote"] as const;
+const LEVEL_OPTIONS = ["Intern", "Fresher", "Junior", "Middle", "Senior", "Lead", "Manager"] as const;
+const WORK_TYPE_OPTIONS = ["Hybrid", "Tại văn phòng", "Remote", "Toàn thời gian"] as const;
+
+interface NearState { items: JobDto[]; page: number; last: boolean; total: number; loading: boolean; loaded: boolean }
+const EMPTY_NEAR: NearState = { items: [], page: 0, last: false, total: 0, loading: false, loaded: false };
+
+/** Mốc cuối danh sách: lọt vào khung nhìn (trước 400px) thì gọi tải tiếp, kiểu lướt bảng tin. */
+function LoadMoreSentinel({ hasMore, loading, onLoadMore }: { hasMore: boolean; loading: boolean; onLoadMore: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !hasMore || loading) return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) onLoadMore();
+    }, { rootMargin: "400px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, loading, onLoadMore]);
+  if (!hasMore && !loading) return null;
+  return (
+    <div ref={ref} className="small muted" style={{ textAlign: "center", padding: "12px 0" }} aria-live="polite">
+      {loading ? "Đang tải thêm việc làm…" : (
+        <button type="button" className="btn btn-g btn-sm" onClick={onLoadMore}>Xem thêm việc làm</button>
+      )}
+    </div>
+  );
+}
 
 export function CandidateHomePage() {
   const { user, can } = useAuth();
@@ -28,7 +59,13 @@ export function CandidateHomePage() {
   const [level, setLevel] = useState("all");
   const [workType, setWorkType] = useState("all");
   const [mode, setMode] = useState<"near" | "match">("near");
-  const [jobs, setJobs] = useState<JobDto[]>([]);
+  // Lướt vô hạn: mỗi lần tải PAGE_SIZE việc, cuộn gần cuối danh sách thì tải trang tiếp.
+  const [near, setNear] = useState<NearState>(EMPTY_NEAR);
+  const nearReq = useRef(0);
+  const [debouncedKeyword, setDebouncedKeyword] = useState(keyword);
+  const [matchJobs, setMatchJobs] = useState<JobDto[]>([]);
+  const [matchLoaded, setMatchLoaded] = useState(0);
+  const [matchLoading, setMatchLoading] = useState(false);
   const [matches, setMatches] = useState<MatchDto[]>([]);
   const [cvReady, setCvReady] = useState(false);
   const [apps, setApps] = useState<ApplicationDto[]>([]);
@@ -45,7 +82,6 @@ export function CandidateHomePage() {
   );
 
   useEffect(() => {
-    jobsApi.list({ size: MAX_PAGE_SIZE }).then((p) => setJobs(p.content)).catch((e) => toast(e.message));
     applicationsApi.mine({ size: MAX_PAGE_SIZE }).then((p) => setApps(p.content)).catch(() => setApps([]));
     cvsApi
       .mine()
@@ -64,38 +100,107 @@ export function CandidateHomePage() {
       });
   }, [toast]);
 
-  const mapped = useMemo(() => jobs.map(mapJob), [jobs]);
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedKeyword(keyword), 300);
+    return () => clearTimeout(t);
+  }, [keyword]);
+
+  /** Tải trang `page` của danh sách việc theo bộ lọc; page 0 thay danh sách, page > 0 nối thêm. */
+  const loadNear = useCallback((page: number) => {
+    const req = ++nearReq.current;
+    setNear((s) => ({ ...(page === 0 ? EMPTY_NEAR : s), loading: true }));
+    jobsApi.list({ keyword: debouncedKeyword, city, level, workType, page, size: PAGE_SIZE })
+      .then((p) => {
+        if (req !== nearReq.current) return;
+        setNear((s) => ({
+          items: page === 0 ? p.content : [...s.items, ...p.content.filter((j) => !s.items.some((x) => x.id === j.id))],
+          page, last: p.last, total: p.totalElements, loading: false, loaded: true,
+        }));
+      })
+      .catch((e) => {
+        if (req !== nearReq.current) return;
+        setNear((s) => ({ ...s, loading: false, loaded: true, last: true }));
+        toast(e instanceof Error ? e.message : "Không tải được danh sách việc làm");
+      });
+  }, [debouncedKeyword, city, level, workType, toast]);
+
+  useEffect(() => { loadNear(0); }, [loadNear]);
+
   const matchResults = useMemo(() => matches.map(mapMatch), [matches]);
+  const rankedMatches = useMemo(() => [...matchResults].sort((a, b) => b.score - a.score), [matchResults]);
 
-  const list = useMemo(() => {
-    if (mode === "match") {
-      const byScore = [...matchResults].sort((a, b) => b.score - a.score);
-      const ranked = byScore
-        .map((m) => mapped.find((j) => j.id === m.jobId))
-        .filter(Boolean) as ReturnType<typeof mapJob>[];
-      if (ranked.length > 0 || !cvReady) return ranked;
-      return mapped;
+  /** Tab "Phù hợp CV": lấy chi tiết thêm PAGE_SIZE việc theo thứ tự điểm (tin đã đóng thì bỏ qua). */
+  // Ref giữ tiến độ thật (state có thể cũ trong closure, StrictMode chạy effect hai lần).
+  const matchProgress = useRef({ list: rankedMatches, loaded: 0, busy: false });
+  const loadMoreMatches = useCallback(() => {
+    const prog = matchProgress.current;
+    if (prog.list !== rankedMatches) {
+      // Danh sách gợi ý đổi (tải lại CV…): bắt đầu lại từ đầu.
+      matchProgress.current = { list: rankedMatches, loaded: 0, busy: false };
+      setMatchJobs([]);
+      setMatchLoaded(0);
     }
-    return filterJobs(mapped, { keyword, city })
-      .filter((j) => (level === "all" || j.level === level) && (workType === "all" || j.workType === workType));
-  }, [mode, mapped, matchResults, keyword, city, level, workType, cvReady]);
+    const cur = matchProgress.current;
+    if (cur.busy || cur.loaded >= rankedMatches.length) return;
+    const slice = rankedMatches.slice(cur.loaded, cur.loaded + PAGE_SIZE);
+    cur.busy = true;
+    cur.loaded += slice.length;
+    setMatchLoading(true);
+    Promise.all(slice.map((m) => jobsApi.get(Number(m.jobId)).catch(() => null)))
+      .then((dtos) => {
+        if (matchProgress.current !== cur) return;
+        setMatchJobs((xs) => [...xs, ...dtos.filter((d): d is JobDto => d != null && !xs.some((x) => x.id === d.id))]);
+        setMatchLoaded(cur.loaded);
+      })
+      .finally(() => {
+        cur.busy = false;
+        if (matchProgress.current === cur) setMatchLoading(false);
+      });
+  }, [rankedMatches]);
 
-  const options = (pick: (j: ReturnType<typeof mapJob>) => string) =>
-    [...new Set(mapped.map(pick).filter(Boolean))].sort();
+  // Luôn tải lô gợi ý đầu tiên để có việc hợp nhất cho thẻ tổng quan.
+  useEffect(() => {
+    if (rankedMatches.length > 0 && (matchProgress.current.list !== rankedMatches || matchProgress.current.loaded === 0)) {
+      loadMoreMatches();
+    }
+  }, [rankedMatches, loadMoreMatches]);
 
-  const top = matchResults[0];
-  const topJob = top ? mapped.find((j) => j.id === top.jobId) : undefined;
+  const nearJobs = useMemo(() => near.items.map(mapJob), [near.items]);
+  const matchedJobs = useMemo(() => matchJobs.map(mapJob), [matchJobs]);
+  const knownJobs = useMemo(() => {
+    const byId = new Map<string, Job>();
+    [...nearJobs, ...matchedJobs].forEach((j) => byId.set(j.id, j));
+    return byId;
+  }, [nearJobs, matchedJobs]);
+
+  // CV đã phân tích nhưng chưa có gợi ý nào thì tab "Phù hợp CV" hiện danh sách chung như trước.
+  const matchModeUsesNear = mode === "match" && cvReady && rankedMatches.length === 0;
+  const showingMatches = mode === "match" && !matchModeUsesNear;
+  const list = showingMatches ? (cvReady ? matchedJobs : []) : nearJobs;
+  const hasMore = showingMatches ? matchLoaded < rankedMatches.length : !near.last;
+  const loadingMore = showingMatches ? matchLoading : near.loading;
+  const loadMore = useCallback(() => {
+    if (showingMatches) loadMoreMatches();
+    else if (!near.loading && !near.last) loadNear(near.page + 1);
+  }, [showingMatches, loadMoreMatches, near.loading, near.last, near.page, loadNear]);
+
+  // Lựa chọn trong ô lọc: danh sách cố định + giá trị gặp trong các việc đã tải.
+  const options = (base: readonly string[], pick: (j: Job) => string) =>
+    [...new Set([...base, ...nearJobs.map(pick).filter(Boolean)])].sort((a, b) => a.localeCompare(b, "vi"));
+
+  const top = rankedMatches[0];
+  const topJob = top ? knownJobs.get(top.jobId) : undefined;
   const firstName = user?.fullName?.split(" ").slice(-1)[0] ?? "bạn";
   // Bấm thẻ việc chỉ đổi khung tóm tắt bên phải; nút "Chi tiết" mới mở trang chi tiết.
   const activeId =
     selectedId && list.some((job) => job.id === selectedId)
       ? selectedId
       : list[0]?.id ?? null;
-  const selected = activeId ? jobById(mapped, activeId) : undefined;
+  const selected = activeId ? knownJobs.get(activeId) : undefined;
   const selectedMatch = activeId ? matchForJob(matchResults, activeId) : undefined;
 
   function apply(jobId: string) {
-    const job = jobById(mapped, jobId);
+    const job = knownJobs.get(jobId);
     if (!job) return;
     const m = cvReady ? matchForJob(matchResults, jobId) : undefined;
     setApplying({ id: job.id, title: job.title, company: job.company, location: job.location,
@@ -201,7 +306,7 @@ export function CandidateHomePage() {
                   <label className="seg" style={{ flex: "1 1 200px" }}>
                     <select aria-label="Thành phố" value={city} onChange={(e) => setCity(e.target.value)}>
                       <option value="all">Tất cả thành phố</option>
-                      {options((j) => j.city).map((c) => <option key={c} value={c}>{c}</option>)}
+                      {options(CITY_OPTIONS, (j) => j.city).map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </label>
                   <button type="submit" className="btn btn-p">Tìm việc</button>
@@ -209,11 +314,11 @@ export function CandidateHomePage() {
                 <div className="row small" style={{ gap: 8 }}>
                   <select className="input" aria-label="Cấp bậc" style={{ height: 38, width: "auto", paddingRight: 28, fontSize: 13.5, fontWeight: 600, borderRadius: 19 }} value={level} onChange={(e) => setLevel(e.target.value)}>
                     <option value="all">Cấp bậc: Tất cả</option>
-                    {options((j) => j.level).map((c) => <option key={c} value={c}>{c}</option>)}
+                    {options(LEVEL_OPTIONS, (j) => j.level).map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                   <select className="input" aria-label="Hình thức" style={{ height: 38, width: "auto", paddingRight: 28, fontSize: 13.5, fontWeight: 600, borderRadius: 19 }} value={workType} onChange={(e) => setWorkType(e.target.value)}>
                     <option value="all">Hình thức: Tất cả</option>
-                    {options((j) => j.workType).map((c) => <option key={c} value={c}>{c}</option>)}
+                    {options(WORK_TYPE_OPTIONS, (j) => j.workType).map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                   {keyword || city !== "all" || level !== "all" || workType !== "all" ? (
                     <button type="button" className="btn btn-link small"
@@ -221,7 +326,7 @@ export function CandidateHomePage() {
                       Xoá bộ lọc
                     </button>
                   ) : null}
-                  <span className="muted" style={{ marginLeft: "auto" }}>{list.length} việc</span>
+                  <span className="muted" style={{ marginLeft: "auto" }}>{near.loaded ? `${near.total} việc` : "…"}</span>
                 </div>
               </>
             ) : (
@@ -234,21 +339,26 @@ export function CandidateHomePage() {
                   <Button variant="primary" size="sm" to="/candidate/cv">Tải CV</Button>
                 </div>
               </EmptyNote>
+            ) : list.length === 0 && (loadingMore || (!showingMatches && !near.loaded)) ? (
+              <EmptyNote>Đang tải việc làm…</EmptyNote>
             ) : list.length === 0 ? (
               <EmptyNote>Chưa có tin phù hợp.</EmptyNote>
             ) : (
-              list.map((job, i) => (
+              <>
+              {list.map((job, i) => (
                 <JobCard
                   key={job.id}
                   job={job}
                   match={cvReady ? matchForJob(matchResults, job.id) : undefined}
                   showMatch={cvReady && matchResults.length > 0}
                   active={job.id === activeId}
-                  delayMs={i * 40}
+                  delayMs={(i % PAGE_SIZE) * 40}
                   onClick={() => setSelectedId(job.id)}
                   onApply={can("CAN_APPLICATIONS:EDIT") ? apply : undefined}
                 />
-              ))
+              ))}
+              <LoadMoreSentinel hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} />
+              </>
             )}
           </div>
 
@@ -265,14 +375,20 @@ export function CandidateHomePage() {
                 </div>
                 <p className="salary-hl">{selected.salary}</p>
                 {cvReady && selectedMatch ? <p className="match">{pct(selectedMatch.score)}% phù hợp</p> : null}
-                <p className="small" style={{ color: "var(--ink-soft)" }}>{selected.description}</p>
-                <div className="row" style={{ gap: 6 }}>
-                  {selected.requiredSkills.map((s) => <span key={s} className="tag tag-on">{s}</span>)}
-                  {selected.preferredSkills.map((s) => <span key={s} className="tag">{s}</span>)}
-                </div>
+                {/* Nút đặt trước mô tả để luôn thấy mà không phải cuộn; mô tả chỉ hiện vài dòng đầu. */}
                 <div className="row" style={{ gap: 8 }}>
                   <Button variant="primary" size="sm" onClick={() => apply(selected.id)}>Ứng tuyển</Button>
                   <Button variant="ghost" size="sm" to={`/candidate/jobs/${selected.id}`}>Chi tiết</Button>
+                </div>
+                {selected.description ? (
+                  <div className="stack" style={{ gap: 4 }}>
+                    <p className="small job-sum-desc" style={{ color: "var(--ink-soft)" }}>{selected.description}</p>
+                    <Link to={`/candidate/jobs/${selected.id}`} className="small" style={{ fontWeight: 600 }}>Xem mô tả đầy đủ →</Link>
+                  </div>
+                ) : null}
+                <div className="row" style={{ gap: 6 }}>
+                  {selected.requiredSkills.map((s) => <span key={s} className="tag tag-on">{s}</span>)}
+                  {selected.preferredSkills.map((s) => <span key={s} className="tag">{s}</span>)}
                 </div>
               </section>
             ) : null}
