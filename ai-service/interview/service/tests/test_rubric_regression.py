@@ -56,7 +56,7 @@ class LiveRubricRegressionTest(unittest.TestCase):
         self.assertEqual(result['coverage_score'],result['debug']['coverage_score'])
         self.assertIn('keyword_coverage_score',result['debug'])
         self.assertEqual(result['missing_points'],[])
-        self.assertTrue(result['model_version'].endswith('+evidence-v4'))
+        self.assertTrue(result['model_version'].endswith('+evidence-v5'))
 
     def test_tuple_negation_does_not_zero_the_list_criterion(self):
         question = questions_by_id()['m3-v2-013']

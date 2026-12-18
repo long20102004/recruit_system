@@ -2,11 +2,27 @@
 Thresholds are configurable heuristics, not a factual-verification model.
 """
 from __future__ import annotations
-import os,re
-from .coverage import criterion_covered, has_conflict, keyword_only, contains_phrase
+import os
+import re
+from .coverage import criterion_covered, has_conflict, keyword_only, contains_phrase, normalize
 from .features import bertscore_prf
 from .evidence import clauses_by_criterion, evidence_units, local_evidence
 from .meaning import credit_from_similarity, criterion_similarities
+
+
+def _semantic_conflict(criterion, clause, similarity, positive, threshold):
+    if similarity < threshold or similarity <= positive + .03:
+        return False
+    if similarity >= .90:
+        return True
+    # Short paraphrases can be close to both references just because they
+    # name the same subject. Look for wording specific to the wrong claim.
+    def words(text):
+        return set(re.findall(r'\w+', normalize(text)))
+
+    wrong = words(' '.join(criterion.get('misconceptions', [])))
+    correct = words(' '.join([criterion['label'], *criterion.get('reference_answers', [])]))
+    return bool(words(clause) & (wrong - correct))
 
 def _finetune_credit(answer, criterion, exact_reference, lexical):
     """Same meaning earns credit. Scores land on quarter steps, not only all or nothing."""
@@ -25,12 +41,13 @@ def _finetune_credit(answer, criterion, exact_reference, lexical):
     return 0.0, 'missing'
 
 
-def evaluate_rubric(answer, criteria, mode, model_type, device=None, *, language="vi"):
+def evaluate_rubric(answer, criteria, mode, model_type, device=None, *, language="vi", reference_match=False):
     if not criteria: raise ValueError('Rubric must have at least one criterion')
     total=sum(float(c.get('weight',0)) for c in criteria)
     if total <= 0: raise ValueError('Rubric weights must have positive total')
     threshold=float(os.getenv('HIRELENS_CRITERION_THRESHOLD','0.85'))
     positive={};negative={}
+    clause_scores = {}
     clauses = evidence_units(answer)
     scoped_clauses = clauses_by_criterion(clauses, criteria, language)
     if mode=='bertscore':
@@ -42,9 +59,11 @@ def evaluate_rubric(answer, criteria, mode, model_type, device=None, *, language
                     for clause in relevant_clauses:
                         candidates.append(clause);references.append(ref);locations.append((index,kind))
         _,_,scores=bertscore_prf(candidates,references,model_type=model_type,device=device)
-        for (index,kind),score in zip(locations,scores):
+        for (index,kind),clause,score in zip(locations,candidates,scores,strict=True):
             target=positive if kind=='positive' else negative
             target[index]=max(target.get(index,0),float(score))
+            key = (index, kind, clause)
+            clause_scores[key] = max(clause_scores.get(key, 0), float(score))
     stuffing=keyword_only(answer,criteria)
     results=[]
     for index,c in enumerate(criteria):
@@ -54,13 +73,33 @@ def evaluate_rubric(answer, criteria, mode, model_type, device=None, *, language
             other['label'] for other in criteria if other is not c
         ])
         exact_reference=any(contains_phrase(answer,ref.rstrip('.!?')) for ref in c.get('reference_answers',[]) if ref)
-        conflict=has_conflict(answer,c) or evidence["negated"] or (negative.get(index,0)>=threshold and negative.get(index,0)>(semantic or 0)+.03)
+        conflict = has_conflict(answer, c) or (not reference_match and evidence["negated"])
+        if not conflict and not (reference_match or exact_reference) and negative.get(index, 0) >= threshold:
+            conflict = any(
+                _semantic_conflict(c, clause, clause_scores.get((index, 'negative', clause), 0),
+                                   semantic or 0, threshold)
+                for clause in scoped_clauses[index]
+            )
         if conflict or stuffing: credit=0.0;status='contradicted' if conflict else 'missing'
+        elif reference_match:
+            # Custom rubrics may only contain short labels, not verbatim
+            # extracts of the question's complete reference answer.
+            credit, status = 1.0, 'covered'
         elif mode=='bertscore':
             # A local assertion of an alternative anchor can support a concise paraphrase.
             # Do not lower the unconditional semantic threshold or count bare keywords.
-            supported=evidence['affirmative'] and (semantic or 0)>=.70
+            supported = any(clause_scores.get((index, 'positive', clause), 0) >= .70
+                            for clause in evidence['evidence'])
             credit=1.0 if exact_reference or supported or (semantic or 0)>=threshold else .5 if lexical or (semantic or 0)>=threshold-.05 else 0
+            # A paraphrase may lack an assertion verb. Require a specific hint
+            # and matching semantic evidence in the very same clause.
+            if not credit:
+                for clause in evidence['mentions']:
+                    similarity = clause_scores.get((index, 'positive', clause), 0)
+                    if similarity >= threshold - .15 and similarity > clause_scores.get((index, 'negative', clause), 0) + .02:
+                        credit = .25
+                        evidence['evidence'] = [clause]
+                        break
             status='covered' if credit==1 else 'partial' if credit else 'missing'
         elif mode=='finetune':
             credit,status=_finetune_credit(answer,c,exact_reference,lexical)

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { InterviewEvaluation } from "../../types";
+import { interviewScore } from "../../utils/format";
 import { Chip } from "./Chip";
 import { ScoreRing } from "./ScoreRing";
 
@@ -33,7 +34,7 @@ export function EvalBlock({ evaluation: ev }: EvalBlockProps) {
         }}
       >
         <ScoreRing percent={Math.round(ev.predictedScore * 10)}>
-          {ev.predictedScore.toFixed(1)}
+          {interviewScore(ev.predictedScore)}
         </ScoreRing>
         <div>
           <strong>Điểm / 10</strong>
@@ -54,7 +55,7 @@ export function EvalBlock({ evaluation: ev }: EvalBlockProps) {
       {ev.coverageScore != null && <EvalRow label="Độ phủ tiêu chí" value={`${Math.round(ev.coverageScore * 100)}%`} />}
       {ev.criterionResults?.map(c => <div key={c.key} className="eval-row">
         <div><strong>{c.label}</strong><p className="muted">{c.feedback}</p></div>
-        <span>{c.points.toFixed(1)}/{c.max_points.toFixed(1)}</span>
+        <span>{interviewScore(c.points)}/{interviewScore(c.max_points)}</span>
       </div>)}
       <p style={{ margin: ".5rem 0 0" }}>{ev.comment}</p>
       <div className="job-tags" style={{ marginTop: ".5rem" }}>
