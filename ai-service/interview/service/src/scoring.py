@@ -81,6 +81,38 @@ def score_with_calibration(
                                    reference_match=bool(blend) and reference_match)
 
 
+def _apportion(units: int, weights: list[float]) -> list[int]:
+    """Allocate whole hundredths, breaking equal remainders in rubric order."""
+    if not units:
+        return [0] * len(weights)
+    total = sum(weights)
+    shares = [units * weight / total for weight in weights]
+    amounts = [int(share) for share in shares]
+    order = sorted(range(len(weights)), key=lambda i: shares[i] - amounts[i], reverse=True)
+    for i in order[:units - sum(amounts)]:
+        amounts[i] += 1
+    return amounts
+
+
+def award_points(score: float, criteria: list[dict]) -> float:
+    """Keep evidence credit for coverage, and report each share of the calibrated score."""
+    maxima = _apportion(1000, [c["weight"] for c in criteria])
+    caps = [maximum if c["credit"] > 0 else 0 for c, maximum in zip(criteria, maxima)]
+    target = min(round(round(score, 2) * 100), sum(caps))
+    earned = [cap * c["credit"] for cap, c in zip(caps, criteria)]
+    if target <= sum(earned):
+        points = _apportion(target, earned)
+    else:
+        # Allocate the shortfall from full marks across partially supported
+        # criteria. Missing and contradicted criteria always stay at zero.
+        deductions = _apportion(sum(caps) - target, [cap - value for cap, value in zip(caps, earned)])
+        points = [cap - deduction for cap, deduction in zip(caps, deductions)]
+    for criterion, amount, maximum in zip(criteria, points, maxima):
+        criterion["points"] = amount / 100
+        criterion["max_points"] = maximum / 100
+    return sum(points) / 100
+
+
 def build_comment(covered: list[str], missing: list[str], score: float, language: str = "vi") -> str:
     if language == "en":
         if missing:
@@ -136,22 +168,24 @@ def evaluate_question(
         p, r, f1 = float(P[0]), float(R[0]), float(F1[0])
 
     feat = build_feature_row(answer, question, p, r, f1)
+    reference_match = answer == ref.strip()
     rubric = evaluate_rubric(answer, question["criteria"], mode,
         model_type or calib.get("bert_model_type") or "bert-base-multilingual-cased", device,
-        language=language)
-    score = score_with_calibration(feat, rubric, calib, language, reference_match=answer == ref.strip())
+        language=language, reference_match=reference_match)
+    score = score_with_calibration(feat, rubric, calib, language, reference_match=reference_match)
+    score = award_points(score, rubric["criterion_results"])
     covered = rubric["covered_labels"]
     missing = rubric["missing_labels"]
 
     result: dict[str, Any] = {
         "question_id": question.get("id"),
-        "predicted_score": round(score, 2),
+        "predicted_score": score,
         "score_scale": "0-10",
         "covered_points": covered,
         "missing_points": missing,
         "comment": build_comment(covered, missing, score, language),
         "language": language,
-        "model_version": str(calib.get("model_version", "unknown")) + "+evidence-v4",
+        "model_version": str(calib.get("model_version", "unknown")) + "+evidence-v5",
         "mode": mode,
         "bertscore_precision": round(p,4) if mode == "bertscore" else None,
         "bertscore_recall": round(r,4) if mode == "bertscore" else None,
@@ -184,16 +218,18 @@ def _evaluate_finetune(answer: str, question: dict[str, Any], include_debug: boo
         answer,
         question.get("reference_answer"),
     )
-    rubric = evaluate_rubric(answer, question["criteria"], "finetune", None, None)
+    rubric = evaluate_rubric(answer, question["criteria"], "finetune", None, None,
+                             reference_match=answer == question["reference_answer"].strip())
     score = combine_model_and_rubric(model_score, rubric)
+    score = award_points(score, rubric["criterion_results"])
     result: dict[str, Any] = {
         "question_id": question.get("id"),
-        "predicted_score": round(score, 2),
+        "predicted_score": score,
         "score_scale": "0-10",
         "covered_points": rubric["covered_labels"],
         "missing_points": rubric["missing_labels"],
         "comment": build_comment(rubric["covered_labels"], rubric["missing_labels"], score),
-        "model_version": model_version() + "+evidence-v4",
+        "model_version": model_version() + "+evidence-v5",
         "mode": "finetune",
         "bertscore_precision": None,
         "bertscore_recall": None,

@@ -5,6 +5,7 @@ import pandas as pd
 
 from src.finetune_bert import answer_score, load_self_dataframe, split_by_question
 from src.io_utils import load_answers, load_questions
+from src.rubric import evaluate_rubric
 from src.scoring import combine_model_and_rubric, evaluate_question
 
 
@@ -42,6 +43,7 @@ class FinetuneScoringTest(unittest.TestCase):
         self.assertIsNone(result["bertscore_f1"])
         self.assertAlmostEqual(result["coverage_score"], 1)
         self.assertEqual(result["predicted_score"], 9.0)
+        self.assertEqual([c["points"] for c in result["criterion_results"]], [3.6, 3.15, 2.25])
         self.assertIn("bert-finetuned-self", result["model_version"])
 
     def test_keyword_stuffing_cap_still_applies_when_the_model_is_confident(self):
@@ -54,7 +56,7 @@ class FinetuneScoringTest(unittest.TestCase):
         rubric = {"coverage_score": 0.4, "keyword_only": False}
         self.assertAlmostEqual(combine_model_and_rubric(10, rubric), 6.0)
 
-    def test_same_meaning_paraphrase_earns_full_criterion_points(self):
+    def test_same_meaning_paraphrase_earns_full_credit_before_calibration(self):
         question = next(q for q in load_questions()["questions"] if q["id"] == "m3-v2-002")
         answer = "2 đối tượng nếu tính là giống nhau thì phải giống mã hash"
         with patch("src.regressor.predict_regression", return_value=6.0), patch(
@@ -64,7 +66,8 @@ class FinetuneScoringTest(unittest.TestCase):
         first = result["criterion_results"][0]
         self.assertEqual(first["status"], "covered")
         self.assertEqual(first["credit"], 1.0)
-        self.assertEqual(first["points"], 4.0)
+        self.assertEqual(result["predicted_score"], 8.0)
+        self.assertEqual(first["points"], 3.2)
         self.assertEqual(first["max_points"], 4.0)
 
     def test_meaning_credit_uses_quarter_steps(self):
@@ -72,10 +75,8 @@ class FinetuneScoringTest(unittest.TestCase):
         answer = "Hai đối tượng giống nhau thì mã băm cũng phải giống"
         expected = {0.90: (1.0, 4.0), 0.78: (0.75, 3.0), 0.70: (0.5, 2.0), 0.67: (0.25, 1.0), 0.20: (0.0, 0.0)}
         for similarity, (credit, points) in expected.items():
-            with patch("src.regressor.predict_regression", return_value=5.0), patch(
-                "src.rubric.criterion_similarities", return_value=(similarity, 0.2)
-            ):
-                result = evaluate_question(answer=answer, question=question, mode="finetune")
+            with patch("src.rubric.criterion_similarities", return_value=(similarity, 0.2)):
+                result = evaluate_rubric(answer, question["criteria"], "finetune", None)
             first = result["criterion_results"][0]
             self.assertEqual(first["credit"], credit, similarity)
             self.assertEqual(first["points"], points, similarity)

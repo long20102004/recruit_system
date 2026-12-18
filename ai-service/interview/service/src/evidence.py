@@ -12,6 +12,13 @@ _NEGATION = re.compile(r"(?<!\w)(?:không|chẳng|chưa|not|never|cannot|can't|d
 _ADDITIVE_NEGATION = re.compile(r'\bkhông\s+(?:chỉ|những)\b|\bnot\s+only\b')
 _LEADING_SUBJECT = re.compile(r'^[-–—*•\s]*(?:(?:a|an|the)\s+)?(?:python\s+)?')
 
+# Common mixed Vietnamese/English phrasing. The subject must occur both in
+# the criterion and in the clause, e.g. keeping a key unchanged, not a value.
+_CONCEPT_ALIASES = {
+    'cùng đối tượng': (('==', 'tham chiếu'), ('chung instance', 'cùng instance', 'chung đối tượng')),
+    'bất biến': (('key', 'khóa', 'tuple'), ('giữ nguyên', 'giữ cố định')),
+}
+
 
 def evidence_units(answer: str) -> list[str]:
     # Protect separators inside calls such as Objects.equals(a,b).
@@ -71,28 +78,42 @@ def clauses_by_criterion(clauses: list[str], criteria: list[dict], language: str
 
 def local_evidence(clauses: list[str], criterion: dict, other_labels: list[str]) -> dict:
     anchors=[criterion.get('label',''), *criterion.get('hints',[])]
+    aliases = []
+    for hint in criterion.get('hints', []):
+        subjects, phrases = _CONCEPT_ALIASES.get(normalize(hint), ((), ()))
+        for subject in subjects:
+            if contains_phrase(criterion['label'], subject):
+                aliases.extend((subject, phrase) for phrase in phrases)
     # Common terms such as "phần tử" don't tell us which property is being denied.
     shared_hints = {normalize(hint) for hint in criterion.get('hints', [])
                     if any(contains_phrase(label, hint) for label in other_labels)}
-    affirmative=[];negated=[]
+    affirmative=[];negated=[];mentions=[]
     references=criterion.get('reference_answers') or []
+    reference_units = {normalize(unit).rstrip('.!?') for ref in references for unit in evidence_units(ref)}
     expects_negation = _has_negation(normalize(evidence_units(criterion.get('label', ''))[0]))
     for raw in clauses:
         unit=normalize(raw)
-        for anchor in anchors:
+        # A reference can correctly describe a prohibition. Splitting it at
+        # a comma can also leave just the negative clause about e.g. IoC.
+        reference_match = unit.rstrip('.!?') in reference_units or any(
+            contains_phrase(unit, ref.rstrip('.!?')) for ref in references if ref
+        )
+        contextual = [alias for subject, alias in aliases if contains_phrase(unit, subject)]
+        for anchor in [*anchors, *contextual]:
             anchor=normalize(anchor).rstrip('.!?')
             if not anchor: continue
             match=re.search(r'(?<!\w)'+re.escape(anchor)+r'(?!\w)',unit)
             if match is None: continue
-            # A full rubric reference can itself correctly describe a prohibition.
-            full_reference=any(contains_phrase(unit,ref.rstrip('.!?')) for ref in references if ref)
             prefix = ' '.join(unit[:match.start()].split()[-8:])
-            if not expects_negation and not full_reference and _has_negation(prefix):
+            if not expects_negation and not reference_match and _has_negation(prefix):
                 if anchor not in shared_hints:
                     negated.append(raw)
                 continue
             # A list or a question mentioning a term is not affirmative evidence.
-            if '?' in raw or not _ASSERTION.search(unit) or len(unit.split())<4: continue
+            if '?' in raw or len(unit.split()) < 3 or unit.rstrip('.!?') == anchor: continue
+            if anchor not in shared_hints:
+                mentions.append(raw)
+            if len(unit.split()) < 4 or not (_ASSERTION.search(unit) or anchor in contextual): continue
             affirmative.append(raw)
     return {'affirmative':bool(affirmative),'negated':bool(negated),
-            'evidence':list(dict.fromkeys(affirmative))[:3]}
+            'mentions':list(dict.fromkeys(mentions)), 'evidence':list(dict.fromkeys(affirmative))[:3]}

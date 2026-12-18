@@ -1,3 +1,9 @@
+const interviewScoreFormat = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
+
+export function interviewScore(value: number | null | undefined): string {
+  return value == null ? "—" : interviewScoreFormat.format(value);
+}
+
 /** Convert 0–1 score to integer percent (matches HireLens.pct). */
 export function pct(n: number): number {
   return Math.round(Number(n) * 100);

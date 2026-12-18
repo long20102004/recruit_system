@@ -4,12 +4,11 @@ import { Link } from "react-router-dom";
 import { EmptyNote, Loading, Pager, SiteHeader } from "../../components/common";
 import { interviewsApi, type EvaluationDto, type PageDto, type SessionDto, type SessionSummaryDto } from "../../api/client";
 import { useToast } from "../../context/ToastContext";
-import { shortDate } from "../../utils/format";
+import { interviewScore as score, shortDate } from "../../utils/format";
 import { ANSWER_LIMIT, useInterviewDictation } from "./useInterviewDictation";
 
 const STATUS: Record<string, string> = { CREATED: "Mới tạo", IN_PROGRESS: "Đang làm", COMPLETED: "Đã hoàn thành" };
 const STATUS_CLS: Record<string, string> = { CREATED: "badge", IN_PROGRESS: "badge b-brand", COMPLETED: "badge b-ok" };
-const score = (v: number | null | undefined) => (v == null ? "—" : Number(v).toFixed(1).replace(".", ","));
 export function CandidateInterviewPage() {
   const { toast } = useToast();
   const [params] = useSearchParams();
@@ -248,10 +247,10 @@ export function CandidateInterviewPage() {
               {evaluation.criterionResults?.length ? (
                 <div style={{ display: "grid", gap: 10 }}>
                   {evaluation.criterionResults.map((c) => (
-                    <div key={c.key} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 160px 52px", gap: 12, alignItems: "center", fontSize: 14 }}>
+                    <div key={c.key} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) min(24%, 160px) 9ch", gap: 12, alignItems: "center", fontSize: 14 }}>
                       <span><strong>{c.label}</strong>{c.feedback ? <span className="muted small"> · {c.feedback}</span> : null}</span>
                       <div className="meter"><span style={{ width: `${c.max_points ? (c.points / c.max_points) * 100 : 0}%` }} /></div>
-                      <span style={{ textAlign: "right", fontWeight: 650 }}>{c.points.toFixed(1)}/{c.max_points.toFixed(0)}</span>
+                      <span style={{ textAlign: "right", fontWeight: 650 }}>{score(c.points)}/{score(c.max_points)}</span>
                     </div>
                   ))}
                 </div>
