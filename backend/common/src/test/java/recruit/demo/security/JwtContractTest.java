@@ -13,6 +13,9 @@ class JwtContractTest {
         JwtService issuer = new JwtService(properties);
         JwtService verifier = new JwtService(properties);
         String token = issuer.generateToken(12, "test@example.com", AccountType.CANDIDATE);
+        String id = verifier.parseClaims(token).getId();
+        assertNotNull(java.util.UUID.fromString(id));
+        assertNotEquals(id, verifier.parseClaims(issuer.generateToken(12, "test@example.com", AccountType.CANDIDATE)).getId());
         assertTrue(verifier.isValid(token));
         assertEquals(12, verifier.getUserId(token));
         assertEquals("test@example.com", verifier.getEmail(token));

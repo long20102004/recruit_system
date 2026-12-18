@@ -18,6 +18,8 @@ import lombok.RequiredArgsConstructor;
 import recruit.demo.dto.BaseResponse;
 import org.springframework.web.bind.annotation.*;
 import recruit.demo.service.AuthService;
+import recruit.demo.service.SessionTokenService;
+import org.springframework.http.HttpHeaders;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -25,6 +27,13 @@ import recruit.demo.service.AuthService;
 public class AuthController {
 
     private final AuthService authService;
+    private final SessionTokenService sessionTokens;
+
+    @PostMapping("/logout")
+    public BaseResponse<MessageResponse> logout(@RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+        sessionTokens.logout(authorization.substring(7));
+        return BaseResponse.success(new MessageResponse("Đã đăng xuất"));
+    }
 
     @PostMapping("/login")
     public BaseResponse<AuthResponse> login(@Valid @RequestBody LoginRequest request) {

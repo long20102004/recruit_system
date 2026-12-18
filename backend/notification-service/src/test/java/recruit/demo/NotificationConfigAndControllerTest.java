@@ -79,7 +79,9 @@ class NotificationConfigAndControllerTest {
                 .orElseThrow();
         assertEquals(NotificationConstants.DLX, mainQueue.getArguments().get("x-dead-letter-exchange"));
         assertTrue(queues.stream().anyMatch(q -> NotificationConstants.DLQ.equals(q.getName())));
-        assertEquals(5, bindings.size());
+        assertEquals(6, bindings.size());
+        assertTrue(bindings.stream().anyMatch(b -> "account.*".equals(b.getRoutingKey())
+                && NotificationConstants.QUEUE.equals(b.getDestination())));
     }
 
     @Test

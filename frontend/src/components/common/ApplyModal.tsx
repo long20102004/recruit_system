@@ -108,7 +108,7 @@ export function ApplyModal({
                 );
               })
             ) : (
-              <p className="note note-warn small">Bạn chưa có CV. Nhà tuyển dụng sẽ chỉ thấy thông tin tài khoản của bạn.</p>
+              <p className="note note-warn small">Bạn chưa có CV sẵn sàng. Hãy tải lên hoặc tạo CV và lưu lại trước khi ứng tuyển.</p>
             )}
             {cvs.length < MAX_CANDIDATE_CVS ? (
               <Link to="/candidate/cv?new=1" className="small" style={{ color: "var(--brand)", fontWeight: 650 }}>
@@ -131,7 +131,7 @@ export function ApplyModal({
 
           <div className="row" style={{ justifyContent: "flex-end" }}>
             <button type="button" className="btn btn-g" onClick={onClose}>Huỷ</button>
-            <button type="submit" className="btn btn-p" disabled={busy}>{busy ? "Đang gửi…" : "Gửi đơn ứng tuyển"}</button>
+            <button type="submit" className="btn btn-p" disabled={busy || cvId == null}>{busy ? "Đang gửi…" : "Gửi đơn ứng tuyển"}</button>
           </div>
         </form>
       </div>

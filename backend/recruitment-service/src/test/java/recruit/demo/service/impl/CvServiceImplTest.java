@@ -382,6 +382,22 @@ class CvServiceImplTest {
     }
 
     @Test
+    void reuploadKeepsOldFileWhenAnApplicationWasSubmittedWithIt() {
+        doc(2, false);
+        field(2, CvService.FILE_URL, "cvs/7/2/old.pdf");
+        when(extraction.extract(any(), any())).thenReturn(new ObjectMapper().createObjectNode());
+        var file = new MockMultipartFile("file", "new.pdf", "application/pdf", new byte[]{1});
+
+        when(apps.existsBySubmittedCvFileKey("cvs/7/2/old.pdf")).thenReturn(true);
+        service.reupload(2, file);
+        verify(storage, never()).deletePrivateQuietly(anyString());
+
+        field(2, CvService.FILE_URL, "cvs/7/2/unused.pdf");
+        service.reupload(2, file);
+        verify(storage).deletePrivateQuietly("cvs/7/2/unused.pdf");
+    }
+
+    @Test
     void deleteRemovesObjectFromStorage() {
         doc(2, false);
         field(2, CvService.FILE_URL, "cvs/7/2/abc.pdf");

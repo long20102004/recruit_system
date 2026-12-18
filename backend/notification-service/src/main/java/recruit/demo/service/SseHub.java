@@ -8,6 +8,7 @@ import recruit.demo.dto.NotificationDto;
 import recruit.demo.dto.UnreadCountDto;
 
 import java.io.IOException;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -21,7 +22,11 @@ public class SseHub {
 
     public SseEmitter subscribe(Integer userId, long initialUnread) {
         SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MS);
-        emitters.computeIfAbsent(userId, k -> new CopyOnWriteArrayList<>()).add(emitter);
+        emitters.compute(userId, (k, list) -> {
+            if (list == null) list = new CopyOnWriteArrayList<>();
+            list.add(emitter);
+            return list;
+        });
 
         emitter.onCompletion(() -> removeEmitter(userId, emitter));
         emitter.onTimeout(() -> removeEmitter(userId, emitter));
@@ -65,6 +70,26 @@ public class SseHub {
                 emitter.send(SseEmitter.event().name("unread").data(new UnreadCountDto(unreadCount)));
             } catch (IOException | IllegalStateException ex) {
                 removeEmitter(userId, emitter);
+            }
+        }
+    }
+
+    /** Báo khoá rồi đóng mọi luồng hiện có của người dùng. */
+    public void closeLocked(Integer userId) {
+        CopyOnWriteArrayList<SseEmitter> list = emitters.remove(userId);
+        if (list == null) return;
+        for (SseEmitter emitter : list) {
+            try {
+                emitter.send(SseEmitter.event().name("account-locked")
+                        .data(Map.of("message", "Tài khoản của bạn đã bị khoá. Vui lòng liên hệ quản trị viên.")));
+            } catch (IOException | RuntimeException ex) {
+                log.debug("Không thể gửi sự kiện khoá tới một luồng SSE");
+            } finally {
+                try {
+                    emitter.complete();
+                } catch (RuntimeException ex) {
+                    log.debug("Không thể đóng một luồng SSE");
+                }
             }
         }
     }

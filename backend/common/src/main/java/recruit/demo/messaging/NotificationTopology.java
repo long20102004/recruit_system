@@ -29,6 +29,7 @@ public final class NotificationTopology {
                 BindingBuilder.bind(queue).to(events).with("cv.*"),
                 BindingBuilder.bind(queue).to(events).with("company.*"),
                 BindingBuilder.bind(queue).to(events).with("job.*"),
+                BindingBuilder.bind(queue).to(events).with("account.*"),
                 BindingBuilder.bind(dlq).to(dlx));
     }
 }

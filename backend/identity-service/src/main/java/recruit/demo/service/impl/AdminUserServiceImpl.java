@@ -2,6 +2,7 @@ package recruit.demo.service.impl;
 
 import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.beans.factory.ObjectProvider;
 import recruit.demo.dto.admin.CreateAdminRequest;
 import recruit.demo.service.AuthMailService;
 import recruit.demo.service.OneTimeTokenService;
@@ -32,6 +33,11 @@ import recruit.demo.security.SecurityUtils;
 import recruit.demo.security.UserPrincipal;
 import recruit.demo.service.AdminUserService;
 import recruit.demo.service.UserCacheInvalidator;
+import recruit.demo.service.SessionTokenService;
+import recruit.demo.messaging.NotificationConstants;
+import recruit.demo.messaging.NotificationEvent;
+import recruit.demo.messaging.OutboxWriter;
+import recruit.demo.enums.NotificationType;
 
 import java.time.LocalDateTime;
 
@@ -50,6 +56,8 @@ public class AdminUserServiceImpl implements AdminUserService {
     private final AuthMailService mail;
     private final AuthProperties props;
     private final PasswordEncoder passwordEncoder;
+    private final SessionTokenService sessionTokens;
+    private final ObjectProvider<OutboxWriter> outbox;
 
     @Transactional(readOnly = true)
     public PageResponse<AdminUserDto> list(String q, UserStatus status, int page, int size) {
@@ -75,7 +83,13 @@ public class AdminUserServiceImpl implements AdminUserService {
         user.setLockedAt(LocalDateTime.now());
         user.invalidateSessions();
         users.save(user);
+        OutboxWriter writer = outbox.getIfAvailable();
+        if (writer != null) {
+            writer.add(NotificationConstants.RK_ACCOUNT_LOCKED, NotificationEvent.builder()
+                    .type(NotificationType.ACCOUNT_LOCKED).recipientUserIds(List.of(user.getId())).build());
+        }
         userCache.evictAfterCommit(user.getId());
+        sessionTokens.revokeAllAfterCommit(user.getId());
         auditLogs.save(AuditLog.builder()
                 .eventType("LOCK_USER")
                 .eventLabel("Khoá tài khoản")

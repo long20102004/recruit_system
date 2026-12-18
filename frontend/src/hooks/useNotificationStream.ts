@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useAuth } from "../context/AuthContext";
 import {
   getToken,
   notificationsApi,
@@ -24,6 +25,7 @@ export function useNotificationStream({
   onNotification,
   onUnread,
 }: UseNotificationStreamOptions): void {
+  const { accountLocked } = useAuth();
   const onNotificationRef = useRef(onNotification);
   const onUnreadRef = useRef(onUnread);
 
@@ -40,6 +42,7 @@ export function useNotificationStream({
     let controller: AbortController | null = null;
     let retryTimer: number | null = null;
     let attempt = 0;
+    const streamToken = getToken();
 
     function dispatchEvent(rawBlock: string) {
       let eventName = "message";
@@ -55,6 +58,14 @@ export function useNotificationStream({
       }
 
       if (eventName === "ping" || dataLines.length === 0) return;
+      if (eventName === "account-locked") {
+        cancelled = true;
+        controller?.abort();
+        // Các tab dùng chung localStorage: null nghĩa là tab khác đã xoá token này. Token khác thì là phiên mới, giữ nguyên.
+        const current = getToken();
+        if (current === null || current === streamToken) accountLocked();
+        return;
+      }
       const payload = dataLines.join("\n");
 
       try {
@@ -147,5 +158,5 @@ export function useNotificationStream({
       if (retryTimer !== null) window.clearTimeout(retryTimer);
       controller?.abort();
     };
-  }, [enabled]);
+  }, [enabled, accountLocked]);
 }

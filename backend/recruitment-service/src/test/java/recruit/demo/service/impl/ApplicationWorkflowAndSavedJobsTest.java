@@ -109,6 +109,7 @@ class ApplicationWorkflowAndSavedJobsTest {
         when(jobRepo.findById(5)).thenReturn(Optional.of(openJob()));
         when(cvDocRepo.findFirstByCandidateIdAndMainTrue(7))
                 .thenReturn(Optional.of(CvDocument.builder().id(31).candidateId(7).main(true).build()));
+        cvRow(31, "parsing_status", "COMPLETED");
 
         assertEquals(31, appService.apply(5, new recruit.demo.dto.ApplicationDtos.ApplyRequest(null, null)).cvDocumentId());
     }
@@ -123,7 +124,126 @@ class ApplicationWorkflowAndSavedJobsTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class,
                 () -> appService.apply(5, new recruit.demo.dto.ApplicationDtos.ApplyRequest(99, null))).getStatus());
-        verify(appRepo, never()).save(any(JobApplication.class));
+        verify(appRepo, never()).saveAndFlush(any(JobApplication.class));
+    }
+
+    private void cvRow(int cvId, String field, String value) {
+        when(cvDataRepo.findByCvIdAndFieldOrderByIdAsc(cvId, field))
+                .thenReturn(List.of(CvData.builder().cvId(cvId).candidateId(7).field(field).value(value).build()));
+    }
+
+    /** Ứng viên 70 có CV chính 31 đã xử lý xong; trả về yêu cầu nộp vào tin 5. */
+    private void candidateReadyToApply(Job job) {
+        loginAs(70, AccountType.CANDIDATE);
+        when(candRepo.findByUserId(70)).thenReturn(Optional.of(CandidateProfile.builder().id(7).userId(70).build()));
+        when(jobRepo.findById(5)).thenReturn(Optional.of(job));
+        when(cvDocRepo.findFirstByCandidateIdAndMainTrue(7))
+                .thenReturn(Optional.of(CvDocument.builder().id(31).candidateId(7).main(true).build()));
+        cvRow(31, "parsing_status", "COMPLETED");
+    }
+
+    private HttpStatus applyError() {
+        return assertThrows(ApiException.class, () -> appService.apply(5, null)).getStatus();
+    }
+
+    @Test
+    void applyRejectsOverdueJobBeforeSchedulerMarksItExpired() {
+        Job job = openJob();
+        job.setDeadline(java.time.LocalDateTime.now().minusMinutes(1));
+        candidateReadyToApply(job);
+
+        assertEquals(HttpStatus.BAD_REQUEST, applyError());
+        verify(appRepo, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void applyRejectsLockedJobThatIsStillPublished() {
+        Job job = openJob();
+        job.setLockedAt(java.time.LocalDateTime.now());
+        candidateReadyToApply(job);
+
+        assertEquals(HttpStatus.BAD_REQUEST, applyError());
+        verify(appRepo, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void applyRequiresCv() {
+        candidateReadyToApply(openJob());
+        when(cvDocRepo.findFirstByCandidateIdAndMainTrue(7)).thenReturn(Optional.empty());
+
+        assertEquals(HttpStatus.BAD_REQUEST, applyError());
+        verify(appRepo, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void applyRejectsMainCvWithoutContent() {
+        candidateReadyToApply(openJob());
+        when(cvDataRepo.findByCvIdAndFieldOrderByIdAsc(31, "parsing_status")).thenReturn(List.of());
+
+        assertEquals(HttpStatus.BAD_REQUEST, applyError());
+        verify(appRepo, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void concurrentDuplicateApplyReturnsConflict() {
+        candidateReadyToApply(openJob());
+        when(appRepo.saveAndFlush(any())).thenThrow(new org.springframework.dao.DataIntegrityViolationException("dup",
+                new org.hibernate.exception.ConstraintViolationException("dup", new java.sql.SQLException(), "uq_job_applications")));
+
+        assertEquals(HttpStatus.CONFLICT, applyError());
+        verifyNoInteractions(histRepo);
+    }
+
+    @Test
+    void otherDataErrorsOnApplyAreNotReportedAsDuplicate() {
+        candidateReadyToApply(openJob());
+        when(appRepo.saveAndFlush(any())).thenThrow(new org.springframework.dao.DataIntegrityViolationException("too long"));
+
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class, () -> appService.apply(5, null));
+    }
+
+    @Test
+    void recruiterSeesCvAsSubmittedAfterCandidateChangesIt() {
+        Job job = openJob();
+        candidateReadyToApply(job);
+        String oldKey = "cvs/7/31/old.pdf";
+        cvRow(31, "file_url", oldKey);
+        String profile = """
+                {"objective":"Java dev","skills":["Java"],"experience":[{"company":"Acme","job_title":"Dev"}]}""";
+        when(cvDataRepo.findByCvId(31)).thenReturn(List.of(
+                CvData.builder().id(1).field("file_name").value("old.pdf").build(),
+                CvData.builder().id(2).field("file_url").value(oldKey).build(),
+                CvData.builder().id(3).field("parsing_status").value("COMPLETED").build(),
+                CvData.builder().id(4).field("extracted_profile").value(profile).build(),
+                CvData.builder().id(5).field("Học vấn").value("PTIT").build()));
+
+        appService.apply(5, null);
+        ArgumentCaptor<JobApplication> saved = ArgumentCaptor.forClass(JobApplication.class);
+        verify(appRepo).saveAndFlush(saved.capture());
+        JobApplication app = saved.getValue();
+        app.setId(99);
+        assertEquals(oldKey, app.getSubmittedCvFileKey());
+        assertFalse(app.getSubmittedCv().contains(oldKey), "key lưu trữ không nằm trong JSON trả cho client");
+
+        // Ứng viên thay CV và sửa tóm tắt sau khi nộp.
+        app.getCandidate().setSummary("Tóm tắt mới");
+        cvRow(31, "file_name", "new.pdf");
+        cvRow(31, "file_url", "cvs/7/31/new.pdf");
+        cvRow(31, "extracted_profile", "{\"skills\":[\"PHP\"]}");
+        cvRow(31, "Học vấn", "Trường khác");
+        when(appRepo.findById(99)).thenReturn(Optional.of(app));
+        var link = FileLinkDto.builder().url("https://old").build();
+        when(storageService.presignGet(oldKey, "old.pdf", false)).thenReturn(link);
+
+        loginAs(10, AccountType.COMPANY);
+        var detail = appService.getDetail(99);
+        assertEquals("old.pdf", detail.cvFileName());
+        assertTrue(detail.hasCvFile());
+        assertEquals(List.of("Java"), detail.cv().otherSkills());
+        assertEquals("Java dev", detail.cv().summary());
+        assertEquals("PTIT", detail.cv().education());
+        assertSame(link, appService.loadCvFile(99));
+        assertEquals(List.of("Java"), appService.review(99).cv().getProfile().getSkills());
     }
 
     @Test

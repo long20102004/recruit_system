@@ -153,6 +153,7 @@ function pageQuery(params?: PageParams, extra?: Record<string, string | undefine
 }
 
 export const authApi = {
+  logout: () => apiData<MessageResponse>("/auth/logout", { method: "POST", keepalive: true }),
   login: (email: string, password: string) =>
     apiData<AuthResponse>("/auth/login", {
       method: "POST",

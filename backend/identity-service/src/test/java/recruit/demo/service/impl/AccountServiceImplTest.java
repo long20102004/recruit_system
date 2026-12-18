@@ -24,7 +24,7 @@ import recruit.demo.exception.ApiException;
 import recruit.demo.exception.BusinessException;
 import recruit.demo.repository.NotificationPreferenceRepository;
 import recruit.demo.repository.UserRepository;
-import recruit.demo.security.JwtService;
+import recruit.demo.service.SessionTokenService;
 import recruit.demo.security.UserPrincipal;
 import recruit.demo.service.LoginAttemptService;
 import recruit.demo.service.RbacService;
@@ -59,13 +59,13 @@ class AccountServiceImplTest {
         prefs = mock(NotificationPreferenceRepository.class);
         attempts = mock(LoginAttemptService.class);
         cache = mock(UserCacheInvalidator.class);
-        JwtService jwt = mock(JwtService.class);
-        when(jwt.generateToken(any(), any(), any())).thenReturn("new-jwt");
+        SessionTokenService sessionTokens = mock(SessionTokenService.class);
+        when(sessionTokens.issue(any())).thenReturn("new-jwt");
         RbacService rbac = mock(RbacService.class);
         when(rbac.permissionsOf(any())).thenReturn(List.of("CAN_CV:VIEW"));
         when(attempts.lockedForSeconds(anyString())).thenReturn(Optional.empty());
         when(users.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
-        service = new AccountServiceImpl(users, prefs, ENCODER, jwt, attempts, new AuthProperties(), cache, rbac);
+        service = new AccountServiceImpl(users, prefs, ENCODER, sessionTokens, attempts, new AuthProperties(), cache, rbac);
 
         user = User.builder().id(9).email("A@x.test").fullName("A").passwordHash(HASH)
                 .accountType(AccountType.CANDIDATE).status(UserStatus.ACTIVE).build();
@@ -159,7 +159,8 @@ class AccountServiceImplTest {
 
         NotificationSettingsDto res = service.notificationSettings();
 
-        assertEquals(NotificationType.values().length, res.getItems().size());
+        assertEquals(8, res.getItems().size());
+        assertTrue(res.getItems().stream().noneMatch(p -> p.getType() == NotificationType.ACCOUNT_LOCKED));
         var jobAlert = res.getItems().get(NotificationType.JOB_ALERT.ordinal());
         assertEquals(NotificationType.JOB_ALERT, jobAlert.getType());
         assertFalse(jobAlert.isInApp());

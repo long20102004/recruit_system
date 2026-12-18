@@ -14,6 +14,7 @@ import recruit.demo.dto.ServiceDtos.NotificationContext;
 import recruit.demo.entity.EmailDeliveryEntity;
 import recruit.demo.entity.NotificationEntity;
 import recruit.demo.enums.EmailDeliveryStatus;
+import recruit.demo.enums.NotificationType;
 import recruit.demo.exception.ApiException;
 import recruit.demo.messaging.NotificationConstants;
 import recruit.demo.messaging.NotificationEvent;
@@ -69,6 +70,10 @@ public class NotificationConsumer {
     }
 
     private void processRecipient(NotificationEvent event, Integer userId) {
+        if (event.getType() == NotificationType.ACCOUNT_LOCKED) {
+            sseHub.closeLocked(userId);
+            return;
+        }
         NotificationContext ctx;
         try {
             ctx = identityServiceClient.getNotificationContext(userId, event.getType());

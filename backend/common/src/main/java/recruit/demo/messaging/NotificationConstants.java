@@ -17,4 +17,5 @@ public final class NotificationConstants {
     public static final String RK_JOB_LOCKED = "job.locked";
     public static final String RK_JOB_PUBLISHED = "job.published";
     public static final String RK_COMPANY_MEMBER_INVITED = "company.member-invited";
+    public static final String RK_ACCOUNT_LOCKED = "account.locked";
 }

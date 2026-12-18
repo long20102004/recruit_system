@@ -21,6 +21,11 @@ import recruit.demo.exception.BusinessException;
 import recruit.demo.repository.AuditLogRepository;
 import recruit.demo.repository.UserRepository;
 import recruit.demo.security.UserPrincipal;
+import recruit.demo.messaging.OutboxWriter;
+import recruit.demo.messaging.NotificationConstants;
+import recruit.demo.messaging.NotificationEvent;
+import recruit.demo.enums.NotificationType;
+import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.Optional;
 
@@ -39,6 +44,8 @@ class AdminUserServiceTest {
     private PasswordEncoder encoder;
     private AuthMailService mail;
     private AdminUserService service;
+    private SessionTokenService sessionTokens;
+    private OutboxWriter outboxWriter;
 
     @BeforeEach
     void setUp() {
@@ -51,7 +58,11 @@ class AdminUserServiceTest {
         when(repo.saveAndFlush(any(User.class))).thenAnswer(i -> i.getArgument(0));
         mail = mock(AuthMailService.class);
         when(repo.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
-        service = new AdminUserServiceImpl(repo, cache, auditLogs, rbac, tokens, mail, new AuthProperties(), encoder);
+        sessionTokens = mock(SessionTokenService.class);
+        outboxWriter = mock(OutboxWriter.class);
+        @SuppressWarnings("unchecked") ObjectProvider<OutboxWriter> outbox = mock(ObjectProvider.class);
+        when(outbox.getIfAvailable()).thenReturn(outboxWriter);
+        service = new AdminUserServiceImpl(repo, cache, auditLogs, rbac, tokens, mail, new AuthProperties(), encoder, sessionTokens, outbox);
         loginAs(1, AccountType.SYSTEM);
     }
 
@@ -80,6 +91,10 @@ class AdminUserServiceTest {
         assertNotNull(dto.getLockedAt());
         verify(repo).save(argThat(u -> u.getSessionsValidAfter() != null));
         verify(cache).evictAfterCommit(5);
+        verify(sessionTokens).revokeAllAfterCommit(5);
+        verify(outboxWriter).add(eq(NotificationConstants.RK_ACCOUNT_LOCKED), argThat((NotificationEvent event) ->
+                event.getType() == NotificationType.ACCOUNT_LOCKED && event.getRecipientUserIds().equals(List.of(5))
+                        && event.getTitle() == null && event.getBody() == null && event.getData() == null && event.getLink() == null));
     }
 
     @Test
@@ -88,6 +103,8 @@ class AdminUserServiceTest {
         when(rbac.lockActiveSuperAdmins()).thenReturn(List.of(1, 2));
         assertEquals(2007L, assertThrows(BusinessException.class, () -> service.lock(1, "x")).getCode());
         verify(repo, never()).save(any());
+        verifyNoInteractions(sessionTokens);
+        verifyNoInteractions(outboxWriter);
     }
 
     @Test
@@ -140,6 +157,7 @@ class AdminUserServiceTest {
         assertNull(dto.getLockedReason());
         verify(repo).save(argThat(u -> u.getSessionsValidAfter() != null));
         verify(cache).evictAfterCommit(5);
+        verifyNoInteractions(outboxWriter);
     }
 
     @Test
