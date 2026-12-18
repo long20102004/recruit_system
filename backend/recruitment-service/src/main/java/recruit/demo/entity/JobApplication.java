@@ -53,8 +53,13 @@ public class JobApplication {
     @Column(name = "interview_session_id")
     private Integer interviewSessionId;
 
+    /** Nội dung CV lúc nộp (JSON của CvFormResponse). Null = đơn cũ, chưa có bản chụp. */
     @Column(name = "submitted_cv", columnDefinition = "LONGTEXT")
     private String submittedCv;
+
+    /** Object key của tệp CV lúc nộp; tệp này không bị xoá khi ứng viên thay hoặc xoá CV. */
+    @Column(name = "submitted_cv_file_key", length = 512)
+    private String submittedCvFileKey;
 
     @Column(name = "review_rating")
     private Integer reviewRating;

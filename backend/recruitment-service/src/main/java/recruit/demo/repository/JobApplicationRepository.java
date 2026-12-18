@@ -139,4 +139,7 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
                                                      @Param("statuses") java.util.Collection<ApplicationStatus> statuses);
 
     List<JobApplication> findByJobId(Integer jobId);
+
+    /** true nếu có đơn đã nộp kèm tệp này (dùng chặn xoá tệp khỏi kho lưu trữ). */
+    boolean existsBySubmittedCvFileKey(String submittedCvFileKey);
 }

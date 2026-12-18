@@ -224,9 +224,7 @@ public class CvServiceImpl implements CvService {
         doc.setGeneratedPdfKey(newKey);
         doc.setGeneratedAt(LocalDateTime.now());
         cvDocumentRepository.save(doc);
-        if (oldKey != null && !oldKey.isBlank() && !oldKey.equals(newKey)) {
-            storageService.deletePrivateQuietly(oldKey);
-        }
+        if (!newKey.equals(oldKey)) deleteCvFile(oldKey);
         return storageService.presignGet(newKey, generatedDownloadName(doc), true);
     }
 
@@ -264,7 +262,7 @@ public class CvServiceImpl implements CvService {
             storageService.putPrivate(key, bytes, type.getContentType());
             put(doc, FILE_NAME, original);
             put(doc, FILE_URL, key);
-            if (previousKey != null && !previousKey.equals(key)) storageService.deletePrivateQuietly(previousKey);
+            if (!key.equals(previousKey)) deleteCvFile(previousKey);
             put(doc, PARSING_STATUS, "COMPLETED");
             put(doc, PROFILE_JSON, extracted.toString());
             for (var entry : profileMapper.fields(extracted).entrySet()) {
@@ -336,9 +334,7 @@ public class CvServiceImpl implements CvService {
                     doc.setGeneratedPdfKey(newKey);
                     doc.setGeneratedAt(LocalDateTime.now());
                     cvDocumentRepository.save(doc);
-                    if (oldKey != null && !oldKey.isBlank() && !oldKey.equals(newKey)) {
-                        storageService.deletePrivateQuietly(oldKey);
-                    }
+                    if (!newKey.equals(oldKey)) deleteCvFile(oldKey);
                 } catch (RuntimeException ex) {
                     log.warn("Không thể sinh PDF cho cvId={}: {}", doc.getId(), ex.getMessage());
                     pdfError = ex.getMessage() != null && !ex.getMessage().isBlank()
@@ -411,10 +407,8 @@ public class CvServiceImpl implements CvService {
                     });
             publishChanged(candidate);
         }
-        storageService.deletePrivateQuietly(fileUrl);
-        if (generatedPdfKey != null && !generatedPdfKey.isBlank()) {
-            storageService.deletePrivateQuietly(generatedPdfKey);
-        }
+        deleteCvFile(fileUrl);
+        deleteCvFile(generatedPdfKey);
         if (doc.getPreviewKey() != null && !doc.getPreviewKey().isBlank()) {
             storageService.deletePrivateQuietly(doc.getPreviewKey());
         }
@@ -630,6 +624,12 @@ public class CvServiceImpl implements CvService {
 
     private Set<Integer> activeCvIds(Integer candidateId) {
         return new HashSet<>(applicationRepository.findCvIdsByCandidateIdAndStatusIn(candidateId, ACTIVE_APPLICATION));
+    }
+
+    /** Xoá tệp CV không còn dùng; tệp đã gửi kèm một đơn ứng tuyển thì giữ lại cho đơn đó. */
+    private void deleteCvFile(String key) {
+        if (key == null || key.isBlank() || applicationRepository.existsBySubmittedCvFileKey(key)) return;
+        storageService.deletePrivateQuietly(key);
     }
 
     private void publishChanged(CandidateProfile candidate) {

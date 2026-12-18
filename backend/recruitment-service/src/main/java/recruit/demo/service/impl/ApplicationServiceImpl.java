@@ -4,7 +4,9 @@ import recruit.demo.dto.FileLinkDto;
 import recruit.demo.storage.ObjectKeys;
 import recruit.demo.storage.StorageService;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -14,12 +16,12 @@ import recruit.demo.client.IdentityClient;
 import recruit.demo.client.InterviewServiceClient;
 import recruit.demo.dto.ApplicationDtos.*;
 import recruit.demo.dto.CandidateProfileDto;
+import recruit.demo.dto.CvFieldValue;
 import recruit.demo.dto.CvFormResponse;
 import recruit.demo.dto.PageResponse;
 import recruit.demo.dto.ServiceDtos.UserSnapshot;
 import recruit.demo.entity.*;
 import recruit.demo.enums.ApplicationStatus;
-import recruit.demo.enums.JobStatus;
 import recruit.demo.enums.NotificationType;
 import recruit.demo.exception.ApiException;
 import recruit.demo.messaging.NotificationConstants;
@@ -64,21 +66,30 @@ public class ApplicationServiceImpl implements ApplicationService {
         CandidateProfile candidate = requireCandidate();
         Job job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job not found"));
-        if (job.getStatus() != JobStatus.PUBLISHED) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Job is not open for applications");
+        if (!job.isOpenForApplications()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Tin tuyển dụng không còn nhận hồ sơ");
         }
         if (applicationRepository.findByJobIdAndCandidateId(jobId, candidate.getId()).isPresent()) {
-            throw new ApiException(HttpStatus.CONFLICT, "Already applied to this job");
+            throw alreadyApplied();
         }
 
+        CvDocument cv = resolveApplyCv(candidate, request != null ? request.cvDocumentId() : null);
         JobApplication application = JobApplication.builder()
                 .job(job)
                 .candidate(candidate)
-                .cvId(resolveApplyCv(candidate, request != null ? request.cvDocumentId() : null))
+                .cvId(cv.getId())
+                .submittedCv(objectMapper.writeValueAsString(snapshotOf(cv)))
+                .submittedCvFileKey(currentFileKey(cv))
                 .status(ApplicationStatus.SUBMITTED)
                 .coverLetter(request != null ? request.coverLetter() : null)
                 .build();
-        applicationRepository.save(application);
+        try {
+            applicationRepository.saveAndFlush(application);
+        } catch (DataIntegrityViolationException ex) {
+            // Hai lần nộp cùng lúc đều qua được kiểm tra ở trên; UNIQUE (candidate_id, job_id) chặn lần sau.
+            if (ex.getCause() instanceof ConstraintViolationException) throw alreadyApplied();
+            throw ex;
+        }
 
         UserPrincipal principal = SecurityUtils.currentUser();
         historyRepository.save(ApplicationStatusHistory.builder()
@@ -271,6 +282,14 @@ public class ApplicationServiceImpl implements ApplicationService {
         JobApplication app = requireApplication(id);
         ensureCanAccess(app);
         Integer candidateId = app.getCandidate().getId();
+        CvFormResponse submitted = submittedCv(app);
+        if (submitted != null) {
+            String submittedKey = app.getSubmittedCvFileKey();
+            if (submittedKey == null) {
+                throw new ApiException(HttpStatus.NOT_FOUND, "CV gửi kèm đơn không có tệp.");
+            }
+            return storageService.presignGet(submittedKey, submittedFileName(app, submitted), false);
+        }
         String key = cvValue(candidateId, app.getCvId(), CvService.FILE_URL);
         if (!key.isBlank()) {
             if (!ObjectKeys.isObjectKey(key)) {
@@ -282,7 +301,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         CvDocument doc = resolveCvDocument(candidateId, app.getCvId()).orElse(null);
         String generatedKey = doc != null ? doc.getGeneratedPdfKey() : null;
         if (generatedKey != null && !generatedKey.isBlank() && ObjectKeys.isObjectKey(generatedKey)) {
-            return storageService.presignGet(generatedKey, generatedDownloadName(doc, app.getId()), false);
+            return storageService.presignGet(generatedKey, generatedDownloadName(doc.getTitle(), app.getId()), false);
         }
         throw new ApiException(HttpStatus.NOT_FOUND, "Ứng viên chưa tải lên tệp CV.");
     }
@@ -441,23 +460,31 @@ public class ApplicationServiceImpl implements ApplicationService {
         UserSnapshot snap = resolveUserSnapshot(candidate.getUserId());
         String candidateName = snap != null && snap.fullName() != null ? snap.fullName() : "Ứng viên #" + candidate.getId();
 
-        String cvFileName = cvValue(candidate.getId(), app.getCvId(), CvService.FILE_NAME);
-        String cvFileUrl = cvValue(candidate.getId(), app.getCvId(), CvService.FILE_URL);
-        CvDocument cvDoc = cvFileUrl.isBlank() ? resolveCvDocument(candidate.getId(), app.getCvId()).orElse(null) : null;
-        boolean hasGeneratedPdf = cvDoc != null
-                && cvDoc.getGeneratedPdfKey() != null
-                && !cvDoc.getGeneratedPdfKey().isBlank()
-                && ObjectKeys.isObjectKey(cvDoc.getGeneratedPdfKey());
-        boolean hasCvFile = !cvFileUrl.isBlank() || hasGeneratedPdf;
-        String resolvedCvFileName = !cvFileName.isBlank()
-                ? cvFileName
-                : (hasGeneratedPdf ? generatedDownloadName(cvDoc, app.getId()) : null);
+        CvFormResponse submitted = submittedCv(app);
+        boolean hasCvFile;
+        String resolvedCvFileName;
+        if (submitted != null) {
+            hasCvFile = app.getSubmittedCvFileKey() != null;
+            resolvedCvFileName = hasCvFile ? submittedFileName(app, submitted) : null;
+        } else {
+            String cvFileName = cvValue(candidate.getId(), app.getCvId(), CvService.FILE_NAME);
+            String cvFileUrl = cvValue(candidate.getId(), app.getCvId(), CvService.FILE_URL);
+            CvDocument cvDoc = cvFileUrl.isBlank() ? resolveCvDocument(candidate.getId(), app.getCvId()).orElse(null) : null;
+            boolean hasGeneratedPdf = cvDoc != null
+                    && cvDoc.getGeneratedPdfKey() != null
+                    && !cvDoc.getGeneratedPdfKey().isBlank()
+                    && ObjectKeys.isObjectKey(cvDoc.getGeneratedPdfKey());
+            hasCvFile = !cvFileUrl.isBlank() || hasGeneratedPdf;
+            resolvedCvFileName = !cvFileName.isBlank()
+                    ? cvFileName
+                    : (hasGeneratedPdf ? generatedDownloadName(cvDoc.getTitle(), app.getId()) : null);
+        }
 
         MatchingResult match = matchingResultRepository
                 .findFirstByJobIdAndCandidateIdOrderByCreatedAtDesc(app.getJob().getId(), candidate.getId())
                 .orElse(null);
 
-        ApplicationCvDto cvDto = buildCvDto(candidate, app.getCvId(), snap, app.getJob(), match);
+        ApplicationCvDto cvDto = buildCvDto(candidate, app.getCvId(), submitted, snap, app.getJob(), match);
         ApplicationMatchDto matchDto = buildMatchDto(match);
         List<ApplicationHistoryDto> historyList = buildHistory(app);
 
@@ -482,16 +509,11 @@ public class ApplicationServiceImpl implements ApplicationService {
         );
     }
 
-    private ApplicationCvDto buildCvDto(CandidateProfile candidate, Integer cvId, UserSnapshot snap, Job job,
-                                       MatchingResult match) {
-        String profileJson = cvValue(candidate.getId(), cvId, CvService.PROFILE_JSON);
-        CandidateProfileDto parsed = null;
-        if (!profileJson.isBlank()) {
-            try {
-                parsed = objectMapper.readValue(profileJson, CandidateProfileDto.class);
-            } catch (Exception ignored) {
-            }
-        }
+    private ApplicationCvDto buildCvDto(CandidateProfile candidate, Integer cvId, CvFormResponse submitted,
+                                       UserSnapshot snap, Job job, MatchingResult match) {
+        CandidateProfileDto parsed = submitted != null
+                ? submitted.getProfile()
+                : parseProfile(cvValue(candidate.getId(), cvId, CvService.PROFILE_JSON));
 
         String roleTitle = candidate.getHeadline() != null && !candidate.getHeadline().isBlank()
                 ? candidate.getHeadline()
@@ -501,7 +523,10 @@ public class ApplicationServiceImpl implements ApplicationService {
                 : "Chưa cập nhật";
         String email = snap != null && snap.email() != null ? snap.email() : "";
         String phone = snap != null && snap.phone() != null ? snap.phone() : "";
-        String summary = candidate.getSummary() != null ? candidate.getSummary() : "";
+        // Tóm tắt của tài khoản đổi theo CV chính hiện tại nên không dùng cho đơn đã có bản chụp.
+        String summary = submitted != null
+                ? String.join("\n", cvLines(candidate.getId(), cvId, submitted, "Tóm tắt"))
+                : candidate.getSummary() != null ? candidate.getSummary() : "";
 
         List<ApplicationExperienceItem> exps = new ArrayList<>();
         String education = "";
@@ -538,16 +563,16 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
 
         if (exps.isEmpty()) {
-            for (String line : cvLines(candidate.getId(), cvId, "Kinh nghiệm")) {
+            for (String line : cvLines(candidate.getId(), cvId, submitted, "Kinh nghiệm")) {
                 exps.add(new ApplicationExperienceItem(line, "", "", ""));
             }
         }
         if (education.isBlank()) {
-            List<String> eds = cvLines(candidate.getId(), cvId, "Học vấn");
+            List<String> eds = cvLines(candidate.getId(), cvId, submitted, "Học vấn");
             if (!eds.isEmpty()) education = String.join(" · ", eds);
         }
         if (allSkills.isEmpty()) {
-            for (String line : cvLines(candidate.getId(), cvId, "Kỹ năng")) {
+            for (String line : cvLines(candidate.getId(), cvId, submitted, "Kỹ năng")) {
                 for (String token : line.split("[,;\\n]+")) {
                     if (!token.isBlank()) allSkills.add(token.trim());
                 }
@@ -665,19 +690,79 @@ public class ApplicationServiceImpl implements ApplicationService {
     }
 
     /**
-     * CV mà ứng viên chọn khi ứng tuyển. Bỏ trống thì dùng CV chính (chưa có CV thì null, như trước).
-     * CV phải thuộc ứng viên và đã trích xuất xong.
+     * CV mà ứng viên chọn khi ứng tuyển. Bỏ trống thì dùng CV chính. Đơn bắt buộc có CV:
+     * CV phải thuộc ứng viên và đã có nội dung (trích xuất xong, hoặc tạo từ form và đã lưu).
      */
-    private Integer resolveApplyCv(CandidateProfile candidate, Integer cvDocumentId) {
-        if (cvDocumentId == null) {
-            return cvDocumentRepository.findFirstByCandidateIdAndMainTrue(candidate.getId())
-                    .map(CvDocument::getId).orElse(null);
+    private CvDocument resolveApplyCv(CandidateProfile candidate, Integer cvDocumentId) {
+        CvDocument cv = cvDocumentId == null
+                ? cvDocumentRepository.findFirstByCandidateIdAndMainTrue(candidate.getId())
+                        .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Hãy tải lên hoặc tạo CV trước khi ứng tuyển"))
+                : cvDocumentRepository.findByIdAndCandidateId(cvDocumentId, candidate.getId())
+                        .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "CV đã chọn không hợp lệ"));
+        if (!"COMPLETED".equals(cvValue(candidate.getId(), cv.getId(), CvService.PARSING_STATUS))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "CV chưa có nội dung, hãy hoàn thiện CV trước khi ứng tuyển");
         }
-        if (cvDocumentRepository.findByIdAndCandidateId(cvDocumentId, candidate.getId()).isEmpty()
-                || !"COMPLETED".equals(cvValue(candidate.getId(), cvDocumentId, CvService.PARSING_STATUS))) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "CV đã chọn không hợp lệ");
+        return cv;
+    }
+
+    private static ApiException alreadyApplied() {
+        return new ApiException(HttpStatus.CONFLICT, "Bạn đã ứng tuyển tin này rồi");
+    }
+
+    /** Bản chụp nội dung CV lúc nộp: ứng viên sửa CV về sau không làm đổi đơn đã gửi. */
+    private CvFormResponse snapshotOf(CvDocument cv) {
+        Map<String, List<String>> values = new LinkedHashMap<>();
+        cvDataRepository.findByCvId(cv.getId()).stream()
+                .filter(row -> row.getValue() != null && !row.getValue().isBlank())
+                .sorted(Comparator.comparing(CvData::getId))
+                .forEach(row -> values.computeIfAbsent(row.getField(), k -> new ArrayList<>()).add(row.getValue().trim()));
+        String fileName = first(values.remove(CvService.FILE_NAME));
+        String fileUrl = first(values.remove(CvService.FILE_URL));
+        String status = first(values.remove(CvService.PARSING_STATUS));
+        CandidateProfileDto profile = parseProfile(first(values.remove(CvService.PROFILE_JSON)));
+        return CvFormResponse.builder()
+                .cvId(cv.getId())
+                .title(cv.getTitle())
+                .main(cv.isMain())
+                .fileName(fileName)
+                .parsingStatus(status)
+                .analyzed(true)
+                .fields(values.entrySet().stream().map(e -> new CvFieldValue(e.getKey(), e.getValue())).toList())
+                .profile(profile)
+                .templateId(cv.getTemplateId())
+                .hasGeneratedPdf(fileUrl == null && cv.getGeneratedPdfKey() != null && !cv.getGeneratedPdfKey().isBlank())
+                .build();
+    }
+
+    /** Tệp ứng viên tải lên, không có thì PDF sinh từ mẫu; null nếu CV chưa có tệp nào trên kho lưu trữ. */
+    private String currentFileKey(CvDocument cv) {
+        String uploaded = cvValue(cv.getCandidateId(), cv.getId(), CvService.FILE_URL);
+        String key = uploaded.isBlank() ? cv.getGeneratedPdfKey() : uploaded;
+        return ObjectKeys.isObjectKey(key) ? key : null;
+    }
+
+    /** Bản chụp CV của đơn; null với đơn nộp trước khi có bản chụp. */
+    private CvFormResponse submittedCv(JobApplication app) {
+        String json = app.getSubmittedCv();
+        return json == null || json.isBlank() ? null : objectMapper.readValue(json, CvFormResponse.class);
+    }
+
+    private String submittedFileName(JobApplication app, CvFormResponse submitted) {
+        String name = submitted.getFileName();
+        return name != null ? name : generatedDownloadName(submitted.getTitle(), app.getId());
+    }
+
+    private CandidateProfileDto parseProfile(String json) {
+        if (json == null || json.isBlank()) return null;
+        try {
+            return objectMapper.readValue(json, CandidateProfileDto.class);
+        } catch (RuntimeException ex) {
+            return null;
         }
-        return cvDocumentId;
+    }
+
+    private static String first(List<String> values) {
+        return values == null ? null : values.get(0);
     }
 
     /** cvId = CV gắn với đơn; null (đơn cũ) thì đọc CV chính của ứng viên. */
@@ -695,7 +780,13 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .orElse("");
     }
 
-    private List<String> cvLines(Integer candidateId, Integer cvId, String field) {
+    private List<String> cvLines(Integer candidateId, Integer cvId, CvFormResponse submitted, String field) {
+        if (submitted != null) {
+            return submitted.getFields().stream()
+                    .filter(item -> field.equals(item.getField()))
+                    .flatMap(item -> item.getValues().stream())
+                    .toList();
+        }
         return cvRows(candidateId, cvId, field).stream()
                 .map(CvData::getValue)
                 .filter(v -> v != null && !v.isBlank())
@@ -709,8 +800,7 @@ public class ApplicationServiceImpl implements ApplicationService {
                 : cvDocumentRepository.findFirstByCandidateIdAndMainTrue(candidateId);
     }
 
-    private String generatedDownloadName(CvDocument doc, Integer appId) {
-        String title = doc.getTitle();
+    private String generatedDownloadName(String title, Integer appId) {
         if (title == null || title.isBlank()) {
             return "cv-ung-vien-" + appId + ".pdf";
         }
