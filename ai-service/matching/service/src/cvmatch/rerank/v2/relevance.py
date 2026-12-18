@@ -7,7 +7,7 @@
 
 Cong viec khong co ma tran token chuc danh (hoac BERTScore loi -> Model L): dung do gan nhom nghe KB
 (`criteria_status._role_weight`, cung ham cong `experience_relevant` dang dung).
-Dung chung cho C2a, C4, B_role.
+Dung chung cho relevant_experience, months_since_relevant, responsibility_in_role.
 """
 
 from __future__ import annotations

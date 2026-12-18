@@ -325,11 +325,11 @@ class RelevanceV2(_Strict):
         if not self.baseline_f1 < self.full_f1:
             raise ValueError("relevance: baseline_f1 < full_f1")
         return self
-    tau_rel: float = 0.5                # C4: cong viec "dung nghe" khi rel >= tau_rel
+    tau_rel: float = 0.5                # months_since_relevant: cong viec "dung nghe" khi rel >= tau_rel
 
 
 class BRoleV2(_Strict):
-    """B_role: trong so khi cau bang chung nam ngoai cong viec / thuc tap."""
+    """responsibility_in_role: trong so khi cau bang chung nam ngoai cong viec / thuc tap."""
     project: float = 0.6
     other: float = 0.5
 
@@ -372,6 +372,10 @@ class GateV2(_Strict):
         "education", "certification", "language", "experience_total", "experience_relevant", "skill_duration"])
     band_cap: Literal["mid", "low"] = "mid"
     duration_tolerance_months: float = 12
+    # Ky nang recruiter danh dau critical, CV du thong tin (>= informative_min_bullets gach mo ta kinh nghiem / du an)
+    # ma khong thay ky nang o dau ca (not_found) -> chan mem nhu not_met. CV so sai -> chi xac minh.
+    critical_not_found_blocks: bool = True
+    informative_min_bullets: int = Field(default=2, ge=1)
 
 
 class RerankConfig(_Strict):

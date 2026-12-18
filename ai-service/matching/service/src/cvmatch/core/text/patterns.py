@@ -65,3 +65,13 @@ class Patterns:
 
     def suspected_injection(self, text: str) -> bool:
         return text in self.injection
+
+
+_REFERENTIAL_ROLE = re.compile(
+    r"(?<!\w)(?:tuong duong|tuong tu|lien quan|equivalent|similar|same|comparable|relevant)(?!\w)")
+
+
+def refers_to_jd_role(text: str) -> bool:
+    """"N nam o vi tri tuong duong", "experience in a similar role": dong yeu cau tro ve chuc danh cua chinh JD,
+    khong ghi ten vai tro rieng."""
+    return bool(_REFERENTIAL_ROLE.search(strip_diacritics(normalize(text or ""))))

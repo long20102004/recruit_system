@@ -83,7 +83,7 @@ def inspect_run(state: dict, run_id: str, *, show_all: bool = False) -> str:
            f"- JD: nhóm **{g or '?'}** · cấp {jm.get('level')} · min_years {jd.get('min_years')} · {jd.get('location')}"
            f" ({jd.get('work_mode', '-')}) · kỹ năng bắt buộc: {', '.join(req) or '-'}",
            f"- Pool rerank: {len(rows)} CV · top N = {N} · file gốc: `data/demo/jd/{jm.get('file', '?')}`", "",
-           "| Hạng | Điểm | Trần | File gốc | Nhóm thật | Cấp | Năm | Địa điểm | Kỹ năng CV | A1 | B_all | B1 | B_role | Cờ |",
+           "| Hạng | Điểm | Trần | File gốc | Nhóm thật | Cấp | Năm | Địa điểm | Kỹ năng CV | required_skill_coverage | criteria_coverage | responsibility_coverage | responsibility_in_role | Cờ |",
            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     shown = rows if show_all else rows[:N]
     for r in shown:
@@ -93,8 +93,8 @@ def inspect_run(state: dict, run_id: str, *, show_all: bool = False) -> str:
         out.append(f"| {r['rank']} | {r['score']} | {r['gated']} |"
                    f" {m.get('file', r['item_id'][:8]).split('/')[-1]} | {ok} {m.get('group')} |"
                    f" {LEVEL.get(m.get('level'), '?')} | {m.get('years', '?')} | {m.get('location', '?')} |"
-                   f" {', '.join(_skills_of(d.cv_json(r['item_id']))[:6])} | {_fmt(f.get('A1'))} | {_fmt(f.get('B_all'))} |"
-                   f" {_fmt(f.get('B1'))} | {_fmt(f.get('B_role'))} | {', '.join(r['facts_json'].get('flags', []))} |")
+                   f" {', '.join(_skills_of(d.cv_json(r['item_id']))[:6])} | {_fmt(f.get('required_skill_coverage'))} | {_fmt(f.get('criteria_coverage'))} |"
+                   f" {_fmt(f.get('responsibility_coverage'))} | {_fmt(f.get('responsibility_in_role'))} | {', '.join(r['facts_json'].get('flags', []))} |")
     if g:
         rel = RELATED.get(g, {g})
         top = [d.cv_by_id.get(r["item_id"], {}).get("group") for r in rows[:N]]
@@ -125,7 +125,7 @@ def _inspect_reverse(d: Demo, cv_id: str, rows: list, N: int) -> str:
     out = [f"# CV → JD · CV `{cv_id}` ({m.get('file', 'không có file gốc')})", "",
            f"- CV: nhóm **{m.get('group')}** · {LEVEL.get(m.get('level'), '?')} · {m.get('years')} năm ·"
            f" {m.get('location')} · kỹ năng: {', '.join(_skills_of(cv)[:8])}", "",
-           "| Hạng | Điểm | JD | Tiêu đề | Nhóm JD | Cấp JD | A1 | B_all | B_role | Cờ |",
+           "| Hạng | Điểm | JD | Tiêu đề | Nhóm JD | Cấp JD | required_skill_coverage | criteria_coverage | responsibility_in_role | Cờ |",
            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     g = m.get("group")
     for r in rows:
@@ -134,6 +134,6 @@ def _inspect_reverse(d: Demo, cv_id: str, rows: list, N: int) -> str:
         ok = "" if g is None else ("✅" if jm.get("group") in RELATED.get(g, {g}) else "❌")
         out.append(f"| {r['rank']}{' (ngoài N)' if r['rank'] > N else ''} |"
                    f" {r['score']} | {r['item_id']} | {jm.get('title', '?')} | {ok} {jm.get('group')} |"
-                   f" {LEVEL.get(jm.get('level'), '?')} | {_fmt(f.get('A1'))} | {_fmt(f.get('B_all'))} | {_fmt(f.get('B_role'))} |"
+                   f" {LEVEL.get(jm.get('level'), '?')} | {_fmt(f.get('required_skill_coverage'))} | {_fmt(f.get('criteria_coverage'))} | {_fmt(f.get('responsibility_in_role'))} |"
                    f" {', '.join(r['facts_json'].get('flags', []))} |")
     return "\n".join(out) + "\n"

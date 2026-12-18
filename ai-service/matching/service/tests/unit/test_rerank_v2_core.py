@@ -47,7 +47,31 @@ def test_many_cvs_one_matmul_equals_separate():
     allsc = score_top_k(jd_b, ["R01", "R02"], cvs)
     for cv, spans in cvs.items():
         one = score_top_k(jd_b, ["R01", "R02"], {cv: spans})[cv]
-        assert np.allclose(allsc[cv].R, one.R) and allsc[cv].span_ids == one.span_ids
+        # bat bien theo pool phai trung tung bit, ke ca cau bang chung duoc chon
+        assert np.array_equal(allsc[cv].R, one.R) and np.array_equal(allsc[cv].P, one.P)
+        assert allsc[cv].span_ids == one.span_ids and allsc[cv].best == one.best
+
+
+def test_duplicate_spans_pick_is_pool_and_order_invariant():
+    """Cau giong het nhau o hai cong viec (E0, E1): j* khong duoc doi theo pool hay thu tu CV (van de 4)."""
+    rng = np.random.default_rng(0)
+    jd_b = {f"R0{i}": block(f"R0{i}", t) for i, t in enumerate(
+        ["Tích hợp cổng thanh toán cho hệ thống đơn hàng", "Viết tác vụ nền xử lý dữ liệu với Redis"])}
+    dup = ["Tích hợp cổng thanh toán và dịch vụ gửi email", "Viết tác vụ nền xử lý dữ liệu với Celery và Redis"]
+    target = {"E0-b0": block("E0-b0", dup[0]), "E0-b1": block("E0-b1", dup[1]), "E0-b2": block("E0-b2", "Tối ưu SQL"),
+              "E1-b0": block("E1-b0", dup[0]), "E1-b1": block("E1-b1", dup[1])}
+    others = {f"cv{i}": {f"E0-b{j}": block(f"E0-b{j}", f"câu đệm {i} {j} thanh toán dữ liệu") for j in range(i % 5 + 1)}
+              for i in range(30)}
+    ids = list(jd_b)
+    ref = score_top_k(jd_b, ids, {"t": target})["t"]
+    assert {ref.best[c]["span_id"] for c in ids} <= {"E0-b0", "E0-b1"}       # hoa -> span dau theo thu tu
+    names = list(others)
+    for _ in range(20):
+        pool = {k: others[k] for k in rng.choice(names, int(rng.integers(0, 30)), replace=False)}
+        items = list(pool.items()) + [("t", target)]
+        rng.shuffle(items)
+        got = score_top_k(jd_b, ids, dict(items))["t"]
+        assert got.best == ref.best and np.array_equal(got.R, ref.R)
 
 
 def test_parts_merged_and_title_f1():
@@ -151,6 +175,54 @@ def test_soft_gate_for_required_hard_criteria(cfg):
     assert gated(cs, st, gate) == (True, [])                      # thieu 30 thang > 12 -> chan
     iso = Isotonic((0.0, 1.0), (0.0, 1.0))
     s = score("cv", 0.92, iso, cs, st, gate=gate)
-    assert (s.display_score, s.band, s.cap_applied, s.flags) == (92, "mid", True, ("critical_not_met",))
+    # yeu cau cung thuong (khong do recruiter danh dau critical) -> co rieng, khong mang ten critical
+    assert (s.display_score, s.band, s.cap_applied, s.flags) == (92, "mid", True, ("requirement_not_met",))
     st["C01"] = CriterionStatus("C01", "met")
     assert score("cv", 0.92, iso, cs, st, gate=gate).band == "high"
+
+
+def test_critical_skill_not_found_blocks_sparse_only_verifies(cfg):
+    """Ky nang critical: CV du thong tin ma khong thay -> chan mem; CV so sai -> chi xac minh; khong critical -> nhu cu."""
+    from cvmatch.rerank.v2.scoring import Isotonic, score
+
+    gate = cfg.rerank.gate
+    iso = Isotonic((0.0, 1.0), (0.0, 1.0))
+    crit = [Criterion("S01", "skill_group", True, critical=True)]
+    found = {"S01": CriterionStatus("S01", "unknown", {"level": 0.0, "reason": "not_found"})}
+    sparse = {"S01": CriterionStatus("S01", "unknown", {"level": 0.0, "reason": "sparse"})}
+    s = score("cv", 0.9, iso, crit, found, gate=gate)
+    assert (s.band, s.gated, s.flags, s.display_score) == ("mid", True, ("critical_not_found",), 90)
+    s = score("cv", 0.9, iso, crit, sparse, gate=gate)
+    assert (s.band, s.gated, s.flags) == ("high", False, ("critical_needs_verification",))
+    plain = [Criterion("S01", "skill_group", True)]
+    s = score("cv", 0.9, iso, plain, found, gate=gate)
+    assert (s.band, s.gated, s.flags) == ("high", False, ())
+    off = gate.model_copy(update={"critical_not_found_blocks": False})
+    assert score("cv", 0.9, iso, crit, found, gate=off).gated is False
+
+
+def test_skill_unknown_reason_and_equivalent_position(cfg, kb_mini):
+    """reason not_found / sparse; 'N nam o vi tri tuong duong' (role_groups rong) dung nhom nghe cua chuc danh JD."""
+    from cvmatch.core.timeline import Period
+    from cvmatch.rerank.v2.criteria_status import hard_status
+    from cvmatch.rerank.v2.facts import Bullet, CvFacts, Experience
+
+    def cv(n_bullets, group="Backend", start="2023-01"):
+        bullets = [Bullet(f"E0-b{i}", f"Viết API số {i}") for i in range(n_bullets)]
+        return CvFacts(experiences=[Experience(0, "job", Period(start, None, True), role_group=group,
+                                               title_raw="Backend Developer", bullets=bullets)])
+
+    group = next(iter(kb_mini.role_groups()))
+    crit = [Criterion("T", "title_level", True, fields={"target_groups": [{"group": group, "conf": 1.0}]}),
+            Criterion("S01", "skill_group", True, fields={"options": [{"concept_id": "NOT-IN-CV"}]}),
+            Criterion("XR01", "experience_relevant", True, text_raw="Tối thiểu 4 năm kinh nghiệm ở vị trí tương đương",
+                      fields={"min_months": 48, "max_months": None, "role_groups": []}),
+            Criterion("XR02", "experience_relevant", True, text_raw="At least 2 years of experience in a Steward role.",
+                      fields={"min_months": 24, "max_months": None, "role_groups": []})]
+    st = hard_status(crit, cv(3, group), cfg=cfg, snapshot=kb_mini, ref_ym="2026-12")
+    assert st["S01"].status == "unknown" and st["S01"].value["reason"] == "not_found"
+    assert hard_status(crit, cv(1, group), cfg=cfg, snapshot=kb_mini, ref_ym="2026-12")["S01"].value["reason"] == "sparse"
+    assert st["XR01"].status == "not_met" and st["XR01"].value["months"] == 47     # truoc day: unknown, months 0
+    assert st["XR02"].status == "unknown"            # vai tro ghi rieng nhung chua phan loai -> khong doan
+    long = hard_status(crit, cv(3, group, "2020-01"), cfg=cfg, snapshot=kb_mini, ref_ym="2026-12")
+    assert long["XR01"].status == "met"

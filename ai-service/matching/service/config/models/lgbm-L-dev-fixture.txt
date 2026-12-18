@@ -5,7 +5,7 @@ num_tree_per_iteration=1
 label_index=0
 max_feature_idx=7
 objective=lambdarank
-feature_names=D3 A0 A1 C3a A2 C2d C4d E1
+feature_names=level_fit core_tech_evidence required_skill_coverage required_skill_depth preferred_skill_coverage relevant_experience_kb months_since_relevant_kb document_similarity
 monotone_constraints=1 1 1 1 1 1 -1 1
 feature_infos=[0:1] [0:1] [0:1] [0:1] [0:1] [0:1] [0:120] [0:1]
 tree_sizes=672 775 879 879 775 878 772 774 881 779 981 775
@@ -241,14 +241,14 @@ shrinkage=0.03
 end of trees
 
 feature_importances:
-E1=15
-A1=12
-A0=9
-D3=8
-C3a=8
-A2=5
-C2d=4
-C4d=4
+document_similarity=15
+required_skill_coverage=12
+core_tech_evidence=9
+level_fit=8
+required_skill_depth=8
+preferred_skill_coverage=5
+relevant_experience_kb=4
+months_since_relevant_kb=4
 
 parameters:
 [boosting: gbdt]

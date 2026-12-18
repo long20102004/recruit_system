@@ -7,6 +7,7 @@ from functools import lru_cache
 from cvmatch.core.kb.rel import RoleRelV2, SkillRelations
 from cvmatch.core.text.credentials import certificate_name, degree_level
 from cvmatch.core.text.lexicons import TagLexicon
+from cvmatch.core.text.patterns import refers_to_jd_role
 from cvmatch.core.timeline import weighted_months
 from cvmatch.rerank.v2 import STATUS_ORDER, Criterion, CriterionStatus, Status
 from cvmatch.rerank.v2.facts import CvFacts
@@ -68,11 +69,21 @@ def _skill_option(option, facts, rel):
     return status, best, _evidence(s for level, s in matches if level == best)
 
 
-def _skill_group(c, facts, rel):
+def informative(facts: CvFacts, min_bullets: int) -> bool:
+    """CV co du mo ta kinh nghiem / du an de viec 'khong thay ky nang' mang thong tin."""
+    return sum(1 for e in facts.experiences for b in e.bullets if b.text_raw.strip()) >= min_bullets
+
+
+def _skill_group(c, facts, rel, min_bullets=2):
     options = [_skill_option(o, facts, rel) for o in c.fields.get("options", [])]
     status, level, evidence = max(options, key=lambda o: (STATUS_ORDER[o[0]], o[1]),
                                   default=("unknown", 0.0, []))
-    return CriterionStatus(c.criterion_id, status, {"level": level}, evidence)
+    value = {"level": level}
+    if status == "unknown":
+        # not_found: CV du thong tin ma khong thay o muc ky nang, technologies hay gach nao; sparse: CV qua so sai.
+        # Ca hai van la "chua thay", khong phai bang chung ung vien khong co ky nang.
+        value["reason"] = "not_found" if informative(facts, min_bullets) else "sparse"
+    return CriterionStatus(c.criterion_id, status, value, evidence)
 
 
 def _role_weight(exp, targets, rel):
@@ -81,10 +92,13 @@ def _role_weight(exp, targets, rel):
     return max((rel(g, exp.role_group) for g in targets), default=0.0)
 
 
-def _duration(c, facts, role_rel, ref_ym, skill_rel=None):
+def _duration(c, facts, role_rel, ref_ym, skill_rel=None, targets=()):
     f = c.fields
     threshold = f["min_months"]
-    if c.type == "experience_relevant" and not f["role_groups"]:
+    # "N nam o vi tri tuong duong": dong yeu cau tro ve chuc danh JD ma khong ghi nhom nghe -> dung nhom nghe cua chuc
+    # danh JD (JD nap truoc khi bo doc sua van co role_groups rong). Vai tro ghi rieng ma chua phan loai -> giu unknown.
+    role_groups = list(f.get("role_groups") or (targets if refers_to_jd_role(c.text_raw) else ()))
+    if c.type == "experience_relevant" and not role_groups:
         return CriterionStatus(c.criterion_id, "unknown", {"months": 0, "threshold": threshold,
                                                            "has_undated": False})
     concept, raw, tag = f.get("concept_id"), f.get("raw_term"), f.get("env_tag")
@@ -104,7 +118,7 @@ def _duration(c, facts, role_rel, ref_ym, skill_rel=None):
         if c.type == "experience_total":
             weight = float(e.kind in _WORK and not {"course", "personal"}.intersection(e.env_tags))
         elif c.type == "experience_relevant":
-            weight = _role_weight(e, f["role_groups"], role_rel)
+            weight = _role_weight(e, role_groups, role_rel)
         else:
             if concept or raw:
                 # Bang skill_evidence chi giu mot dong moi concept, khong co khoa cua muc technologies.
@@ -220,14 +234,14 @@ def hard_status(criteria: list[Criterion], facts: CvFacts, *, cfg, snapshot, ref
     """Cham cac tieu chi cung; bo qua trach nhiem va chuc danh/cap bac."""
     role_rel = role_rel if role_rel is not None else RoleRelV2.from_config(snapshot, cfg.retrieve.role)
     skill_rel = skill_rel if skill_rel is not None else SkillRelations(snapshot)
-    targets = {g["group"] for c in criteria if c.type == "title_level" for g in c.fields.get("target_groups", [])}
-    targets = targets or {g for c in criteria if c.type == "experience_relevant" for g in c.fields["role_groups"]}
+    title_groups = {g["group"] for c in criteria if c.type == "title_level" for g in c.fields.get("target_groups", [])}
+    targets = title_groups or {g for c in criteria if c.type == "experience_relevant" for g in c.fields["role_groups"]}
     out = {}
     for c in criteria:
         if c.type == "skill_group":
-            result = _skill_group(c, facts, skill_rel)
+            result = _skill_group(c, facts, skill_rel, cfg.rerank.gate.informative_min_bullets)
         elif c.type in _DURATION:
-            result = _duration(c, facts, role_rel, ref_ym, skill_rel)
+            result = _duration(c, facts, role_rel, ref_ym, skill_rel, sorted(title_groups))
         elif c.type == "domain":
             result = _domain(c, facts, cfg)
         elif c.type == "education":

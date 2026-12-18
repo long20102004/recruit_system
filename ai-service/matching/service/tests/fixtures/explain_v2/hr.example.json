@@ -202,11 +202,11 @@
   "contributions": {
     "pos": [
       {
-        "feature": "E1",
+        "feature": "document_similarity",
         "criterion_ids": []
       },
       {
-        "feature": "B1",
+        "feature": "responsibility_coverage",
         "criterion_ids": [
           "R01",
           "R02",
@@ -214,13 +214,13 @@
         ]
       },
       {
-        "feature": "D3",
+        "feature": "level_fit",
         "criterion_ids": []
       }
     ],
     "neg": [
       {
-        "feature": "C4",
+        "feature": "months_since_relevant",
         "criterion_ids": []
       }
     ]

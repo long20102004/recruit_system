@@ -38,11 +38,11 @@ def compute(kb_mini):
 
 
 def test_schema():
-    assert FEATURES_F == ("D1", "B1", "B_role", "B_all", "E1", "C2a", "C4", "D3", "A0", "A1", "C3a", "A2")
-    assert FEATURES_L == ("D3", "A0", "A1", "C3a", "A2", "C2d", "C4d", "E1")
+    assert FEATURES_F == ("title_match", "responsibility_coverage", "responsibility_in_role", "criteria_coverage", "document_similarity", "relevant_experience", "months_since_relevant", "level_fit", "core_tech_evidence", "required_skill_coverage", "required_skill_depth", "preferred_skill_coverage")
+    assert FEATURES_L == ("level_fit", "core_tech_evidence", "required_skill_coverage", "required_skill_depth", "preferred_skill_coverage", "relevant_experience_kb", "months_since_relevant_kb", "document_similarity")
     assert {"A4", "B2", "B3", "B4", "D2", "A3", "G4", "C1", "I1", "I2", "I3", "I4"}.isdisjoint(ALL_FEATURES)
-    assert {f: d for f, d in zip(FEATURES_F, MONOTONE_F) if d != 1} == {"C4": -1}
-    assert {f: d for f, d in zip(FEATURES_L, MONOTONE_L) if d != 1} == {"C4d": -1}
+    assert {f: d for f, d in zip(FEATURES_F, MONOTONE_F) if d != 1} == {"months_since_relevant": -1}
+    assert {f: d for f, d in zip(FEATURES_L, MONOTONE_L) if d != 1} == {"months_since_relevant_kb": -1}
 
 
 def _jobs():
@@ -61,17 +61,17 @@ def test_bertscore_features_and_role(compute):
             "G1": {"R": 0.6, "span_id": "E0-b0"}}
     bert = CvScores([], np.empty((0, 0)), np.empty((0, 0)), title_f1=0.92, best=best, job_title_f1={0: full})
     v = compute(criteria, CvFacts(experiences=_jobs()), bert=bert).values
-    assert v["B1"] == pytest.approx((0.9 + 0.7 + 0.5 * 0.95) / 2.5)
+    assert v["responsibility_coverage"] == pytest.approx((0.9 + 0.7 + 0.5 * 0.95) / 2.5)
     # cau bang chung o cong viec dung nghe (rel 1) / du an (0,6) / khong thuoc muc nao (0,5)
-    assert v["B_role"] == pytest.approx((0.9 * 1 + 0.7 * 0.6 + 0.5 * 0.95 * 0.5) / 2.5)
-    assert v["B_all"] == pytest.approx((0.9 + 0.7 + 0.95 + 0.8 + 0.6) / 5)
-    assert (v["DM"], v["D1"]) == pytest.approx((0.6, 0.92))
+    assert v["responsibility_in_role"] == pytest.approx((0.9 * 1 + 0.7 * 0.6 + 0.5 * 0.95 * 0.5) / 2.5)
+    assert v["criteria_coverage"] == pytest.approx((0.9 + 0.7 + 0.95 + 0.8 + 0.6) / 5)
+    assert (v["domain_match"], v["title_match"]) == pytest.approx((0.6, 0.92))
     bert.job_title_f1 = {0: cfg.rerank.relevance.baseline_f1}        # chuc danh khac nghe -> rel 0
-    assert compute(criteria, CvFacts(experiences=_jobs()), bert=bert).values["B_role"] == pytest.approx(
+    assert compute(criteria, CvFacts(experiences=_jobs()), bert=bert).values["responsibility_in_role"] == pytest.approx(
         (0.7 * 0.6 + 0.5 * 0.95 * 0.5) / 2.5)
     del best["R2"]
     row = compute(criteria, CvFacts(experiences=_jobs()), bert=bert)
-    assert row.values["B1"] is None and row.missing_reason["B1"] == "insufficient"
+    assert row.values["responsibility_coverage"] is None and row.missing_reason["responsibility_coverage"] == "insufficient"
 
 
 def test_relevant_months_and_recency(compute):
@@ -79,16 +79,16 @@ def test_relevant_months_and_recency(compute):
     cv = CvFacts(experiences=_jobs())
     bert = CvScores([], np.empty((0, 0)), np.empty((0, 0)), job_title_f1={0: cfg.rerank.relevance.full_f1})
     v = compute([title()], cv, bert=bert).values
-    assert v["C4"] == 0 and v["C2a"] == pytest.approx(36 / 60)       # 2022-07 .. 2025-06, du an khong tinh
-    assert v["C4d"] == 0 and v["C2d"] == pytest.approx(36 / 60)      # nhom nghe Backend = dich
+    assert v["months_since_relevant"] == 0 and v["relevant_experience"] == pytest.approx(36 / 60)       # 2022-07 .. 2025-06, du an khong tinh
+    assert v["months_since_relevant_kb"] == 0 and v["relevant_experience_kb"] == pytest.approx(36 / 60)      # nhom nghe Backend = dich
     bert.job_title_f1 = {0: cfg.rerank.relevance.baseline_f1}
     v = compute([title()], cv, bert=bert).values
-    assert (v["C2a"], v["C4"]) == (0, 120)
+    assert (v["relevant_experience"], v["months_since_relevant"]) == (0, 120)
     cv.experiences[0].period = Period("2020-01", "2024-12")
-    assert compute([title()], cv).values["C4d"] == 6
+    assert compute([title()], cv).values["months_since_relevant_kb"] == 6
     row = compute([title()], cv, bert_error=True)                    # Model L: khong co BERTScore
-    assert row.values["C2a"] is None and row.missing_reason["C2a"] == "error"
-    assert row.values["C2d"] == 1
+    assert row.values["relevant_experience"] is None and row.missing_reason["relevant_experience"] == "error"
+    assert row.values["relevant_experience_kb"] == 1
 
 
 def test_skill_levels_core_and_depth(compute):
@@ -107,32 +107,32 @@ def test_skill_levels_core_and_depth(compute):
         Experience(0, "job", Period("2023-01", "2025-06"), "Backend", bullets=[Bullet("E0-b0", concepts=["S0001"])]),
         Experience(1, "job", Period("2018-01", "2018-12"), "Backend", bullets=[Bullet("E1-b0", concepts=["S0001"])])])
     v = compute(criteria, cv).values
-    assert v["A1"] == pytest.approx((1.0 + 0.8 + 0.5) / 3)
-    assert v["A2"] == 0.5
-    assert v["A0"] == 0.8                                            # Kafka: trong chuc danh -> chu dao, o du an
+    assert v["required_skill_coverage"] == pytest.approx((1.0 + 0.8 + 0.5) / 3)
+    assert v["preferred_skill_coverage"] == 0.5
+    assert v["core_tech_evidence"] == 0.8                                            # Kafka: trong chuc danh -> chu dao, o du an
     # S0001: 30 thang gan day + 12 thang cu x 0,5 = 36 -> 1; S0021, S0030 khong dung trong cong viec -> 0
-    assert v["C3a"] == pytest.approx((1.0 + 0 + 0) / 3)
+    assert v["required_skill_depth"] == pytest.approx((1.0 + 0 + 0) / 3)
     criteria[-1] = title()                                           # khong concept nao noi bat -> hoa -> NaN
     row = compute(criteria, cv)
-    assert row.values["A0"] is None and row.missing_reason["A0"] == "not_applicable"
+    assert row.values["core_tech_evidence"] is None and row.missing_reason["core_tech_evidence"] == "not_applicable"
 
 
 def test_jd_level_inference(compute):
     cv = CvFacts(experiences=[Experience(0, "job", Period("2022-07", None, True), "Backend")])
-    assert compute([title(4)], cv).values["D3"] == 0.75
-    assert compute([title(2)], cv).values["D3"] == 0.875
+    assert compute([title(4)], cv).values["level_fit"] == 0.75
+    assert compute([title(2)], cv).values["level_fit"] == 0.875
     no_level = Criterion("T", "title_level", True, text_raw="Backend Developer",
                          fields={"level": None, "target_groups": [{"group": "Backend"}]})
     row = compute([no_level], cv)
-    assert row.values["D3"] is None and row.missing_reason["D3"] == "not_applicable"
+    assert row.values["level_fit"] is None and row.missing_reason["level_fit"] == "not_applicable"
     years = criterion("XR", "experience_relevant", role_groups=["Backend"], min_months=36)
-    assert compute([no_level, years], cv).values["D3"] == 1.0         # 3 nam -> cap 3 = cap CV
+    assert compute([no_level, years], cv).values["level_fit"] == 1.0         # 3 nam -> cap 3 = cap CV
     intern = Criterion("T", "title_level", True, text_raw="Thực tập sinh Backend",
                        fields={"level": None, "target_groups": [{"group": "Backend"}]})
-    assert compute([intern], cv).values["D3"] == pytest.approx(1 - 0.5 * 2 / 4)   # CV cap 3, JD cap 1
+    assert compute([intern], cv).values["level_fit"] == pytest.approx(1 - 0.5 * 2 / 4)   # CV cap 3, JD cap 1
     internal = Criterion("T", "title_level", True, text_raw="Internal Tools Engineer",
                          fields={"level": None, "target_groups": [{"group": "Backend"}]})
-    assert compute([internal], cv).values["D3"] is None               # "internal" khong phai "intern"
+    assert compute([internal], cv).values["level_fit"] is None               # "internal" khong phai "intern"
 
 
 def test_profile_and_missing_reasons(compute):
@@ -144,7 +144,7 @@ def test_profile_and_missing_reasons(compute):
                  education=[Education("bachelor", "other")], languages=[Language("en", 3)])
     row = compute(criteria, cv, bert_error=True)
     assert tuple(row.values) == ALL_FEATURES
-    assert {row.missing_reason[f] for f in ("B1", "B_role", "B_all", "DM", "D1", "C2a", "C4")} == {"error"}
-    assert row.missing_reason["E1"] == "insufficient" and row.missing_reason["C2d"] == "insufficient"
-    assert row.missing_reason["A1"] == "not_applicable"
+    assert {row.missing_reason[f] for f in ("responsibility_coverage", "responsibility_in_role", "criteria_coverage", "domain_match", "title_match", "relevant_experience", "months_since_relevant")} == {"error"}
+    assert row.missing_reason["document_similarity"] == "insufficient" and row.missing_reason["relevant_experience_kb"] == "insufficient"
+    assert row.missing_reason["required_skill_coverage"] == "not_applicable"
     assert all((v is None) == (f in row.missing_reason) for f, v in row.values.items())

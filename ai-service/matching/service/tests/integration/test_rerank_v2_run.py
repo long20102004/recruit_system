@@ -51,8 +51,8 @@ def test_rerank_v2_run(fresh_db_url, kb_mini, monkeypatch):
         assert len(full.results) == 5 and len(full.top) == 2
         assert any(p.scored.gated for p in full.results)
         assert [p.scored.gated for p in full.results] == sorted(p.scored.gated for p in full.results)
-        assert all(p.features.values["E1"] is not None for p in full.results)
-        assert any(p.features.values["B1"] is not None for p in full.results)
+        assert all(p.features.values["document_similarity"] is not None for p in full.results)
+        assert any(p.features.values["responsibility_coverage"] is not None for p in full.results)
         assert db.execute("SELECT model_rev, degraded FROM rerank_run WHERE run_id = %s", (full.run_id,)).fetchone() == {
             "model_rev": "dev-fixture", "degraded": None,
         }
@@ -108,7 +108,7 @@ def test_rerank_v2_run(fresh_db_url, kb_mini, monkeypatch):
         fallback = run(cv_ids=ids, N=1)
         assert fallback.model == "L" and fallback.degraded == "bertscore_unavailable"
         assert len(fallback.results) == 5 and len(fallback.top) == 1
-        assert all(p.features.missing_reason["B1"] == "error" for p in fallback.results)
+        assert all(p.features.missing_reason["responsibility_coverage"] == "error" for p in fallback.results)
         assert db.execute("SELECT degraded FROM rerank_run WHERE run_id = %s",
                           (fallback.run_id,)).fetchone()["degraded"] == "bertscore_unavailable"
         assert db.execute("SELECT DISTINCT model FROM rerank_result WHERE run_id = %s",

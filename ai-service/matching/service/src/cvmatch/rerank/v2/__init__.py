@@ -1,7 +1,7 @@
 """Rerank matching v2 (plan M05-M06, thiet ke rerank chot): loi BERTScore tren ma tran token luu san, trang thai
 tieu chi, rerank-12 / rerank-L8, LambdaMART.
 
-- `bertscore_core`: doc token JD / CV, R / P / F1 theo khoi (tieu chi, span), D1 chuc danh, to sang.
+- `bertscore_core`: doc token JD / CV, R / P / F1 theo khoi (tieu chi, span), title_match chuc danh, to sang.
 - `responsibility`: chon bang chung j*, trang thai tieu chi trach nhiem theo nguong R.
 - `facts` + `criteria_status`: du lieu co cau truc cua CV va trang thai tieu chi cung (muc 8, 9).
 """
@@ -50,8 +50,17 @@ def load_criteria(conn, jd_id: str, version: int) -> list[Criterion]:
 
 
 def gated(criteria: list[Criterion], statuses: dict[str, CriterionStatus], gate=None) -> tuple[bool, list[str]]:
-    """Cong dieu kien quyet dinh (muc 9): critical + not_met -> chan; critical + partial/unknown -> can xac minh.
+    """-> (co bi chan khong, tieu chi can xac minh). Xem `gate_detail`."""
+    block, verify = gate_detail(criteria, statuses, gate)
+    return bool(block), verify
 
+
+def gate_detail(criteria: list[Criterion], statuses: dict[str, CriterionStatus], gate=None
+                ) -> tuple[list[str], list[str]]:
+    """Cong dieu kien quyet dinh (muc 9) -> (tieu chi chan, tieu chi can xac minh).
+
+    critical + not_met -> chan; critical + partial/unknown -> xac minh. Ngoai le: ky nang critical `unknown` voi ly do
+    `not_found` (CV du thong tin ma khong thay ky nang) -> chan mem khi `gate.critical_not_found_blocks`.
     M15 (`gate`, cach B mem): tieu chi bat buoc thuoc `gate.hard_types` duoc coi nhu critical. Thoi luong thieu
     khong qua `gate.duration_tolerance_months` thang -> xac minh thay vi chan.
     """
@@ -61,7 +70,10 @@ def gated(criteria: list[Criterion], statuses: dict[str, CriterionStatus], gate=
         st = statuses.get(c.criterion_id)
         if st is None or not (c.critical or (c.required and c.type in hard)):
             continue
-        if st.status == "not_met":
+        if (c.critical and c.type == "skill_group" and st.status == "unknown" and gate is not None
+                and gate.critical_not_found_blocks and (st.value or {}).get("reason") == "not_found"):
+            block.append(c.criterion_id)
+        elif st.status == "not_met":
             v = st.value or {}
             short = (v.get("threshold") or 0) - (v.get("months") or 0)
             # critical do recruiter danh dau: chan ngay; yeu cau cung thuong: thieu it thoi luong -> xac minh
@@ -74,4 +86,4 @@ def gated(criteria: list[Criterion], statuses: dict[str, CriterionStatus], gate=
             (verify if minor else block).append(c.criterion_id)
         elif st.status in ("partial", "unknown"):
             verify.append(c.criterion_id)
-    return bool(block), verify
+    return block, verify
