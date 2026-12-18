@@ -53,7 +53,8 @@ _UNDER = {"cv_date_unparsed", "cv_no_diacritics"}   # dong "cang thap cang tot",
 DATED_SECTIONS = ("experiences", "projects", "education")
 
 
-COVERAGE_FEATURES = ("B1", "B_role", "B_all", "C2a", "C4", "C3a")
+COVERAGE_FEATURES = ("responsibility_coverage", "responsibility_in_role", "criteria_coverage", "relevant_experience",
+                     "months_since_relevant", "required_skill_depth")
 
 
 def load_coverage_config(config_dir: str | Path) -> dict:
@@ -251,7 +252,7 @@ class CoverageReport:
         jd_req = self.rates.get("jd_skill_required")
         jd_imp = self.rates.get("jd_skill_importance")
         if jd_req is not None and (jd_req < 1 or (jd_imp or 0) < 1):
-            out += ["", f"> A1/A2: {pct(jd_req)} JD có `required`, {pct(jd_imp)} có `importance` cho mọi kỹ năng. "
+            out += ["", f"> required_skill_coverage/preferred_skill_coverage: {pct(jd_req)} JD có `required`, {pct(jd_imp)} có `importance` cho mọi kỹ năng. "
                         "Thiếu → mọi kỹ năng coi là bắt buộc, `w_imp = 1` (thiết kế 11 mục 3.1.2)."]
         out += ["", "## Chi tiết", "",
                 f"- Số gạch trung bình / CV: {'–' if self.bullets_per_cv is None else f'{self.bullets_per_cv:.2f}'}",

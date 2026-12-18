@@ -70,12 +70,12 @@ def test_rates_and_feature_decisions(cfg):
     assert rep.rates["cv_date_unparsed"] == pytest.approx(1 / 3)
     assert rep.rates["jd_responsibilities"] == 0.5 and rep.rates["jd_skill_required"] == 0.5
     assert rep.rates["jd_min_years"] == 0.5
-    assert rep.feature_on("B1") == (False, ["cv_has_bullet", "jd_responsibilities"])
-    assert rep.feature_on("C2a") == (False, ["cv_exp_dated"])
+    assert rep.feature_on("responsibility_coverage") == (False, ["cv_has_bullet", "jd_responsibilities"])
+    assert rep.feature_on("relevant_experience") == (False, ["cv_exp_dated"])
     assert rep.suggested_features() == []
     assert len(rep.invalid) == 1 and rep.invalid[0][0] == "cv3"
     md = rep.to_markdown()
-    assert "Feature dưới ngưỡng: B1, B_role, B_all, C2a, C4, C3a" in md and "66.7%" in md
+    assert "Feature dưới ngưỡng: responsibility_coverage, responsibility_in_role, criteria_coverage, relevant_experience, months_since_relevant, required_skill_depth" in md and "66.7%" in md
 
 
 def test_all_full_keeps_features(cfg):
@@ -87,7 +87,7 @@ def test_all_full_keeps_features(cfg):
 def test_no_jd_keeps_jd_dependent(cfg):
     rep = _report(cfg, [FULL], [])
     assert rep.rates["jd_responsibilities"] is None
-    assert rep.feature_on("B1") == (True, [])  # dong phia CV dat, dong JD chua co du lieu -> khong tat
+    assert rep.feature_on("responsibility_coverage") == (True, [])  # dong phia CV dat, dong JD chua co du lieu -> khong tat
 
 
 def test_date_shapes():

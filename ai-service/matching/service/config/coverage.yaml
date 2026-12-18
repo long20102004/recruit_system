@@ -10,11 +10,11 @@ thresholds:
 
 # Chi bao cao cac feature co the kiem tra tu truong du lieu tho.
 features:
-  B1: [cv_has_bullet, jd_responsibilities]
-  B_role: [cv_has_bullet, jd_responsibilities, cv_item_kind]
-  B_all: [cv_has_bullet]
-  C2a: [cv_exp_dated]
-  C4: [cv_exp_dated]
-  C3a: [cv_exp_dated]
+  responsibility_coverage: [cv_has_bullet, jd_responsibilities]
+  responsibility_in_role: [cv_has_bullet, jd_responsibilities, cv_item_kind]
+  criteria_coverage: [cv_has_bullet]
+  relevant_experience: [cv_exp_dated]
+  months_since_relevant: [cv_exp_dated]
+  required_skill_depth: [cv_exp_dated]
 
 top_date_formats: 10

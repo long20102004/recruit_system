@@ -16,7 +16,8 @@ def _sample(rng, features, groups):
     grades = np.tile(np.repeat(np.arange(4), 3), groups)
     quality = (grades + 0.5) / 4
     x = np.clip(quality[:, None] + rng.normal(0, 0.25, (len(grades), len(features))), 0, 1)
-    recency = features.index("C4" if "C4" in features else "C4d")
+    recency = features.index("months_since_relevant" if "months_since_relevant" in features
+                             else "months_since_relevant_kb")
     x[:, recency] = (1 - x[:, recency]) * 120
     x[rng.random(x.shape) < 0.12] = np.nan
     return x, grades, [group_size] * groups

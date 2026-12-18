@@ -16,7 +16,7 @@ from cvmatch.evaluation.retrieval_eval import TRAIN_DB, documents, jsonl, test_j
 STATUSES = ("met", "partial", "not_met", "unknown")
 VARIANTS = {
     "R0": "Thứ tự RRF của retrieval v2",
-    "R1": "Tổng 12 feature, đảo chiều C4, null = 0",
+    "R1": "Tổng 12 feature, đảo chiều months_since_relevant, null = 0",
     "R2": "Model L",
     "R5": "Model F",
     "R6": "BERTScore XLM-R large lớp 17, huấn luyện lại",
@@ -216,8 +216,8 @@ def unique_pairs(rows):
 
 def equal_sum(row, features, cap):
     values = {name: float(row[name]) for name in features if row[name] not in (None, "")}
-    if "C4" in values:
-        values["C4"] = 1 - min(values["C4"], cap) / cap
+    if "months_since_relevant" in values:
+        values["months_since_relevant"] = 1 - min(values["months_since_relevant"], cap) / cap
     return sum(values.values())
 
 
@@ -367,7 +367,7 @@ def report(rank, hard, edits, evidence, predictions, rrf_order, title_matches, j
     lines.extend([
         "", "R0 chạy ba nhánh retrieval với phạm vi đúng shortlist, dùng K bằng số ứng viên. "
         "Mỗi phép so sánh hard/edit có shortlist hai CV. "
-        "R1 đổi C4 thành 1 − min(C4, 120)/120 trước khi cộng. "
+        "R1 đổi months_since_relevant thành 1 − min(months_since_relevant, 120)/120 trước khi cộng. "
         "R6 dùng XLM-R large với hidden state lớp 17. "
         "R7 đổi hàm chọn span và điểm trách nhiệm sang F1 với τ cố định. "
         "R8 dùng logit zero-shot trên cặp văn bản chuẩn hoá, tối đa 1.024 token.",
@@ -382,14 +382,14 @@ def report(rank, hard, edits, evidence, predictions, rrf_order, title_matches, j
     lines.extend([
         "", "## Không đạt → nguyên nhân / việc sửa", "",
         "- Test-edit. Chẩn đoán model 2.0 ghi nhận 37/93 cặp có gạch sửa khác j* ở cả hai bản. "
-        "E1 có đóng góp SHAP thay đổi lớn nhất trong 15/24 cặp xếp ngược ở lần chẩn đoán đó. "
+        "document_similarity có đóng góp SHAP thay đổi lớn nhất trong 15/24 cặp xếp ngược ở lần chẩn đoán đó. "
         "T-edit v2 sửa đúng j*. Model 2.1 đã bổ sung 399 cặp tương phản từ train. "
         "Việc thử số vòng đã xem cả hai tập edit, vì vậy nên dùng holdout mới để xác nhận. "
         "[Chẩn đoán M11](../m11/diag_test_edit.md) · [T-edit v2](../test_edit_eval_v2.md)",
         "- Bằng chứng và trạng thái. Trên E-dev chỉ 31/171 lỗi j* có chênh lệch Recall ≤ 0,005. "
         f"Rà lại tách tiêu chí và các cặp evidence nhầm trước khi hiệu chỉnh τ trên E-dev. "
         f"E-test có {sum(confusion[2])} nhãn thật `not_met`.",
-        "- Xếp hạng. E1 có gain cao nhất trong model card M08. "
+        "- Xếp hạng. document_similarity có gain cao nhất trong model card M08. "
         "Dùng kết quả ablation và theo họ nghề để chọn thêm mẫu train có cùng stack và khác mức sở hữu. "
         "[Model card](../../../../ai-service/matching/service/config/models/model_card.md)",
         "", "## Phạm vi chạy", "",
@@ -448,7 +448,7 @@ def breakdowns(rank, hard, edits, evidence, scores, jds, cvs, *, rr_order, n_boo
 
 
 def use_f1(scores, crit_ids, *, selected=None):
-    """Replace the responsibility matching statistic; D1 already uses F1."""
+    """Replace the responsibility matching statistic; title_match already uses F1."""
     for score in scores.values():
         for i, cid in enumerate(crit_ids):
             if cid not in score.best or (selected is not None and cid not in selected):

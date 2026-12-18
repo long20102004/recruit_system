@@ -10,7 +10,7 @@ from pathlib import Path
 from cvmatch.core.kb.matcher import Match
 from cvmatch.core.text.credentials import CERT_WORD, IT_MAJOR, certificate_name, degree_level, language_requirements
 from cvmatch.core.text.normalize import normalize, strip_diacritics, to_raw
-from cvmatch.core.text.patterns import PatternList, read_pattern_file
+from cvmatch.core.text.patterns import PatternList, read_pattern_file, refers_to_jd_role
 from cvmatch.ingest.cv.bullets import _split_sentences, _strip_marker, n_words
 from cvmatch.ingest.cv.meta import role_by_keywords
 from cvmatch.ingest.jd.prepare import skill_name
@@ -309,7 +309,9 @@ def _structured(rec: JdRecord, raw: str, ctx: PrepContext):
         tail = norm[end:].strip(" .,:")
         if role := _ROLE_TENURE.fullmatch(tail):
             title = role[1] or role[2]
-            groups = [g["group"] for g in _target_groups(title, [], ctx)]
+            # "o vi tri tuong duong" / "in a similar role": tro ve chuc danh cua chinh JD
+            source = rec.target_groups if refers_to_jd_role(title) else _target_groups(title, [], ctx)
+            groups = [g["group"] for g in source]
             return [("experience_relevant", dict(role_groups=groups, **months))]
     lang = language_requirements([raw], ctx.language_tests) if ctx.language_tests else []
     if lang:

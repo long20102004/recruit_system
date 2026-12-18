@@ -176,7 +176,7 @@ def run_m11(args):
                   "Bỏ lượt nhánh không có tín hiệu khỏi p95 nhánh. "
                   "Song song dùng ba kết nối chung snapshot qua pool. API hiện gọi retrieval với một kết nối.", "",
                   "## Rerank", "",
-                  "| Thiết bị | Đọc token | BERTScore + D1 | Trạng thái + feature | Model + hiệu chỉnh + cổng | Tổng |",
+                  "| Thiết bị | Đọc token | BERTScore + title_match | Trạng thái + feature | Model + hiệu chỉnh + cổng | Tổng |",
                   "|---|---:|---:|---:|---:|---:|"])
     for device, samples in runs.items():
         series = [[r[k] for r in samples] for k in ("token_read", "bertscore", "model", "total")]
@@ -185,7 +185,7 @@ def run_m11(args):
     nbytes = storage["bytes"]
     durability = " Bảng token benchmark dùng UNLOGGED để nạp dữ liệu tổng hợp." if storage["persistence"] == "u" else ""
     lines.extend(["", "Các mốc p95 tính độc lập sau warmup. Bản đo CUDA bật nhân ma trận trách nhiệm trên GPU "
-                  "qua tham số nội bộ của runner. D1 và phần còn lại của pipeline chạy CPU. "
+                  "qua tham số nội bộ của runner. title_match và phần còn lại của pipeline chạy CPU. "
                   "API hiện chạy BERTScore trên CPU. Cả hai phép đo bỏ ghi kết quả match.", "",
                   "## Dung lượng", "",
                   f"`cv_span_tokens` chiếm **{nbytes / 10**9:.2f} GB** ({nbytes / count / 10**6:.3f} MB/CV), "

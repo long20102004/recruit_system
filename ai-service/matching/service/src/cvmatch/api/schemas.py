@@ -115,7 +115,7 @@ class SkillSummary(BaseModel):
 class ItemDetail(BaseModel):
     features: dict[str, float | None] = Field(
         default_factory=dict,
-        description="Feature cua rerank-12 va rerank-L8, kem DM; null khi thieu du lieu")
+        description="Feature cua rerank-12 va rerank-L8, kem domain_match; null khi thieu du lieu")
     skills: SkillSummary = Field(default_factory=SkillSummary)
 
 

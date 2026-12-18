@@ -62,9 +62,9 @@ def test_evidence_scores_gold_spans_and_all_four_statuses():
 
 
 def test_equal_weight_directions_and_null():
-    features = ("C4", "B1", "D1")
-    assert equal_sum({"C4": 60, "B1": .5, "D1": None}, features, 120) == 1
-    assert equal_sum({"C4": 150, "B1": None, "D1": ""}, features, 120) == 0
+    features = ("months_since_relevant", "responsibility_coverage", "title_match")
+    assert equal_sum({"months_since_relevant": 60, "responsibility_coverage": .5, "title_match": None}, features, 120) == 1
+    assert equal_sum({"months_since_relevant": 150, "responsibility_coverage": None, "title_match": ""}, features, 120) == 0
 
 
 def test_f1_can_select_a_different_span_than_recall():

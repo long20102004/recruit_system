@@ -15,7 +15,7 @@ def test_train_both_models_and_reload(tmp_path):
         for cv in range(13):
             grade = None if cv == 12 else 0 if jd == 8 else cv % 4
             values = dict.fromkeys(ALL_FEATURES, None)
-            values.update(A1=cv % 4 / 3, B1=cv % 4 / 3, C4=120 - 40 * (cv % 4), C4d=120 - 40 * (cv % 4))
+            values.update(required_skill_coverage=cv % 4 / 3, responsibility_coverage=cv % 4 / 3, months_since_relevant=120 - 40 * (cv % 4), months_since_relevant_kb=120 - 40 * (cv % 4))
             rows.append({"jd_id": str(jd), "cv_id": str(cv), "grade": grade,
                          "split": split, "label_source": "fixture", **values})
     first, second = tmp_path / "first", tmp_path / "second"

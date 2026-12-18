@@ -10,21 +10,21 @@
 {% set statuses = {"met": "đã đáp ứng", "partial": "đáp ứng một phần",
   "not_met": "chưa đạt", "unknown": "chưa thấy bằng chứng"} %}
 {% set why = {
-  "A0": "Mức bằng chứng cho công nghệ chủ đạo của vị trí",
-  "A1": "Mức bằng chứng cho các nhóm kỹ năng bắt buộc",
-  "A2": "Mức bằng chứng cho các nhóm kỹ năng ưu tiên",
-  "C3a": "Thời gian dùng các kỹ năng bắt buộc, nghiêng về gần đây",
-  "B1": "Mức bao phủ có trọng số của các trách nhiệm",
-  "B_role": "Các trách nhiệm có bằng chứng trong công việc đúng nghề",
-  "B_all": "Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD",
-  "DM": "Mức khớp miền nghiệp vụ",
-  "C2a": "Thời gian làm công việc đúng nghề",
-  "C4": "Thời gian kể từ lần gần nhất làm công việc đúng nghề",
-  "C2d": "Thời gian làm đúng nhóm vai trò",
-  "C4d": "Thời gian kể từ lần gần nhất làm đúng nhóm vai trò",
-  "D1": "Mức tương đồng của các chức danh gần đây",
-  "D3": "Mức phù hợp của cấp bậc",
-  "E1": "Mức tương đồng tổng thể của hồ sơ"
+  "core_tech_evidence": "Mức bằng chứng cho công nghệ chủ đạo của vị trí",
+  "required_skill_coverage": "Mức bằng chứng cho các nhóm kỹ năng bắt buộc",
+  "preferred_skill_coverage": "Mức bằng chứng cho các nhóm kỹ năng ưu tiên",
+  "required_skill_depth": "Thời gian dùng các kỹ năng bắt buộc, nghiêng về gần đây",
+  "responsibility_coverage": "Mức bao phủ có trọng số của các trách nhiệm",
+  "responsibility_in_role": "Các trách nhiệm có bằng chứng trong công việc đúng nghề",
+  "criteria_coverage": "Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD",
+  "domain_match": "Mức khớp miền nghiệp vụ",
+  "relevant_experience": "Thời gian làm công việc đúng nghề",
+  "months_since_relevant": "Thời gian kể từ lần gần nhất làm công việc đúng nghề",
+  "relevant_experience_kb": "Thời gian làm đúng nhóm vai trò",
+  "months_since_relevant_kb": "Thời gian kể từ lần gần nhất làm đúng nhóm vai trò",
+  "title_match": "Mức tương đồng của các chức danh gần đây",
+  "level_fit": "Mức phù hợp của cấp bậc",
+  "document_similarity": "Mức tương đồng tổng thể của hồ sơ"
 } %}
 {% if sections.score is not none %}
 Điểm {{ fact(sections.score) }}/{{ fact(sections.scale) }} · {{ fact(sections.band_label) }}

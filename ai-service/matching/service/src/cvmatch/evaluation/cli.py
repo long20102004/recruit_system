@@ -219,7 +219,7 @@ def register(sub: argparse._SubParsersAction) -> None:
 
         return cmd_train_ranker(args)
 
-    ef = evs.add_parser("export-features", help="xuat feature rerank-12, rerank-L8 va DM cho cac cap co nhan")
+    ef = evs.add_parser("export-features", help="xuat feature rerank-12, rerank-L8 va domain_match cho cac cap co nhan")
     ef.add_argument("--pairs", required=True, help="JSONL: jd_id, cv_id, grade, label_source, split")
     ef.add_argument("--out", required=True, help=".csv hoac .parquet (can pyarrow)")
     ef.add_argument("--url", default=None, help="DB chua cap JD/CV")

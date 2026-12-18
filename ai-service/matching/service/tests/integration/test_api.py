@@ -71,7 +71,7 @@ def test_ingest_match_explain(client):
                for it in body["items"])
     it0 = body["items"][0]
     assert set(it0["features"]) == set(ALL_FEATURES)
-    assert it0["features"]["A1"] is not None and 0 <= it0["features"]["A1"] <= 1
+    assert it0["features"]["required_skill_coverage"] is not None and 0 <= it0["features"]["required_skill_coverage"] <= 1
     assert set(it0["skills"]) == {"met", "partial", "missing"}
     assert body["degraded"] is None
     band_order = {"high": 0, "mid": 1, "low": 2}

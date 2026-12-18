@@ -5,7 +5,7 @@ num_tree_per_iteration=1
 label_index=0
 max_feature_idx=11
 objective=lambdarank
-feature_names=D1 B1 B_role B_all E1 C2a C4 D3 A0 A1 C3a A2
+feature_names=title_match responsibility_coverage responsibility_in_role criteria_coverage document_similarity relevant_experience months_since_relevant level_fit core_tech_evidence required_skill_coverage required_skill_depth preferred_skill_coverage
 monotone_constraints=1 1 1 1 1 1 -1 1 1 1 1 1
 feature_infos=[0:1] [0:1] [0:1] [0:1] [0:1] [0:1] [0:120] [0:1] [0:1] [0:1] [0:1] [0:1]
 tree_sizes=671 879 671 776 669 877 774 882 773 885 774 667
@@ -241,18 +241,18 @@ shrinkage=0.03
 end of trees
 
 feature_importances:
-C2a=11
-B1=9
-E1=6
-A1=6
-A2=6
-D1=5
-B_role=3
-B_all=3
-C4=3
-D3=3
-C3a=3
-A0=2
+relevant_experience=11
+responsibility_coverage=9
+document_similarity=6
+required_skill_coverage=6
+preferred_skill_coverage=6
+title_match=5
+responsibility_in_role=3
+criteria_coverage=3
+months_since_relevant=3
+level_fit=3
+required_skill_depth=3
+core_tech_evidence=2
 
 parameters:
 [boosting: gbdt]

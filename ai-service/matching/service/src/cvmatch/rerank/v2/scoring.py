@@ -5,7 +5,7 @@ from typing import Literal
 
 import numpy as np
 
-from cvmatch.rerank.v2 import Criterion, CriterionStatus, gated
+from cvmatch.rerank.v2 import Criterion, CriterionStatus, gate_detail
 
 Band = Literal["high", "mid", "low"]
 
@@ -48,12 +48,29 @@ def score(item_id: str, raw_score: float, calibration: Isotonic, criteria: list[
           statuses: dict[str, CriterionStatus], *, high: int = 70, mid: int = 40, gate=None) -> Scored:
     probability = calibration.predict(raw_score)
     display = round(100 * probability)
-    blocked, verify = gated(criteria, statuses, gate)
+    block, verify = gate_detail(criteria, statuses, gate)
+    blocked = bool(block)
     band = "low" if display < mid else "high" if display >= high else "mid"
     if blocked and gate is not None:   # M15 cong mem: giu diem chuyen mon, ha band, xep sau CV qua cong
         band = "low" if gate.band_cap == "low" or band == "low" else "mid"
-    flags = (("critical_not_met",) if blocked else ()) + (("critical_needs_verification",) if verify else ())
-    return Scored(item_id, raw_score, display, band, blocked, flags, tuple(verify), probability=probability)
+    return Scored(item_id, raw_score, display, band, blocked, gate_flags(criteria, statuses, block, verify),
+                  tuple(verify), probability=probability)
+
+
+def gate_flags(criteria: list[Criterion], statuses: dict[str, CriterionStatus], block, verify) -> tuple[str, ...]:
+    """Co tach theo nguon: `critical_*` chi cho tieu chi recruiter danh dau; yeu cau cung thuong (`gate.hard_types`)
+    dung `requirement_not_met` / `needs_verification`."""
+    critical = {c.criterion_id for c in criteria if c.critical}
+    flags = []
+    for cid in block:
+        if cid not in critical:
+            flags.append("requirement_not_met")
+        elif statuses[cid].status == "unknown":
+            flags.append("critical_not_found")
+        else:
+            flags.append("critical_not_met")
+    flags += ["critical_needs_verification" if cid in critical else "needs_verification" for cid in verify]
+    return tuple(dict.fromkeys(flags))
 
 
 _BAND_RANK = {"high": 0, "mid": 1, "low": 2}

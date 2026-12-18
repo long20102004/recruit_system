@@ -1,13 +1,13 @@
 """Loi BERTScore cua rerank v2 (thiet ke rerank muc 6, 15.2-15.4; plan M05).
 
-Doc ma tran token DA LUU (`jd_criterion_tokens`, `cv_span_tokens`) -> mot phep nhan ma tran cho ca Top K:
+Doc ma tran token DA LUU (`jd_criterion_tokens`, `cv_span_tokens`) -> moi CV mot phep nhan ma tran:
 
-    S = X . Y^T     X: token moi tieu chi trach nhiem (ghep), Y: token moi span cua moi CV (ghep)
+    S = X . Y^T     X: token moi tieu chi trach nhiem (ghep), Y: token moi span cua CV do (ghep)
     R[i, j] = mean_{a in i} max_{b in j} S[a, b]      (Recall, tieu chi JD la tham chieu)
     P[i, j] = mean_{b in j} max_{a in i} S[a, b]      (Precision, dung cho phan tich bullet lac de)
 
 Span chia nhieu `part` (> 512 token) duoc ghep lai thanh mot span (cung span_id). Tieu chi cung vay.
-D1 = max F1 giua token chuc danh JD ('T') va chuc danh 3 kinh nghiem gan nhat (`title:E0..E2`).
+title_match = max F1 giua token chuc danh JD ('T') va chuc danh 3 kinh nghiem gan nhat (`title:E0..E2`).
 CV thieu ma tran token (loi luc nap) -> `ensure_cv_tokens` ma hoa ngay va ghi lai (muc 15.4).
 """
 
@@ -23,8 +23,9 @@ from cvmatch.core.models.base import TokenEmb
 from cvmatch.core.tokens import unpack
 
 TITLE = "T"
-# Loai tieu chi JD duoc cham BERTScore voi span CV (rr-4.0): trach nhiem (B1, B_role, trang thai), cau ky nang va mien
-# nghiep vu (B_all, DM). Chuc danh cham rieng voi chuc danh tung cong viec (D1, rel(job)).
+# Loai tieu chi JD duoc cham BERTScore voi span CV (rr-4.0): trach nhiem (responsibility_coverage,
+# responsibility_in_role, trang thai), cau ky nang va mien nghiep vu (criteria_coverage, domain_match). Chuc danh cham
+# rieng voi chuc danh tung cong viec (title_match, rel(job)).
 SCORED_TYPES = ("responsibility", "skill_group", "domain")
 
 
@@ -47,7 +48,7 @@ class CvScores:
     span_ids: list[str]
     R: np.ndarray
     P: np.ndarray
-    title_f1: float | None = None                          # D1: max tren `title_last_n` cong viec gan nhat
+    title_f1: float | None = None                          # title_match: max tren `title_last_n` cong viec gan nhat
     best: dict[str, dict] = field(default_factory=dict)   # criterion_id -> {span_id, R, P, F1, align}
     job_title_f1: dict[int, float] = field(default_factory=dict)   # idx cong viec -> F1 chuc danh (rel(job))
 
@@ -100,15 +101,32 @@ def load_cv_tokens(conn, cv_ids: list[str], model_rev: str) -> dict[str, dict[st
 
 
 def _matmul(X: np.ndarray, Y: np.ndarray, device: str | None) -> np.ndarray:
+    # fp32 ca tren GPU (tat TF32): fp16 lech R toi ~4e-4 so voi CPU va doi cau bang chung.
     if device and device.startswith("cuda"):
         import torch
 
         if torch.cuda.is_available():
-            with torch.inference_mode():
-                x = torch.from_numpy(X).to(device, torch.float16)
-                y = torch.from_numpy(Y).to(device, torch.float16)
-                return (x @ y.T).float().cpu().numpy()
+            allow = torch.backends.cuda.matmul.allow_tf32
+            torch.backends.cuda.matmul.allow_tf32 = False
+            try:
+                with torch.inference_mode():
+                    x = torch.from_numpy(X).to(device, torch.float32)
+                    y = torch.from_numpy(Y).to(device, torch.float32)
+                    return (x @ y.T).cpu().numpy()
+            finally:
+                torch.backends.cuda.matmul.allow_tf32 = allow
     return X @ Y.T
+
+
+# Hai span giong het nhau van cho R / P lech vai ulp tuy vi tri cot trong phep nhan; coi chenh <= TIE_TOL la hoa.
+TIE_TOL = 1e-6
+
+
+def pick_evidence(R_i: np.ndarray, P_i: np.ndarray, tol: float = TIE_TOL) -> int:
+    """j*: R lon nhat; hoa (trong dung sai) -> P lon nhat; van hoa -> span dau theo thu tu span_id da sap xep."""
+    cand = np.flatnonzero(R_i >= R_i.max() - tol)
+    cand = cand[P_i[cand] >= P_i[cand].max() - tol]
+    return int(cand[0])
 
 
 def _stack(blocks: list[TokenBlock]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -138,46 +156,40 @@ def f1(r: float, p: float) -> float:
 
 def score_top_k(jd: dict[str, TokenBlock], crit_ids: list[str], cvs: dict[str, dict[str, TokenBlock]], *,
                 title_last_n: int = 3, device: str | None = None, align: bool = True) -> dict[str, CvScores]:
-    """BERTScore moi cap (tieu chi trach nhiem, span) cho moi CV trong Top K bang MOT phep nhan ma tran."""
+    """BERTScore moi cap (tieu chi trach nhiem, span) cho moi CV trong Top K.
+
+    Moi CV mot phep nhan ma tran rieng: ket qua cua mot cap khong phu thuoc cac CV khac trong pool (thiet ke rerank
+    muc 1), va chieu JD -> CV trung chieu CV -> JD."""
     crit = [jd[c] if c in jd else TokenBlock(c, np.zeros((0, 1024), np.float32), [], []) for c in crit_ids]
     X, xl, xs = _stack(crit)
-    order: list[tuple[str, list[str]]] = []
-    blocks: list[TokenBlock] = []
+    out: dict[str, CvScores] = {}
     for cv, spans in cvs.items():
         keys = sorted(k for k, block in spans.items() if len(block.emb) and not k.startswith("title:"))
-        order.append((cv, keys))
-        blocks.extend(spans[k] for k in keys)
-    out: dict[str, CvScores] = {}
-    if blocks and len(X):
-        Y, yl, ys = _stack(blocks)
-        S = _matmul(X, Y, device)
-        R_all, P_all = _block_scores(S, xl, xs, yl, ys)
-    else:
-        R_all = P_all = np.zeros((len(crit), len(blocks)), np.float32)
-        S = None
-    col = 0
-    for cv, keys in order:
         n = len(keys)
-        sc = CvScores(span_ids=keys, R=R_all[:, col:col + n], P=P_all[:, col:col + n])
+        S = None
+        if n and len(X):
+            Y, yl, ys = _stack([spans[k] for k in keys])
+            S = _matmul(X, Y, device)
+            R, P = _block_scores(S, xl, xs, yl, ys)
+        else:
+            R = P = np.zeros((len(crit), n), np.float32)
+        sc = CvScores(span_ids=keys, R=R, P=P)
         for i, cid in enumerate(crit_ids):
             if n == 0 or xl[i] == 0:
                 continue
-            # Keep maximum Recall and prefer the more focused quote among exact ties.
-            tied = np.flatnonzero(sc.R[i] == sc.R[i].max())
-            j = int(tied[np.argmax(sc.P[i, tied])])
-            r, p = float(sc.R[i, j]), float(sc.P[i, j])
+            j = pick_evidence(R[i], P[i])
+            r, p = float(R[i, j]), float(P[i, j])
             # R2: Recall cua span nhi (M13 D-5: khoang cach j* voi span nhi la dau vao cua mo hinh trang thai)
-            r2 = float(np.partition(sc.R[i], n - 2)[n - 2]) if n > 1 else 0.0
+            r2 = float(np.partition(R[i], n - 2)[n - 2]) if n > 1 else 0.0
             best = {"span_id": keys[j], "R": r, "P": p, "F1": f1(r, p), "R2": r2}
             if align and S is not None:      # moi token JD -> token CV tot nhat trong span j* (to sang, M09)
-                blk = S[xs[i]:xs[i] + xl[i], ys[col + j]:ys[col + j] + yl[col + j]]
+                blk = S[xs[i]:xs[i] + xl[i], ys[j]:ys[j] + yl[j]]
                 if blk.size:
                     b = blk.argmax(axis=1)
                     best["align"] = [[int(x), round(float(blk[a, x]), 4)] for a, x in enumerate(b)]
             sc.best[cid] = best
-        col += n
         out[cv] = sc
-    # Chuc danh JD voi chuc danh tung cong viec (rieng vi so khoi nho): D1 va rel(job)
+    # Chuc danh JD voi chuc danh tung cong viec (rieng vi so khoi nho): title_match va rel(job)
     t = jd.get(TITLE)
     for cv, spans in cvs.items():
         if t is None or not len(t.emb):

@@ -7,18 +7,20 @@ from cvmatch.rerank.v2.ranker import Contributions
 from cvmatch.rerank.v2.responsibility import SpanMeta
 from cvmatch.rerank.v2.schema import ALL_FEATURES
 
-_TIME = {"D1", "D3", "C2a", "C4", "C2d", "C4d"}
+_TIME = {"title_match", "level_fit", "relevant_experience", "months_since_relevant", "relevant_experience_kb",
+         "months_since_relevant_kb"}
 
 
 def _sources(feature, rows):
     """Tieu chi JD tao ra feature (de giai thich dong gop SHAP)."""
-    if feature in {"A0", "A1", "C3a", "A2"}:
-        return [r for r in rows if r["type"] == "skill_group" and r["required"] != (feature == "A2")]
-    if feature in {"B1", "B_role"}:
+    if feature in {"core_tech_evidence", "required_skill_coverage", "required_skill_depth", "preferred_skill_coverage"}:
+        preferred = feature == "preferred_skill_coverage"
+        return [r for r in rows if r["type"] == "skill_group" and r["required"] != preferred]
+    if feature in {"responsibility_coverage", "responsibility_in_role"}:
         return [r for r in rows if r["type"] == "responsibility"]
-    if feature == "B_all":
+    if feature == "criteria_coverage":
         return [r for r in rows if r["type"] in SCORED_TYPES]
-    if feature == "DM":
+    if feature == "domain_match":
         return [r for r in rows if r["type"] == "domain"]
     if feature in _TIME:
         titles = [r for r in rows if r["type"] == "title_level"]
@@ -43,7 +45,7 @@ def build_hr_explanation(criteria: list[Criterion], statuses: dict[str, Criterio
                 sources = _sources(feature, rows)
                 contributions[sign].append({"feature": feature,
                                             "criterion_ids": [r["criterion_id"] for r in sources]})
-    a1 = (features or {}).get("A1")
+    a1 = (features or {}).get("required_skill_coverage")
     sections = dict(legacy_sections(rows, hr=True), score=score, scale=100, band=band, cap_applied=cap_applied,
                     band_label=getattr(cfg.explain.band_labels, band) if band else None,
                     a1_pct=round(100 * a1) if a1 is not None else None)

@@ -34,3 +34,6 @@ gate:
   hard_types: [education, certification, language, experience_total, experience_relevant, skill_duration]
   band_cap: mid
   duration_tolerance_months: 12
+  # ky nang critical, CV du thong tin ma khong thay ky nang (not_found) -> chan mem nhu not_met
+  critical_not_found_blocks: true
+  informative_min_bullets: 2

@@ -58,14 +58,14 @@ Demo tạo 300 CV, 10 bản cập nhật và 30 JD tổng hợp trong database \
 | GET | \`/match/{run_id}/cv/{cv_id}/explain\`, \`/match/{run_id}/jd/{jd_id}/explain\` | Giải thích HR hoặc ứng viên từ run đã lưu. \`force=true\` tạo lại giải thích. |
 | GET | \`/health\`, \`/jobs/{job_id}\` | Sức khỏe dịch vụ hoặc kết quả tác vụ nền. |
 
-\`critical_criteria\` chỉ áp dụng cho lượt match đó. Tiêu chí quyết định chưa đạt có thể hạ band và gắn cờ `gated`. Thứ tự ưu tiên band, trạng thái cổng trong band, rồi điểm thô giảm dần. Tiêu chí còn thiếu bằng chứng hoặc chỉ đạt một phần tạo cờ cần xác minh. Điểm hiển thị vẫn là điểm isotonic. \`views\` được tiếp nhận và trả cảnh báo \`views_ignored\`.
+\`critical_criteria\` chỉ áp dụng cho lượt match đó. Tiêu chí quyết định chưa đạt có thể hạ band và gắn cờ `gated`. Với kỹ năng được đánh dấu critical, CV có đủ mô tả kinh nghiệm/dự án (`gate.informative_min_bullets`) mà không tìm thấy kỹ năng ở đâu cũng bị chặn mềm (`critical_not_found`, tắt bằng `gate.critical_not_found_blocks`); CV quá sơ sài chỉ gắn cờ xác minh. Thứ tự ưu tiên band, trạng thái cổng trong band, rồi điểm thô giảm dần. Tiêu chí còn thiếu bằng chứng hoặc chỉ đạt một phần tạo cờ cần xác minh. Cờ tách theo nguồn: `critical_not_met`, `critical_not_found`, `critical_needs_verification` cho tiêu chí recruiter đánh dấu; `requirement_not_met`, `needs_verification` cho yêu cầu cứng bắt buộc trong `gate.hard_types`. Điểm một cặp không phụ thuộc các CV khác trong lượt (BERTScore tính riêng từng CV). Điểm hiển thị vẫn là điểm isotonic. \`views\` được tiếp nhận và trả cảnh báo \`views_ignored\`.
 
 Các item giữ \`score\`, \`band\` (\`high\` từ 70, \`mid\` từ 40, còn lại \`low\` theo config mặc định), \`cap_applied\`, \`flags\`, \`features\` và \`skills.met/partial/missing\`. \`features\` chứa các giá trị v2 hoặc \`null\` khi thiếu dữ liệu. Explain giữ \`sections\`, đồng thời thêm tiêu chí, bằng chứng và đóng góp. \`/health\` trả thêm \`model_rev\` và \`token_store\`.
 
 ## Rerank 6.0
 
-- Model F dùng `rerank-12` gồm D1, B1, B_role, B_all, E1, C2a, C4, D3, A0, A1, C3a và A2. Model L dùng `rerank-L8` gồm D3, A0, A1, C3a, A2, C2d, C4d và E1 khi BERTScore lỗi hoặc quá thời gian.
-- BERTScore đo chức danh, trách nhiệm, mức liên quan của từng công việc và mức khớp toàn JD. E1 đo cosine tài liệu. Các feature còn lại dùng cấp bậc, công nghệ và thời gian có cấu trúc. DM hỗ trợ giải thích miền nghiệp vụ.
+- Model F dùng `rerank-12` gồm title_match, responsibility_coverage, responsibility_in_role, criteria_coverage, document_similarity, relevant_experience, months_since_relevant, level_fit, core_tech_evidence, required_skill_coverage, required_skill_depth và preferred_skill_coverage. Model L dùng `rerank-L8` gồm level_fit, core_tech_evidence, required_skill_coverage, required_skill_depth, preferred_skill_coverage, relevant_experience_kb, months_since_relevant_kb và document_similarity khi BERTScore lỗi hoặc quá thời gian.
+- BERTScore đo chức danh, trách nhiệm, mức liên quan của từng công việc và mức khớp toàn JD. document_similarity đo cosine tài liệu. Các feature còn lại dùng cấp bậc, công nghệ và thời gian có cấu trúc. domain_match hỗ trợ giải thích miền nghiệp vụ.
 - Giải thích HR nêu đoạn khớp miền và công việc chứa bằng chứng trách nhiệm, kèm độ liên quan. Giải thích ứng viên đánh dấu bằng chứng trách nhiệm nằm ở công việc khác nghề.
 
 ## Nâng cấp và triển khai

@@ -57,7 +57,7 @@ class CvMatchLiveContractTest {
         assertEquals(200, m.status(), m.detail());
         var item = m.body().path("items").get(0);
         assertEquals(cvId, item.path("cv_id").asString());
-        assertTrue(item.path("features").path("A1").isNumber());
+        assertTrue(item.path("features").path("required_skill_coverage").isNumber());
         assertTrue(item.path("skills").path("met").isArray());
         var e = api.explainForHr(m.body().path("run_id").asString(), cvId);
         assertEquals(200, e.status(), e.detail());

@@ -1,21 +1,27 @@
 """Trich feature cua mot cap JD/CV, doc lap voi cac cap khac (rr-4.0, plan F02-F05).
 
 So chu voi chu -> BERTScore:
-    D1      F1 chuc danh JD voi chuc danh 3 cong viec gan nhat (max)
-    B1      trung binh co trong so (bat buoc 1, uu tien `preferred_weight`) cua R cau bang chung tot nhat moi trach nhiem
-    B_role  nhu B1, nhan them g(cong viec chua cau bang chung): rel(job) / `b_role.project` / `b_role.other`
-    B_all   trung binh R tot nhat tren moi tieu chi duoc cham (trach nhiem, cau ky nang, mien nghiep vu)
-    DM      max R cua tieu chi mien nghiep vu (chi de giai thich, khong vao model)
-    C2a     min(sum thang x rel(job), 60) / 60          (khu chong, khong chia nguong JD)
-    C4      so thang tu lan cuoi lam cong viec co rel >= tau_rel (0 dang lam, 120 chua tung)
+    title_match              F1 chuc danh JD voi chuc danh 3 cong viec gan nhat (max)
+    responsibility_coverage  trung binh co trong so (bat buoc 1, uu tien `preferred_weight`) cua R cau bang chung
+                             tot nhat moi trach nhiem
+    responsibility_in_role   nhu responsibility_coverage, nhan them g(cong viec chua cau bang chung):
+                             rel(job) / `b_role.project` / `b_role.other`
+    criteria_coverage        trung binh R tot nhat tren moi tieu chi duoc cham (trach nhiem, cau ky nang, mien
+                             nghiep vu)
+    domain_match             max R cua tieu chi mien nghiep vu (chi de giai thich, khong vao model)
+    relevant_experience      min(sum thang x rel(job), 60) / 60  (khu chong, khong chia nguong JD)
+    months_since_relevant    so thang tu lan cuoi lam cong viec co rel >= tau_rel (0 dang lam, 120 chua tung)
 Su kien co cau truc:
-    A1 / A2 trung binh muc bang chung nhom ky nang bat buoc / uu tien: cong viec 1,0 · du an hoac khai niem con
-            trong cong viec 0,8 · chi liet ke 0,5 · khong co 0
-    A0      muc bang chung cua cong nghe chu dao (nhac nhieu nhat trong JD, chuc danh tinh 3 lan)
-    C3a     trung binh min(thang dung nhom bat buoc, 36) / 36; thang trong 36 thang gan nhat x1, cu hon x0,5
-    D3      khop cap; JD khong ghi cap -> suy tu nguong nam hoac tu khoa thuc tap / moi tot nghiep
-    C2d/C4d nhu C2a/C4 nhung rel theo nhom nghe KB (Model L)
-    E1      cosine tai lieu (ca hai model)
+    required_skill_coverage  trung binh muc bang chung cac nhom ky nang bat buoc: cong viec 1,0 · du an hoac khai niem
+                             con trong cong viec 0,8 · chi liet ke 0,5 · khong co 0
+    preferred_skill_coverage nhu tren cho nhom ky nang uu tien
+    core_tech_evidence       muc bang chung cua cong nghe chu dao (nhac nhieu nhat trong JD, chuc danh tinh 3 lan)
+    required_skill_depth     trung binh min(thang dung nhom bat buoc, 36) / 36; thang trong 36 thang gan nhat x1,
+                             cu hon x0,5
+    level_fit                khop cap; JD khong ghi cap -> suy tu nguong nam hoac tu khoa thuc tap / moi tot nghiep
+    relevant_experience_kb   nhu relevant_experience / months_since_relevant nhung rel theo nhom nghe KB (Model L)
+    months_since_relevant_kb
+    document_similarity      cosine tai lieu (ca hai model)
 """
 
 import re
@@ -36,7 +42,7 @@ from cvmatch.rerank.v2.relevance import (
 from cvmatch.rerank.v2.schema import ALL_FEATURES
 
 MissingReason = Literal["not_applicable", "insufficient", "error"]
-MONTH_FEATURES = frozenset(("C4", "C4d"))
+MONTH_FEATURES = frozenset(("months_since_relevant", "months_since_relevant_kb"))
 LEVEL_WORK, LEVEL_PROJECT, LEVEL_LISTED = 1.0, 0.8, 0.5
 
 
@@ -176,19 +182,21 @@ def _bert_features(put, jd, by_type, cv, bert_out, rel, cfg, bert_error):
     have = [c for c in resp if c.criterion_id in best]
     full = bool(have) and len(have) == len(resp)
     total = sum(weights.values())
-    put("B1", sum(best[c.criterion_id]["R"] * weights[c.criterion_id] for c in have) / total if full else None,
+    put("responsibility_coverage",
+        sum(best[c.criterion_id]["R"] * weights[c.criterion_id] for c in have) / total if full else None,
         applies=bool(resp), reason=reason)
 
     jobs = span_jobs(cv.experiences)
-    put("B_role", sum(best[c.criterion_id]["R"] *
+    put("responsibility_in_role", sum(best[c.criterion_id]["R"] *
                       evidence_role_weight(jobs.get(best[c.criterion_id]["span_id"]), rel, cfg) *
                       weights[c.criterion_id]
                       for c in have) / total if full else None, applies=bool(resp), reason=reason)
     scored = [best[c.criterion_id]["R"] for c in jd if c.type in SCORED_TYPES and c.criterion_id in best]
-    put("B_all", mean(scored) if scored else None, applies=any(c.type in SCORED_TYPES for c in jd), reason=reason)
+    put("criteria_coverage", mean(scored) if scored else None, applies=any(c.type in SCORED_TYPES for c in jd),
+        reason=reason)
     domain = [best[c.criterion_id]["R"] for c in by_type.get("domain", []) if c.criterion_id in best]
-    put("DM", max(domain) if domain else None, applies=bool(by_type.get("domain")), reason=reason)
-    put("D1", bert_out.title_f1 if bert_out else None, applies=bool(by_type.get("title_level")), reason=reason)
+    put("domain_match", max(domain) if domain else None, applies=bool(by_type.get("domain")), reason=reason)
+    put("title_match", bert_out.title_f1 if bert_out else None, applies=bool(by_type.get("title_level")), reason=reason)
 
 
 def extract(jd: list[Criterion], cv: CvFacts, bert_out: CvScores | None, statuses: dict[str, CriterionStatus],
@@ -217,32 +225,34 @@ def extract(jd: list[Criterion], cv: CvFacts, bert_out: CvScores | None, statuse
     tl = rv.timeline
     cap, never, tau = 60, tl.never_relevant_months, rv.relevance.tau_rel
     if rel is not None and title is not None:
-        put("C2a", _relevant_months(cv, rel, ref_ym, cap)[0])
-        put("C4", _recency(cv, rel, tau, ref_ym, never))
+        put("relevant_experience", _relevant_months(cv, rel, ref_ym, cap)[0])
+        put("months_since_relevant", _recency(cv, rel, tau, ref_ym, never))
     else:
-        put("C2a", None, applies=title is not None, reason=reason)
-        put("C4", None, applies=title is not None, reason=reason)
+        put("relevant_experience", None, applies=title is not None, reason=reason)
+        put("months_since_relevant", None, applies=title is not None, reason=reason)
     c2d, kb_months = _relevant_months(cv, rel_kb, ref_ym, cap)
-    put("C2d", c2d if targets else None, applies=bool(targets))
-    put("C4d", _recency(cv, rel_kb, 1.0, ref_ym, never) if targets else None, applies=bool(targets))
+    put("relevant_experience_kb", c2d if targets else None, applies=bool(targets))
+    put("months_since_relevant_kb", _recency(cv, rel_kb, 1.0, ref_ym, never) if targets else None,
+        applies=bool(targets))
 
     jd_level = _jd_level(title, by_type, cfg.prep)
     years_level = _years_level(kb_months, cfg.prep.level_from_years)
     title_level = cv.level_rank if cv.level_source in (None, "title") else None
     cv_level = min(max(title_level if title_level is not None else years_level, years_level), years_level + 1)
-    put("D3", _level_fit(jd_level, cv_level), applies=jd_level is not None)
+    put("level_fit", _level_fit(jd_level, cv_level), applies=jd_level is not None)
 
     groups = by_type.get("skill_group", [])
     required = [c for c in groups if c.required]
     preferred = [c for c in groups if not c.required]
     levels = [_group_level(c, cv, skill_rel) for c in required]
-    put("A1", _mean(levels), applies=bool(required))
-    put("A2", _mean([_group_level(c, cv, skill_rel) for c in preferred]), applies=bool(preferred))
+    put("required_skill_coverage", _mean(levels), applies=bool(required))
+    put("preferred_skill_coverage", _mean([_group_level(c, cv, skill_rel) for c in preferred]), applies=bool(preferred))
     core = _core_option(jd, required)
-    put("A0", _option_level(core, cv, skill_rel) if core else None, applies=core is not None)
-    put("C3a", _mean([_skill_depth(c, cv, skill_rel, ref_ym, tl.recency_window_months) for c in required]),
+    put("core_tech_evidence", _option_level(core, cv, skill_rel) if core else None, applies=core is not None)
+    put("required_skill_depth",
+        _mean([_skill_depth(c, cv, skill_rel, ref_ym, tl.recency_window_months) for c in required]),
         applies=bool(required))
-    put("E1", dense_similarity)
+    put("document_similarity", dense_similarity)
 
     ordered = {k: values.get(k) for k in ALL_FEATURES}
     return FeatureRow(ordered, missing)

@@ -60,7 +60,7 @@ def kafka(matcher):
 
 def test_hr_highlights_and_citations(kafka):
     out = build_hr_explanation(**kafka, score=72, band="high",
-                               contrib_top=Contributions(("E1", "B1", "D3"), ("C4",)))
+                               contrib_top=Contributions(("document_similarity", "responsibility_coverage", "level_fit"), ("months_since_relevant",)))
     met, partial, unknown = out["criteria"]
     assert [met["quote"][a:b] for a, b in met["highlight"]] == ["Trực", "xử lý sự cố cụm Kafka", "production"]
     assert met["evidence"][0]["highlight"] == met["highlight"]
@@ -69,10 +69,10 @@ def test_hr_highlights_and_citations(kafka):
     assert out["sections"]["score"] == 72
     assert met["evidence"][0]["job"] == {"idx": 2, "title": "Chuyên viên kiểm thử", "relevance": 0.25}
     assert "mức liên quan 0.25" in out["text"]
-    assert [x["feature"] for x in out["contributions"]["pos"]] == ["E1", "B1", "D3"]
+    assert [x["feature"] for x in out["contributions"]["pos"]] == ["document_similarity", "responsibility_coverage", "level_fit"]
     assert out["contributions"]["pos"][0]["criterion_ids"] == []
     assert out["contributions"]["pos"][1]["criterion_ids"] == ["R01", "R02", "R03"]
-    assert [x["feature"] for x in out["contributions"]["neg"]] == ["C4"]
+    assert [x["feature"] for x in out["contributions"]["neg"]] == ["months_since_relevant"]
     lines = [line for line in out["text"].splitlines() if line.startswith("• ")]
     criterion_lines, why_lines = lines[:3], lines[3:]
     by_id = {r["criterion_id"]: r for r in out["criteria"]}

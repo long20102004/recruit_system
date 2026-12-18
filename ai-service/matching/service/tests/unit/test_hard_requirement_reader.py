@@ -206,3 +206,12 @@ def test_discipline_years_are_role_years(ctx):
 def test_tool_years_stay_skill_years(ctx):
     _, row = requirement(ctx, "Tối thiểu 2 năm kinh nghiệm làm việc với REST API.")
     assert (row.type, row.fields["concept_id"]) == ("skill_duration", "S0024")
+
+
+def test_equivalent_position_uses_jd_title_groups(ctx):
+    """'o vi tri tuong duong' / 'in a similar role' tro ve chuc danh JD -> role_groups = nhom nghe cua chuc danh."""
+    for line in ("Tối thiểu 4 năm kinh nghiệm ở vị trí tương đương",
+                 "At least 4 years of experience in a similar role"):
+        heading, row = requirement(ctx, line, title="Senior Backend Developer")
+        assert row.type == "experience_relevant"
+        assert row.fields["role_groups"] == [g["group"] for g in heading.fields["target_groups"]] != []
