@@ -10,7 +10,8 @@ public enum NotificationType {
     COMPANY_STATUS(true, true, "company"),
     JOB_MODERATION(true, true, "company"),
     CV_PROCESSED(true, false, "cv"),
-    CV_IMPORT_MATCHED(true, false, "company");
+    CV_IMPORT_MATCHED(true, false, "company"),
+    ACCOUNT_LOCKED(false, false, "account");
 
     private final boolean defaultInApp;
     private final boolean defaultEmail;
@@ -27,4 +28,6 @@ public enum NotificationType {
     public boolean defaultEmail() { return defaultEmail; }
 
     public String category() { return category; }
+
+    public boolean userConfigurable() { return this != ACCOUNT_LOCKED; }
 }

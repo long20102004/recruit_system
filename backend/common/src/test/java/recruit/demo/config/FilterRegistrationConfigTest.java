@@ -12,7 +12,7 @@ class FilterRegistrationConfigTest {
     static class Filters {
         @Bean JwtAuthenticationFilter jwtFilter() {
             var properties=new AppProperties();properties.getJwt().setSecret("test-secret-with-at-least-thirty-two-characters");properties.getJwt().setExpirationMs(60000);
-            return new JwtAuthenticationFilter(new JwtService(properties),(id,email)->null);
+            return new JwtAuthenticationFilter(new JwtService(properties),(id,email)->null,org.mockito.Mockito.mock(TokenBlacklist.class));
         }
         @Bean InternalAccessFilter internalFilter(){return new InternalAccessFilter("test-service-token");}
     }

@@ -29,7 +29,6 @@ import recruit.demo.exception.ApiException;
 import recruit.demo.exception.BusinessException;
 import recruit.demo.exception.ErrorCode;
 import recruit.demo.repository.UserRepository;
-import recruit.demo.security.JwtService;
 import recruit.demo.security.SecurityUtils;
 import recruit.demo.security.UserPrincipal;
 import recruit.demo.service.OneTimeTokenService.Purpose;
@@ -48,7 +47,7 @@ public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtService jwtService;
+    private final SessionTokenService sessionTokens;
     private final AuthProperties props;
     private final LoginAttemptService loginAttempts;
     private final OneTimeTokenService tokens;
@@ -292,7 +291,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private AuthResponse issueSession(User user) {
-        String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getAccountType());
+        String token = sessionTokens.issue(user);
         return new AuthResponse(token, toUserResponse(user));
     }
 

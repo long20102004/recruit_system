@@ -61,6 +61,17 @@ class NotificationConsumerTest {
     }
 
     @Test
+    void accountLockedOnlyClosesStreams() {
+        NotificationEvent event = NotificationEvent.builder().eventId("evt-lock")
+                .type(NotificationType.ACCOUNT_LOCKED).recipientUserIds(List.of(70, 70, 71)).build();
+        consumer.onMessage(toMessage(event));
+        verify(sseHub).closeLocked(70);
+        verify(sseHub).closeLocked(71);
+        verifyNoMoreInteractions(sseHub);
+        verifyNoInteractions(identityServiceClient, notificationRepository, emailDeliveryRepository);
+    }
+
+    @Test
     void onMessage_createsNotificationPushesSseAndQueuesEmail() {
         NotificationEvent event = NotificationEvent.builder()
                 .eventId("evt-100")

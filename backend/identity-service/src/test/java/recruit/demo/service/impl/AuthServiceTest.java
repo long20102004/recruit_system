@@ -21,7 +21,6 @@ import recruit.demo.entity.User;
 import recruit.demo.enums.UserStatus;
 import recruit.demo.exception.BusinessException;
 import recruit.demo.repository.UserRepository;
-import recruit.demo.security.JwtService;
 import recruit.demo.service.OneTimeTokenService.Purpose;
 
 import java.time.LocalDateTime;
@@ -39,7 +38,7 @@ class AuthServiceTest {
     private static final String HASH = ENCODER.encode("abc12345");
 
     private UserRepository repo;
-    private JwtService jwt;
+    private SessionTokenService sessionTokens;
     private LoginAttemptService attempts;
     private OneTimeTokenService tokens;
     private AuthMailService mail;
@@ -53,19 +52,19 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         repo = mock(UserRepository.class);
-        jwt = mock(JwtService.class);
+        sessionTokens = mock(SessionTokenService.class);
         attempts = mock(LoginAttemptService.class);
         tokens = mock(OneTimeTokenService.class);
         mail = mock(AuthMailService.class);
         cache = mock(UserCacheInvalidator.class);
-        when(jwt.generateToken(any(), any(), any())).thenReturn("jwt");
+        when(sessionTokens.issue(any())).thenReturn("jwt");
         when(attempts.lockedForSeconds(anyString())).thenReturn(Optional.empty());
         when(repo.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
         when(rbac.permissionsOf(9)).thenReturn(List.of("CAN_CV:VIEW", "CAN_INTERVIEW:VIEW"));
         google = mock(GoogleTokenVerifier.class);
         when(repo.findByGoogleSub(anyString())).thenReturn(Optional.empty());
         when(repo.findByEmailIgnoreCase(anyString())).thenReturn(Optional.empty());
-        service = new AuthServiceImpl(repo, ENCODER, jwt, new AuthProperties(), attempts, tokens, mail, cache, rbac, google,
+        service = new AuthServiceImpl(repo, ENCODER, sessionTokens, new AuthProperties(), attempts, tokens, mail, cache, rbac, google,
                 invitations, companyRegistrations);
     }
 
@@ -127,7 +126,7 @@ class AuthServiceTest {
         assertEquals("a@x.test", res.getEmail());
         verify(repo).save(argThat(u -> u.getEmailVerifiedAt() == null && u.getEmail().equals("a@x.test")));
         verify(mail).sendVerification("a@x.test", "a", "tok");
-        verifyNoInteractions(jwt);
+        verifyNoInteractions(sessionTokens);
     }
 
     @Test
@@ -341,6 +340,6 @@ class AuthServiceTest {
         googleSays("g-2", "b@x.test", false);
         assertEquals(2008L, assertThrows(BusinessException.class,
                 () -> service.googleLogin(new GoogleLoginRequest("cred"))).getCode());
-        verifyNoInteractions(jwt);
+        verifyNoInteractions(sessionTokens);
     }
 }

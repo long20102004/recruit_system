@@ -11,13 +11,13 @@ import {
   ResendVerificationButton,
   TextInput,
 } from "../components/common";
-import { useAuth } from "../context/AuthContext";
+import { ACCOUNT_LOCKED_MESSAGE, useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { ApiError, AuthErrorCode } from "../api/client";
 import { afterLoginPath } from "../utils/account";
 
 export function LoginPage() {
-  const { login, user, loading } = useAuth();
+  const { login, user, loading, accountLockedNotice } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const redirect = useSearchParams()[0].get("redirect");
@@ -99,9 +99,9 @@ export function LoginPage() {
             />
           </div>
 
-          {notice ? (
+          {notice || accountLockedNotice ? (
             <div className="note note-warn small" role="alert">
-              {notice}
+              {notice ?? ACCOUNT_LOCKED_MESSAGE}
             </div>
           ) : null}
           <Button variant="primary" block type="submit" disabled={busy}>

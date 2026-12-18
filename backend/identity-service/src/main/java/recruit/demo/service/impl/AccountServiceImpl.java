@@ -22,11 +22,11 @@ import recruit.demo.exception.BusinessException;
 import recruit.demo.exception.ErrorCode;
 import recruit.demo.repository.NotificationPreferenceRepository;
 import recruit.demo.repository.UserRepository;
-import recruit.demo.security.JwtService;
 import recruit.demo.security.SecurityUtils;
 import recruit.demo.service.AccountService;
 import recruit.demo.service.LoginAttemptService;
 import recruit.demo.service.RbacService;
+import recruit.demo.service.SessionTokenService;
 import recruit.demo.service.UserCacheInvalidator;
 
 import java.util.Arrays;
@@ -44,7 +44,7 @@ public class AccountServiceImpl implements AccountService {
     private final UserRepository users;
     private final NotificationPreferenceRepository prefs;
     private final PasswordEncoder passwordEncoder;
-    private final JwtService jwtService;
+    private final SessionTokenService sessionTokens;
     private final LoginAttemptService loginAttempts;
     private final AuthProperties props;
     private final UserCacheInvalidator userCache;
@@ -99,7 +99,7 @@ public class AccountServiceImpl implements AccountService {
         User saved = users.save(user);
         userCache.evictAfterCommit(saved.getId());
         // iat của token mới >= mốc vô hiệu (cùng giây) nên phiên hiện tại vẫn dùng được.
-        String token = jwtService.generateToken(saved.getId(), saved.getEmail(), saved.getAccountType());
+        String token = sessionTokens.issue(saved);
         return new AuthResponse(token, new UserResponse(
                 saved.getId(), saved.getFullName(), saved.getEmail(), saved.getAccountType(), saved.isRoleChosen(),
                 rbac.roleCodesOf(saved.getId()), rbac.permissionsOf(saved.getId()), saved.getCompanyId()));
@@ -134,6 +134,7 @@ public class AccountServiceImpl implements AccountService {
         Map<NotificationType, NotificationPreference> saved = new EnumMap<>(NotificationType.class);
         prefs.findByUserId(userId).forEach(p -> saved.put(p.getType(), p));
         List<NotificationPreferenceDto> items = Arrays.stream(NotificationType.values())
+                .filter(NotificationType::userConfigurable)
                 .map(t -> {
                     NotificationPreference p = saved.get(t);
                     return p == null

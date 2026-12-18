@@ -20,6 +20,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final PrincipalLookup principalLookup;
+    private final TokenBlacklist tokenBlacklist;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -33,6 +34,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String token = header.substring(7);
         if (jwtService.isValid(token) && SecurityContextHolder.getContext().getAuthentication() == null) {
+            if (tokenBlacklist.isRevoked(jwtService.parseClaims(token).getId())) {
+                response.sendError(401); return;
+            }
             String email = jwtService.getEmail(token);
             UserPrincipal principal;
             try {

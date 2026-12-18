@@ -19,6 +19,7 @@ import {
   type UserDto,
 } from "../api/client";
 import { hasPermission, type PermissionRequirement } from "../utils/permissions";
+import { useToast } from "./ToastContext";
 import type { HeaderMode, UserRole } from "../types";
 
 interface AuthState {
@@ -36,6 +37,9 @@ interface AuthState {
   chooseRole: (role: "CANDIDATE" | "COMPANY", company?: CompanyInfoInput) => Promise<UserDto>;
   refreshUser: () => Promise<void>;
   logout: () => void;
+  /** Máy chủ báo tài khoản vừa bị khoá (SSE account-locked): xoá phiên cục bộ, không gọi API đăng xuất. */
+  accountLocked: () => void;
+  accountLockedNotice: boolean;
   /** true ngay sau khi người dùng chủ động đăng xuất (route bảo vệ đưa về trang chủ thay vì trang đăng nhập). */
   loggedOut: boolean;
   /** Kiểm tra quyền theo ma trận RBAC; mảng = có một trong số đó là đủ. */
@@ -45,6 +49,8 @@ interface AuthState {
 }
 
 const AuthContext = createContext<AuthState | null>(null);
+
+export const ACCOUNT_LOCKED_MESSAGE = "Tài khoản của bạn đã bị khoá. Vui lòng liên hệ quản trị viên.";
 
 function roleToHeader(type: AccountType | undefined): HeaderMode {
   if (type === "COMPANY" || type === "SYSTEM") return "recruiter";
@@ -62,6 +68,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [loggedOut, setLoggedOut] = useState(false);
+  const [accountLockedNotice, setAccountLockedNotice] = useState(false);
+  const { toast } = useToast();
+
+  // Nhiều nơi cùng nghe SSE; báo theo cờ để chỉ hiện một toast.
+  useEffect(() => {
+    if (accountLockedNotice) toast(ACCOUNT_LOCKED_MESSAGE);
+  }, [accountLockedNotice, toast]);
 
   useEffect(() => {
     const token = getToken();
@@ -78,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await authApi.login(email, password);
+    setAccountLockedNotice(false);
     setToken(res.token);
     setUser(res.user);
     return res.user;
@@ -85,12 +99,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginWithGoogle = useCallback(async (credential: string) => {
     const res = await authApi.google(credential);
+    setAccountLockedNotice(false);
     setToken(res.token);
     setUser(res.user);
     return res.user;
   }, []);
 
   const applySession = useCallback((res: AuthResponse) => {
+    setAccountLockedNotice(false);
     setToken(res.token);
     setUser(res.user);
   }, []);
@@ -102,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const verifyEmail = useCallback(async (token: string) => {
     const res = await authApi.verifyEmail(token);
+    setAccountLockedNotice(false);
     setToken(res.token);
     setUser(res.user);
     return res.user;
@@ -121,7 +138,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    if (getToken()) void authApi.logout().catch(() => {});
     setLoggedOut(true);
+    setToken(null);
+    setUser(null);
+  }, []);
+
+  const accountLocked = useCallback(() => {
+    setLoggedOut(false);
+    setAccountLockedNotice(true);
     setToken(null);
     setUser(null);
   }, []);
@@ -138,12 +163,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       chooseRole,
       refreshUser,
       logout,
+      accountLocked,
+      accountLockedNotice,
       loggedOut: loggedOut && !user,
       can: (need: PermissionRequirement) => hasPermission(user, need),
       headerMode: roleToHeader(user?.accountType),
       uiRole: roleToUi(user?.accountType),
     }),
-    [user, loading, login, loginWithGoogle, applySession, register, verifyEmail, chooseRole, refreshUser, logout, loggedOut]
+    [user, loading, login, loginWithGoogle, applySession, register, verifyEmail, chooseRole, refreshUser, logout, loggedOut, accountLocked, accountLockedNotice]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

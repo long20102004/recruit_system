@@ -137,6 +137,6 @@ class OutboxRelayTest {
                 .filter(d -> d instanceof org.springframework.amqp.core.Queue q && q.getName().equals(NotificationConstants.QUEUE))
                 .map(d -> (org.springframework.amqp.core.Queue) d).findFirst().orElseThrow();
         assertEquals(NotificationConstants.DLX, queue.getArguments().get("x-dead-letter-exchange"));
-        assertEquals(5, declarables.stream().filter(d -> d instanceof org.springframework.amqp.core.Binding).count());
+        assertEquals(6, declarables.stream().filter(d -> d instanceof org.springframework.amqp.core.Binding).count());
     }
 }
