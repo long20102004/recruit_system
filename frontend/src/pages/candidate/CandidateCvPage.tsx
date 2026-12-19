@@ -5,6 +5,7 @@ import { cvsApi, type CandidateProfileDto, type CvFormDto } from "../../api/clie
 import { useToast } from "../../context/ToastContext";
 import { CvProfileEditor } from "./CvProfileEditor";
 import { cleanProfile, normalizeProfile } from "./cvProfile";
+import { CV_UNREADABLE, describeCvUploadError, type CvUploadError } from "./cvUploadError";
 import { DocxPreview } from "./DocxPreview";
 
 /** Field "Kỹ năng suy ra" (đồ thị kỹ năng) không thuộc CandidateProfile nên vẫn lưu qua fields. */
@@ -67,7 +68,9 @@ export function CandidateCvPage() {
   const [savedState, setSavedState] = useState<{ profile: CandidateProfileDto; inferred: string[] | null } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<CvUploadError | null>(null);
+  /** File vừa tải lỗi, để bấm "Thử lại" không phải chọn lại. */
+  const [failedFile, setFailedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [docxFile, setDocxFile] = useState<File | null>(null);
   const previewRef = useRef<string | null>(null);
@@ -95,6 +98,7 @@ export function CandidateCvPage() {
     }
     setLoaded(false);
     setUploadError(null);
+    setFailedFile(null);
     setFileSize(null);
     setPreview(null);
     if (isNew) {
@@ -155,6 +159,7 @@ export function CandidateCvPage() {
       return;
     }
     setUploadError(null);
+    setFailedFile(null);
     setUploading(true);
     setFileName(file.name);
     setFileSize(file.size);
@@ -178,7 +183,8 @@ export function CandidateCvPage() {
       setAnalyzed(false);
       toast("AI đã điền các mục hồ sơ. Hãy kiểm tra trước khi lưu.");
     } catch (e) {
-      setUploadError(e instanceof Error ? e.message : "Upload thất bại");
+      setUploadError(describeCvUploadError(e));
+      setFailedFile(file);
     } finally {
       setUploading(false);
     }
@@ -187,6 +193,7 @@ export function CandidateCvPage() {
   const dirty = useMemo(() => snapshot(profile, inferred) !== savedSnapshot, [profile, inferred, savedSnapshot]);
   const hasProfile = parsingStatus === "COMPLETED";
   const failed = parsingStatus === "FAILED" || uploadError != null;
+  const failure = uploadError ?? CV_UNREADABLE;
   const isSaved = analyzed && !dirty;
 
   async function removeCv() {
@@ -303,14 +310,25 @@ export function CandidateCvPage() {
                   ) : failed ? (
                     <>
                       <div className="cvu-between">
-                        <h4>Không đọc được CV</h4>
+                        <h4>{failure.title}</h4>
                         <span className="cvu-badge b-danger">Lỗi</span>
                       </div>
                       <div className="cvu-note cvu-note-warn">
-                        {uploadError ??
-                          "File bị mã hoá hoặc là ảnh scan nên AI không đọc được chữ."}{" "}
-                        Thử lại sau ít phút hoặc chọn file PDF/DOCX khác.
+                        {failure.message}
+                        {uploadError && hasProfile ? " CV đã lưu trước đó vẫn giữ nguyên." : ""}
                       </div>
+                      {(failure.retry && failedFile) || failure.manual ? (
+                        <div className="row" style={{ marginTop: 12 }}>
+                          {failure.retry && failedFile ? (
+                            <button type="button" className="btn btn-p btn-sm" onClick={() => void onUpload(failedFile)}>
+                              Thử lại
+                            </button>
+                          ) : null}
+                          {failure.manual ? (
+                            <Link to="/candidate/cv/edit?new=1" className="btn btn-g btn-sm">Tự nhập CV</Link>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </>
                   ) : hasProfile ? (
                     <>
