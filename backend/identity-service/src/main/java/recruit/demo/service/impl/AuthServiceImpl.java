@@ -19,6 +19,7 @@ import recruit.demo.service.*;
 import recruit.demo.enums.AccountType;
 import recruit.demo.enums.UserStatus;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -61,17 +62,36 @@ public class AuthServiceImpl implements AuthService {
     /** Băm giả để email không tồn tại vẫn tốn thời gian so khớp như email có thật. */
     private volatile String dummyHash;
 
+    private static BusinessException emailTaken() {
+        return new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS, "Email đã được đăng ký", null);
+    }
+
+    /** Hai lượt đăng ký cùng lúc đều qua được kiểm tra email; UNIQUE (email) chặn lượt sau. */
+    private User saveNewUser(User user) {
+        try {
+            return userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException ex) {
+            if (violates(ex, "uq_users_email")) throw emailTaken();
+            throw ex;
+        }
+    }
+
+    private static boolean violates(DataIntegrityViolationException ex, String constraint) {
+        String message = ex.getMostSpecificCause().getMessage();
+        return message != null && message.contains(constraint);
+    }
+
     /** Tạo tài khoản chưa xác thực và gửi link xác thực; không cấp token đăng nhập. */
     public RegisterResponse register(RegisterRequest request) {
         String email = normalize(request.getEmail());
         if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS, "Email đã được đăng ký", null);
+            throw emailTaken();
         }
         boolean invited = request.getInvitationToken() != null && !request.getInvitationToken().isBlank();
         if (invited && invitations.emailOfToken(request.getInvitationToken()).filter(email::equals).isEmpty()) {
             throw new BusinessException(ErrorCode.INVALID_LINK_TOKEN, "Lời mời không hợp lệ hoặc không dành cho email này", null);
         }
-        User user = userRepository.save(User.builder()
+        User user = saveNewUser(User.builder()
                 .emailVerifiedAt(invited ? LocalDateTime.now() : null)
                 .email(email)
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
@@ -94,10 +114,10 @@ public class AuthServiceImpl implements AuthService {
     public RegisterResponse registerRecruiter(RegisterRecruiterRequest request) {
         String email = normalize(request.getEmail());
         if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS, "Email đã được đăng ký", null);
+            throw emailTaken();
         }
         companyRegistrations.requireNameAvailable(request.getCompany().getCompanyName());
-        User user = userRepository.saveAndFlush(User.builder()
+        User user = saveNewUser(User.builder()
                 .email(email)
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .fullName(request.getFullName().trim())

@@ -210,6 +210,7 @@ export type Gender = "MALE" | "FEMALE" | "OTHER";
 export type NotificationType =
   | "APPLICATION_STATUS"
   | "INTERVIEW_INVITE"
+  | "APPLICATION_RECEIVED"
   | "JOB_ALERT"
   | "COMPANY_INVITE"
   | "CV_PROCESSED"
@@ -376,7 +377,10 @@ export const jobsApi = {
     if (params?.keyword?.trim()) q.set("keyword", params.keyword.trim());
     return apiData<Record<string, number>>(`/jobs/mine/counts${q.size ? `?${q}` : ""}`);
   },
+  /** Bản công khai: không có tin nháp và tin bị khoá. */
   get: (id: number) => api<JobDto>(`/jobs/${id}`),
+  /** Tin của công ty mình, kể cả nháp. */
+  mineById: (id: number) => api<JobDto>(`/jobs/mine/${id}`),
   create: (body: CreateJobBody) =>
     api<JobDto>("/jobs", { method: "POST", body: JSON.stringify(body) }),
   update: (id: number, body: CreateJobBody) =>

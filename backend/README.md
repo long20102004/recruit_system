@@ -197,7 +197,7 @@ Chạy kiểm tra đầu cuối qua gateway sau khi các AI sẵn sàng:
 python3 backend/scripts/smoke-stack.py
 ```
 
-Để kiểm tra hai mô hình thật, chạy `python3 backend/scripts/smoke-stack.py --cv /absolute/path/CV.pdf`. Script kiểm tra Qwen theo `--model-version` (mặc định v4) và `/health` của cvmatch (`--cvmatch-url`, cảnh báo nếu là FakeEncoder), upload PDF vào tài khoản ứng viên demo (thay CV hiện có), xác nhận hồ sơ, rồi kiểm tra matching: "Phù hợp với tôi" + giải thích ứng viên, nộp đơn, recruiter xếp hạng + giải thích HR. Không truyền `--cv` thì dùng CV đang có của ứng viên demo; `--no-matching` bỏ phần matching. Các endpoint `/health` phản ánh service đang chạy; health của extraction chỉ thành công khi model đã được nạp.
+Để kiểm tra hai mô hình thật, chạy `python3 backend/scripts/smoke-stack.py --cv /absolute/path/CV.pdf`. Script kiểm tra Qwen đã nạp qua llama.cpp (in tên file model) và `/health` của cvmatch (`--cvmatch-url`, cảnh báo nếu là FakeEncoder), upload PDF vào tài khoản ứng viên demo (thay CV hiện có), xác nhận hồ sơ, rồi kiểm tra matching: "Phù hợp với tôi" + giải thích ứng viên, nộp đơn, recruiter xếp hạng + giải thích HR. Không truyền `--cv` thì dùng CV đang có của ứng viên demo; `--no-matching` bỏ phần matching. Các endpoint `/health` phản ánh service đang chạy; health của extraction chỉ thành công khi model đã được nạp.
 
 ## Module 3 v2
 

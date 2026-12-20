@@ -33,7 +33,7 @@ public final class ServiceDtos {
     public record ProfileUpdate(String fullName, String phone) {}
     public record InterviewContext(Integer candidateId, Integer userId, Integer jobId, String jobTitle, Integer applicationId,
         java.util.List<String> requiredSkills, java.util.List<String> candidateSkills,
-        String seniority, Integer recruiterUserId) {}
+        String seniority, Integer recruiterUserId, Integer defaultQuestionCount) {}
     public record InterviewResult(Integer sessionId, java.time.LocalDateTime completedAt,
                                   int questionCount, java.math.BigDecimal averageScore,
                                   java.util.Map<String, java.math.BigDecimal> topicScores,

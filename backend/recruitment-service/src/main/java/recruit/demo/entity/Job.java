@@ -47,6 +47,10 @@ public class Job {
     @Column(name = "work_location")
     private String workLocation;
 
+    /** Thành phố chọn khi đăng tin. Null với tin cũ: suy ra từ workLocation. */
+    @Column(length = 120)
+    private String city;
+
     @Column(name = "salary_min", precision = 14, scale = 2)
     private BigDecimal salaryMin;
 

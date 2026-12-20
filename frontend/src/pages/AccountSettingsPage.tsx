@@ -26,6 +26,7 @@ const ROLE_LABEL: Record<string, string> = {
 const NOTIF_LABEL: Record<NotificationType, string> = {
   APPLICATION_STATUS: "Trạng thái đơn ứng tuyển thay đổi",
   INTERVIEW_INVITE: "Lời mời phỏng vấn",
+  APPLICATION_RECEIVED: "Có đơn ứng tuyển mới (nhà tuyển dụng)",
   JOB_ALERT: "Cảnh báo việc làm",
   COMPANY_INVITE: "Lời mời tham gia công ty",
   CV_PROCESSED: "AI xử lý CV xong",

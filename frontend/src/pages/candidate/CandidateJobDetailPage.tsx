@@ -174,7 +174,9 @@ export function CandidateJobDetailPage() {
                     .map((x) => <span key={x}>{x}</span>)}
                 </div>
                 <div className="row" style={{ gap: 10 }}>
-                  {user ? (
+                  {!job.open ? (
+                    <Button variant="primary" disabled style={{ flex: "1 1 240px" }}>Đã ngừng nhận hồ sơ</Button>
+                  ) : user ? (
                     <Can perm="CAN_APPLICATIONS:EDIT">
                       <Button variant="primary" onClick={apply} style={{ flex: "1 1 240px" }}>Ứng tuyển ngay</Button>
                     </Can>

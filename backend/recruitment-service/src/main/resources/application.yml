@@ -1,5 +1,8 @@
 server:
   port: ${SERVER_PORT:8082}
+  tomcat:
+    # Đọc hết file quá lớn rồi mới trả 413; mặc định 2MB ngắt kết nối giữa chừng nên gateway báo 500.
+    max-swallow-size: 40MB
 spring:
   task:
     scheduling:

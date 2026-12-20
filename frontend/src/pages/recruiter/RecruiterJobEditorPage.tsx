@@ -36,6 +36,9 @@ const CITIES = [
   "Remote",
 ] as const;
 
+/** Giới hạn số câu của một phiên phỏng vấn (khớp backend). */
+const MAX_INTERVIEW_QUESTIONS = 12;
+
 export function RecruiterJobEditorPage() {
   const { id } = useParams<{ id?: string }>();
   const numericId = id ? Number(id) : null;
@@ -76,13 +79,14 @@ export function RecruiterJobEditorPage() {
     if (!isEdit || !numericId) return;
     setLoading(true);
     jobsApi
-      .get(numericId)
+      .mineById(numericId)
       .then((dto) => {
         setTitle(dto.title ?? "");
         setLevel(dto.level || "Junior");
         setMinYears(dto.minYears ?? 0);
         setWorkType(dto.workType || "Hybrid");
-        setCity(dto.city || "TP. Hồ Chí Minh");
+        // Tin cũ có thể lưu thành phố ngoài danh sách: để trống cho nhà tuyển dụng chọn lại, không tự đổi.
+        setCity((CITIES as readonly string[]).includes(dto.city ?? "") ? dto.city! : "");
         setLocation(dto.location ?? "");
         setNegotiable(dto.salaryText === "Thoả thuận");
         setSalaryInput(dto.salaryText && dto.salaryText !== "Thoả thuận" ? dto.salaryText : "");
@@ -90,7 +94,7 @@ export function RecruiterJobEditorPage() {
         setSalaryMax(dto.salaryMax != null ? String(dto.salaryMax) : "");
         setHeadcount(dto.headcount != null ? String(dto.headcount) : "1");
         setDeadline(dto.deadline ? dto.deadline.slice(0, 10) : "");
-        setDefaultInterviewQuestions(dto.defaultInterviewQuestions ?? 5);
+        setDefaultInterviewQuestions(Math.min(dto.defaultInterviewQuestions ?? 5, MAX_INTERVIEW_QUESTIONS));
         setHot(Boolean(dto.hot));
         setBenefits(dto.benefits ?? "");
         setDescription(dto.description ?? "");
@@ -157,10 +161,23 @@ export function RecruiterJobEditorPage() {
       return;
     }
 
-    setBusy(true);
     const parsedMin = salaryMin.trim() ? Number(salaryMin) : null;
     const parsedMax = salaryMax.trim() ? Number(salaryMax) : null;
     const parsedHeadcount = headcount.trim() ? Number(headcount) : null;
+    if (!negotiable && parsedMin != null && parsedMax != null && parsedMin > parsedMax) {
+      toast("Lương tối thiểu không được lớn hơn lương tối đa.");
+      return;
+    }
+    if (parsedHeadcount != null && parsedHeadcount < 1) {
+      toast("Số lượng cần tuyển phải từ 1 trở lên.");
+      return;
+    }
+    if (status === "PUBLISHED" && deadline && new Date(`${deadline}T23:59:59`).getTime() <= Date.now()) {
+      toast("Hạn nộp hồ sơ phải ở tương lai.");
+      return;
+    }
+
+    setBusy(true);
     const payload = {
       title: cleanTitle,
       description: description.trim() || cleanTitle,
@@ -272,6 +289,7 @@ export function RecruiterJobEditorPage() {
               >
                 <TextInput
                   id="job-title"
+                  maxLength={255}
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -320,6 +338,7 @@ export function RecruiterJobEditorPage() {
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                 >
+                  {city === "" ? <option value="" disabled>Chọn thành phố</option> : null}
                   {CITIES.map((c) => (
                     <option key={c} value={c}>
                       {c}
@@ -331,6 +350,7 @@ export function RecruiterJobEditorPage() {
               <Field label="Địa chỉ làm việc" htmlFor="job-location">
                 <TextInput
                   id="job-location"
+                  maxLength={255}
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="Số nhà, đường, quận"
@@ -362,9 +382,10 @@ export function RecruiterJobEditorPage() {
                   id="job-questions-count"
                   type="number"
                   min={1}
-                  max={20}
+                  max={MAX_INTERVIEW_QUESTIONS}
                   value={defaultInterviewQuestions}
-                  onChange={(e) => setDefaultInterviewQuestions(Math.max(1, Number(e.target.value) || 5))}
+                  onChange={(e) => setDefaultInterviewQuestions(
+                    Math.min(MAX_INTERVIEW_QUESTIONS, Math.max(1, Number(e.target.value) || 5)))}
                 />
               </Field>
             </div>
@@ -435,6 +456,7 @@ export function RecruiterJobEditorPage() {
             <Field label="Mô tả công việc *" htmlFor="job-description">
               <TextTextarea
                 id="job-description"
+                maxLength={20000}
                 required
                 style={{ minHeight: 140 }}
                 value={description}
@@ -446,6 +468,7 @@ export function RecruiterJobEditorPage() {
             <Field label="Yêu cầu *" htmlFor="job-requirements">
               <TextTextarea
                 id="job-requirements"
+                maxLength={20000}
                 required
                 style={{ minHeight: 120 }}
                 value={requirements}
@@ -458,6 +481,7 @@ export function RecruiterJobEditorPage() {
             <Field label="Trách nhiệm" htmlFor="job-responsibilities">
               <TextTextarea
                 id="job-responsibilities"
+                maxLength={20000}
                 style={{ minHeight: 110 }}
                 value={responsibilities}
                 onChange={(e) => setResponsibilities(e.target.value)}
@@ -469,6 +493,7 @@ export function RecruiterJobEditorPage() {
             <Field label="Phúc lợi & đãi ngộ" htmlFor="job-benefits">
               <TextTextarea
                 id="job-benefits"
+                maxLength={20000}
                 style={{ minHeight: 90 }}
                 value={benefits}
                 onChange={(e) => setBenefits(e.target.value)}
@@ -505,6 +530,7 @@ export function RecruiterJobEditorPage() {
                 ))}
                 <input
                   id="job-req-skill"
+                  maxLength={120}
                   className="input"
                   value={requiredSkillDraft}
                   onChange={(e) => setRequiredSkillDraft(e.target.value)}
@@ -556,6 +582,7 @@ export function RecruiterJobEditorPage() {
                 ))}
                 <input
                   id="job-pref-skill"
+                  maxLength={120}
                   className="input"
                   value={preferredSkillDraft}
                   onChange={(e) => setPreferredSkillDraft(e.target.value)}

@@ -12,7 +12,7 @@ class QuestionSelectionServiceTest {
             .source("synthetic-ai-v2").active(true).build();
     }
     private InterviewContext context(String level) {
-        return new InterviewContext(1,10,20,"Java Developer",null,List.of("Spring Boot"),List.of("Java"),level,30);
+        return new InterviewContext(1,10,20,"Java Developer",null,List.of("Spring Boot"),List.of("Java"),level,30,null);
     }
     @Test void prioritisesRequiredSkillsAndNormalisesAliases() {
         var pool=List.of(q(1,"React","Junior"),q(2,"Spring Boot","Junior"),q(3,"Java","Junior"));
@@ -25,7 +25,7 @@ class QuestionSelectionServiceTest {
     @Test void springBootPullsTheJavaQuestionAheadOfAnUnrelatedSkill() {
         assertEquals(1, SkillGraph.shared().distance("Spring Boot", "Java"));
         var pool = List.of(q(1, "React", "Junior"), q(2, "Java", "Junior"));
-        var context = new InterviewContext(1, 10, 20, "Backend", null, List.of("Spring Boot"), List.of(), "Junior", 30);
+        var context = new InterviewContext(1, 10, 20, "Backend", null, List.of("Spring Boot"), List.of(), "Junior", 30, null);
         assertEquals(2, new QuestionSelectionServiceImpl().select(pool, context, Set.of(), 1).get(0).getId());
     }
     @Test void excludesInactiveAndTooAdvancedQuestionsAndNeverDuplicates() {

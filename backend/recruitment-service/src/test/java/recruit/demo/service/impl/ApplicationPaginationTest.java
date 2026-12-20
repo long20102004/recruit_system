@@ -27,7 +27,7 @@ class ApplicationPaginationTest {
     private final JobApplicationRepository applications = mock(JobApplicationRepository.class);
     private final CandidateProfileRepository candidates = mock(CandidateProfileRepository.class);
     private final ApplicationServiceImpl service = new ApplicationServiceImpl(null, null, applications, null,
-            candidates, null, null, null, null, null, null, null, null, null, null);
+            candidates, null, null, null, null, null, null, null, null, null, null, null);
 
     @BeforeEach
     void setUp() {

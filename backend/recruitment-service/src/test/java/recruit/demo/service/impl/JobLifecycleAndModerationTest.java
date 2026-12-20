@@ -215,4 +215,92 @@ class JobLifecycleAndModerationTest {
         assertEquals(88, event.getData().get("jobId"));
         assertEquals("Spam", event.getData().get("reason"));
     }
+
+    private static final Company ACTIVE_CO = Company.builder().id(1).name("Co").status(CompanyStatus.ACTIVE).build();
+
+    private static CreateJobRequest request(JobStatus status, String location, String city, Integer min, Integer max,
+                                            Integer headcount, LocalDateTime deadline, Integer questions) {
+        return new CreateJobRequest("Java Dev", "Desc", location, city, "Hybrid", "Junior", null, BigDecimal.ONE, false,
+                status, List.of(), List.of(), null, null,
+                min == null ? null : BigDecimal.valueOf(min), max == null ? null : BigDecimal.valueOf(max),
+                "VND", headcount, null, deadline, questions);
+    }
+
+    private void assertBadRequest(CreateJobRequest request) {
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class, () -> service.create(request)).getStatus());
+    }
+
+    /** API công khai không được lộ tin nháp và tin bị khoá (kể cả ghi chú nội bộ của admin). */
+    @Test
+    void publicLookupHidesDraftAndLockedJobs() {
+        Job job = Job.builder().id(5).company(ACTIVE_CO).title("Dev").build();
+        when(jobRepo.findById(5)).thenReturn(Optional.of(job));
+        for (JobStatus visible : List.of(JobStatus.PUBLISHED, JobStatus.CLOSED, JobStatus.EXPIRED)) {
+            job.setStatus(visible);
+            assertEquals(visible, service.getById(5).status());
+        }
+        for (JobStatus hidden : List.of(JobStatus.DRAFT, JobStatus.LOCKED)) {
+            job.setStatus(hidden);
+            assertEquals(HttpStatus.NOT_FOUND, assertThrows(ApiException.class, () -> service.getById(5)).getStatus());
+        }
+        job.setStatus(JobStatus.PUBLISHED);
+        job.setLockedAt(LocalDateTime.now());
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ApiException.class, () -> service.getById(5)).getStatus());
+    }
+
+    @Test
+    void publicListRejectsNonPublishedStatus() {
+        var pageable = PageRequest.of(0, 10);
+        when(jobRepo.search(any(), any(), eq(JobStatus.PUBLISHED), any(), any(), any(), eq(pageable))).thenReturn(Page.empty(pageable));
+        service.list(null, null, null, pageable);
+        service.list(null, null, "PUBLISHED", pageable);
+        verify(jobRepo, times(2)).search(any(), any(), eq(JobStatus.PUBLISHED), any(), any(), any(), eq(pageable));
+        for (String status : List.of("DRAFT", "locked", "EXPIRED")) {
+            assertEquals(HttpStatus.BAD_REQUEST,
+                    assertThrows(ApiException.class, () -> service.list(null, null, status, pageable)).getStatus());
+        }
+    }
+
+    @Test
+    void createRejectsInvalidNumbersAndPastDeadline() {
+        loginAs(10, AccountType.COMPANY);
+        when(myCompany.require()).thenReturn(ACTIVE_CO);
+        LocalDateTime tomorrow = LocalDateTime.now().plusDays(1);
+        assertBadRequest(request(JobStatus.DRAFT, null, "Hà Nội", 30, 20, 1, tomorrow, 5));
+        assertBadRequest(request(JobStatus.DRAFT, null, "Hà Nội", -1, 20, 1, tomorrow, 5));
+        assertBadRequest(request(JobStatus.DRAFT, null, "Hà Nội", 10, 20, 0, tomorrow, 5));
+        assertBadRequest(request(JobStatus.DRAFT, null, "Hà Nội", 10, 20, 1, tomorrow, 13));
+        assertBadRequest(new CreateJobRequest("Java Dev", "Desc", null, "Hà Nội", "Hybrid", "Junior", null,
+                BigDecimal.valueOf(51), false, JobStatus.DRAFT, List.of(), List.of()));
+        assertBadRequest(new CreateJobRequest("Java Dev", "Desc", null, "Hà Nội", "Hybrid", "Junior", null, BigDecimal.ONE,
+                false, JobStatus.DRAFT, List.of(), List.of(), null, null, null, new BigDecimal("1000000000000"),
+                "VND", 1, null, null, 5));
+        LocalDateTime yesterday = LocalDateTime.now().minusDays(1);
+        assertBadRequest(request(JobStatus.PUBLISHED, null, "Hà Nội", 10, 20, 1, yesterday, 5));
+        assertEquals(JobStatus.DRAFT, service.create(request(JobStatus.DRAFT, null, "Hà Nội", 20, 20, 1, yesterday, 12)).status());
+        assertEquals(JobStatus.PUBLISHED, service.create(request(JobStatus.PUBLISHED, null, "Hà Nội", 10, 20, 1, tomorrow, 1)).status());
+    }
+
+    @Test
+    void cannotReopenOverdueJobWithoutNewDeadline() {
+        loginAs(10, AccountType.COMPANY);
+        Job overdue = Job.builder().id(5).company(ACTIVE_CO).title("Dev").status(JobStatus.CLOSED)
+                .deadline(LocalDateTime.now().minusDays(1)).build();
+        when(jobRepo.findById(5)).thenReturn(Optional.of(overdue));
+        assertThrows(ApiException.class, () -> service.updateStatus(5, "PUBLISHED"));
+        assertEquals(JobStatus.CLOSED, overdue.getStatus());
+        assertEquals(JobStatus.PUBLISHED, service.renew(5, null).status());
+    }
+
+    @Test
+    void chosenCityIsKeptWhenAddressIsFilledIn() {
+        loginAs(10, AccountType.COMPANY);
+        when(myCompany.require()).thenReturn(ACTIVE_CO);
+        var saved = service.create(request(JobStatus.DRAFT, "Số 5 Lê Lợi", "Đà Nẵng", null, null, 1, null, 5));
+        assertEquals("Số 5 Lê Lợi", saved.location());
+        assertEquals("Đà Nẵng", saved.city());
+        when(jobRepo.findById(9)).thenReturn(Optional.of(Job.builder().id(9).company(ACTIVE_CO).title("Dev")
+                .status(JobStatus.PUBLISHED).workLocation("Quận 1, TP.HCM").build()));
+        assertEquals("TP. Hồ Chí Minh", service.getById(9).city());   // tin cũ chưa có cột city
+    }
 }

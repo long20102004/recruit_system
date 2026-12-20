@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getAdminDashboard, type AdminDashboardData } from "../../api/mock/adminMock";
-import { listCompanies, type CompanyDto } from "../../api/mock/companyMock";
+import { listPendingCompanies, type CompanyDto } from "../../api/mock/companyMock";
 import { EmptyNote, RecruiterLayout, Loading } from "../../components/common";
 import { useToast } from "../../context/ToastContext";
 import { shortDate } from "../../utils/format";
@@ -10,23 +10,15 @@ import { shortDate } from "../../utils/format";
 export function AdminDashboardPage() {
   const { toast } = useToast();
   const [dashboard, setDashboard] = useState<AdminDashboardData | null>(null);
-  const [pendingCompanies, setPendingCompanies] = useState<CompanyDto[] | null>(null);
-  const [activeCompaniesCount, setActiveCompaniesCount] = useState<number | null>(null);
+  const [pending, setPending] = useState<{ items: CompanyDto[]; total: number } | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    Promise.all([
-      getAdminDashboard(),
-      listCompanies({ status: "PENDING" }),
-      listCompanies({ status: "ACTIVE" }),
-    ])
-      .then(([dash, pending, active]) => {
-        setDashboard(dash);
-        setPendingCompanies(pending);
-        setActiveCompaniesCount(active.length);
-      })
-      .catch((e: unknown) => {
-        toast(e instanceof Error ? e.message : "Không tải được dữ liệu tổng quan.");
-      });
+    // Tải riêng từng phần: danh sách chờ duyệt lỗi thì số liệu tổng quan vẫn hiện.
+    const onError = (e: unknown) =>
+      toast(e instanceof Error ? e.message : "Không tải được dữ liệu tổng quan.");
+    getAdminDashboard().then(setDashboard).catch((e: unknown) => { setFailed(true); onError(e); });
+    listPendingCompanies().then(setPending).catch(onError);
   }, [toast]);
 
   const maxRoleCount = dashboard
@@ -48,27 +40,17 @@ export function AdminDashboardPage() {
       </div>
 
       {dashboard === null ? (
-        <Loading label="Đang tải số liệu…" />
+        failed ? <EmptyNote>Không tải được số liệu. Hãy tải lại trang.</EmptyNote> : <Loading label="Đang tải số liệu…" />
       ) : (
         <>
           <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 20 }}>
-            {dashboard.kpis.map((kpi) => {
-              const displayValue =
-                kpi.id === "companies" && activeCompaniesCount !== null
-                  ? String(activeCompaniesCount)
-                  : kpi.value;
-              const displayNote =
-                kpi.id === "companies" && pendingCompanies !== null
-                  ? `${pendingCompanies.length} chờ duyệt`
-                  : kpi.note;
-              return (
-                <div key={kpi.id} className="stat">
-                  <p className="l">{kpi.label}</p>
-                  <p className="v">{displayValue}</p>
-                  {displayNote ? <p className="tiny muted">{displayNote}</p> : null}
-                </div>
-              );
-            })}
+            {dashboard.kpis.map((kpi) => (
+              <div key={kpi.id} className="stat">
+                <p className="l">{kpi.label}</p>
+                <p className="v">{kpi.value}</p>
+                {kpi.note ? <p className="tiny muted">{kpi.note}</p> : null}
+              </div>
+            ))}
           </section>
 
           <section style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
@@ -76,18 +58,18 @@ export function AdminDashboardPage() {
               <div className="between" style={{ marginBottom: 8 }}>
                 <h3 style={{ fontSize: 18 }}>
                   Công ty chờ duyệt
-                  <span className="count">{pendingCompanies?.length ?? "…"}</span>
+                  <span className="count">{pending?.total ?? "…"}</span>
                 </h3>
                 <Link to="/admin/companies" className="small" style={{ color: "var(--brand)", fontWeight: 650 }}>
                   Mở hàng chờ
                 </Link>
               </div>
-              {pendingCompanies === null ? (
+              {pending === null ? (
                 <Loading label="Đang tải…" />
-              ) : pendingCompanies.length === 0 ? (
+              ) : pending.items.length === 0 ? (
                 <EmptyNote>Không có công ty nào đang chờ duyệt.</EmptyNote>
               ) : (
-                pendingCompanies.slice(0, 5).map((p) => (
+                pending.items.map((p) => (
                   <div
                     key={p.id}
                     className="between"

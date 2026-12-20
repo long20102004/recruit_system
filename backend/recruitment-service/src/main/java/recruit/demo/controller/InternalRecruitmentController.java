@@ -125,6 +125,7 @@ public class InternalRecruitmentController {
             lower.contains("senior") || lower.contains("lead") ? "Senior" :
             lower.contains("middle") || lower.contains("mid-level") ? "Middle" : "Junior";
         return new InterviewContext(candidate.getId(), userId, jobId, title, applicationId,
-            required, candidateSkills, level, job == null ? null : job.getCreatedById());
+            required, candidateSkills, level, job == null ? null : job.getCreatedById(),
+            job == null ? null : job.getDefaultInterviewQuestions());
     }
 }

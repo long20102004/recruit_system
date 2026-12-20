@@ -29,6 +29,9 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class InterviewServiceImpl implements InterviewService {
 
+    private static final int DEFAULT_QUESTIONS = 6;
+    private static final int MAX_QUESTIONS = 12;
+
     private final InterviewQuestionRepository questionRepository;
     private final EvaluationRubricRepository rubricRepository;
     private final InterviewSessionRepository sessionRepository;
@@ -58,14 +61,25 @@ public class InterviewServiceImpl implements InterviewService {
         return questionRepository.findDistinctActiveTopics();
     }
 
+    /** Số câu: ứng viên chọn > cài đặt của tin tuyển dụng > mặc định 6. */
+    private static int questionCount(InterviewDtos.CreateSessionRequest request, Integer jobDefault) {
+        if (request != null && request.questionCount() != null) {
+            int chosen = request.questionCount();
+            if (chosen < 1 || chosen > MAX_QUESTIONS)
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Số câu phỏng vấn phải từ 1 đến " + MAX_QUESTIONS);
+            return chosen;
+        }
+        // Tin cũ có thể lưu quá giới hạn (form trước đây cho tới 20).
+        return jobDefault == null ? DEFAULT_QUESTIONS : Math.max(1, Math.min(jobDefault, MAX_QUESTIONS));
+    }
+
     @Transactional
     public InterviewDtos.SessionResponse createSession(InterviewDtos.CreateSessionRequest request) {
         UserPrincipal principal = SecurityUtils.currentUser();
         var context = recruitmentClient.interviewContext(principal.getId(),
                 request != null ? request.jobId() : null, request != null ? request.applicationId() : null);
 
-        int count = request != null && request.questionCount() != null ? request.questionCount() : 6;
-        if (count < 1 || count > 12) throw new ApiException(HttpStatus.BAD_REQUEST, "Question count must be 1-12");
+        int count = questionCount(request, context.defaultQuestionCount());
         List<InterviewQuestion> questions;
         if (request != null && request.questionIds() != null && !request.questionIds().isEmpty()) {
             var ids = request.questionIds();

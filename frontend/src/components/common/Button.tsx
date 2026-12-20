@@ -58,9 +58,9 @@ export function Button(props: ButtonProps) {
   }
 
   const buttonProps = props as ButtonAsButton;
-  const { type = "button", to: _to, ...rest } = buttonProps;
+  const { type = "button", to: _to, variant: _v, size: _s, block: _b, className: _c, ...rest } = buttonProps;
   return (
-    <button className={cls} type={type} style={style} {...rest}>
+    <button {...rest} className={cls} type={type}>
       {children}
     </button>
   );

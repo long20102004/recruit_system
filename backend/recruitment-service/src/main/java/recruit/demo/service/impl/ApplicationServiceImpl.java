@@ -4,6 +4,7 @@ import recruit.demo.dto.FileLinkDto;
 import recruit.demo.storage.ObjectKeys;
 import recruit.demo.storage.StorageService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -37,6 +38,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.util.*;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ApplicationServiceImpl implements ApplicationService {
@@ -56,6 +58,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final ObjectProvider<OutboxWriter> outboxWriter;
     private final InterviewServiceClient interviews;
     private final CvMatchMatching matching;
+    private final CompanyScope companyScope;
 
     @org.springframework.beans.factory.annotation.Value("${app.recruitment.ranking.interview-weight:0.4}")
     private BigDecimal interviewWeight;
@@ -101,7 +104,27 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .actorName("Ứng viên")
                 .build());
 
-        return toResponse(application);
+        ApplicationResponse response = toResponse(application);
+        NotificationOutbox.publish(
+                outboxWriter,
+                NotificationConstants.RK_APPLICATION_SUBMITTED,
+                NotificationType.APPLICATION_RECEIVED,
+                recruitersOf(job),
+                "Đơn ứng tuyển mới",
+                response.candidateName() + " · " + job.getTitle(),
+                "/recruiter/candidates/" + application.getId(),
+                Map.of("applicationId", application.getId(), "jobId", job.getId()));
+        return response;
+    }
+
+    /** Người nhận thông báo đơn mới. Không tra được thành viên công ty thì báo người tạo tin, không chặn việc nộp đơn. */
+    private List<Integer> recruitersOf(Job job) {
+        try {
+            return companyScope.creatorOrAdmins(job);
+        } catch (RuntimeException ex) {
+            log.warn("Không tra được thành viên công ty {} để báo đơn mới", job.getCompany().getId(), ex);
+            return List.of(job.getCreatedById());
+        }
     }
 
     @Override

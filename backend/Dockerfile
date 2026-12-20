@@ -17,6 +17,8 @@ ARG SERVICE
 RUN mvn -B -pl ${SERVICE} -am package -DskipTests
 
 FROM eclipse-temurin:17-jre
+# LocalDateTime (hạn nộp, ngày đăng...) là giờ Việt Nam, khớp hibernate.jdbc.time_zone và giao diện.
+ENV TZ=Asia/Ho_Chi_Minh
 ARG SERVICE
 WORKDIR /app
 RUN useradd --system --uid 10001 hirelens && mkdir /app/uploads && chown hirelens /app/uploads

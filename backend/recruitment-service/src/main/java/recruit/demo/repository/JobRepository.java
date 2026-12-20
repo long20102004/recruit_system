@@ -62,20 +62,23 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
 
     /*
      * Điều kiện lọc của trang tìm việc. Thành phố, cấp bậc và hình thức so với đúng giá trị mà API trả ra
-     * (JobServiceImpl.deriveCity / deriveLevel, nhãn hình thức ở frontend), để lọc phía server khớp với
+     * (cột city, tin cũ thì JobServiceImpl.deriveCity / deriveLevel, nhãn hình thức ở frontend), để lọc phía server khớp với
      * giá trị người dùng thấy trong ô lọc. :city vẫn nhận chuỗi tự do (LIKE trên địa điểm) như trước.
      */
     String SEARCH_WHERE = """
             WHERE (:status IS NULL OR j.status = :status)
+              AND j.lockedAt IS NULL
               AND (:keyword IS NULL OR LOWER(j.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(j.description) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(j.company.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(j.workLocation) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(j.city) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR EXISTS (SELECT 1 FROM JobSkill js WHERE js.job = j
                               AND LOWER(js.skill.name) LIKE LOWER(CONCAT('%', :keyword, '%'))))
               AND (:city IS NULL
-                   OR LOWER(j.workLocation) LIKE LOWER(CONCAT('%', :city, '%'))
+                   OR (j.city IS NULL AND LOWER(j.workLocation) LIKE LOWER(CONCAT('%', :city, '%')))
                    OR (CASE
+                         WHEN j.city IS NOT NULL THEN j.city
                          WHEN LOWER(j.workLocation) LIKE '%hà nội%' OR LOWER(j.workLocation) LIKE '%ha noi%' THEN 'Hà Nội'
                          WHEN LOWER(j.workLocation) LIKE '%hồ chí minh%' OR LOWER(j.workLocation) LIKE '%hcm%'
                               OR LOWER(j.workLocation) LIKE '%sài gòn%' THEN 'TP. Hồ Chí Minh'

@@ -40,7 +40,7 @@ class InterviewLifecycleTest {
             when(questions.findAllById(List.of(2))).thenReturn(List.of(InterviewQuestion.builder().id(2).build()));
             for (Integer applicationId : Arrays.asList(5, null)) {
                 when(http.interviewContext(10, 7, applicationId)).thenReturn(new ServiceDtos.InterviewContext(
-                        1, 10, 7, "Java", applicationId, List.of("Java"), List.of(), "Junior", 20));
+                        1, 10, 7, "Java", applicationId, List.of("Java"), List.of(), "Junior", 20, null));
                 var created = service().createSession(new InterviewDtos.CreateSessionRequest(7, applicationId, List.of(2), null));
                 assertEquals(applicationId, created.applicationId());
                 assertEquals(7, created.jobId());
@@ -191,10 +191,33 @@ class InterviewLifecycleTest {
 
     @Test void duplicateExplicitQuestionsAreRejected() {
         authenticate();try {
-            var context=new ServiceDtos.InterviewContext(1,10,null,null,null,List.of(),List.of(),"Junior",null);
+            var context=new ServiceDtos.InterviewContext(1,10,null,null,null,List.of(),List.of(),"Junior",null,null);
             when(http.interviewContext(anyInt(),any(),any())).thenReturn(context);
             assertEquals(400,assertThrows(ApiException.class,()->service().createSession(new InterviewDtos.CreateSessionRequest(null,null,List.of(2,2),null))).getStatus().value());
             verify(sessions,never()).save(any());
+        } finally { SecurityContextHolder.clearContext(); }
+    }
+
+    private int questionsCreated(Integer jobDefault, Integer chosen) {
+        reset(items, sessions);
+        when(http.interviewContext(anyInt(), any(), any())).thenReturn(
+            new ServiceDtos.InterviewContext(1, 10, 20, "Java", null, List.of("Java"), List.of(), "Junior", null, jobDefault));
+        when(questions.findByActiveTrueOrderByIdAsc()).thenReturn(java.util.stream.IntStream.rangeClosed(1, 20)
+            .mapToObj(i -> InterviewQuestion.builder().id(i).skill("Java").seniority("Junior")
+                .questionType("APPLICATION").source("synthetic-ai-v2").active(true).build()).toList());
+        service().createSession(new InterviewDtos.CreateSessionRequest(20, null, null, chosen));
+        return (int) mockingDetails(items).getInvocations().stream()
+            .filter(call -> call.getMethod().getName().equals("save")).count();
+    }
+
+    @Test void questionCountFollowsJobSettingUnlessCandidateChooses() {
+        authenticate();
+        try {
+            assertEquals(5, questionsCreated(5, null));
+            assertEquals(3, questionsCreated(5, 3));
+            assertEquals(6, questionsCreated(null, null));
+            assertEquals(12, questionsCreated(20, null));   // tin cũ lưu quá giới hạn
+            assertThrows(ApiException.class, () -> questionsCreated(5, 13));
         } finally { SecurityContextHolder.clearContext(); }
     }
 }
