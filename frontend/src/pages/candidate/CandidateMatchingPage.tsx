@@ -110,7 +110,6 @@ export function CandidateMatchingPage() {
   }).slice(0, 5) : [];
 
   const [band, setBand] = useState<"all" | "high" | "mid">("all");
-  const high = ranked.filter((r) => Number(r.overallScore) >= 0.8).length;
   const shown = ranked.filter((r) => {
     const v = Number(r.overallScore);
     return band === "all" || (band === "high" ? v >= 0.8 : v >= 0.6 && v < 0.8);
@@ -141,8 +140,7 @@ export function CandidateMatchingPage() {
             </p>
           </div>
           <div className="row" style={{ gap: 24 }}>
-            <div><p className="disp" style={{ fontSize: 28, color: "var(--brand)" }}>{ranked.length}</p><p className="tiny" style={{ color: "var(--brand-deep)" }}>tin đã chấm</p></div>
-            <div><p className="disp" style={{ fontSize: 28, color: "var(--brand)" }}>{high}</p><p className="tiny" style={{ color: "var(--brand-deep)" }}>tin trên 80%</p></div>
+            <div><p className="disp" style={{ fontSize: 28, color: "var(--brand)" }}>{ranked.length > 0 ? `TOP ${ranked.length}` : 0}</p><p className="tiny" style={{ color: "var(--brand-deep)" }}>công việc có kết quả phù hợp cao nhất</p></div>
           </div>
         </section>
 
