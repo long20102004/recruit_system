@@ -4,6 +4,8 @@ package recruit.demo.enums;
 public enum NotificationType {
     APPLICATION_STATUS(true, true, "application"),
     INTERVIEW_INVITE(true, true, "interview"),
+    /** Nhà tuyển dụng có đơn mới; mặc định không gửi email vì một tin có thể có rất nhiều đơn. */
+    APPLICATION_RECEIVED(true, false, "application"),
     JOB_ALERT(true, true, "alert"),
     /** Email mời do identity-service gửi (có liên kết riêng) nên thông báo này mặc định không gửi thêm email. */
     COMPANY_INVITE(true, false, "company"),

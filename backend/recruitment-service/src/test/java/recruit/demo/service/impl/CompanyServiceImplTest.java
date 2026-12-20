@@ -41,6 +41,7 @@ class CompanyServiceImplTest {
     private IdentityClient identityClient;
     private StorageService storage;
     private OutboxWriter outbox;
+    private final org.springframework.context.ApplicationEventPublisher events = mock(org.springframework.context.ApplicationEventPublisher.class);
     private CompanyServiceImpl service;
 
     @BeforeEach
@@ -55,7 +56,7 @@ class CompanyServiceImplTest {
         outbox = mock(OutboxWriter.class);
         ObjectProvider<OutboxWriter> outboxProvider = mock(ObjectProvider.class);
         when(outboxProvider.getIfAvailable()).thenReturn(outbox);
-        service = new CompanyServiceImpl(companyRepo, followerRepo, myCompany, jobRepo, identityClient, storage, outboxProvider);
+        service = new CompanyServiceImpl(companyRepo, followerRepo, myCompany, jobRepo, identityClient, storage, outboxProvider, events);
         when(companyRepo.save(any(Company.class))).thenAnswer(i -> i.getArgument(0));
     }
 
@@ -124,9 +125,16 @@ class CompanyServiceImplTest {
         loginAs(1, AccountType.SYSTEM);
         Company c = Company.builder().id(10).name("Lumen").status(CompanyStatus.ACTIVE).build();
         when(companyRepo.findById(10)).thenReturn(Optional.of(c));
+        when(jobRepo.findPublishedIds(10)).thenReturn(java.util.List.of(7, 8));
+        var job = recruit.demo.entity.Job.builder().id(7).company(c).status(recruit.demo.enums.JobStatus.PUBLISHED).build();
 
         assertEquals(CompanyStatus.LOCKED, service.lock(10, "Spam").status());
+        assertFalse(job.isOpenForApplications());
         assertEquals(CompanyStatus.ACTIVE, service.unlock(10).status());
+        assertTrue(job.isOpenForApplications());
+        // Khoá rồi mở: mỗi lần đồng bộ lại cả hai tin đang đăng.
+        verify(events, times(2)).publishEvent(new recruit.demo.service.cvmatch.CvMatchEvents.JobChanged(7));
+        verify(events, times(2)).publishEvent(new recruit.demo.service.cvmatch.CvMatchEvents.JobChanged(8));
     }
 
     @Test

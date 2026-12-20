@@ -33,6 +33,11 @@ import java.util.*;
 @RequiredArgsConstructor
 public class JobServiceImpl implements JobService {
 
+    /** Khớp giới hạn số câu của một phiên phỏng vấn (InterviewServiceImpl). */
+    private static final int MAX_INTERVIEW_QUESTIONS = 12;
+    private static final BigDecimal MAX_SALARY = new BigDecimal("999999999999");
+    private static final BigDecimal MAX_YEARS = BigDecimal.valueOf(50);
+
     private final JobRepository jobRepository;
     private final JobSkillRepository jobSkillRepository;
     private final SkillRepository skillRepository;
@@ -58,11 +63,12 @@ public class JobServiceImpl implements JobService {
     @Transactional(readOnly = true)
     public PageResponse<JobDtos.JobResponse> list(String keyword, String city, String status, BigDecimal minSalary,
                                                   String level, String workType, Pageable pageable) {
-        JobStatus jobStatus = parseStatusOrNull(status);
-        if (jobStatus == null && (status == null || status.isBlank())) {
-            jobStatus = JobStatus.PUBLISHED;
+        // API công khai: chỉ trả tin đang tuyển, không để lộ tin nháp / tin bị khoá qua tham số status.
+        JobStatus requested = parseStatusOrNull(status);
+        if (requested != null && requested != JobStatus.PUBLISHED) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Chỉ xem được tin đang tuyển.");
         }
-        Page<Job> page = jobRepository.search(blankToNull(keyword), blankToNull(city), jobStatus, minSalary,
+        Page<Job> page = jobRepository.search(blankToNull(keyword), blankToNull(city), JobStatus.PUBLISHED, minSalary,
                 blankToNull(level), blankToNull(workType), pageable);
         return PageResponse.toPageResponse(page, this::toResponse);
     }
@@ -127,8 +133,10 @@ public class JobServiceImpl implements JobService {
     @Override
     @Transactional(readOnly = true)
     public JobDtos.JobResponse getById(Integer id) {
+        // API công khai: tin nháp, tin bị khoá và tin của công ty bị khoá coi như không tồn tại. Chủ tin xem qua getOwn, admin qua danh sách quản trị.
         Job job = jobRepository.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job not found"));
+                .filter(j -> j.getLockedAt() == null && !j.isCompanyLocked() && j.getStatus() != JobStatus.DRAFT && j.getStatus() != JobStatus.LOCKED)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
         return toResponse(job);
     }
 
@@ -142,6 +150,11 @@ public class JobServiceImpl implements JobService {
         if (status == JobStatus.PUBLISHED) {
             ensureCompanyActiveForPublish(company);
         }
+        validateNumbers(request.salaryMin(), request.salaryMax(), request.minYears(), request.headcount(),
+                request.defaultInterviewQuestions());
+        if (status == JobStatus.PUBLISHED) {
+            ensureDeadlineAhead(request.deadline());
+        }
 
         Job job = Job.builder()
                 .company(company)
@@ -152,6 +165,7 @@ public class JobServiceImpl implements JobService {
                 .responsibilities(blankToNull(request.responsibilities()))
                 .employmentType(request.workType())
                 .workLocation(firstNonBlank(request.location(), request.city()))
+                .city(blankToNull(request.city()))
                 .level(blankToNull(request.level()))
                 .salaryMin(request.salaryMin())
                 .salaryMax(request.salaryMax())
@@ -189,6 +203,11 @@ public class JobServiceImpl implements JobService {
         if (nextStatus == JobStatus.PUBLISHED) {
             ensureCompanyActiveForPublish(job.getCompany());
         }
+        validateNumbers(request.salaryMin(), request.salaryMax(), request.minYears(), request.headcount(),
+                request.defaultInterviewQuestions());
+        if (nextStatus == JobStatus.PUBLISHED) {
+            ensureDeadlineAhead(request.deadline() != null ? request.deadline() : job.getDeadline());
+        }
 
         job.setTitle(request.title().trim());
         job.setDescription(request.description());
@@ -196,6 +215,7 @@ public class JobServiceImpl implements JobService {
         job.setResponsibilities(blankToNull(request.responsibilities()));
         job.setEmploymentType(request.workType());
         job.setWorkLocation(firstNonBlank(request.location(), request.city()));
+        job.setCity(blankToNull(request.city()));
         job.setLevel(blankToNull(request.level()));
         job.setExperienceRequired(request.minYears() != null ? request.minYears() : BigDecimal.ZERO);
         if (request.headcount() != null) job.setHeadcount(request.headcount());
@@ -267,6 +287,7 @@ public class JobServiceImpl implements JobService {
         }
         if (status == JobStatus.PUBLISHED) {
             ensureCompanyActiveForPublish(job.getCompany());
+            ensureDeadlineAhead(job.getDeadline());
         }
         job.setStatus(status);
         if (status == JobStatus.PUBLISHED && job.getPostedAt() == null) {
@@ -443,6 +464,46 @@ public class JobServiceImpl implements JobService {
         }
     }
 
+    private static void validateNumbers(BigDecimal salaryMin, BigDecimal salaryMax, BigDecimal minYears,
+                                        Integer headcount, Integer interviewQuestions) {
+        if (isNegative(salaryMin) || isNegative(salaryMax)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Mức lương không được âm.");
+        }
+        if (exceeds(salaryMin, MAX_SALARY) || exceeds(salaryMax, MAX_SALARY)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Mức lương quá lớn.");
+        }
+        if (salaryMin != null && salaryMax != null && salaryMin.compareTo(salaryMax) > 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Lương tối thiểu không được lớn hơn lương tối đa.");
+        }
+        if (isNegative(minYears)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Số năm kinh nghiệm không được âm.");
+        }
+        if (exceeds(minYears, MAX_YEARS)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Số năm kinh nghiệm tối đa là " + MAX_YEARS + ".");
+        }
+        if (headcount != null && headcount < 1) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Số lượng cần tuyển phải từ 1 trở lên.");
+        }
+        if (interviewQuestions != null && (interviewQuestions < 1 || interviewQuestions > MAX_INTERVIEW_QUESTIONS)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Số câu phỏng vấn phải từ 1 đến " + MAX_INTERVIEW_QUESTIONS + ".");
+        }
+    }
+
+    private static boolean exceeds(BigDecimal value, BigDecimal max) {
+        return value != null && value.compareTo(max) > 0;
+    }
+
+    private static boolean isNegative(BigDecimal value) {
+        return value != null && value.signum() < 0;
+    }
+
+    private static void ensureDeadlineAhead(LocalDateTime deadline) {
+        if (deadline != null && !deadline.isAfter(LocalDateTime.now())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Hạn nộp hồ sơ phải ở tương lai.");
+        }
+    }
+
     private void attachSkills(Job job, List<String> skillNames, boolean required) {
         if (skillNames == null) {
             return;
@@ -475,7 +536,7 @@ public class JobServiceImpl implements JobService {
         }
 
         String location = job.getWorkLocation();
-        String city = deriveCity(location);
+        String city = firstNonBlank(job.getCity(), deriveCity(location));
         boolean hot = job.isHot() || (job.getPostedAt() != null && job.getPostedAt().isAfter(LocalDateTime.now().minusDays(1)));
         String level = firstNonBlank(job.getLevel(), deriveLevel(job.getTitle()));
         long applicantsCount = applicationRepository.countByJobId(job.getId());

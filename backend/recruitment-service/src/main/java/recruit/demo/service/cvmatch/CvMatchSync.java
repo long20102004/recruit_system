@@ -222,12 +222,22 @@ public class CvMatchSync {
         List<CvMatchPayloads.JobSkillItem> skills = jobSkills.findByJobId(jobId).stream()
                 .map(js -> new CvMatchPayloads.JobSkillItem(js.getSkill().getName(), js.isRequired())).toList();
         Map<String, Object> payload = CvMatchPayloads.jdPayload(job.getId(), job.getTitle(),
-                job.getCompany().getDescription(), job.getWorkLocation(), job.getEmploymentType(),
+                job.getCompany().getDescription(), fullLocation(job), job.getEmploymentType(),
                 job.getExperienceRequired(), job.getDescription(), job.getRequirements(), job.getResponsibilities(),
                 skills);
         String status = job.getStatus() == recruit.demo.enums.JobStatus.PUBLISHED && !job.isOpenForApplications()
             ? "closed" : CvMatchPayloads.jdStatus(job.getStatus());
         return new JdSource(payload, status);
+    }
+
+    /** Dia chi kem thanh pho da chon, de cvmatch loc dung dia diem ("So 5 Le Loi" -> "So 5 Le Loi, Da Nang"). */
+    static String fullLocation(Job job) {
+        String location = job.getWorkLocation();
+        String city = job.getCity();
+        if (city == null || city.isBlank()) return location;
+        if (location == null || location.isBlank()) return city;
+        return location.toLowerCase(java.util.Locale.ROOT).contains(city.toLowerCase(java.util.Locale.ROOT))
+                ? location : location + ", " + city;
     }
 
     // ------------------------------------------------------------------------------------------- thu lai, backfill

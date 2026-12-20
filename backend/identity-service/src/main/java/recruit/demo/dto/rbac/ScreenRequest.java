@@ -27,8 +27,8 @@ public class ScreenRequest {
     private boolean active;
     private int sortOrder;
     @NotNull
-    private List<String> actions;
+    private List<@NotNull String> actions;
     @NotNull
     @Valid
-    private List<ScreenRouteDto> routes;
+    private List<@NotNull ScreenRouteDto> routes;
 }

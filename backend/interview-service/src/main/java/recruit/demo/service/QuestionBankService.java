@@ -25,8 +25,8 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 public class QuestionBankService {
-    private static final Set<String> LEVELS = Set.of("Intern", "Junior", "Middle", "Senior");
-    private static final Set<String> TYPES = Set.of("Kiến thức", "Áp dụng", "Tình huống");
+    static final Set<String> LEVELS = Set.of("Intern", "Junior", "Middle", "Senior");
+    static final Set<String> TYPES = Set.of("Kiến thức", "Áp dụng", "Tình huống");
     private final InterviewQuestionRepository questions;
     private final EvaluationRubricRepository rubrics;
 
@@ -53,6 +53,10 @@ public class QuestionBankService {
 
     @Transactional
     public Question save(Integer id, Input input) {
+        return save(id, input, false);
+    }
+
+    Question save(Integer id, Input input, boolean approve) {
         if (!LEVELS.contains(input.level()) || !TYPES.contains(input.type())
                 || input.rubric().stream().mapToInt(Criterion::weight).sum() != 100) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Cấp độ, loại câu hỏi hoặc tổng trọng số rubric không hợp lệ");
@@ -67,7 +71,7 @@ public class QuestionBankService {
             .title(input.topic().trim()).topic(input.topic().trim()).skill(input.topic().trim())
             .questionText(input.questionText().trim()).referenceAnswer(input.referenceAnswer().trim())
             .seniority(input.level()).questionType(storedType(input.type())).source("admin")
-            .active(false).reviewed(false).build());
+            .active(approve).reviewed(approve).build());
 
         for (var item : input.rubric()) {
             rubrics.save(EvaluationRubric.builder().question(question).criterionName(item.name().trim())

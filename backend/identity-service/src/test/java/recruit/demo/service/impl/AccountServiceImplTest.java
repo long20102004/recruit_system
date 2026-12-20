@@ -159,7 +159,7 @@ class AccountServiceImplTest {
 
         NotificationSettingsDto res = service.notificationSettings();
 
-        assertEquals(8, res.getItems().size());
+        assertEquals(9, res.getItems().size());
         assertTrue(res.getItems().stream().noneMatch(p -> p.getType() == NotificationType.ACCOUNT_LOCKED));
         var jobAlert = res.getItems().get(NotificationType.JOB_ALERT.ordinal());
         assertEquals(NotificationType.JOB_ALERT, jobAlert.getType());

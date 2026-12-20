@@ -85,7 +85,7 @@ public class SavedJobServiceImpl implements SavedJobService {
                 .orElse(null);
 
         String uiStatus = switch (job.getStatus()) {
-            case PUBLISHED -> "OPEN";
+            case PUBLISHED -> job.getLockedAt() != null || job.isCompanyLocked() ? "CLOSED" : "OPEN";
             case EXPIRED -> "EXPIRED";
             default -> "CLOSED";
         };

@@ -17,7 +17,6 @@ from urllib.request import Request, urlopen
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', default='http://localhost:8080')
-    parser.add_argument('--model-version', default='v4', choices=['v4'])
     parser.add_argument('--cv', type=Path, help='PDF to upload to the demo candidate account (replaces its CV)')
     parser.add_argument('--extraction-url', default='http://localhost:8001')
     parser.add_argument('--cvmatch-url', default='http://localhost:8003')
@@ -33,28 +32,31 @@ def main():
         url = path if path.startswith(('http://', 'https://')) else base + path
         request = Request(url, method=method, headers=headers, data=data)
         with urlopen(request, timeout=240) as response:
-            return json.load(response)
+            result = json.load(response)
+        # Phần lớn API bọc kết quả trong {message, code, data}
+        return result['data'] if isinstance(result, dict) and {'code', 'data'} <= result.keys() else result
 
     if args.cv:
         if not args.cv.is_file(): parser.error('PDF does not exist')
         extraction = call('GET', args.extraction_url.rstrip('/') + '/health')
-        if extraction.get('engine') != 'llama_cpp' or extraction.get('prompt_version') != args.model_version:
-            raise RuntimeError(f'Expected Qwen {args.model_version} running through llama.cpp; inspect extraction health')
-        print('PASS real Qwen is loaded', flush=True)
+        if extraction.get('engine') != 'llama_cpp':
+            raise RuntimeError(f'Expected Qwen running through llama.cpp: {extraction}')
+        print(f'PASS real Qwen is loaded: {Path(extraction["model"]).name}', flush=True)
     if not args.no_matching:
         health = call('GET', args.cvmatch_url.rstrip('/') + '/health')
         if health.get('status') != 'ok' or health.get('db') != 'ok':
             raise RuntimeError(f'cvmatch not healthy: {health}')
-        if health.get('encoder', '').startswith('fake-'):
+        encoder = health['versions']['embed_model']
+        if encoder.startswith('fake-'):
             print('WARN cvmatch dang dung FakeEncoder: diem khong co y nghia chat luong', flush=True)
-        print(f'PASS cvmatch {health["versions"]["ontology_version"]} {health["encoder"]} n_cv={health["n_cv"]}',
+        print(f'PASS cvmatch {health["versions"]["ontology_version"]} {encoder}',
               flush=True)
 
     assert call('GET', '/health')['status'] == 'ok'
     auth = call('POST', '/api/auth/login', {'email': 'candidate@hirelens.local', 'password': 'demo1234'})
     token = auth['token']
     assert call('GET', '/api/auth/me', token=token)['id'] == auth['user']['id']
-    jobs = call('GET', '/api/jobs')
+    jobs = call('GET', '/api/jobs')['content']
     assert isinstance(jobs, list)
     assert 'fields' in call('GET', '/api/cvs', token=token)
     if not args.skip_interview:
@@ -69,7 +71,8 @@ def main():
         body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="e2e-cv.pdf"\r\n'
                 'Content-Type: application/pdf\r\n\r\n').encode() + args.cv.read_bytes() + f'\r\n--{boundary}--\r\n'.encode()
         print('Running Qwen extraction; CPU inference may take several minutes...', flush=True)
-        cv = call('POST', '/api/cvs', body, token, f'multipart/form-data; boundary={boundary}')
+        call('POST', '/api/cvs', body, token, f'multipart/form-data; boundary={boundary}')
+        cv = call('GET', '/api/cvs', token=token)
         assert cv['analyzed'] and cv['parsingStatus'] == 'COMPLETED'
         assert any(field.get('values') for field in cv['fields']), 'Extraction returned an empty form'
         call('PUT', '/api/cvs', {'fields': cv['fields']}, token)

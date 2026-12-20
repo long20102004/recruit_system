@@ -48,7 +48,8 @@ services:
       - "127.0.0.1:3308:3306"
     volumes:
       - recruitment_data:/var/lib/mysql
-    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    # Múi giờ khớp dữ liệu: CURRENT_TIMESTAMP được so với hạn nộp tin (giờ Việt Nam).
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, "--default-time-zone=+07:00"]
     healthcheck:
       test: ["CMD-SHELL", 'mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent']
       interval: 5s

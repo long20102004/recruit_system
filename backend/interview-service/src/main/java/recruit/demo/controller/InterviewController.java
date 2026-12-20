@@ -20,7 +20,7 @@ public class InterviewController {
     private final InterviewService interviewService;
 
     @GetMapping("/questions")
-    @PreAuthorize("hasAnyAuthority('COM_QUESTIONS:VIEW', 'SYS_QUESTIONS:VIEW')")
+    @PreAuthorize("hasAuthority('SYS_QUESTIONS:VIEW')")
     public BaseResponse<PageResponse<InterviewDtos.QuestionResponse>> listQuestions(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String topic,
@@ -32,7 +32,7 @@ public class InterviewController {
     }
 
     @GetMapping("/questions/topics")
-    @PreAuthorize("hasAnyAuthority('COM_QUESTIONS:VIEW', 'SYS_QUESTIONS:VIEW')")
+    @PreAuthorize("hasAuthority('SYS_QUESTIONS:VIEW')")
     public BaseResponse<List<String>> questionTopics() {
         return BaseResponse.success(interviewService.questionTopics());
     }

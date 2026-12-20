@@ -20,6 +20,7 @@ import recruit.demo.enums.AccountType;
 import recruit.demo.entity.User;
 import recruit.demo.enums.UserStatus;
 import recruit.demo.exception.BusinessException;
+import recruit.demo.exception.ErrorCode;
 import recruit.demo.repository.UserRepository;
 import recruit.demo.service.OneTimeTokenService.Purpose;
 
@@ -73,10 +74,11 @@ class AuthServiceTest {
         when(invitations.emailOfToken("tok")).thenReturn(java.util.Optional.of("moi@x.test"));
         assertThrows(BusinessException.class, () -> service.register(new RegisterRequest("khac@x.test", "Abc12345", "tok")));
         verify(repo, never()).save(any());
+        verify(repo, never()).saveAndFlush(any());
 
-        when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(repo.saveAndFlush(any())).thenAnswer(i -> i.getArgument(0));
         service.register(new RegisterRequest("Moi@x.test", "Abc12345", "tok"));
-        verify(repo).save(org.mockito.ArgumentMatchers.argThat(u -> u.emailVerified() && !u.isRoleChosen()));
+        verify(repo).saveAndFlush(org.mockito.ArgumentMatchers.argThat(u -> u.emailVerified() && !u.isRoleChosen()));
         verify(mail, never()).sendVerification(any(), any(), any());
     }
 
@@ -118,13 +120,13 @@ class AuthServiceTest {
 
     @Test
     void registerCreatesUnverifiedUserAndSendsLinkWithoutSession() {
-        when(repo.save(any(User.class))).thenAnswer(i -> { User u = i.getArgument(0); u.setId(9); return u; });
+        when(repo.saveAndFlush(any(User.class))).thenAnswer(i -> { User u = i.getArgument(0); u.setId(9); return u; });
         when(tokens.issue(eq(Purpose.VERIFY), eq(9), any())).thenReturn("tok");
 
         RegisterResponse res = service.register(new RegisterRequest("  A@X.test ", "abc12345", null));
 
         assertEquals("a@x.test", res.getEmail());
-        verify(repo).save(argThat(u -> u.getEmailVerifiedAt() == null && u.getEmail().equals("a@x.test")));
+        verify(repo).saveAndFlush(argThat(u -> u.getEmailVerifiedAt() == null && u.getEmail().equals("a@x.test")));
         verify(mail).sendVerification("a@x.test", "a", "tok");
         verifyNoInteractions(sessionTokens);
     }
@@ -322,6 +324,7 @@ class AuthServiceTest {
         when(repo.findByGoogleSub("g-1")).thenReturn(Optional.of(linked));
         assertEquals("jwt", service.googleLogin(new GoogleLoginRequest("cred")).getToken());
         verify(repo, never()).save(any());
+        verify(repo, never()).saveAndFlush(any());
     }
 
     @Test
@@ -341,5 +344,15 @@ class AuthServiceTest {
         assertEquals(2008L, assertThrows(BusinessException.class,
                 () -> service.googleLogin(new GoogleLoginRequest("cred"))).getCode());
         verifyNoInteractions(sessionTokens);
+    }
+
+    /** Hai lượt đăng ký cùng email cùng lúc: lượt sau bị UNIQUE chặn phải nhận lỗi email đã đăng ký, không phải 500. */
+    @Test
+    void concurrentRegistrationReportsEmailTaken() {
+        when(repo.saveAndFlush(any(User.class))).thenThrow(new org.springframework.dao.DataIntegrityViolationException("x",
+                new java.sql.SQLIntegrityConstraintViolationException("Duplicate entry 'a@x.test' for key 'users.uq_users_email'")));
+        var ex = assertThrows(BusinessException.class,
+                () -> service.register(new RegisterRequest("a@x.test", "Abc12345", null)));
+        assertEquals(ErrorCode.EMAIL_ALREADY_EXISTS.getCode(), ex.getCode());
     }
 }

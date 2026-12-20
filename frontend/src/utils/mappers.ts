@@ -51,6 +51,7 @@ export function mapJob(dto: JobDto): Job {
     description: dto.description ?? "",
     requirements: dto.requirements ?? "",
     responsibilities: dto.responsibilities ?? "",
+    open: dto.status === "PUBLISHED" && (!dto.deadline || new Date(dto.deadline).getTime() > Date.now()),
   };
 }
 

@@ -13,6 +13,11 @@ public interface CvTemplateRepository extends JpaRepository<CvTemplate, Integer>
 
     Optional<CvTemplate> findFirstByDefaultTemplateTrue();
 
+    /** Khoá mọi mẫu theo thứ tự id, để việc đổi mẫu mặc định chạy lần lượt. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT t FROM CvTemplate t ORDER BY t.id")
+    List<CvTemplate> lockAll();
+
     boolean existsByNameIgnoreCase(String name);
 
     boolean existsByNameIgnoreCaseAndIdNot(String name, Integer id);

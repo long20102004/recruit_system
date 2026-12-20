@@ -333,9 +333,6 @@ export function RecruiterCandidatesPage() {
           <Button variant="soft" size="sm" to="/recruiter/matching">
             Ghép hồ sơ
           </Button>
-          <Button variant="ghost" size="sm" to="/recruiter/interviews">
-            Phỏng vấn
-          </Button>
         </SplitActions>
       </Panel>
     </RecruiterLayout>

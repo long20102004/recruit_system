@@ -31,7 +31,10 @@ export function CandidateInterviewPage() {
   const [lastAnswer,setLastAnswer] = useState<string|null>(null);
   const [evaluation,setEvaluation] = useState<EvaluationDto|null>(null);
   const [busy,setBusy] = useState(false);
-  const [count,setCount] = useState(6);
+  /** null: theo số câu nhà tuyển dụng đặt cho tin. */
+  const forJob = linkedApplication || (Number.isSafeInteger(jobId) && jobId > 0);
+  const [chosenCount,setChosenCount] = useState<number|null>(null);
+  const count = chosenCount ?? (forJob ? null : 6);
   useEffect(() => { interviewsApi.mine().then(setHistoryData).catch(e => toast(e.message)); },[toast]);
   const q = session?.questions[idx];
   async function openSession(id:number) {
@@ -48,7 +51,7 @@ export function CandidateInterviewPage() {
       const s = await interviewsApi.createSession({
         ...(targetJobId && Number.isSafeInteger(targetJobId) && targetJobId > 0 ? { jobId: targetJobId } : {}),
         ...(invitationId ? { applicationId: invitationId } : {}),
-        questionCount: count,
+        ...(chosenCount != null ? { questionCount: chosenCount } : {}),
       });
       setSession(s);setIdx(s.currentIndex);setSummary(null);setAnswer("");setLastAnswer(null);setEvaluation(null);
       setHistoryData(await interviewsApi.mine());
@@ -115,7 +118,8 @@ export function CandidateInterviewPage() {
               </div>
               <div className="field">
                 <label htmlFor="iv-count">Số câu</label>
-                <select id="iv-count" className="input" value={count} onChange={(e) => setCount(Number(e.target.value))}>
+                <select id="iv-count" className="input" value={count ?? ""} onChange={(e) => setChosenCount(e.target.value ? Number(e.target.value) : null)}>
+                  {forJob && <option value="">Theo tin tuyển dụng</option>}
                   {[3, 6, 9, 12].map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
               </div>

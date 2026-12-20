@@ -1,4 +1,4 @@
-import { api, type PageDto } from "./client";
+import { api, apiBlob, type PageDto } from "./client";
 
 export type QuestionType = "Kiến thức" | "Áp dụng" | "Tình huống";
 export const QUESTION_TYPES: QuestionType[] = ["Kiến thức", "Áp dụng", "Tình huống"];
@@ -36,9 +36,31 @@ export interface QuestionBankListParams {
   size?: number;
 }
 
+export interface QuestionImportResult {
+  total: number;
+  imported: number;
+  errors: { sheet: string; row: number | null; column: string; message: string }[];
+}
+
 const base = "/interviews/admin/questions";
 
 export const questionBankApi = {
+  async downloadTemplate() {
+    const blob = await apiBlob(`${base}/import/template`);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "mau-cau-hoi.xlsx";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  },
+  importFile(file: File, dryRun: boolean, approve: boolean) {
+    const form = new FormData();
+    form.append("file", file);
+    return api<QuestionImportResult>(`${base}/import?dryRun=${dryRun}&approve=${approve}`, { method: "POST", body: form });
+  },
   list(params?: QuestionBankListParams) {
     const query = new URLSearchParams();
     const q = params?.q?.trim();

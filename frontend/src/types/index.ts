@@ -45,6 +45,8 @@ export interface Job {
   description: string;
   requirements: string;
   responsibilities: string;
+  /** Còn nhận hồ sơ: đang đăng và chưa quá hạn nộp. */
+  open: boolean;
 }
 
 export interface MatchResult {

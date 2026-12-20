@@ -11,6 +11,7 @@ public final class NotificationConstants {
     public static final String DLQ = "notification.events.dlq";
 
     public static final String RK_APPLICATION_STATUS_CHANGED = "application.status-changed";
+    public static final String RK_APPLICATION_SUBMITTED = "application.submitted";
     public static final String RK_CV_PROCESSED = "cv.processed";
     public static final String RK_CV_IMPORT_MATCHED = "cv.import-matched";
     public static final String RK_COMPANY_REVIEWED = "company.reviewed";

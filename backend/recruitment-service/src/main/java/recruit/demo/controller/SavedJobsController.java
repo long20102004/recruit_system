@@ -23,7 +23,7 @@ public class SavedJobsController {
     public List<SavedJob> list() {
         return jdbc.query("""
                 SELECT j.id, j.title, c.name AS company, j.work_location, j.deadline,
-                       s.saved_at, j.status = 'PUBLISHED' AND j.locked_at IS NULL
+                       s.saved_at, j.status = 'PUBLISHED' AND j.locked_at IS NULL AND c.status <> 'LOCKED'
                            AND (j.deadline IS NULL OR j.deadline > CURRENT_TIMESTAMP) AS is_open
                 FROM saved_jobs s
                 JOIN jobs j ON j.id = s.job_id
@@ -54,8 +54,8 @@ public class SavedJobsController {
         if (status(jobId).get("saved")) return;
         int changed = jdbc.update("""
                 INSERT INTO saved_jobs (candidate_id, job_id)
-                SELECT p.id, j.id FROM candidate_profiles p JOIN jobs j ON j.id = ?
-                WHERE p.user_id = ? AND j.status = 'PUBLISHED' AND j.locked_at IS NULL
+                SELECT p.id, j.id FROM candidate_profiles p JOIN jobs j ON j.id = ? JOIN companies c ON c.id = j.company_id
+                WHERE p.user_id = ? AND j.status = 'PUBLISHED' AND j.locked_at IS NULL AND c.status <> 'LOCKED'
                     AND (j.deadline IS NULL OR j.deadline > CURRENT_TIMESTAMP)
                 ON DUPLICATE KEY UPDATE saved_at = saved_jobs.saved_at
                 """, jobId, userId);

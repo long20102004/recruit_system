@@ -7,7 +7,6 @@ const HOME_SCREENS: Record<UserDto["accountType"], [string, string][]> = {
     ["CAN_APPLICATIONS", "/candidate/applications"], ["CAN_INTERVIEW", "/candidate/interview"]],
   COMPANY: [["COM_HOME", "/recruiter"], ["COM_JOBS", "/recruiter/jobs"], ["COM_APPLICATIONS", "/recruiter/candidates"],
     ["COM_MATCHING", "/recruiter/matching"], ["COM_INTERVIEW_RESULTS", "/recruiter/interview-results"],
-    ["COM_QUESTIONS", "/recruiter/interviews"], ["COM_CV_SEARCH", "/recruiter/cv-search"],
     ["COM_COMPANY", "/recruiter/company"], ["COM_MEMBERS", "/recruiter/team"], ["COM_ROLES", "/recruiter/roles"]],
   SYSTEM: [["SYS_HOME", "/admin"], ["SYS_COMPANIES", "/admin/companies"], ["SYS_JOBS", "/admin/jobs"],
     ["SYS_USERS", "/admin/users"], ["SYS_QUESTIONS", "/admin/questions"], ["SYS_CV_TEMPLATES", "/admin/cv-templates"]],

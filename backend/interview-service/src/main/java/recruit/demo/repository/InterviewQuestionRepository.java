@@ -10,6 +10,8 @@ import recruit.demo.entity.InterviewQuestion;
 import java.util.List;
 
 public interface InterviewQuestionRepository extends JpaRepository<InterviewQuestion, Integer> {
+    @Query("select q.questionText from InterviewQuestion q where q.archived = false")
+    List<String> findUnarchivedQuestionTexts();
     Page<InterviewQuestion> findByArchivedFalseOrderByIdDesc(Pageable pageable);
 
     @Query(value = """

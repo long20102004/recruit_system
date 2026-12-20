@@ -61,4 +61,28 @@ class BusinessExceptionHandlerTest {
         assertThat(mapped.getTotalPages()).isEqualTo(3);
         assertThat(mapped.isLast()).isFalse();
     }
+
+    @Test
+    void wrongRequestsKeepTheirClientErrorStatus() {
+        assertThat(handler.handleGeneric(new org.springframework.web.bind.MissingServletRequestParameterException("q", "String"))
+                .getStatusCode().value()).isEqualTo(400);
+        var method = handler.handleGeneric(new org.springframework.web.HttpRequestMethodNotSupportedException("DELETE", List.of("GET")));
+        assertThat(method.getStatusCode().value()).isEqualTo(405);
+        assertThat(method.getHeaders().getFirst("Allow")).isEqualTo("GET");
+        assertThat(handler.handleTooLarge(new org.springframework.web.multipart.MaxUploadSizeExceededException(1))
+                .getStatusCode().value()).isEqualTo(413);
+        assertThat(handler.handleGeneric(new IllegalStateException("boom")).getStatusCode().value()).isEqualTo(500);
+    }
+
+    @Test
+    void databaseErrorsCausedByUserDataAreClientErrors() {
+        assertThat(status(new java.sql.DataTruncation(1, false, false, 300, 255))).isEqualTo(400);
+        assertThat(status(new java.sql.SQLIntegrityConstraintViolationException("Duplicate entry", "23000", 1062))).isEqualTo(409);
+        assertThat(status(new java.sql.SQLIntegrityConstraintViolationException("Column cannot be null", "23000", 1048))).isEqualTo(500);
+    }
+
+    private int status(java.sql.SQLException cause) {
+        return handler.handleDataIntegrity(new org.springframework.dao.DataIntegrityViolationException("x", cause))
+                .getStatusCode().value();
+    }
 }

@@ -33,5 +33,5 @@ public class RoleRequest {
     /** Ma trận đầy đủ, thay toàn bộ ma trận cũ. */
     @NotNull
     @Valid
-    private List<MatrixRowDto> rows;
+    private List<@NotNull MatrixRowDto> rows;
 }

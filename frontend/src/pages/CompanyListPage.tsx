@@ -20,7 +20,7 @@ export function CompanyListPage() {
   const [page, setPage] = useState(0);
 
   useEffect(() => {
-    listCompanies({ status: "ACTIVE" })
+    listCompanies()
       .then(setCompanies)
       .catch((e: unknown) => {
         setCompanies([]);

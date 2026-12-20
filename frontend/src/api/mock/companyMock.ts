@@ -1,4 +1,4 @@
-import { apiData } from "../client";
+import { apiData, type PageDto } from "../client";
 
 export type CompanyStatus = "ACTIVE" | "PENDING" | "REJECTED" | "LOCKED";
 
@@ -43,8 +43,8 @@ export interface CompanyDto {
   businessModel?: "IN_HOUSE" | "AGENCY" | null;
 }
 
+/** Bộ lọc danh sách công khai: API chỉ trả công ty đang hoạt động. */
 export interface CompanyListFilter {
-  status?: CompanyStatus | "ALL";
   q?: string;
   city?: string;
   industry?: string;
@@ -81,14 +81,15 @@ export async function listCompanies(filter?: CompanyListFilter): Promise<Company
   if (filter?.industry && filter.industry !== "all") qs.set("industry", filter.industry);
   if (filter?.sort) qs.set("sort", filter.sort);
 
-  const isAdminQuery = Boolean(filter?.status && filter.status !== "ACTIVE");
-  if (isAdminQuery && filter?.status) {
-    qs.set("status", filter.status);
-  }
   const query = qs.toString() ? `?${qs.toString()}` : "";
-  const path = isAdminQuery ? `/admin/companies${query}` : `/companies${query}`;
-  const items = await apiData<CompanyDto[]>(path);
+  const items = await apiData<CompanyDto[]>(`/companies${query}`);
   return (items ?? []).map(normalizeCompany);
+}
+
+/** Vài công ty đầu hàng chờ duyệt và tổng số, cho trang Tổng quan quản trị. */
+export async function listPendingCompanies(size = 5): Promise<{ items: CompanyDto[]; total: number }> {
+  const page = await apiData<PageDto<CompanyDto>>(`/admin/companies?status=PENDING&size=${size}`);
+  return { items: page.content.map(normalizeCompany), total: page.totalElements };
 }
 
 export async function getCompany(id: number): Promise<CompanyDto> {

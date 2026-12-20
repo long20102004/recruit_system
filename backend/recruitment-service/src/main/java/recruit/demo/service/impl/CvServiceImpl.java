@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import recruit.demo.cvtemplate.CvRenderService;
@@ -98,34 +99,29 @@ public class CvServiceImpl implements CvService {
      * API cũ một CV: ghi vào CV chính (chưa có thì tạo CV đầu tiên) và trả profile AI đọc được (cùng DTO với
      * /analyze-pdf). Form chỉnh sửa vẫn lấy qua {@link #mine(Integer)}.
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public recruit.demo.dto.CandidateProfileDto upload(MultipartFile file) {
         CandidateProfile candidate = requireCandidate();
         return store(candidate, mainCv(candidate.getId()).orElse(null), file, null).getProfile();
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public CvUploadResponse uploadNew(MultipartFile file, String title) {
         CandidateProfile candidate = requireCandidate();
-        if (cvDocumentRepository.countByCandidateId(candidate.getId()) >= MAX_CVS) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Mỗi ứng viên chỉ có tối đa " + MAX_CVS + " CV");
-        }
+        requireCvSlot(candidate); // Báo sớm, khỏi chạy AI; kiểm tra chốt nằm trong store.
         return store(candidate, null, file, title == null || title.isBlank() ? null : cleanTitle(title));
     }
 
     /** Tạo CV từ đầu (C04): CV trống không có file, nội dung lưu qua confirm. */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public CvDocumentDto createBlank(String title) {
         return createBlank(title, null);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public CvDocumentDto createBlank(String title, Integer templateId) {
         CandidateProfile candidate = requireCandidate();
-        long count = cvDocumentRepository.countByCandidateId(candidate.getId());
-        if (count >= MAX_CVS) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Mỗi ứng viên chỉ có tối đa " + MAX_CVS + " CV");
-        }
+        long count = lockCvSlot(candidate);
         Integer resolvedTemplateId;
         if (templateId != null) {
             CvTemplate template = cvTemplateRepository.findById(templateId)
@@ -250,7 +246,8 @@ public class CvServiceImpl implements CvService {
 
             String previousKey = null;
             if (doc == null) {
-                boolean first = cvDocumentRepository.countByCandidateId(candidate.getId()) == 0;
+                // Khoá sau khi AI chạy xong để không giữ khoá suốt thời gian trích xuất.
+                boolean first = lockCvSlot(candidate) == 0;
                 doc = cvDocumentRepository.save(CvDocument.builder()
                         .candidateId(candidate.getId()).title(title).main(first).build());
             } else {
@@ -739,6 +736,23 @@ public class CvServiceImpl implements CvService {
         if (cvId == null) throw new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy CV");
         return cvDocumentRepository.findByIdAndCandidateId(cvId, candidate.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy CV"));
+    }
+
+    private long requireCvSlot(CandidateProfile candidate) {
+        long count = cvDocumentRepository.countByCandidateId(candidate.getId());
+        if (count >= MAX_CVS) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Mỗi ứng viên chỉ có tối đa " + MAX_CVS + " CV");
+        }
+        return count;
+    }
+
+    /**
+     * Khoá dòng hồ sơ rồi mới đếm, để nhiều yêu cầu tạo CV cùng lúc phải lần lượt. Transaction gọi hàm này phải là
+     * READ_COMMITTED: với REPEATABLE READ, câu đếm sau khi có khoá vẫn đọc bản chụp cũ.
+     */
+    private long lockCvSlot(CandidateProfile candidate) {
+        candidateProfileRepository.lockByUserId(candidate.getUserId());
+        return requireCvSlot(candidate);
     }
 
     private CandidateProfile requireCandidate() {

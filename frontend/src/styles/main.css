@@ -1234,6 +1234,7 @@ textarea.cvu-input { height: auto; padding: 10px 12px; resize: vertical; line-he
 .cve-soon::before { display: none; }
 .cve-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr) 400px; gap: 24px; align-items: start; }
 .cve-nav { padding: 8px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 16px; }
+.cve-nav-item > .cvu-tiny { flex: none; }
 .cve-nav-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; font: 600 14px var(--font-body); color: var(--ink-soft); background: transparent; border: 0; border-radius: 2px; cursor: pointer; text-align: left; }
 .cve-nav-item:hover { background: var(--sky); }
 .cve-nav-item.is-active { background: var(--brand-soft); color: var(--brand-deep); }

@@ -261,4 +261,12 @@ class CvMatchSyncTest {
         assertTrue(CvMatchSync.due(3, now.minusMinutes(4), now));
         assertFalse(CvMatchSync.due(CvMatchSync.MAX_ATTEMPTS, now.minusDays(1), now));
     }
+
+    @Test
+    void chosenCityIsAddedToTheAddressOnce() {
+        assertEquals("Số 5 Lê Lợi, Đà Nẵng", CvMatchSync.fullLocation(Job.builder().workLocation("Số 5 Lê Lợi").city("Đà Nẵng").build()));
+        assertEquals("Hải Châu, đà nẵng", CvMatchSync.fullLocation(Job.builder().workLocation("Hải Châu, đà nẵng").city("Đà Nẵng").build()));
+        assertEquals("Đà Nẵng", CvMatchSync.fullLocation(Job.builder().city("Đà Nẵng").build()));
+        assertEquals("Quận 1", CvMatchSync.fullLocation(Job.builder().workLocation("Quận 1").build()));
+    }
 }

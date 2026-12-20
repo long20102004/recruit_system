@@ -74,16 +74,24 @@ class ApplicationWorkflowAndSavedJobsTest {
         when(outboxProvider.getIfAvailable()).thenReturn(outbox);
         interviews = mock(InterviewServiceClient.class);
         CvMatchMatching matching = mock(CvMatchMatching.class);
+        companyScope = mock(CompanyScope.class);
 
         appService = new ApplicationServiceImpl(identityClient, storageService, appRepo, jobRepo, candRepo, histRepo,
                 noteRepo, cvDataRepo, matchRepo, jobSkillRepo, new ObjectMapper(), cvDocRepo, outboxProvider,
-                interviews, matching);
+                interviews, matching, companyScope);
         savedJobService = new SavedJobServiceImpl(savedJobRepo, jobRepo, candRepo, jobSkillRepo, matchRepo);
 
         when(appRepo.save(any(JobApplication.class))).thenAnswer(i -> i.getArgument(0));
+        when(appRepo.saveAndFlush(any(JobApplication.class))).thenAnswer(i -> {
+            JobApplication a = i.getArgument(0);
+            a.setId(99);
+            return a;
+        });
         when(noteRepo.save(any(ApplicationNote.class))).thenAnswer(i -> i.getArgument(0));
         when(savedJobRepo.save(any(SavedJob.class))).thenAnswer(i -> i.getArgument(0));
     }
+
+    private CompanyScope companyScope;
 
     @AfterEach
     void clear() {
@@ -410,5 +418,30 @@ class ApplicationWorkflowAndSavedJobsTest {
         var detail = appService.getDetail(99);
         assertTrue(detail.hasCvFile());
         assertEquals("CV Form Java.pdf", detail.cvFileName());
+    }
+
+    private NotificationEvent eventAfterApplying() {
+        candidateReadyToApply(openJob());
+        appService.apply(5, null);
+        ArgumentCaptor<NotificationEvent> event = ArgumentCaptor.forClass(NotificationEvent.class);
+        verify(outbox).add(eq(NotificationConstants.RK_APPLICATION_SUBMITTED), event.capture());
+        return event.getValue();
+    }
+
+    @Test
+    void newApplicationNotifiesRecruiterOfTheJob() {
+        when(companyScope.creatorOrAdmins(any(Job.class))).thenReturn(List.of(10, 11));
+        NotificationEvent event = eventAfterApplying();
+        assertEquals(NotificationType.APPLICATION_RECEIVED, event.getType());
+        assertEquals(List.of(10, 11), event.getRecipientUserIds());
+        assertTrue(event.getBody().endsWith("Java"));
+        assertEquals("/recruiter/candidates/99", event.getLink());
+    }
+
+    /** identity-service lỗi không được làm hỏng việc nộp đơn. */
+    @Test
+    void newApplicationFallsBackToJobCreatorWhenMembersAreUnavailable() {
+        when(companyScope.creatorOrAdmins(any(Job.class))).thenThrow(new IllegalStateException("identity down"));
+        assertEquals(List.of(10), eventAfterApplying().getRecipientUserIds());
     }
 }

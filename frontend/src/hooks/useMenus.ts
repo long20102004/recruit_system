@@ -6,7 +6,7 @@ import { useAuth } from "../context/AuthContext";
 const KNOWN_PATHS = new Set(["/candidate", "/candidate/matching", "/candidate/cvs", "/candidate/applications",
   "/candidate/interview", "/candidate/saved", "/candidate/alerts", "/candidate/profile", "/companies", "/jobs", "/notifications",
   "/recruiter", "/recruiter/jobs", "/recruiter/candidates", "/recruiter/matching", "/recruiter/cv-imports", "/recruiter/interview-results",
-  "/recruiter/interviews", "/recruiter/cv-search", "/recruiter/company", "/recruiter/team", "/recruiter/roles",
+  "/recruiter/company", "/recruiter/team", "/recruiter/roles",
   "/admin", "/admin/companies", "/admin/jobs", "/admin/users", "/admin/questions", "/admin/cv-templates", "/admin/roles",
   "/admin/rbac/menus", "/admin/rbac/screens", "/admin/rbac/actions"]);
 
