@@ -39,6 +39,9 @@ const CITIES = [
 /** Giới hạn số câu của một phiên phỏng vấn (khớp backend). */
 const MAX_INTERVIEW_QUESTIONS = 12;
 
+/** Form nhập lương theo triệu, API và DB dùng đồng. */
+const VND_PER_MILLION = 1_000_000;
+
 export function RecruiterJobEditorPage() {
   const { id } = useParams<{ id?: string }>();
   const numericId = id ? Number(id) : null;
@@ -90,8 +93,8 @@ export function RecruiterJobEditorPage() {
         setLocation(dto.location ?? "");
         setNegotiable(dto.salaryText === "Thoả thuận");
         setSalaryInput(dto.salaryText && dto.salaryText !== "Thoả thuận" ? dto.salaryText : "");
-        setSalaryMin(dto.salaryMin != null ? String(dto.salaryMin) : "");
-        setSalaryMax(dto.salaryMax != null ? String(dto.salaryMax) : "");
+        setSalaryMin(dto.salaryMin != null ? String(dto.salaryMin / VND_PER_MILLION) : "");
+        setSalaryMax(dto.salaryMax != null ? String(dto.salaryMax / VND_PER_MILLION) : "");
         setHeadcount(dto.headcount != null ? String(dto.headcount) : "1");
         setDeadline(dto.deadline ? dto.deadline.slice(0, 10) : "");
         setDefaultInterviewQuestions(Math.min(dto.defaultInterviewQuestions ?? 5, MAX_INTERVIEW_QUESTIONS));
@@ -187,8 +190,8 @@ export function RecruiterJobEditorPage() {
       level,
       minYears,
       salaryText: salaryText.trim(),
-      salaryMin: !negotiable && parsedMin != null && Number.isFinite(parsedMin) ? parsedMin : null,
-      salaryMax: !negotiable && parsedMax != null && Number.isFinite(parsedMax) ? parsedMax : null,
+      salaryMin: !negotiable && parsedMin != null && Number.isFinite(parsedMin) ? Math.round(parsedMin * VND_PER_MILLION) : null,
+      salaryMax: !negotiable && parsedMax != null && Number.isFinite(parsedMax) ? Math.round(parsedMax * VND_PER_MILLION) : null,
       currency: "VND",
       headcount: parsedHeadcount != null && Number.isFinite(parsedHeadcount) ? parsedHeadcount : null,
       deadline: deadline ? `${deadline}T23:59:59` : null,

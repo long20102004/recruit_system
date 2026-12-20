@@ -14,8 +14,6 @@ import recruit.demo.security.UserPrincipal;
 import recruit.demo.service.SavedJobService;
 
 import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
@@ -100,7 +98,7 @@ public class SavedJobServiceImpl implements SavedJobService {
                 deriveCity(job.getWorkLocation()),
                 job.getEmploymentType() != null ? job.getEmploymentType() : "Hybrid",
                 job.getLevel() != null ? job.getLevel() : deriveLevel(job.getTitle()),
-                formatSalary(job),
+                SalaryFormatter.format(job.getSalaryMin(), job.getSalaryMax(), job.getCurrency()),
                 skills,
                 saved.getSavedAt(),
                 job.getDeadline(),
@@ -114,21 +112,6 @@ public class SavedJobServiceImpl implements SavedJobService {
         UserPrincipal principal = SecurityUtils.currentUser();
         return candidateProfileRepository.findByUserId(principal.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Candidate profile not found"));
-    }
-
-    private String formatSalary(Job job) {
-        if (job.getSalaryMin() == null && job.getSalaryMax() == null) {
-            return "Thỏa thuận";
-        }
-        DecimalFormat df = new DecimalFormat("#,###", new DecimalFormatSymbols(Locale.US));
-        String currency = job.getCurrency() != null ? job.getCurrency() : "VND";
-        if (job.getSalaryMin() != null && job.getSalaryMax() != null) {
-            return df.format(job.getSalaryMin()) + " – " + df.format(job.getSalaryMax()) + " " + currency;
-        }
-        if (job.getSalaryMin() != null) {
-            return "Từ " + df.format(job.getSalaryMin()) + " " + currency;
-        }
-        return "Đến " + df.format(job.getSalaryMax()) + " " + currency;
     }
 
     private String deriveCity(String loc) {

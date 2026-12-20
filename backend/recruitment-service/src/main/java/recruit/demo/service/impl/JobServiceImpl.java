@@ -24,8 +24,6 @@ import recruit.demo.service.JobService;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -550,7 +548,7 @@ public class JobServiceImpl implements JobService {
                 city,
                 job.getEmploymentType(),
                 level,
-                formatSalaryText(job),
+                SalaryFormatter.format(job.getSalaryMin(), job.getSalaryMax(), job.getCurrency()),
                 job.getExperienceRequired() != null ? job.getExperienceRequired() : BigDecimal.ZERO,
                 job.getStatus(),
                 hot,
@@ -575,30 +573,11 @@ public class JobServiceImpl implements JobService {
         );
     }
 
-    private String formatSalaryText(Job job) {
-        if (job.getSalaryMin() == null && job.getSalaryMax() == null) {
-            return "Thỏa thuận";
-        }
-        // Kiểu Việt Nam: dấu chấm phân cách hàng nghìn (15.000.000), không dùng dấu phẩy kiểu Anh.
-        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.US);
-        symbols.setGroupingSeparator('.');
-        symbols.setDecimalSeparator(',');
-        DecimalFormat df = new DecimalFormat("#,###", symbols);
-        String currency = job.getCurrency() != null ? job.getCurrency() : "VND";
-        if (job.getSalaryMin() != null && job.getSalaryMax() != null) {
-            return df.format(job.getSalaryMin()) + " – " + df.format(job.getSalaryMax()) + " " + currency;
-        }
-        if (job.getSalaryMin() != null) {
-            return "Từ " + df.format(job.getSalaryMin()) + " " + currency;
-        }
-        return "Đến " + df.format(job.getSalaryMax()) + " " + currency;
-    }
-
     private void parseSalaryText(String salaryText, Job job) {
         if (salaryText == null || salaryText.isBlank()) {
             return;
         }
-        String normalized = salaryText.toLowerCase(Locale.ROOT).replace(",", "");
+        String normalized = salaryText.toLowerCase(Locale.ROOT).replace(',', '.');
         if (normalized.contains("thỏa thuận") || normalized.contains("thoả thuận")) {
             return;
         }
