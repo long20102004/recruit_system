@@ -9,7 +9,6 @@ const PATHS: Record<string, string[]> = {
   interviewResults: ["M9 4h6v3H9z", "M15 5h3v16H6V5h3", "m9 14 2 2 4-4"],
   interviews: ["M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z", "M4 19a2 2 0 0 0 2 2h14", "M9 7h7", "M9 11h5"],
   questions: ["M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z", "M4 19a2 2 0 0 0 2 2h14", "M9 7h7", "M9 11h5"],
-  cvSearch: ["M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z", "m21 21-4.3-4.3"],
   cvImport: ["M12 16V4", "m7 9 5-5 5 5", "M4 16v4h16v-4"],
   company: ["M4 21V4h10v17", "M14 9h6v12", "M8 8h2", "M8 12h2", "M8 16h2", "M2 21h20"],
   companies: ["M4 21V4h10v17", "M14 9h6v12", "M2 21h20", "m7 12 2 2 3-4"],

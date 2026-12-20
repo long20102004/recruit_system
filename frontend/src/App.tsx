@@ -22,6 +22,7 @@ import { CandidateCvEditorPage } from "./pages/candidate/CandidateCvEditorPage";
 import { CandidateMatchingPage } from "./pages/candidate/CandidateMatchingPage";
 import { CandidateJobDetailPage } from "./pages/candidate/CandidateJobDetailPage";
 import { CandidateInterviewPage } from "./pages/candidate/CandidateInterviewPage";
+import { RecruiterInterviewResultsPage } from "./pages/recruiter/RecruiterInterviewResultsPage";
 import { RecruiterHomePage } from "./pages/recruiter/RecruiterHomePage";
 import { RecruiterJobsPage } from "./pages/recruiter/RecruiterJobsPage";
 import { RecruiterJobEditorPage } from "./pages/recruiter/RecruiterJobEditorPage";
@@ -29,7 +30,6 @@ import { RecruiterCandidatesPage } from "./pages/recruiter/RecruiterCandidatesPa
 import { RecruiterMatchingPage } from "./pages/recruiter/RecruiterMatchingPage";
 import { RecruiterCvImportPage } from "./pages/recruiter/RecruiterCvImportPage";
 import { RecruiterCvImportDetailPage } from "./pages/recruiter/RecruiterCvImportDetailPage";
-import { RecruiterInterviewsPage } from "./pages/recruiter/RecruiterInterviewsPage";
 import type { PermissionRequirement } from "./utils/permissions";
 import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
 // Màn dùng dữ liệu mẫu (src/api/mock), chờ nối API.
@@ -46,8 +46,6 @@ import { InvitationsPage } from "./pages/InvitationsPage";
 import { RecruiterRoleEditorPage } from "./pages/recruiter/RecruiterRoleEditorPage";
 import { RecruiterRolesPage } from "./pages/recruiter/RecruiterRolesPage";
 import { RecruiterTeamPage } from "./pages/recruiter/RecruiterTeamPage";
-import { RecruiterCvSearchPage } from "./pages/recruiter/RecruiterCvSearchPage";
-import { RecruiterInterviewResultsPage } from "./pages/recruiter/RecruiterInterviewResultsPage";
 import { RecruiterApplicationDetailPage } from "./pages/recruiter/RecruiterApplicationDetailPage";
 import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
 import { AdminCompaniesPage } from "./pages/admin/AdminCompaniesPage";
@@ -253,14 +251,6 @@ function AppRoutes() {
           </RequireAuth>
         }
       />
-      <Route
-        path="/recruiter/interviews"
-        element={
-          <RequireAuth perm="COM_QUESTIONS:VIEW">
-            <RecruiterInterviewsPage />
-          </RequireAuth>
-        }
-      />
 
       <Route
         path="/admin/users"
@@ -350,14 +340,6 @@ function AppRoutes() {
         element={
           <RequireAuth perm="COM_ROLES:VIEW">
             <RecruiterRoleEditorPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/recruiter/cv-search"
-        element={
-          <RequireAuth perm="COM_CV_SEARCH:VIEW">
-            <RecruiterCvSearchPage />
           </RequireAuth>
         }
       />

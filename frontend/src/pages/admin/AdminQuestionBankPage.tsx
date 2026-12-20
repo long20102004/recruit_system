@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { EmptyNote, Pager, RecruiterLayout, Loading } from "../../components/common";
+import { Button, EmptyNote, Pager, RecruiterLayout, Loading } from "../../components/common";
+import { QuestionImportModal } from "./QuestionImportModal";
 import { useToast } from "../../context/ToastContext";
 import { usePagedQuery } from "../../hooks/usePagedQuery";
 import {
@@ -36,6 +37,7 @@ const toDraft = (q: BankQuestion): BankQuestionInput => ({
 
 export function AdminQuestionBankPage() {
   const { toast } = useToast();
+  const [importOpen, setImportOpen] = useState(false);
   const [q, setQ] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [topic, setTopic] = useState("");
@@ -171,10 +173,10 @@ export function AdminQuestionBankPage() {
         <div>
           <h1 style={{ fontSize: 32 }}>Ngân hàng câu hỏi</h1>
           <p className="muted">
-            {data ? `${data.totalElements} câu · ${topics.length} chủ đề · rubric theo tiêu chí. Nhà tuyển dụng chỉ xem.` : "Đang tải…"}
+            {data ? `${data.totalElements} câu · ${topics.length} chủ đề · rubric theo tiêu chí.` : "Đang tải…"}
           </p>
         </div>
-        <button type="button" className="btn btn-p" onClick={startNew}>+ Thêm câu hỏi</button>
+        <div className="row" style={{ gap: 8 }}><Button variant="soft" onClick={() => setImportOpen(true)}>Nhập từ Excel</Button><button type="button" className="btn btn-p" onClick={startNew}>+ Thêm câu hỏi</button></div>
       </div>
 
       <div className="row">
@@ -328,6 +330,7 @@ export function AdminQuestionBankPage() {
           </form>
         </div>
       )}
+      {importOpen ? <QuestionImportModal onClose={() => setImportOpen(false)} onImported={(count) => { setImportOpen(false); reloadAll(); toast(`Đã nhập ${count} câu hỏi`); }} /> : null}
     </RecruiterLayout>
   );
 }

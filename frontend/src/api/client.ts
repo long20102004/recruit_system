@@ -93,6 +93,15 @@ export async function apiData<T>(path: string, options: RequestInit = {}): Promi
   return res?.data as T;
 }
 
+export async function apiBlob(path: string): Promise<Blob> {
+  const headers = new Headers();
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const res = await fetch(`${API_BASE}${path}`, { headers });
+  if (!res.ok) throw await parseError(res);
+  return res.blob();
+}
+
 async function apiText(path: string, options: RequestInit = {}): Promise<string> {
   const headers = new Headers(options.headers);
   if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
@@ -475,20 +484,12 @@ function cvForm(file: File): FormData {
 /** Ứng viên có tối đa 5 CV; không truyền cvId thì làm trên CV chính. */
 export const MAX_CANDIDATE_CVS = 5;
 
-export interface DiscoverableCvDto {
-  id: number;
-  yearsOfExperience: number | null;
-  skills: string[];
-}
-
 export const cvsApi = {
   visibility: () => api<{ open: boolean }>("/cvs/visibility"),
   setVisibility: (open: boolean) => api<{ open: boolean }>("/cvs/visibility", {
     method: "PUT",
     body: JSON.stringify({ open }),
   }),
-  search: (q: string, page: number) =>
-    api<PageDto<DiscoverableCvDto>>(`/cvs/search?${new URLSearchParams({ q, page: String(page) })}`),
   mine: (cvId?: number | null) => api<CvFormDto>(`/cvs${cvQuery(cvId)}`),
   /** API cũ: ghi vào CV chính (chưa có CV thì tạo CV đầu tiên). */
   upload: (file: File) =>
@@ -604,12 +605,6 @@ export const cvImportsApi = {
 };
 
 export const interviewsApi = {
-  questions: (params?: PageParams & { q?: string; topic?: string; level?: string }) => apiData<PageDto<QuestionDto>>(`/interviews/questions${pageQuery(params, {
-    q: params?.q?.trim() || undefined,
-    topic: params?.topic && params.topic !== "ALL" ? params.topic : undefined,
-    level: params?.level && params.level !== "ALL" ? params.level : undefined,
-  })}`),
-  questionTopics: () => apiData<string[]>("/interviews/questions/topics"),
   mine: (params?: PageParams) => apiData<PageDto<SessionDto>>(`/interviews/sessions/mine${pageQuery(params)}`),
   summary: (id: number) => api<SessionSummaryDto>(`/interviews/sessions/${id}/summary`),
   createSession: (body?: {
