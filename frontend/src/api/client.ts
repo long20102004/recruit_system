@@ -1126,8 +1126,41 @@ export interface ExplanationDto {
   /** null với ứng viên (giải thích hướng ứng viên không hiện điểm). */
   score: number | null;
   capApplied: boolean | null;
+  /** Bản văn bản thô (có mã tiêu chí, mã dòng CV): dùng khi không có `criteria`. */
   text: string;
   sections: Record<string, unknown> | null;
+  /** Từng yêu cầu của JD và bằng chứng trích từ CV (null với kết quả cũ). */
+  criteria?: ExplainCriterion[] | null;
+  /** Yếu tố đẩy điểm lên / kéo xuống (chỉ HR). */
+  contributions?: { pos: ExplainContribution[]; neg: ExplainContribution[] } | null;
+}
+
+export type CriterionState = "met" | "partial" | "not_met" | "unknown";
+
+export interface ExplainEvidence {
+  span_id: string;
+  quote: string;
+  /** Khoảng ký tự [đầu, cuối) trong `quote` khớp với yêu cầu. */
+  highlight?: [number, number][];
+  uncovered_jd_terms?: string[];
+  job?: { idx: number; title: string | null; relevance: number | null };
+}
+
+export interface ExplainCriterion {
+  criterion_id: string;
+  text: string;
+  type: string;
+  required: boolean;
+  critical: boolean;
+  status: CriterionState;
+  value: Record<string, unknown>;
+  evidence: ExplainEvidence[];
+  uncovered_jd_terms?: string[];
+}
+
+export interface ExplainContribution {
+  feature: string;
+  criterion_ids: string[];
 }
 
 export interface QuestionDto {

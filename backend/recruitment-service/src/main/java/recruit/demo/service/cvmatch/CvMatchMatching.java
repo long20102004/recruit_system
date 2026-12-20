@@ -201,7 +201,8 @@ public class CvMatchMatching {
         Object score = e.get("score");
         return new MatchingDtos.ExplanationResponse(m.getId(), audience, (String) e.get("band"), (String) e.get("band_label"),
                 "candidate".equals(audience) ? null : score instanceof Number n ? n.intValue() : null,
-                (Boolean) e.get("cap_applied"), (String) e.get("text"), e.get("sections"));
+                (Boolean) e.get("cap_applied"), (String) e.get("text"), e.get("sections"),
+                e.get("criteria"), "candidate".equals(audience) ? null : e.get("contributions"));
     }
 
     // ------------------------------------------------------------------------------------------- noi bo
