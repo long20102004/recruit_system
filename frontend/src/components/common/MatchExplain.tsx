@@ -1,5 +1,12 @@
-import { useState } from "react";
-import { matchingApi, type ExplanationDto, type MatchBand } from "../../api/client";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  matchingApi,
+  type CriterionState,
+  type ExplainCriterion,
+  type ExplainEvidence,
+  type ExplanationDto,
+  type MatchBand,
+} from "../../api/client";
 import { Button } from "./Button";
 import { Chip } from "./Chip";
 
@@ -26,7 +33,7 @@ interface MatchExplainProps {
   load?: (matchId: number) => Promise<ExplanationDto>;
 }
 
-/** Nút "Vì sao?" + nội dung giải thích (lấy lười một lần, server lưu lại). */
+/** Nút "Vì sao?" mở popup giải thích (lấy lười một lần, server lưu lại). */
 export function MatchExplain({ matchId, available = true, load }: MatchExplainProps) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<ExplanationDto | null>(null);
@@ -35,10 +42,9 @@ export function MatchExplain({ matchId, available = true, load }: MatchExplainPr
 
   if (!matchId || !available) return null;
 
-  async function toggle() {
-    const next = !open;
-    setOpen(next);
-    if (!next || data || loading) return;
+  async function show() {
+    setOpen(true);
+    if (data || loading) return;
     setLoading(true);
     setError(null);
     try {
@@ -52,14 +58,281 @@ export function MatchExplain({ matchId, available = true, load }: MatchExplainPr
 
   return (
     <div className="match-explain">
-      <Button variant="ghost" size="sm" onClick={toggle}>
-        {open ? "Ẩn giải thích" : "Vì sao?"}
-      </Button>
+      <Button variant="ghost" size="sm" onClick={show}>Vì sao?</Button>
       {open ? (
-        <div className="match-explain-body muted" style={{ whiteSpace: "pre-wrap", marginTop: ".5rem" }}>
-          {loading ? "Đang tải giải thích…" : error ? error : data?.text}
+        <ExplainModal onClose={() => setOpen(false)}>
+          {loading ? (
+            <p className="muted">Đang tải giải thích…</p>
+          ) : error ? (
+            <p className="mx-error">{error}</p>
+          ) : data ? (
+            <ExplainBody data={data} />
+          ) : null}
+        </ExplainModal>
+      ) : null}
+    </div>
+  );
+}
+
+function ExplainModal({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="mx-overlay">
+      <div className="scrim" style={{ position: "fixed" }} onClick={onClose} />
+      <div className="modal mx-modal" role="dialog" aria-modal="true" aria-labelledby="mx-title">
+        <div className="between mx-head">
+          <div>
+            <p className="kicker">Giải thích kết quả ghép</p>
+            <h2 id="mx-title" className="mx-title">Vì sao có kết quả này?</h2>
+          </div>
+          <Button variant="ghost" size="sm" onClick={onClose}>Đóng</Button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------------------------------ nội dung
+
+const KIND: Record<string, string> = {
+  responsibility: "Công việc",
+  skill_group: "Kỹ năng",
+  experience_total: "Kinh nghiệm",
+  experience_relevant: "Kinh nghiệm đúng nghề",
+  skill_duration: "Thời gian dùng kỹ năng",
+  context_duration: "Môi trường làm việc",
+  title_level: "Chức danh, cấp bậc",
+  education: "Học vấn",
+  certification: "Chứng chỉ",
+  language: "Ngoại ngữ",
+  domain: "Lĩnh vực",
+};
+
+/** Tên yếu tố của mô hình xếp hạng, viết lại cho người tuyển dụng đọc. */
+const FACTOR: Record<string, string> = {
+  core_tech_evidence: "Kinh nghiệm với công nghệ chính của vị trí",
+  required_skill_coverage: "Mức đáp ứng các kỹ năng bắt buộc",
+  preferred_skill_coverage: "Mức đáp ứng các kỹ năng ưu tiên",
+  required_skill_depth: "Thời gian dùng các kỹ năng bắt buộc, nhất là gần đây",
+  responsibility_coverage: "CV đã làm những việc mà JD mô tả",
+  responsibility_in_role: "Những việc đó được làm ở đúng vị trí nghề",
+  criteria_coverage: "Nội dung CV khớp với các yêu cầu của JD",
+  domain_match: "Kinh nghiệm trong cùng lĩnh vực",
+  relevant_experience: "Thời gian làm đúng nghề",
+  months_since_relevant: "Thời gian từ lần cuối làm đúng nghề",
+  relevant_experience_kb: "Thời gian làm trong nhóm nghề liên quan",
+  months_since_relevant_kb: "Thời gian từ lần cuối làm nhóm nghề liên quan",
+  title_match: "Chức danh gần đây so với vị trí tuyển",
+  level_fit: "Cấp bậc so với yêu cầu",
+  document_similarity: "Độ giống tổng thể giữa CV và JD",
+};
+
+const GROUPS: { key: string; title: string; states: CriterionState[]; tone: string }[] = [
+  { key: "met", title: "Đã đáp ứng", states: ["met"], tone: "ok" },
+  { key: "partial", title: "Đáp ứng một phần", states: ["partial"], tone: "near" },
+  { key: "missing", title: "Chưa thấy trong CV hoặc chưa đạt", states: ["not_met", "unknown"], tone: "warn" },
+];
+
+const CEFR = ["", "A1", "A2", "B1", "B2", "C1", "C2"];
+
+function num(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+function months(m: number): string {
+  const total = Math.round(m);
+  if (total <= 0) return "chưa có";
+  const y = Math.floor(total / 12);
+  const r = total % 12;
+  return [y ? `${y} năm` : "", r ? `${r} tháng` : ""].filter(Boolean).join(" ");
+}
+
+function ExplainBody({ data }: { data: ExplanationDto }) {
+  const criteria = data.criteria ?? [];
+  // Kết quả cũ chưa có dữ liệu theo tiêu chí: hiện văn bản gốc.
+  if (!criteria.length) {
+    return <p className="mx-plain">{data.text}</p>;
+  }
+  const hr = data.audience === "hr";
+  const required = criteria.filter((c) => c.required);
+  const metRequired = required.filter((c) => c.status === "met").length;
+  const sections = (data.sections ?? {}) as Record<string, unknown>;
+  const otherRole = new Set(
+    ((sections.other_role as { criterion_id: string }[] | undefined) ?? []).map((e) => e.criterion_id)
+  );
+  const offTopic = (sections.off_topic as { span_id: string; quote: string }[] | undefined) ?? [];
+
+  return (
+    <div className="mx-body">
+      <div className="mx-summary">
+        {data.band ? <BandBadge band={data.band} /> : null}
+        {hr && data.score != null ? <strong className="mx-score">{data.score}/100 điểm</strong> : null}
+        {required.length ? (
+          <span className="muted">
+            Đáp ứng {metRequired}/{required.length} yêu cầu bắt buộc
+          </span>
+        ) : null}
+      </div>
+      {data.capApplied ? (
+        <p className="mx-alert">
+          Điểm bị giới hạn vì CV chưa đáp ứng một điều kiện quyết định của vị trí
+          {criteria.some((c) => c.critical && c.status === "not_met") ? (
+            <>: {criteria.filter((c) => c.critical && c.status === "not_met").map((c) => `“${c.text}”`).join(", ")}</>
+          ) : null}
+          .
+        </p>
+      ) : null}
+
+      {hr && data.contributions ? <Factors pos={data.contributions.pos} neg={data.contributions.neg} /> : null}
+
+      {GROUPS.map((g) => {
+        const rows = criteria.filter((c) => g.states.includes(c.status));
+        if (!rows.length) return null;
+        return (
+          <section key={g.key} className={`mx-group mx-${g.tone}`}>
+            <h3 className="mx-group-title">
+              {g.title} <span className="muted">({rows.length})</span>
+            </h3>
+            <ul className="mx-list">
+              {rows.map((c) => (
+                <CriterionItem key={c.criterion_id} c={c} hr={hr} otherRole={otherRole.has(c.criterion_id)} />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+
+      {offTopic.length ? (
+        <details className="mx-group">
+          <summary className="mx-group-title">Những dòng trong CV ít liên quan tới vị trí này ({offTopic.length})</summary>
+          <ul className="mx-list">
+            {offTopic.map((e) => (
+              <li key={e.span_id} className="mx-quote">“{e.quote}”</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
+      <p className="help">
+        Kết quả do hệ thống tự đánh giá dựa trên nội dung CV và JD. “Chưa thấy trong CV” nghĩa là CV chưa nêu rõ,
+        không có nghĩa ứng viên không có kỹ năng đó.
+      </p>
+    </div>
+  );
+}
+
+function Factors({ pos, neg }: { pos: { feature: string }[]; neg: { feature: string }[] }) {
+  const up = pos.map((f) => FACTOR[f.feature]).filter(Boolean);
+  const down = neg.map((f) => FACTOR[f.feature]).filter(Boolean);
+  if (!up.length && !down.length) return null;
+  return (
+    <div className="mx-factors">
+      {up.length ? (
+        <div>
+          <p className="mx-factor-head mx-up">Giúp điểm cao hơn</p>
+          <ul>{up.map((t) => <li key={t}>{t}</li>)}</ul>
+        </div>
+      ) : null}
+      {down.length ? (
+        <div>
+          <p className="mx-factor-head mx-down">Kéo điểm xuống</p>
+          <ul>{down.map((t) => <li key={t}>{t}</li>)}</ul>
         </div>
       ) : null}
     </div>
   );
+}
+
+function CriterionItem({ c, hr, otherRole }: { c: ExplainCriterion; hr: boolean; otherRole: boolean }) {
+  const notes = details(c);
+  const missingWords = c.status === "partial" ? (c.uncovered_jd_terms ?? []) : [];
+  const evidence = c.evidence.slice(0, 2);
+  return (
+    <li className="mx-item">
+      <p className="mx-req">{c.text}</p>
+      <div className="mx-tags">
+        <span className="tag">{KIND[c.type] ?? "Yêu cầu"}</span>
+        <span className="tag">{c.required ? "Bắt buộc" : "Ưu tiên"}</span>
+        {c.critical ? <span className="badge b-hot">Điều kiện quyết định</span> : null}
+      </div>
+      {notes.map((n) => <p key={n} className="mx-note">{n}</p>)}
+      {missingWords.length ? (
+        <p className="mx-note">Chưa thấy trong CV phần: {missingWords.map((w) => `“${w}”`).join(", ")}</p>
+      ) : null}
+      {evidence.length ? (
+        <div className="mx-evidence">
+          <p className="mx-ev-label">Trong CV:</p>
+          {evidence.map((e) => (
+            <Quote key={e.span_id} e={e} weakRole={hr ? (e.job?.relevance ?? 1) < 0.5 : otherRole} />
+          ))}
+          {c.evidence.length > evidence.length ? (
+            <p className="tiny muted">và {c.evidence.length - evidence.length} dòng khác</p>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+/** Thông tin thêm theo loại yêu cầu (thời gian, trình độ ngoại ngữ...), viết bằng lời. */
+function details(c: ExplainCriterion): string[] {
+  const v = c.value ?? {};
+  const out: string[] = [];
+  const m = num(v.months);
+  const need = num(v.threshold);
+  if (m != null && c.type !== "language") {
+    out.push(`CV thể hiện ${months(m)}${need != null ? `, yêu cầu ${months(need)}` : ""}.`);
+    if (v.has_undated) out.push("Có công việc không ghi thời gian nên chưa tính được đầy đủ.");
+  }
+  if (c.type === "language") {
+    const got = num(v.cefr);
+    const want = num(v.threshold);
+    if (got != null) {
+      out.push(`Trình độ trong CV khoảng ${CEFR[Math.round(got)] ?? ""}${want != null ? `, yêu cầu ${CEFR[want] ?? ""}` : ""}.`);
+    }
+  }
+  if (c.type === "skill_group" && c.status === "unknown" && v.reason === "sparse") {
+    out.push("CV có ít mô tả kinh nghiệm nên chưa đủ thông tin để đánh giá.");
+  }
+  if (c.type === "education" && v.equivalent) {
+    out.push("Được tính tương đương nhờ đủ thời gian kinh nghiệm đúng nghề.");
+  }
+  return out;
+}
+
+function Quote({ e, weakRole }: { e: ExplainEvidence; weakRole: boolean }) {
+  return (
+    <div className="mx-quote">
+      <span>“{marked(e.quote, e.highlight ?? [])}”</span>
+      {e.job?.title ? (
+        <span className="tiny muted">
+          {" "}— công việc “{e.job.title}”{weakRole ? " (khác nghề với vị trí tuyển)" : ""}
+        </span>
+      ) : weakRole ? (
+        <span className="tiny muted"> — ở công việc khác nghề với vị trí tuyển</span>
+      ) : null}
+    </div>
+  );
+}
+
+/** Tô đậm phần câu trong CV khớp với yêu cầu. */
+function marked(text: string, ranges: [number, number][]): ReactNode {
+  const spans = [...ranges].filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0]);
+  if (!spans.length) return text;
+  const parts: ReactNode[] = [];
+  let pos = 0;
+  spans.forEach(([a, b], i) => {
+    if (a < pos) return;
+    if (a > pos) parts.push(text.slice(pos, a));
+    parts.push(<mark key={i}>{text.slice(a, b)}</mark>);
+    pos = b;
+  });
+  if (pos < text.length) parts.push(text.slice(pos));
+  return parts;
 }

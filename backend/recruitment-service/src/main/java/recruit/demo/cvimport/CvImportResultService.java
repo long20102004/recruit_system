@@ -83,7 +83,8 @@ public class CvImportResultService {
         Object score = explanation.get("score");
         return new MatchingDtos.ExplanationResponse(match.getId(), "hr", (String) explanation.get("band"),
                 (String) explanation.get("band_label"), score instanceof Number n ? n.intValue() : null,
-                (Boolean) explanation.get("cap_applied"), (String) explanation.get("text"), explanation.get("sections"));
+                (Boolean) explanation.get("cap_applied"), (String) explanation.get("text"), explanation.get("sections"),
+                explanation.get("criteria"), explanation.get("contributions"));
     }
 
     private static List<String> list(List<String> value) { return value == null ? List.of() : value; }
