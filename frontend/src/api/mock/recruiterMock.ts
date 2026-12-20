@@ -583,14 +583,6 @@ export interface ApplicationMatchMock {
   missingSkills: string[];
 }
 
-export interface ApplicationInterviewMock {
-  completedAt: string;
-  questionCount: number;
-  durationMinutes: number;
-  overallScore: number;
-  topics: { name: string; score: number }[];
-}
-
 export interface ApplicationHistoryItem {
   statusLabel: string;
   timestamp: string;
@@ -607,7 +599,6 @@ export interface ApplicationDetailMock {
   cvFileName?: string | null;
   cv: ApplicationCvMock;
   match: ApplicationMatchMock;
-  interview: ApplicationInterviewMock | null;
   history: ApplicationHistoryItem[];
 }
 
@@ -654,7 +645,6 @@ function toDetailMockFromDto(dto: ApplicationDetailDto): ApplicationDetailMock {
       ],
       missingSkills: [],
     },
-    interview: null,
     history: (dto.history ?? []).map((h) => ({
       statusLabel: h.statusLabel,
       timestamp: formatShortTimestamp(h.timestamp),

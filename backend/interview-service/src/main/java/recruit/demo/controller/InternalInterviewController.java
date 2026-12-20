@@ -47,7 +47,8 @@ public class InternalInterviewController {
     public RecruiterInterviewStats recruiterStats(@RequestBody recruit.demo.dto.ServiceDtos.RecruiterStatsRequest request) {
         if (request.jobIds() == null || request.jobIds().isEmpty()) return new RecruiterInterviewStats(0, null);
         LocalDateTime since = LocalDateTime.now().minusDays(Math.max(1, request.days()));
-        long completed = sessions.countByJobIdInAndStatusAndCompletedAtAfter(request.jobIds(), SessionStatus.COMPLETED, since);
+        long completed = sessions.countByJobIdInAndApplicationIdIsNotNullAndStatusAndCompletedAtGreaterThanEqual(
+                request.jobIds(), SessionStatus.COMPLETED, since);
         Double avg = evaluations.averageScoreForJobs(request.jobIds(), since);
         return new RecruiterInterviewStats(completed, avg);
     }

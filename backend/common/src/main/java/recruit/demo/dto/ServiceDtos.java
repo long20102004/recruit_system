@@ -36,7 +36,11 @@ public final class ServiceDtos {
         String seniority, Integer recruiterUserId) {}
     public record InterviewResult(Integer sessionId, java.time.LocalDateTime completedAt,
                                   int questionCount, java.math.BigDecimal averageScore,
-                                  java.util.Map<String, java.math.BigDecimal> topicScores) {}
+                                  java.util.Map<String, java.math.BigDecimal> topicScores,
+                                  java.util.List<InterviewQuestionResult> questions) {}
+    public record InterviewQuestionResult(Integer questionId, String questionText, java.math.BigDecimal score,
+                                          java.util.List<String> coveredPoints, java.util.List<String> missingPoints,
+                                          String comment) {}
     public record CompletedInterview(Integer applicationId, Integer jobId, Integer candidateUserId,
                                      Integer sessionId, java.time.LocalDateTime completedAt,
                                      java.math.BigDecimal averageScore) {}

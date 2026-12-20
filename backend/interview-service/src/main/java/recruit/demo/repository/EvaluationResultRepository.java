@@ -20,6 +20,8 @@ public interface EvaluationResultRepository extends JpaRepository<EvaluationResu
             JOIN r.sessionQuestion sq
             JOIN sq.session s
             WHERE s.jobId IN :jobIds
+              AND s.applicationId IS NOT NULL
+              AND s.status = recruit.demo.enums.SessionStatus.COMPLETED
               AND s.completedAt >= :since
             """)
     Double averageScoreForJobs(@Param("jobIds") java.util.Collection<Integer> jobIds,

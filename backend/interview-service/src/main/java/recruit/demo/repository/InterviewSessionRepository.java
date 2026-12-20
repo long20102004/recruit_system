@@ -30,5 +30,6 @@ public interface InterviewSessionRepository extends JpaRepository<InterviewSessi
     java.util.Optional<InterviewSession> findForUpdate(@org.springframework.data.repository.query.Param("id") Integer id);
 
     long countByStatus(SessionStatus status);
-    long countByJobIdInAndStatusAndCompletedAtAfter(java.util.Collection<Integer> jobIds, SessionStatus status, LocalDateTime since);
+    long countByJobIdInAndApplicationIdIsNotNullAndStatusAndCompletedAtGreaterThanEqual(
+            java.util.Collection<Integer> jobIds, SessionStatus status, LocalDateTime since);
 }

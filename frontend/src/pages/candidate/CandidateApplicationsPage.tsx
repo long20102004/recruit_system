@@ -152,8 +152,8 @@ export function CandidateApplicationsPage() {
                       <span className={b.cls}>{b.label}</span>
                     </div>
                     <div className="row" style={{ gap: 8, flex: "0 0 auto" }}>
-                      {st === "INTERVIEW" ? (
-                        <Link to={`/candidate/interview?jobId=${a.jobId}`} className="btn btn-p btn-sm">Làm phỏng vấn</Link>
+                      {a.interviewInvited ? (
+                        <Link to={`/candidate/interview?jobId=${a.jobId}&applicationId=${a.id}`} className="btn btn-p btn-sm">Phỏng vấn theo lời mời</Link>
                       ) : null}
                       {canWithdraw ? (
                         <button

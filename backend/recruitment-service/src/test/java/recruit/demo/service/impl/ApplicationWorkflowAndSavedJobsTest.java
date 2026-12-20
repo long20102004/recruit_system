@@ -37,6 +37,7 @@ import static org.mockito.Mockito.*;
 class ApplicationWorkflowAndSavedJobsTest {
 
     private IdentityClient identityClient;
+    private InterviewServiceClient interviews;
     private JobApplicationRepository appRepo;
     private JobRepository jobRepo;
     private CandidateProfileRepository candRepo;
@@ -71,7 +72,7 @@ class ApplicationWorkflowAndSavedJobsTest {
         storageService = mock(StorageService.class);
         ObjectProvider<OutboxWriter> outboxProvider = mock(ObjectProvider.class);
         when(outboxProvider.getIfAvailable()).thenReturn(outbox);
-        InterviewServiceClient interviews = mock(InterviewServiceClient.class);
+        interviews = mock(InterviewServiceClient.class);
         CvMatchMatching matching = mock(CvMatchMatching.class);
 
         appService = new ApplicationServiceImpl(identityClient, storageService, appRepo, jobRepo, candRepo, histRepo,
@@ -258,6 +259,21 @@ class ApplicationWorkflowAndSavedJobsTest {
                 .thenReturn(List.of(CvData.builder().cvId(32).candidateId(7).field("parsing_status").value("COMPLETED").build()));
 
         assertEquals(32, appService.apply(5, new recruit.demo.dto.ApplicationDtos.ApplyRequest(32, null)).cvDocumentId());
+    }
+
+    @Test
+    void interviewLookupIsScopedToTheCompanyAndUsesTheCandidateFromTheApplication() {
+        loginAs(10, AccountType.COMPANY);
+        var candidate = CandidateProfile.builder().id(7).userId(70).build();
+        var job = openJob();
+        var application = JobApplication.builder().id(99).job(job).candidate(candidate).build();
+        when(appRepo.findById(99)).thenReturn(Optional.of(application));
+        appService.latestInterview(99);
+        verify(interviews).latestResult(99, 5, 70);
+
+        job.setCompany(Company.builder().id(2).build());
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ApiException.class, () -> appService.latestInterview(99)).getStatus());
+        verifyNoMoreInteractions(interviews);
     }
 
     @Test

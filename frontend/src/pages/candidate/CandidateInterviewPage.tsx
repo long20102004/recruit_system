@@ -42,12 +42,12 @@ export function CandidateInterviewPage() {
     } catch(e) { toast(e instanceof Error ? e.message : "Không tải được phiên"); }
     finally { setBusy(false); }
   }
-  async function start() {
+  async function start(targetJobId: number | null, invitationId?: number) {
     setBusy(true);
     try {
       const s = await interviewsApi.createSession({
-        ...(Number.isSafeInteger(jobId) && jobId > 0 ? { jobId } : {}),
-        ...(linkedApplication ? { applicationId } : {}),
+        ...(targetJobId && Number.isSafeInteger(targetJobId) && targetJobId > 0 ? { jobId: targetJobId } : {}),
+        ...(invitationId ? { applicationId: invitationId } : {}),
         questionCount: count,
       });
       setSession(s);setIdx(s.currentIndex);setSummary(null);setAnswer("");setLastAnswer(null);setEvaluation(null);
@@ -95,18 +95,20 @@ export function CandidateInterviewPage() {
         <div className="wrap" style={{ paddingTop: 32, paddingBottom: 64, display: "flex", flexDirection: "column", gap: 24 }}>
           <div>
             <h1 style={{ fontSize: 34 }}>Phỏng vấn</h1>
-            <p className="muted" style={{ marginTop: 6 }}>Tự luyện với câu hỏi chọn theo kỹ năng trong JD và CV; AI chấm từng câu trả lời.</p>
+            <p className="muted" style={{ marginTop: 6 }}>Hệ thống chọn câu hỏi theo vị trí và kỹ năng trong CV, sau đó chấm từng câu trả lời.</p>
           </div>
           <section style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "flex-start" }}>
             <form className="card" style={{ flex: "1 1 360px", maxWidth: 460, display: "flex", flexDirection: "column", gap: 14 }}
-              onSubmit={(e) => { e.preventDefault(); void start(); }}>
-              <h2 style={{ fontSize: 22 }}>{linkedApplication ? "Phỏng vấn theo đơn ứng tuyển" : "Tự luyện"}</h2>
-              {linkedApplication && <p className="small muted">Nhà tuyển dụng phụ trách tin có thể xem kết quả phiên này.</p>}
+              onSubmit={(e) => { e.preventDefault(); void start(jobId, linkedApplication ? applicationId : undefined); }}>
+              <h2 style={{ fontSize: 22 }}>{linkedApplication ? "Phỏng vấn theo lời mời" : "Tự luyện"}</h2>
+              <p className="small muted">{linkedApplication
+                ? "Sau khi hoàn thành, nhà tuyển dụng của đơn này có thể xem điểm và nhận xét từng câu."
+                : "Kết quả tự luyện của bạn không chia sẻ với nhà tuyển dụng."}</p>
               <div className="field">
-                <label>Luyện cho tin</label>
+                <label>Tin tuyển dụng</label>
                 <p className="small">
                   {Number.isFinite(jobId) && jobId > 0
-                    ? <>Tin #{jobId} · <Link to="/candidate/interview" style={{ color: "var(--brand)", fontWeight: 600 }}>bỏ chọn</Link></>
+                    ? <>Tin #{jobId} · <Link to={linkedApplication ? `/candidate/interview?jobId=${jobId}` : "/candidate/interview"} style={{ color: "var(--brand)", fontWeight: 600 }}>{linkedApplication ? "Chuyển sang tự luyện riêng tư" : "Bỏ chọn"}</Link></>
                     : "Không chọn tin: dùng kỹ năng trong CV"}
                 </p>
                 <span className="help">Câu hỏi ưu tiên kỹ năng bắt buộc của JD, sau đó kỹ năng trong CV; tránh câu đã gặp gần đây.</span>
@@ -133,7 +135,9 @@ export function CandidateInterviewPage() {
                       {history.map((h) => (
                         <tr key={h.id}>
                           <td className="small">{shortDate(h.createdAt)}</td>
-                          <td style={{ fontWeight: 600 }}>{h.jobTitle ?? "Luyện theo CV"}</td>
+                          <td style={{ fontWeight: 600 }}>{h.jobTitle ?? "Luyện theo CV"}
+                            <div className="small muted">{h.applicationId != null ? "Theo lời mời" : "Tự luyện riêng tư"}</div>
+                          </td>
                           <td>{h.questions.length}</td>
                           <td><span className={STATUS_CLS[h.status] ?? "badge"}>{STATUS[h.status] ?? h.status}</span></td>
                           <td>
@@ -164,6 +168,7 @@ export function CandidateInterviewPage() {
               style={{ color: "#d8cfc2", background: "none", border: 0, cursor: "pointer", font: "inherit" }}>← Thoát</button>
             <span style={{ width: 1, height: 20, background: "#4a433c" }} />
             <p style={{ fontWeight: 650, color: "#fbf8f3" }}>{session.jobTitle ?? "Luyện theo CV"}</p>
+            <span className="small">{session.applicationId != null ? "Theo lời mời" : "Tự luyện riêng tư"}</span>
             <span className={STATUS_CLS[session.status] ?? "badge"}>{STATUS[session.status] ?? session.status}</span>
           </div>
           <div className="row" style={{ gap: 14, fontSize: 14 }}>
@@ -311,10 +316,12 @@ export function CandidateInterviewPage() {
                       <span className="badge b-plain">{summary.answeredQuestions}/{summary.totalQuestions} câu đã chấm</span>
                     </div>
                     <h1 style={{ fontSize: 28 }}>{session?.jobTitle || "Phiên luyện tập"}</h1>
-                    <p style={{ color: "var(--ink-soft)" }}>Điểm luyện tập do AI chấm tự động, dùng để tự đánh giá và ôn tập.</p>
+                    <p style={{ color: "var(--ink-soft)" }}>{session.applicationId != null
+                      ? "Nhà tuyển dụng của đơn này có thể xem kết quả phiên phỏng vấn đã hoàn thành."
+                      : "Kết quả tự luyện chỉ dùng để bạn tự đánh giá và ôn tập."}</p>
                   </div>
                   <div className="row" style={{ flex: "0 0 auto", flexDirection: "column", alignItems: "stretch" }}>
-                    <button type="button" className="btn btn-p" onClick={start} disabled={busy}>Luyện lại phiên mới</button>
+                    <button type="button" className="btn btn-p" onClick={() => void start(session.jobId)} disabled={busy}>Tự luyện lại riêng tư</button>
                     <button type="button" className="btn btn-g" onClick={exit}>Về trang phỏng vấn</button>
                   </div>
                 </section>

@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import recruit.demo.dto.AiScoringDtos;
 import recruit.demo.dto.InterviewDtos;
 import recruit.demo.dto.PageResponse;
+import recruit.demo.dto.ServiceDtos;
 import recruit.demo.entity.*;
 import recruit.demo.exception.ApiException;
 import recruit.demo.repository.*;
@@ -86,7 +87,7 @@ public class InterviewServiceImpl implements InterviewService {
         InterviewSession session = InterviewSession.builder()
                 .candidateId(context.candidateId())
                 .candidateUserId(principal.getId())
-                .recruiterUserId(context.recruiterUserId())
+                .recruiterUserId(context.applicationId() == null ? null : context.recruiterUserId())
                 .jobId(context.jobId())
                 .jobTitle(context.jobTitle())
                 .applicationId(context.applicationId())
@@ -214,8 +215,9 @@ public class InterviewServiceImpl implements InterviewService {
         var question = item.getQuestion();
         var evaluation = evaluate(response, question, item);
         response.setStatus("GRADED");
-        var graded = evaluations(session);
-        if (graded.size() == sessionQuestionRepository.findBySessionIdOrdered(session.getId()).size()) {
+        var items = sessionQuestionRepository.findBySessionIdOrdered(session.getId());
+        var graded = evaluations(items);
+        if (graded.size() == items.size()) {
             session.setStatus(SessionStatus.COMPLETED);
             session.setCompletedAt(LocalDateTime.now());
             if (session.getApplicationId() != null) session.setCompletionScore(averageScore(graded));
@@ -241,39 +243,40 @@ public class InterviewServiceImpl implements InterviewService {
 
     @Override
     @Transactional(readOnly = true)
-    public recruit.demo.dto.ServiceDtos.InterviewResult latestResult(Integer applicationId, Integer jobId,
-                                                                     Integer candidateUserId) {
+    public ServiceDtos.InterviewResult latestResult(Integer applicationId, Integer jobId, Integer candidateUserId) {
+        if (applicationId == null || jobId == null || candidateUserId == null) return null;
         return sessionRepository.findFirstByApplicationIdAndJobIdAndCandidateUserIdAndStatusOrderByCompletedAtDescIdDesc(
                 applicationId, jobId, candidateUserId, SessionStatus.COMPLETED)
-            .map(session -> {
-                var summary = summarize(session);
-                return new recruit.demo.dto.ServiceDtos.InterviewResult(
-                        session.getId(), session.getCompletedAt(), summary.totalQuestions(), summary.averageScore(),
-                        topicScores(session.getId(), summary.evaluations()));
-            })
+            .map(this::recruiterResult)
             .orElse(null);
     }
 
-    private Map<String, BigDecimal> topicScores(Integer sessionId, List<InterviewDtos.EvaluationResponse> values) {
-        var topics = new HashMap<Integer, String>();
-        for (var item : sessionQuestionRepository.findBySessionIdOrdered(sessionId)) {
-            var question = item.getQuestion();
-            topics.put(question.getId(), Objects.toString(question.getSkill(), Objects.toString(question.getTopic(), "Khác")));
-        }
+    private ServiceDtos.InterviewResult recruiterResult(InterviewSession session) {
+        var items = sessionQuestionRepository.findBySessionIdOrdered(session.getId());
+        var values = evaluations(items);
+        var questions = items.stream().map(InterviewSessionQuestion::getQuestion)
+                .collect(Collectors.toMap(InterviewQuestion::getId, q -> q));
+        var details = new ArrayList<ServiceDtos.InterviewQuestionResult>();
         var grouped = new TreeMap<String, List<InterviewDtos.EvaluationResponse>>();
         for (var value : values) {
-            grouped.computeIfAbsent(topics.getOrDefault(value.questionId(), "Khác"), key -> new ArrayList<>()).add(value);
+            var question = questions.get(value.questionId());
+            String topic = Objects.toString(question.getSkill(), Objects.toString(question.getTopic(), "Khác"));
+            grouped.computeIfAbsent(topic, key -> new ArrayList<>()).add(value);
+            details.add(new ServiceDtos.InterviewQuestionResult(question.getId(), question.getQuestionText(),
+                    value.predictedScore(), value.coveredPoints(), value.missingPoints(), value.comment()));
         }
         var scores = new LinkedHashMap<String, BigDecimal>();
         grouped.forEach((name, evaluations) -> scores.put(name, averageScore(evaluations)));
-        return scores;
+        return new ServiceDtos.InterviewResult(session.getId(), session.getCompletedAt(), items.size(),
+                averageScore(values), scores, details);
     }
 
     private InterviewDtos.SessionSummary summarize(InterviewSession session) {
         Integer id = session.getId();
-        var results = evaluations(session);
+        var items = sessionQuestionRepository.findBySessionIdOrdered(id);
+        var results = evaluations(items);
         return new InterviewDtos.SessionSummary(id, session.getStatus(),
-            sessionQuestionRepository.findBySessionIdOrdered(id).size(), results.size(), averageScore(results), results);
+            items.size(), results.size(), averageScore(results), results);
     }
 
     private static BigDecimal averageScore(List<InterviewDtos.EvaluationResponse> results) {
@@ -281,9 +284,9 @@ public class InterviewServiceImpl implements InterviewService {
             .reduce(BigDecimal.ZERO, BigDecimal::add).divide(BigDecimal.valueOf(results.size()), 2, RoundingMode.HALF_UP);
     }
 
-    private List<InterviewDtos.EvaluationResponse> evaluations(InterviewSession session) {
+    private List<InterviewDtos.EvaluationResponse> evaluations(List<InterviewSessionQuestion> items) {
         List<InterviewDtos.EvaluationResponse> result = new ArrayList<>();
-        for (var item : sessionQuestionRepository.findBySessionIdOrdered(session.getId())) {
+        for (var item : items) {
             responseRepository.findBySessionQuestionId(item.getId()).flatMap(r -> evaluationResultRepository.findByResponseId(r.getId()))
                 .ifPresent(e -> result.add(toEvaluationResponse(e,item.getQuestion().getId())));
         }
@@ -387,7 +390,7 @@ public class InterviewServiceImpl implements InterviewService {
                         sq.getQuestion().getQuestionText()
                 ))
                 .toList();
-        Set<Integer> graded = evaluations(session).stream().map(InterviewDtos.EvaluationResponse::questionId).collect(Collectors.toSet());
+        Set<Integer> graded = evaluations(sessionQuestions).stream().map(InterviewDtos.EvaluationResponse::questionId).collect(Collectors.toSet());
         int currentIndex = 0;
         while (currentIndex < items.size() && graded.contains(items.get(currentIndex).questionId())) currentIndex++;
         return new InterviewDtos.SessionResponse(
@@ -395,6 +398,7 @@ public class InterviewServiceImpl implements InterviewService {
                 session.getStatus(),
                 currentIndex,
                 session.getJobId(),
+                session.getApplicationId(),
                 session.getJobTitle() != null ? session.getJobTitle() : session.getTitle(),
                 items,
                 session.getCreatedAt()
@@ -422,7 +426,8 @@ public class InterviewServiceImpl implements InterviewService {
     private void ensureCanAccess(InterviewSession session) {
         UserPrincipal principal = SecurityUtils.currentUser();
         if (principal.hasPermission("SYS_DATA_ACCESS:VIEW") ||
-            (principal.hasPermission("COM_INTERVIEW_RESULTS:VIEW") && session.getApplicationId() != null
+            (principal.hasPermission("COM_INTERVIEW_RESULTS:VIEW") && session.getStatus() == SessionStatus.COMPLETED
+                && session.getApplicationId() != null
                 && session.getJobId() != null && principal.getCompanyId() != null
                 && recruitmentClient.canReadInterview(principal.getCompanyId(), session.getJobId()))) {
             return;
