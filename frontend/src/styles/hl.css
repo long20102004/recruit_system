@@ -396,7 +396,6 @@ button.tag{cursor:pointer;font-family:var(--font-body)}
 .cv-import-result-meter { width: 90px; height: 6px; background: var(--sky); }
 .cv-import-result-meter > span { display: block; height: 100%; background: var(--brand); }
 .cv-import-result-missing { max-width: 220px; overflow: hidden; text-overflow: ellipsis; color: var(--danger); }
-.cv-import-ranks .match-explain-body { width: min(320px, 60vw); text-align: left; overflow-wrap: anywhere; }
 .cv-import-results .cv-import-open-result { border-color: transparent; color: var(--brand); }
 .cv-import-results .cv-import-open-result:hover { color: var(--brand-deep); text-decoration: underline; }
 
@@ -450,3 +449,39 @@ html:has([aria-modal="true"]),html:has([aria-modal="true"]) body{overflow:hidden
 @keyframes loading-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.loading-spinner{animation:loading-pulse 1.4s ease-in-out infinite alternate}}
 @keyframes loading-pulse{from{opacity:.35}to{opacity:1}}
+
+/* Popup giải thích kết quả ghép CV - JD (MatchExplain). */
+.mx-overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;text-align:left;white-space:normal}
+.modal.mx-modal{width:min(760px,100%);max-height:90vh;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+.mx-head{align-items:flex-start;gap:12px}
+.mx-title{font-size:22px;margin-top:4px}
+.mx-body{display:flex;flex-direction:column;gap:18px}
+.mx-plain{white-space:pre-wrap;color:var(--ink-soft)}
+.mx-error{color:var(--danger)}
+.mx-summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.mx-score{font-size:18px;color:var(--brand)}
+.mx-alert{background:var(--danger-soft);color:var(--danger);padding:10px 14px;border-left:3px solid var(--danger)}
+.mx-factors{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;background:var(--surface);border:1px solid var(--line);padding:12px 16px}
+.mx-factors ul{margin:4px 0 0;padding-left:18px;color:var(--ink-soft)}
+.mx-factor-head{font-weight:600}
+.mx-up{color:var(--ok)}
+.mx-down{color:var(--warn)}
+.mx-group{border-top:1px solid var(--line);padding-top:12px}
+.mx-group-title{font-size:16px;font-weight:600;cursor:default}
+details.mx-group>summary{cursor:pointer}
+.mx-ok>.mx-group-title{color:var(--ok)}
+.mx-near>.mx-group-title{color:var(--brand-deep)}
+.mx-warn>.mx-group-title{color:var(--warn)}
+.mx-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
+.mx-item{display:flex;flex-direction:column;gap:6px;padding-left:12px;border-left:2px solid var(--line-strong)}
+.mx-ok .mx-item{border-left-color:var(--ok)}
+.mx-warn .mx-item{border-left-color:var(--warn)}
+.mx-req{font-weight:600;color:var(--ink)}
+.mx-tags{display:flex;flex-wrap:wrap;gap:6px}
+.mx-tags .tag,.mx-tags .badge{font-size:12px}
+.mx-note{color:var(--ink-soft);font-size:14px}
+.mx-evidence{display:flex;flex-direction:column;gap:4px}
+.mx-ev-label{font-size:13px;color:var(--muted)}
+.mx-quote{font-size:14px;color:var(--ink-soft);overflow-wrap:anywhere}
+.mx-quote mark{background:var(--gold-soft);color:var(--ink);padding:0 1px}
+@media (max-width:600px){.modal.mx-modal{padding:18px}}

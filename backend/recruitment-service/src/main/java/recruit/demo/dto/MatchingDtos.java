@@ -45,7 +45,11 @@ public final class MatchingDtos {
             Integer score,
             Boolean capApplied,
             String text,
-            Object sections
+            Object sections,
+            /** tung tieu chi JD: trang thai, bang chung trich tu CV (de giao dien trinh bay cho nguoi doc). */
+            Object criteria,
+            /** yeu to day diem len / keo xuong (chi HR). */
+            Object contributions
     ) {
     }
 
