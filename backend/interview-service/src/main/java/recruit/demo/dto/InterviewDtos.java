@@ -41,6 +41,7 @@ public final class InterviewDtos {
             SessionStatus status,
             int currentIndex,
             Integer jobId,
+            Integer applicationId,
             String jobTitle,
             List<SessionQuestionItem> questions,
             LocalDateTime createdAt

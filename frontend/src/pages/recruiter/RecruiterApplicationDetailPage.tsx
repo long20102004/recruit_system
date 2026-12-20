@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { EmptyNote, RecruiterLayout, Loading } from "../../components/common";
-import { MAX_PAGE_SIZE, applicationsApi, type ApplicationDto } from "../../api/client";
+import { applicationsApi, type ApplicationDto } from "../../api/client";
 import {
   getApplicationDetailMock,
   saveMockApplicationNote,
   updateMockApplicationStatus,
   type ApplicationDetailMock,
 } from "../../api/mock/recruiterMock";
+import { useAuth } from "../../context/AuthContext";
+import { InvitedInterviewResult } from "./InvitedInterviewResult";
 import { useToast } from "../../context/ToastContext";
 import { applicationBadge, initials, shortDate } from "../../utils/format";
 
@@ -54,7 +56,14 @@ export function RecruiterApplicationDetailPage() {
   const [loading, setLoading] = useState(true);
   const [app, setApp] = useState<ApplicationDto | null>(null);
   const [detail, setDetail] = useState<ApplicationDetailMock | null>(null);
-  const [tab, setTab] = useState<DetailTab>("cv");
+  const { can } = useAuth();
+  const canViewResults = can("COM_INTERVIEW_RESULTS:VIEW");
+  const [params, setParams] = useSearchParams();
+  const requestedTab = params.get("tab");
+  const tab = requestedTab === "interview" && canViewResults ? "interview" : requestedTab === "cover" ? "cover" : "cv";
+  function setTab(next: DetailTab) {
+    setParams({ tab: next }, { replace: true });
+  }
 
   const [nextStatus, setNextStatus] = useState("HIRED");
   const [statusNote, setStatusNote] = useState("");
@@ -78,15 +87,7 @@ export function RecruiterApplicationDetailPage() {
       }
 
       try {
-        const page = await applicationsApi.recruiter({ size: MAX_PAGE_SIZE });
-        const found = page.content.find((item) => item.id === numericId) ?? null;
-        if (!found) {
-          if (!cancelled) {
-            setApp(null);
-            setDetail(null);
-          }
-          return;
-        }
+        const found = await applicationsApi.recruiterDetail(numericId);
         const mockData = await getApplicationDetailMock({
           id: found.id,
           candidateName: found.candidateName,
@@ -264,15 +265,17 @@ export function RecruiterApplicationDetailPage() {
                 >
                   Thư giới thiệu
                 </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === "interview"}
-                  className={tab === "interview" ? "tab tab-on" : "tab"}
-                  onClick={() => setTab("interview")}
-                >
-                  Kết quả phỏng vấn
-                </button>
+                {canViewResults && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === "interview"}
+                    className={tab === "interview" ? "tab tab-on" : "tab"}
+                    onClick={() => setTab("interview")}
+                  >
+                    Kết quả phỏng vấn
+                  </button>
+                )}
               </div>
 
               {tab === "cv" ? (
@@ -351,43 +354,7 @@ export function RecruiterApplicationDetailPage() {
                       Danh sách kết quả phỏng vấn
                     </Link>
                   </div>
-                  {detail.interview ? (
-                    <>
-                      <div className="row" style={{ gap: 24 }}>
-                        <p className="disp" style={{ fontSize: 40, color: "var(--brand)" }}>
-                          {detail.interview.overallScore.toFixed(1).replace(".", ",")}
-                          <span className="small muted" style={{ fontFamily: "var(--font-body)" }}>
-                            /10
-                          </span>
-                        </p>
-                        <p className="small muted">
-                          Hoàn thành {detail.interview.completedAt} · {detail.interview.questionCount} câu ·{" "}
-                          {detail.interview.durationMinutes} phút
-                        </p>
-                      </div>
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
-                          gap: 12,
-                        }}
-                      >
-                        {detail.interview.topics.map((t) => (
-                          <div key={t.name}>
-                            <div className="between tiny" style={{ marginBottom: 4 }}>
-                              <span className="muted">{t.name}</span>
-                              <strong>{t.score.toFixed(1).replace(".", ",")}</strong>
-                            </div>
-                            <div className="meter">
-                              <span style={{ width: `${Math.min(100, t.score * 10)}%` }} />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  ) : (
-                    <EmptyNote>Ứng viên chưa hoàn thành phiên phỏng vấn nào cho đơn này.</EmptyNote>
-                  )}
+                  <InvitedInterviewResult key={app.id} applicationId={app.id} />
                 </section>
               )}
             </div>

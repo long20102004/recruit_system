@@ -772,6 +772,14 @@ export interface ApplicationInterviewDto {
   questionCount: number;
   averageScore: number | null;
   topicScores?: Record<string, number>;
+  questions?: {
+    questionId: number;
+    questionText: string;
+    score: number;
+    coveredPoints: string[];
+    missingPoints: string[];
+    comment: string | null;
+  }[];
 }
 
 export interface ApplicationDto {
@@ -1138,6 +1146,7 @@ export interface SessionDto {
   status: string;
   currentIndex: number;
   jobId: number | null;
+  applicationId: number | null;
   jobTitle: string | null;
   questions: {
     questionId: number;

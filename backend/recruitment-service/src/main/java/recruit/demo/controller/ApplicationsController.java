@@ -80,7 +80,7 @@ public class ApplicationsController {
     }
 
     @GetMapping("/recruiter/{id}/interview")
-    @PreAuthorize("hasAnyAuthority('COM_APPLICATIONS:VIEW', 'COM_INTERVIEW_RESULTS:VIEW')")
+    @PreAuthorize("hasAuthority('COM_INTERVIEW_RESULTS:VIEW')")
     public BaseResponse<recruit.demo.dto.ServiceDtos.InterviewResult> latestInterview(@PathVariable Integer id) {
         return BaseResponse.success(applicationService.latestInterview(id));
     }

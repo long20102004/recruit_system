@@ -4,6 +4,9 @@ import recruit.demo.enums.AccountType;
 import recruit.demo.enums.SessionStatus;
 import recruit.demo.enums.UserStatus;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import recruit.demo.entity.*;
@@ -31,11 +34,37 @@ class InterviewLifecycleTest {
         var user=new UserPrincipal(10,"test@example.com","","Test",AccountType.CANDIDATE,UserStatus.ACTIVE);
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user,null,user.getAuthorities()));
     }
-    @Test void lastGradedAnswerCompletesSessionAndPersistsSemanticEvidence() {
+    @Test void sameJobCanBePracticedPrivatelyEvenWithAnInvitation() {
         authenticate();
         try {
-            var session=InterviewSession.builder().id(1).candidateUserId(10).status(SessionStatus.CREATED).build();
-            var question=InterviewQuestion.builder().id(2).referenceAnswer("Reference").build();
+            when(questions.findAllById(List.of(2))).thenReturn(List.of(InterviewQuestion.builder().id(2).build()));
+            for (Integer applicationId : Arrays.asList(5, null)) {
+                when(http.interviewContext(10, 7, applicationId)).thenReturn(new ServiceDtos.InterviewContext(
+                        1, 10, 7, "Java", applicationId, List.of("Java"), List.of(), "Junior", 20));
+                var created = service().createSession(new InterviewDtos.CreateSessionRequest(7, applicationId, List.of(2), null));
+                assertEquals(applicationId, created.applicationId());
+                assertEquals(7, created.jobId());
+            }
+            var saved = org.mockito.ArgumentCaptor.forClass(InterviewSession.class);
+            verify(sessions, times(2)).save(saved.capture());
+            assertEquals(20, saved.getAllValues().get(0).getRecruiterUserId());
+            assertNull(saved.getAllValues().get(1).getRecruiterUserId());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(ints = 5)
+    void lastGradedAnswerCompletesSessionButOnlyInvitedResultsArePublished(Integer applicationId) {
+        authenticate();
+        try {
+            var session=InterviewSession.builder().id(1).candidateUserId(10).jobId(7)
+                    .applicationId(applicationId).status(SessionStatus.CREATED).build();
+            if (applicationId != null) when(http.interviewEligible(10, applicationId)).thenReturn(true);
+            var question=InterviewQuestion.builder().id(2).skill("Java").questionText("Java question")
+                    .referenceAnswer("Reference").build();
             var item=InterviewSessionQuestion.builder().id(3).session(session).question(question).maxScore(BigDecimal.TEN).build();
             when(sessions.findForUpdate(1)).thenReturn(Optional.of(session));
             when(sessions.findById(1)).thenReturn(Optional.of(session));
@@ -58,6 +87,21 @@ class InterviewLifecycleTest {
             assertNull(saved.get().getCorrectnessScore());
             assertEquals(1,service().getSession(1).currentIndex());
             assertEquals(new BigDecimal("8.25"),service().summary(1).averageScore());
+            assertEquals(applicationId, service().getSession(1).applicationId());
+            if (applicationId == null) {
+                assertNull(session.getCompletionScore());
+                assertNull(service().latestResult(null, 7, 10));
+                verifyNoInteractions(http);
+            } else {
+                assertEquals(new BigDecimal("8.25"), session.getCompletionScore());
+                when(sessions.findFirstByApplicationIdAndJobIdAndCandidateUserIdAndStatusOrderByCompletedAtDescIdDesc(
+                        applicationId, 7, 10, SessionStatus.COMPLETED)).thenReturn(Optional.of(session));
+                var report = service().latestResult(applicationId, 7, 10);
+                assertEquals(session.getCompletionScore(), report.averageScore());
+                assertEquals(report.averageScore(), report.topicScores().get("Java"));
+                assertEquals(List.of(new ServiceDtos.InterviewQuestionResult(2, "Java question",
+                        report.averageScore(), List.of("Covered"), List.of(), "Feedback")), report.questions());
+            }
             assertEquals(409,assertThrows(ApiException.class,()->service().submitAndEvaluate(1,new InterviewDtos.SubmitResponseRequest(2,"Again"))).getStatus().value());
         } finally { SecurityContextHolder.clearContext(); }
     }
@@ -68,6 +112,26 @@ class InterviewLifecycleTest {
             verifyNoInteractions(ai);
         } finally { SecurityContextHolder.clearContext(); }
     }
+    @Test void recruiterCannotReadPrivateOrUnfinishedSessionsForTheirOwnJob() {
+        var recruiter = new UserPrincipal(20, "recruiter@example.com", "", "Recruiter",
+                AccountType.COMPANY, UserStatus.ACTIVE, null, Set.of("COM_INTERVIEW_RESULTS:VIEW")).withCompany(3);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(recruiter, null, recruiter.getAuthorities()));
+        try {
+            when(sessions.findById(1)).thenReturn(Optional.of(InterviewSession.builder().id(1).candidateUserId(10)
+                    .recruiterUserId(20).jobId(7).status(SessionStatus.COMPLETED).build()));
+            when(sessions.findById(2)).thenReturn(Optional.of(InterviewSession.builder().id(2).candidateUserId(10)
+                    .recruiterUserId(20).jobId(7).applicationId(5).status(SessionStatus.CREATED).build()));
+            for (int id : List.of(1, 2)) {
+                assertEquals(403, assertThrows(ApiException.class, () -> service().summary(id)).getStatus().value());
+                assertEquals(403, assertThrows(ApiException.class, () -> service().getSession(id)).getStatus().value());
+            }
+            verifyNoInteractions(http, items, responses, evaluations);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
     @Test void recruiterLosesAccessWhenCompanyMembershipIsRemoved() {
         var recruiter = new UserPrincipal(20, "recruiter@example.com", "", "Recruiter",
                 AccountType.COMPANY, UserStatus.ACTIVE, null, Set.of("COM_INTERVIEW_RESULTS:VIEW")).withCompany(3);
