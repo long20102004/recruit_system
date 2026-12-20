@@ -362,35 +362,46 @@ export function RecruiterApplicationDetailPage() {
             <aside style={{ flex: "1 1 320px", maxWidth: 380, display: "flex", flexDirection: "column", gap: 16 }}>
               <section className="card stack" style={{ gap: 10 }}>
                 <h4>Điểm phù hợp</h4>
-                <p className="disp" style={{ fontSize: 40, color: "var(--brand)" }}>
-                  {detail.match.overallPercent}%
-                </p>
-                {detail.match.breakdown.map((m) => (
-                  <div
-                    key={m.label}
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "100px 1fr 40px",
-                      gap: 10,
-                      alignItems: "center",
-                      fontSize: 13,
-                    }}
-                  >
-                    <span>{m.label}</span>
-                    <div className="meter">
-                      <span style={{ width: `${m.percent}%` }} />
-                    </div>
-                    <strong style={{ textAlign: "right" }}>{m.percent}%</strong>
-                  </div>
-                ))}
-                {detail.match.missingSkills.length > 0 ? (
-                  <p className="small">
-                    Thiếu:{" "}
-                    <strong style={{ color: "var(--warn)" }}>
-                      {detail.match.missingSkills.join(", ")}
-                    </strong>
-                  </p>
-                ) : null}
+                {detail.match ? (
+                  <>
+                    <p className="disp" style={{ fontSize: 40, color: "var(--brand)" }}>
+                      {detail.match.overallPercent}%
+                    </p>
+                    {detail.match.breakdown.map((m) => (
+                      <div
+                        key={m.label}
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "100px 1fr 40px",
+                          gap: 10,
+                          alignItems: "center",
+                          fontSize: 13,
+                        }}
+                      >
+                        <span>{m.label}</span>
+                        <div className="meter">
+                          <span style={{ width: `${m.percent}%` }} />
+                        </div>
+                        <strong style={{ textAlign: "right" }}>{m.percent}%</strong>
+                      </div>
+                    ))}
+                    {detail.match.missingSkills.length > 0 ? (
+                      <p className="small">
+                        Thiếu:{" "}
+                        <strong style={{ color: "var(--warn)" }}>
+                          {detail.match.missingSkills.join(", ")}
+                        </strong>
+                      </p>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <p className="disp" style={{ fontSize: 24 }}>Chưa chấm</p>
+                    <p className="small muted">
+                      Chạy <Link to="/recruiter/matching" style={{ color: "var(--brand)", fontWeight: 600 }}>xếp hạng matching</Link> cho tin này để có điểm.
+                    </p>
+                  </>
+                )}
               </section>
 
               <section className="card stack" style={{ gap: 10 }}>

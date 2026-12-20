@@ -187,14 +187,16 @@ class AdminCvTemplateServiceTest {
         CvTemplate nextDefault = CvTemplate.builder()
                 .id(2).name("Modern").status(CvTemplateStatus.ACTIVE).defaultTemplate(false).build();
 
-        when(cvTemplateRepository.findById(2)).thenReturn(Optional.of(nextDefault));
-        when(cvTemplateRepository.findFirstByDefaultTemplateTrue()).thenReturn(Optional.of(oldDefault));
+        CvTemplate strayDefault = CvTemplate.builder()
+                .id(3).name("Classic").status(CvTemplateStatus.ACTIVE).defaultTemplate(true).build();
+        when(cvTemplateRepository.lockAll()).thenReturn(List.of(oldDefault, nextDefault, strayDefault));
         when(cvTemplateRepository.saveAndFlush(any(CvTemplate.class))).thenAnswer(inv -> inv.getArgument(0));
         when(cvTemplateRepository.save(any(CvTemplate.class))).thenAnswer(inv -> inv.getArgument(0));
         when(cvDocumentRepository.countByTemplateId(2)).thenReturn(0L);
 
         AdminCvTemplateDto res = service.setDefault(2);
         assertFalse(oldDefault.isDefaultTemplate());
+        assertFalse(strayDefault.isDefaultTemplate());
         assertTrue(res.isDefaultTemplate());
         verify(cvTemplateRepository).saveAndFlush(oldDefault);
     }
@@ -237,7 +239,7 @@ class AdminCvTemplateServiceTest {
     void setDefaultRejectsHiddenTemplateAndPreviewPdfGeneratesForSeededConfig() {
         CvTemplate hidden = CvTemplate.builder()
                 .id(3).name("Hidden").status(CvTemplateStatus.HIDDEN).build();
-        when(cvTemplateRepository.findById(3)).thenReturn(Optional.of(hidden));
+        when(cvTemplateRepository.lockAll()).thenReturn(List.of(hidden));
 
         ApiException ex = assertThrows(ApiException.class, () -> service.setDefault(3));
         assertEquals(HttpStatus.CONFLICT, ex.getStatus());

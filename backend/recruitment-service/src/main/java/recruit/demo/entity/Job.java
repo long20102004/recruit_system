@@ -1,5 +1,6 @@
 package recruit.demo.entity;
 
+import recruit.demo.enums.CompanyStatus;
 import recruit.demo.enums.JobStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -78,8 +79,14 @@ public class Job {
     @Column(name = "lock_note", length = 1000)
     private String lockNote;
 
+    /** Công ty bị admin khoá thì mọi tin của công ty ngừng hiện và ngừng nhận đơn; mở khoá là dùng lại được ngay. */
+    public boolean isCompanyLocked() {
+        return company != null && company.getStatus() == CompanyStatus.LOCKED;
+    }
+
     public boolean isOpenForApplications() {
-        return lockedAt == null && status == JobStatus.PUBLISHED && (deadline == null || deadline.isAfter(LocalDateTime.now()));
+        return lockedAt == null && status == JobStatus.PUBLISHED && !isCompanyLocked()
+                && (deadline == null || deadline.isAfter(LocalDateTime.now()));
     }
 
     @Column(name = "posted_at")

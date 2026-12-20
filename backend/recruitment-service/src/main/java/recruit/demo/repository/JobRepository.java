@@ -14,6 +14,11 @@ import java.util.List;
 
 public interface JobRepository extends JpaRepository<Job, Integer> {
 
+    /** Nạp sẵn công ty: Job.isOpenForApplications() cần trạng thái công ty, kể cả khi gọi ngoài transaction (ghép CV theo đợt). */
+    @Override
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "company")
+    java.util.Optional<Job> findById(Integer id);
+
     @Query(value = """
             SELECT j FROM Job j
             JOIN FETCH j.company
@@ -46,6 +51,9 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
             """)
     List<Object[]> countMine(@Param("companyId") Integer companyId, @Param("keyword") String keyword);
 
+    @Query("SELECT j.id FROM Job j WHERE j.company.id = :companyId AND j.status = recruit.demo.enums.JobStatus.PUBLISHED")
+    List<Integer> findPublishedIds(@Param("companyId") Integer companyId);
+
     long countByCompanyIdAndStatus(Integer companyId, JobStatus status);
 
     @Query("SELECT j.id FROM Job j WHERE j.company.id = :companyId")
@@ -67,7 +75,8 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
      */
     String SEARCH_WHERE = """
             WHERE (:status IS NULL OR j.status = :status)
-              AND j.lockedAt IS NULL
+              AND j.lockedAt IS NULL AND j.company.status <> recruit.demo.enums.CompanyStatus.LOCKED
+              AND (j.deadline IS NULL OR j.deadline > CURRENT_TIMESTAMP)
               AND (:keyword IS NULL OR LOWER(j.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(j.description) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(j.company.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
@@ -154,6 +163,7 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
     @Query("""
             SELECT js.job.id FROM JobSkill js
             WHERE js.job.id <> :jobId AND js.job.status = :status AND js.job.lockedAt IS NULL
+                AND js.job.company.status <> recruit.demo.enums.CompanyStatus.LOCKED
                 AND (js.job.deadline IS NULL OR js.job.deadline > CURRENT_TIMESTAMP)
                 AND js.skill.id IN (SELECT source.skill.id FROM JobSkill source WHERE source.job.id = :jobId)
             GROUP BY js.job.id
@@ -165,6 +175,7 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
 
     @Query("""
             SELECT j FROM Job j WHERE j.company.id = :companyId AND j.status = :status AND j.lockedAt IS NULL
+              AND j.company.status <> recruit.demo.enums.CompanyStatus.LOCKED
               AND (j.deadline IS NULL OR j.deadline > CURRENT_TIMESTAMP)
             ORDER BY j.postedAt DESC, j.id DESC
             """)
@@ -173,6 +184,7 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
     @Query("""
             SELECT j FROM Job j WHERE j.company.id = :companyId
               AND j.status = recruit.demo.enums.JobStatus.PUBLISHED AND j.lockedAt IS NULL
+              AND j.company.status <> recruit.demo.enums.CompanyStatus.LOCKED
               AND (j.deadline IS NULL OR j.deadline > CURRENT_TIMESTAMP)
             ORDER BY j.postedAt DESC, j.id DESC
             """)

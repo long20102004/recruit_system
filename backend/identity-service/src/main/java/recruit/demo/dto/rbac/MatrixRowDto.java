@@ -16,5 +16,5 @@ public class MatrixRowDto {
     @NotNull
     private Integer screenId;
     @NotNull
-    private List<String> actions;
+    private List<@NotNull String> actions;
 }

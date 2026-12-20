@@ -43,6 +43,7 @@ public class CompanyServiceImpl implements CompanyService {
     private final IdentityClient identityClient;
     private final StorageService storageService;
     private final ObjectProvider<OutboxWriter> outboxWriter;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     private static final java.util.Set<String> IMAGE_TYPES = java.util.Set.of("image/png", "image/jpeg", "image/webp");
     private static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024;
@@ -352,6 +353,7 @@ public class CompanyServiceImpl implements CompanyService {
         c.setStatus(CompanyStatus.LOCKED);
         c.setRejectReason(isBlank(reason) ? "Bị khoá bởi quản trị viên." : reason.trim());
         companyRepository.save(c);
+        resyncJobs(id);
         recordAdminAudit("LOCK_COMPANY", "Khoá công ty", "badge b-danger", c.getName());
         return toDto(c, null);
     }
@@ -366,8 +368,15 @@ public class CompanyServiceImpl implements CompanyService {
         c.setStatus(CompanyStatus.ACTIVE);
         c.setRejectReason(null);
         companyRepository.save(c);
+        resyncJobs(id);
         recordAdminAudit("UNLOCK_COMPANY", "Mở khoá công ty", "badge b-ok", c.getName());
         return toDto(c, null);
+    }
+
+    /** Dịch vụ ghép việc giữ bản sao trạng thái tin: khoá / mở công ty phải đóng / mở lại các tin đang đăng ở đó. */
+    private void resyncJobs(Integer companyId) {
+        jobRepository.findPublishedIds(companyId)
+                .forEach(jobId -> events.publishEvent(new recruit.demo.service.cvmatch.CvMatchEvents.JobChanged(jobId)));
     }
 
     @Override

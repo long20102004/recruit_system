@@ -133,9 +133,9 @@ public class JobServiceImpl implements JobService {
     @Override
     @Transactional(readOnly = true)
     public JobDtos.JobResponse getById(Integer id) {
-        // API công khai: tin nháp và tin bị khoá coi như không tồn tại. Chủ tin xem qua getOwn, admin qua danh sách quản trị.
+        // API công khai: tin nháp, tin bị khoá và tin của công ty bị khoá coi như không tồn tại. Chủ tin xem qua getOwn, admin qua danh sách quản trị.
         Job job = jobRepository.findById(id)
-                .filter(j -> j.getLockedAt() == null && j.getStatus() != JobStatus.DRAFT && j.getStatus() != JobStatus.LOCKED)
+                .filter(j -> j.getLockedAt() == null && !j.isCompanyLocked() && j.getStatus() != JobStatus.DRAFT && j.getStatus() != JobStatus.LOCKED)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tin tuyển dụng."));
         return toResponse(job);
     }

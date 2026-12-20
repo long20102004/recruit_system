@@ -211,15 +211,17 @@ public class AdminCvTemplateService {
 
     @Transactional
     public AdminCvTemplateDto setDefault(Integer id) {
-        CvTemplate target = findOrThrow(id);
+        // Khoá trước khi đọc: hai yêu cầu cùng lúc không được để lại hai mẫu mặc định. Bỏ cờ của mọi mẫu khác nên
+        // dữ liệu đã lỡ có hai mẫu mặc định cũng được sửa.
+        List<CvTemplate> all = cvTemplateRepository.lockAll();
+        CvTemplate target = all.stream().filter(t -> t.getId().equals(id)).findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy mẫu CV"));
         if (target.getStatus() != CvTemplateStatus.ACTIVE) {
             throw new ApiException(HttpStatus.CONFLICT, "Chỉ có thể đặt mẫu đang hoạt động làm mặc định");
         }
-        cvTemplateRepository.findFirstByDefaultTemplateTrue().ifPresent(prev -> {
-            if (!prev.getId().equals(id)) {
-                prev.setDefaultTemplate(false);
-                cvTemplateRepository.saveAndFlush(prev);
-            }
+        all.stream().filter(t -> t.isDefaultTemplate() && !t.getId().equals(id)).forEach(t -> {
+            t.setDefaultTemplate(false);
+            cvTemplateRepository.saveAndFlush(t);
         });
         target.setDefaultTemplate(true);
         target = cvTemplateRepository.save(target);

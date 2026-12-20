@@ -8,6 +8,9 @@
   --font-display:"Fraunces",Georgia,serif;--font-body:"Be Vietnam Pro",system-ui,sans-serif;
 }
 *,*::before,*::after{box-sizing:border-box}
+/* Chữ dài viết liền (tiêu đề tin, tên file) tự xuống dòng; bảng thì cuộn trong khung nên giữ độ rộng cột. */
+.hl{overflow-wrap:anywhere}
+.hl table{overflow-wrap:break-word}
 .hl{font-family:var(--font-body);color:var(--ink);background:var(--bg);line-height:1.55;font-size:15px;min-height:100%}
 .hl h1,.hl h2,.hl h3,.hl h4,.disp{font-family:var(--font-display);font-weight:650;letter-spacing:-.02em;line-height:1.15;margin:0;color:var(--ink)}
 .hl h1{font-size:44px}.hl h2{font-size:28px}.hl h3{font-size:20px}.hl h4{font-size:16px}

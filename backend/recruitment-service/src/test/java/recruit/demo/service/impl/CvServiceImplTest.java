@@ -69,6 +69,7 @@ class CvServiceImplTest {
     private HtmlPdfRenderer pdfRenderer;
     private CvServiceImpl service;
 
+    private CandidateProfileRepository candidates;
     private final CandidateProfile candidate = CandidateProfile.builder().id(7).userId(70).build();
 
     @BeforeEach
@@ -76,7 +77,7 @@ class CvServiceImplTest {
     void setUp() {
         identity = mock(IdentityClient.class);
         cvData = mock(CvDataRepository.class);
-        CandidateProfileRepository candidates = mock(CandidateProfileRepository.class);
+        candidates = mock(CandidateProfileRepository.class);
         SettingService settings = mock(SettingService.class);
         extraction = mock(CvExtractionModule.class);
         docs = mock(CvDocumentRepository.class);
@@ -459,6 +460,29 @@ class CvServiceImplTest {
         assertEquals(HttpStatus.BAD_REQUEST,
                 assertThrows(ApiException.class, () -> service.createBlank(null)).getStatus());
         verify(docs, never()).save(any());
+    }
+
+    @Test
+    void createBlankLocksCandidateBeforeCounting() {
+        when(docs.countByCandidateId(7)).thenReturn((long) CvService.MAX_CVS);
+
+        assertThrows(ApiException.class, () -> service.createBlank(null));
+
+        var order = inOrder(candidates, docs);
+        order.verify(candidates).lockByUserId(70);
+        order.verify(docs).countByCandidateId(7);
+    }
+
+    @Test
+    void uploadNewRechecksLimitAfterExtraction() {
+        // Còn chỗ lúc bắt đầu, nhưng trong lúc AI chạy thì yêu cầu khác đã lấy mất chỗ cuối.
+        when(docs.countByCandidateId(7)).thenReturn(4L, (long) CvService.MAX_CVS);
+        var file = new MockMultipartFile("file", "cv.pdf", "application/pdf", new byte[]{1});
+
+        assertEquals(HttpStatus.BAD_REQUEST,
+                assertThrows(ApiException.class, () -> service.uploadNew(file, null)).getStatus());
+        verify(docs, never()).save(any());
+        verifyNoInteractions(storage);
     }
 
     @Test
