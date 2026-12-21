@@ -15,6 +15,7 @@ class SkillRelations:
         self.same, self.parent_child, self.sibling = same, parent_child, sibling
         self.parents = {sid: set(s.parents) for sid, s in snapshot.skills.items()}
         self.cats = {sid: set(s.categories_sibling_ok) for sid, s in snapshot.skills.items()}
+        self.types = {sid: s.type for sid, s in snapshot.skills.items()}   # technology | concept
 
     @classmethod
     def from_config(cls, snapshot: KBSnapshot, rel_cfg) -> "SkillRelations":

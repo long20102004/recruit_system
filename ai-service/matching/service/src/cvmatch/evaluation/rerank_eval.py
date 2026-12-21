@@ -464,7 +464,7 @@ def use_f1(scores, crit_ids, *, selected=None):
 def replacement_features(conn, cfg, snapshot, rows, token_loader, *, variants, ref_ym):
     from cvmatch.rerank.v2 import load_criteria
     from cvmatch.core.kb.rel import RoleRelV2, SkillRelations
-    from cvmatch.rerank.v2.bertscore_core import score_top_k, scored_ids
+    from cvmatch.rerank.v2.bertscore_core import score_top_k, scored_ids, title_level_words
     from cvmatch.rerank.v2.facts import load_cv_facts
     from cvmatch.rerank.v2.features import extract
     from cvmatch.rerank.v2.schema import BERT_FEATURES
@@ -484,7 +484,8 @@ def replacement_features(conn, cfg, snapshot, rows, token_loader, *, variants, r
         jt, ct = token_loader(jd, record, cv_ids)
         limit = cfg.rerank.timeline.title_last_n
         for code in variants:
-            scores = score_top_k(jt, crit_ids, ct, title_last_n=limit, align=False)
+            scores = score_top_k(jt, crit_ids, ct, title_last_n=limit, align=False,
+                                  level_words=title_level_words(cfg))
             if code == "R7":
                 scores = use_f1(scores, crit_ids, selected=responsibility_ids)
             for row in batch:

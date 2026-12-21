@@ -226,3 +226,29 @@ def test_skill_unknown_reason_and_equivalent_position(cfg, kb_mini):
     assert st["XR02"].status == "unknown"            # vai tro ghi rieng nhung chua phan loai -> khong doan
     long = hard_status(crit, cv(3, group, "2020-01"), cfg=cfg, snapshot=kb_mini, ref_ym="2026-12")
     assert long["XR01"].status == "met"
+
+
+def test_title_level_words_are_dropped():
+    """title_drop_level: bo token tu cap bac truoc khi so chuc danh (Senior QA khong con khop Senior Java nho chu Senior)."""
+    from cvmatch.rerank.v2.bertscore_core import level_phrases, without_phrases
+
+    toks = ["▁Senior", "▁Java", "▁Develop", "er"]
+    blk = TokenBlock("T", np.eye(4, 8, dtype=np.float32), toks, [(0, 6), (7, 11), (12, 19), (19, 21)])
+    phrases = level_phrases(None, type("P", (), {"level_aliases": {"senior": 4}, "entry_level_keywords": ["thuc tap sinh"]})())
+    out = without_phrases(blk, phrases)
+    assert out.tokens == ["▁Java", "▁Develop", "er"] and out.emb.shape == (3, 8)
+    only = TokenBlock("T", np.eye(1, 8, dtype=np.float32), ["▁Senior"], [(0, 6)])
+    assert without_phrases(only, phrases).tokens == ["▁Senior"]               # bo het -> giu nguyen
+    vi = TokenBlock("T", np.eye(4, 8, dtype=np.float32), ["▁Thực", "▁tập", "▁sinh", "▁Java"], [])
+    assert without_phrases(vi, phrases).tokens == ["▁Java"]                    # cum nhieu tu, co dau
+
+
+def test_core_tech_types_skip_concepts():
+    from cvmatch.rerank.v2.features import _core_option
+
+    t = Criterion("T", "title_level", True, object_concepts=["EN"])
+    s1 = Criterion("S01", "skill_group", True, object_concepts=["EN"], fields={"options": [{"concept_id": "EN"}]})
+    s2 = Criterion("S02", "skill_group", True, object_concepts=["JAVA"], fields={"options": [{"concept_id": "JAVA"}]})
+    types = {"EN": "concept", "JAVA": "technology"}
+    assert _core_option([t, s1, s2], [s1, s2])["concept_id"] == "EN"                      # 6.0: moi loai
+    assert _core_option([t, s1, s2], [s1, s2], types, ["technology"])["concept_id"] == "JAVA"

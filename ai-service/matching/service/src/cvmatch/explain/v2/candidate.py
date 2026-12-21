@@ -6,6 +6,8 @@ from cvmatch.rerank.v2.bertscore_core import CvScores
 from cvmatch.rerank.v2.relevance import evidence_role_weight
 from cvmatch.rerank.v2.responsibility import SpanMeta
 
+_CANDIDATE_VALUE_KEYS = {"studying", "expected_end_ym", "role_group", "kind", "title"}
+
 
 def build_candidate_analysis(criteria: list[Criterion], statuses: dict[str, CriterionStatus],
                              spans: dict[str, SpanMeta], *, cfg, scores: CvScores | None = None,
@@ -16,7 +18,8 @@ def build_candidate_analysis(criteria: list[Criterion], statuses: dict[str, Crit
                           matcher=matcher, degraded=degraded)
     thresholds = cfg.rerank.bertscore.thresholds
     for row in rows:
-        row["value"] = {}            # ung vien khong thay so lieu mo hinh
+        # ung vien khong thay so lieu mo hinh; chi giu su kien doc tu CV de viet ghi chu (dang hoc, nhom nghe)
+        row["value"] = {k: v for k, v in row["value"].items() if k in _CANDIDATE_VALUE_KEYS}
     off_topic, other_role = [], []
     if not degraded and scores is not None and scores.P.size:
         off_topic = [{"span_id": sid, "quote": spans[sid].text_raw}

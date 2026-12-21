@@ -119,7 +119,10 @@ def _clean_lines(rec: JdRecord, source: str, ctx: PrepContext):
                 required = source != "preferred" and not preferred_header
                 continue
             generic = ctx.patterns.generic_resp.search(_fold(raw))
-            if not raw or skip or raw in noise or (generic and generic == folded.rstrip(".!")):
+            # Doan van mo ta (se tach cau o step_criteria): loc nhieu theo tung cau, khong bo ca doan vi mot cau
+            limit = ctx.cfg.prep.jd.split_min_words
+            paragraph = source == "responsibilities" and limit is not None and n_words(raw) > limit
+            if not raw or skip or (raw in noise and not paragraph) or (generic and generic == folded.rstrip(".!")):
                 continue
             yield idx, raw, required and not _PREF_RE.search(folded)
 
@@ -420,7 +423,10 @@ def step_criteria(rec: JdRecord, ctx: PrepContext) -> JdRecord:
             if source == "responsibilities":
                 limit = ctx.cfg.prep.jd.split_min_words
                 sentences = _split_sentences(raw) if limit is not None and n_words(raw) > limit else [raw]
+                noise = _noise(ctx.cfg.pattern_path("jd_noise"))
                 for sentence in sentences:
+                    if sentence in noise:
+                        continue
                     if n_words(sentence) >= ctx.cfg.prep.bullet.min_words and not ctx.patterns.is_generic_resp(sentence):
                         responsibility(sentence, required, source, idx)
                 continue
@@ -454,6 +460,11 @@ def step_criteria(rec: JdRecord, ctx: PrepContext) -> JdRecord:
             for fields in language_requirements([raw], ctx.language_tests):
                 add("language", to_raw(raw, keep_newlines=False), True,
                     {k: fields[k] for k in ("lang", "cefr", "text")})
+    # `description` (doan "Mo ta cong viec" cua HireLens, van tu do): chi them vao van ban truy hoi, KHONG sinh tieu chi
+    # (khac `summary` cua dataset: co tinh khong dua vao truy hoi). Van tu do co
+    # cau gioi thieu / doi ngu / phuc loi, khong tach chac chan thanh yeu cau duoc; yeu cau lay tu cac o co cau truc.
+    if description := to_raw(rec.raw_json.get("description") or "", keep_newlines=False).strip():
+        query["description"] = [description]
     rec.criteria = criteria
     rec.skill_requirements = postings
     rec.query_text_v2 = "\n".join(f"{label}: {' · '.join(dict.fromkeys(values))}" for label, values in query.items())

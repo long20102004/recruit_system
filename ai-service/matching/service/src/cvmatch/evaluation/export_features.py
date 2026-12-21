@@ -42,7 +42,7 @@ def read_pairs(path):
     return rows
 
 
-def stored_scores(conn, cfg, jd_id, jd, criteria, cv_ids):
+def stored_scores(conn, cfg, jd_id, jd, criteria, cv_ids, snapshot=None):
     """Cham token luu san, khong lay ung vien va khong tao token moi."""
     from cvmatch.rerank.v2 import bertscore_core
     from cvmatch.rerank.v2.run import _token_rev
@@ -51,7 +51,8 @@ def stored_scores(conn, cfg, jd_id, jd, criteria, cv_ids):
     jd_tokens = bertscore_core.load_jd_tokens(conn, jd_id, jd["version"], rev)
     cv_tokens = bertscore_core.load_cv_tokens(conn, cv_ids, rev)
     return bertscore_core.score_top_k(jd_tokens, bertscore_core.scored_ids(criteria), cv_tokens,
-                                     title_last_n=cfg.rerank.timeline.title_last_n, align=False)
+                                     title_last_n=cfg.rerank.timeline.title_last_n, align=False,
+                                     level_words=bertscore_core.title_level_words(cfg, snapshot))
 
 
 def feature_rows(conn, cfg, snapshot, pairs, ref_ym):
@@ -79,7 +80,7 @@ def feature_rows(conn, cfg, snapshot, pairs, ref_ym):
         facts = load_cv_facts(conn, cv_ids, raw_terms=raw_terms_for(criteria), cfg=cfg)
         if set(facts) != set(cv_ids):
             raise LookupError(f"CV khong ton tai trong JD {jd_id}: {set(cv_ids) - facts.keys()}")
-        scores = stored_scores(conn, cfg, jd_id, jd, criteria, cv_ids)
+        scores = stored_scores(conn, cfg, jd_id, jd, criteria, cv_ids, snapshot)
         spans = load_span_meta(conn, cv_ids)
         sims = _cosines(conn, [(cv, jd_id, jd["version"], cv) for cv in cv_ids])
         for row in rows:

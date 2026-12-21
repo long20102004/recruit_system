@@ -161,21 +161,28 @@ def _education(c, facts, targets, role_rel, ref_ym):
     for edu in facts.education:
         if not edu.level and not edu.major_group:
             continue
-        canonical = degree_level(edu.level)
+        # CV khong ghi bac ("Information Technology, PTIT") nhung truong nam trong schools.yaml (deu la dai hoc /
+        # hoc vien) -> bac dai hoc
+        canonical = degree_level(edu.level) or ("bachelor" if getattr(edu, "school_tags", None) else None)
         actual = _DEGREES.get(canonical, 0)
+        studying = getattr(edu, "status", None) == "studying"
         if rank and not actual:
             status = "unknown"
         elif actual < rank:
             status = "not_met"
         elif "any" in majors or edu.major_group in majors:
-            status = "met"
+            # dang hoc dung bac / nganh: chua tot nghiep -> mot phan (khong phai "chua thay")
+            status = "partial" if studying and rank else "met"
         else:
             status = "partial" if edu.major_group else "unknown"
-        choices.append((status, actual, canonical or edu.level, edu.major_group))
-    status, _, actual_level, major_group = max(choices, key=lambda e: (STATUS_ORDER[e[0]], e[1]),
-                                               default=("unknown", 0, None, None))
+        choices.append((status, actual, canonical or edu.level, edu.major_group,
+                        (studying, getattr(edu, "expected_end_ym", None))))
+    status, _, actual_level, major_group, (studying, expected_end) = max(
+        choices, key=lambda e: (STATUS_ORDER[e[0]], e[1]), default=("unknown", 0, None, None, (False, None)))
     value = {"level": actual_level, "major_group": major_group,
              "required_level": level, "majors": majors}
+    if studying:
+        value.update(studying=True, expected_end_ym=expected_end)
     evidence = []
     # M03 ghi equivalent_default_months tu config neu JD cho tuong duong; null la khong cho.
     threshold = f.get("equivalent_months")

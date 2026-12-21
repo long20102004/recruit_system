@@ -233,4 +233,4 @@ def test_explain_from_run_recovers_alignment_and_caches(fresh_db_url, kb_mini, m
         assert explain_from_run(db, run.run_id, cv.cv_id, cfg=cfg, matcher=matcher) == out
         saved = db.execute("SELECT explanation_json FROM rerank_result WHERE run_id = %s",
                            (run.run_id,)).fetchone()["explanation_json"]
-        assert saved == {"legacy": "preserved", "explain-2.2": out}
+        assert saved == {"legacy": "preserved", "explain-2.3": out}

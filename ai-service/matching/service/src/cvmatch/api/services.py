@@ -181,10 +181,14 @@ class Services:
                 continue
             skills = {"met": [], "partial": [], "missing": []}
             for c in out.criteria[p.jd_id]:
-                if c.type != "skill_group" or not c.required:
+                if c.type != "skill_group":
                     continue
                 status = p.criteria[c.criterion_id].status
-                skills[status if status in ("met", "partial") else "missing"].append(c.text_raw)
+                if status in ("met", "partial"):
+                    # ky nang uu tien CV da co cung tinh (trang JD to mau moi ky nang CV co, ke ca uu tien)
+                    skills[status].append(c.text_raw)
+                elif c.required:
+                    skills["missing"].append(c.text_raw)
             ids = {"jd_id": p.jd_id, "jd_version": p.jd_version} if reverse else {"cv_id": p.cv_id}
             items.append({**ids, "rank": len(items) + 1 if reverse else s.rank, "score": s.display_score,
                           "band": s.band, "cap_applied": s.cap_applied, "gated": s.gated,

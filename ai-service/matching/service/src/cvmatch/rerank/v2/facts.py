@@ -47,6 +47,8 @@ class Education:
     level: str | None
     major_group: str | None
     status: str = "unknown"
+    school_tags: list[str] = field(default_factory=list)   # ma truong trong schools.yaml (deu la dai hoc / hoc vien)
+    expected_end_ym: str | None = None
 
 
 @dataclass
@@ -138,7 +140,7 @@ def load_cv_facts(conn, cv_ids: Iterable[str], *, raw_terms: Iterable[str] = (),
         """, (ids,)):
         out[row.pop("cv_id")].skill_evidence.append(SkillEvidence(**row))
     for row in conn.execute("""
-        SELECT cv_id::text AS cv_id, level, major_group, status
+        SELECT cv_id::text AS cv_id, level, major_group, status, COALESCE(school_tags, '{}') AS school_tags, expected_end_ym
         FROM cv_education WHERE cv_id = ANY(%s::uuid[]) ORDER BY cv_id, idx
         """, (ids,)):
         out[row.pop("cv_id")].education.append(Education(**row))

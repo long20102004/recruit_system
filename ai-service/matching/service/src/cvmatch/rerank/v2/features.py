@@ -86,9 +86,12 @@ def _group_level(c: Criterion, cv: CvFacts, skill_rel) -> float:
     return max((_option_level(o, cv, skill_rel) for o in c.fields.get("options", [])), default=0.0)
 
 
-def _core_option(jd: list[Criterion], required: list[Criterion]):
-    """Cong nghe chu dao: concept bat buoc nhac nhieu nhat trong JD (chuc danh tinh 3 lan); hoa -> None."""
-    options = {o["concept_id"]: o for c in required for o in c.fields.get("options", []) if o.get("concept_id")}
+def _core_option(jd: list[Criterion], required: list[Criterion], types=None, allowed=()):
+    """Cong nghe chu dao: concept bat buoc nhac nhieu nhat trong JD (chuc danh tinh 3 lan); hoa -> None.
+    `allowed` (vd ["technology"]): chi xet concept co loai KB thuoc tap nay ("English", "Communication" khong phai
+    cong nghe chu dao)."""
+    options = {o["concept_id"]: o for c in required for o in c.fields.get("options", []) if o.get("concept_id")
+               and (not allowed or (types or {}).get(o["concept_id"]) in allowed)}
     if not options:
         return None
     counts = Counter(dict.fromkeys(options, 0))
@@ -247,7 +250,7 @@ def extract(jd: list[Criterion], cv: CvFacts, bert_out: CvScores | None, statuse
     levels = [_group_level(c, cv, skill_rel) for c in required]
     put("required_skill_coverage", _mean(levels), applies=bool(required))
     put("preferred_skill_coverage", _mean([_group_level(c, cv, skill_rel) for c in preferred]), applies=bool(preferred))
-    core = _core_option(jd, required)
+    core = _core_option(jd, required, getattr(skill_rel, "types", None), rv.features.core_tech_types)
     put("core_tech_evidence", _option_level(core, cv, skill_rel) if core else None, applies=core is not None)
     put("required_skill_depth",
         _mean([_skill_depth(c, cv, skill_rel, ref_ym, tl.recency_window_months) for c in required]),

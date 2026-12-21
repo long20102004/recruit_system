@@ -10,7 +10,41 @@ from jinja2 import Environment, StrictUndefined
 from cvmatch.explain.v2.highlight import highlight_alignment, prepare_text
 from cvmatch.rerank.v2 import CriterionStatus
 
-VERSION = "explain-2.2"
+VERSION = "explain-2.3"
+
+# Nhom nghe bao trum nhom khac: Fullstack lam ca Backend lan Frontend.
+_COVERS = {"Fullstack": {"Backend", "Frontend"}}
+
+
+def title_status(criterion, experiences, role_rel) -> CriterionStatus | None:
+    """Trang thai dong chuc danh JD cho phan giai thich (rerank khong cham dong nay, chi dung title_match).
+
+    So nhom nghe cua cong viec / du an trong CV voi nhom nghe JD: cung nhom (hoac nhom bao trum, vd Fullstack voi
+    Backend) -> met; nhom ke can -> partial; khong co cong viec / du an nao co nhom nghe -> khong ket luan (None).
+    """
+    targets = [g["group"] for g in criterion.fields.get("target_groups", [])]
+    if not targets:
+        return None
+    best = None
+    for exp in experiences:
+        group = exp.role_group
+        if not group:
+            continue
+        if group in targets or any(t in _COVERS.get(group, ()) for t in targets):
+            weight = 1.0
+        else:
+            weight = max((role_rel(t, group) for t in targets), default=0.0)
+            weight = 0.5 if weight > 0 else 0.0
+        if best is None or weight > best[0]:
+            best = (weight, exp)
+    if best is None:
+        return None
+    weight, exp = best
+    status = "met" if weight >= 1.0 else "partial" if weight > 0 else "unknown"
+    evidence = [{"span_id": b.span_id} for b in exp.bullets[:1] if b.span_id] if status != "unknown" else []
+    return CriterionStatus(criterion.criterion_id, status,
+                           {"role_group": exp.role_group, "target_groups": targets, "title": exp.title_raw,
+                            "kind": exp.kind}, evidence)
 
 
 def criterion_rows(cfg, criteria, statuses, spans, *, scores=None, jd_tokens=None, cv_tokens=None,

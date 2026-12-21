@@ -10,7 +10,7 @@ from cvmatch.core.kb.matcher import SkillMatcher
 from cvmatch.core.kb.rel import RoleRelV2
 from cvmatch.core.kb.store import load_snapshot_db
 from cvmatch.explain.v2.candidate import build_candidate_analysis
-from cvmatch.explain.v2.common import VERSION
+from cvmatch.explain.v2.common import VERSION, title_status
 from cvmatch.explain.v2.hr import build_hr_explanation
 from cvmatch.rerank.v2 import Criterion, CriterionStatus, bertscore_core, load_criteria
 from cvmatch.rerank.v2.facts import load_cv_facts
@@ -70,6 +70,7 @@ def explain_from_run(conn, run_id, item_id, *, cfg=None, matcher=None, force=Fal
     rev = saved.get("token_revs", {}).get(jd_id)
     jd_tokens, cv_tokens, scores = {}, {}, None
     jobs, relevance = {}, None
+    title, experiences = None, None
     degraded = row["model"] == "L"
     if rev and not degraded:
         jd_tokens = bertscore_core.load_jd_tokens(conn, jd_id, version, rev)
@@ -79,13 +80,24 @@ def explain_from_run(conn, run_id, item_id, *, cfg=None, matcher=None, force=Fal
                and len(jd_tokens[c.criterion_id].emb)]
         blocks = {sid: block for sid, block in cv_tokens.items() if sid in spans or sid.startswith("title:E")}
         scores = bertscore_core.score_top_k(jd_tokens, ids, {cv_id: blocks},
-                                           title_last_n=cfg.rerank.timeline.title_last_n)[cv_id]
+                                           title_last_n=cfg.rerank.timeline.title_last_n,
+                                           level_words=bertscore_core.title_level_words(cfg, matcher.snapshot))[cv_id]
         experiences = load_cv_facts(conn, [cv_id], cfg=cfg)[cv_id].experiences
         title = next((c for c in criteria if c.type == "title_level"), None)
         targets = role_targets(title, (c for c in criteria if c.type == "experience_relevant"))
         role_rel = RoleRelV2.from_config(matcher.snapshot, cfg.retrieve.role)
         jobs = span_jobs(experiences)
         relevance = job_relevance(experiences, scores, targets, role_rel, cfg)
+    if title is None:
+        title = next((c for c in criteria if c.type == "title_level"), None)
+    stored = statuses.get(title.criterion_id) if title is not None else None
+    # rerank luu dong chuc danh la unknown (chi dung title_match): suy trang thai tu nhom nghe cong viec / du an
+    if title is not None and (stored is None or (stored.status == "unknown" and not stored.value)):
+        if experiences is None:
+            experiences = load_cv_facts(conn, [cv_id], cfg=cfg)[cv_id].experiences
+        derived = title_status(title, experiences, RoleRelV2.from_config(matcher.snapshot, cfg.retrieve.role))
+        if derived is not None and all(ev["span_id"] in spans for ev in derived.evidence):
+            statuses[title.criterion_id] = derived
     inputs = dict(cfg=cfg, scores=scores, jd_tokens=jd_tokens, cv_tokens=cv_tokens, matcher=matcher,
                   degraded=degraded, jobs=jobs, relevance=relevance)
     if row["direction"] == "cv_to_jd":

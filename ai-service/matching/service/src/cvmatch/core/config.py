@@ -319,6 +319,8 @@ class RelevanceV2(_Strict):
     """rel(job) bang BERTScore chuc danh (plan F03)."""
     baseline_f1: float = 0.6672         # trung vi F1 chuc danh khac nhom nghe (train-dev v4) -> rel 0
     full_f1: float = 0.7290             # trung vi F1 chuc danh cung nhom nghe -> rel 1
+    # Bo token tu cap bac ("Senior", "Fresher"...) truoc khi so chuc danh (title_match, rel(job)); cap do level_fit lo.
+    title_drop_level: bool = False
 
     @model_validator(mode="after")
     def _order(self):
@@ -378,6 +380,12 @@ class GateV2(_Strict):
     informative_min_bullets: int = Field(default=2, ge=1)
 
 
+class FeaturesV2(_Strict):
+    """Tuy chon dinh nghia feature (plan V02)."""
+    # core_tech_evidence chi chon cong nghe chu dao trong concept loai nay (KB `type`); rong = moi loai (6.0).
+    core_tech_types: list[str] = Field(default_factory=list)
+
+
 class RerankConfig(_Strict):
     """Cau hinh BERTScore, feature, LambdaMART va cong mem cua rerank."""
 
@@ -389,6 +397,7 @@ class RerankConfig(_Strict):
     context: ContextV2 = ContextV2()
     timeline: TimelineV2 = TimelineV2()
     relevance: RelevanceV2 = RelevanceV2()
+    features: FeaturesV2 = FeaturesV2()
     b_role: BRoleV2 = BRoleV2()
     education: EducationV2 = EducationV2()
     ranker: RankerV2

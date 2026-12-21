@@ -16,7 +16,8 @@ import re
 from cvmatch.core.text.normalize import normalize
 from cvmatch.core.timeutil import add_months, count_months, month_span, ym_to_index
 from cvmatch.ingest.cv.bullets import split_description
-from cvmatch.core.text.credentials import cv_language_scores, degree_level, education_major_group, gpa_from_text, parse_gpa
+from cvmatch.core.text.credentials import cv_language_scores, degree_level, education_major_group, gpa_from_text, parse_gpa, \
+    school_level
 from cvmatch.ingest.cv.record import CvContext, CvRecord, EducationRow, ExperienceRow, LanguageRow
 
 def months_between(a: str, b: str) -> int:
@@ -171,7 +172,9 @@ def step_a06(rec: CvRecord, ctx: CvContext) -> CvRecord:
             gpa = parse_gpa(raw.get("gpa")) or gpa_from_text(" ".join(
                 str(v) for k, v in raw.items() if k not in ("school", "major", "gpa") and isinstance(v, str)))
         edu_rows.append(EducationRow(
-            idx=idx, level=degree_level(e.get("level")) or e.get("level"), major_raw=major,
+            # CV khong ghi bac hoc -> suy tu ten truong ("Học viện ...", "... University")
+            idx=idx, level=degree_level(e.get("level")) or e.get("level") or school_level(raw.get("school")),
+            major_raw=major,
             major_group=education_major_group(major, ctx.lookup) if major else None,
             status=status, end_year=int(end[:4]) if end else None,
             expected_end_ym=expected if status == "studying" else None,

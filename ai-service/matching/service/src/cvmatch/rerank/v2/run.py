@@ -172,13 +172,14 @@ def _bert(conn, cfg, snapshot, jds, pairs, criteria, encoder, repair_ids, timing
         timings["token_read"] = perf_counter() - start
 
     start = perf_counter()
+    level_words = bertscore_core.title_level_words(cfg, snapshot)
     try:
         def score_jobs():
             out = {}
             for jd_id, (jt, crit_ids, ct) in jobs.items():
                 remaining()
                 out[jd_id] = bertscore_core.score_top_k(
-                    jt, crit_ids, ct, title_last_n=rv.timeline.title_last_n, device=device)
+                    jt, crit_ids, ct, title_last_n=rv.timeline.title_last_n, device=device, level_words=level_words)
             return out
 
         future = _BERT_WORKERS.submit(score_jobs)

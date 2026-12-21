@@ -22,6 +22,7 @@ from threading import Lock
 import numpy as np
 
 from cvmatch.core.models.base import TokenEmb
+from cvmatch.core.text.normalize import normalize, strip_diacritics
 from cvmatch.core.tokens import unpack
 
 TITLE = "T"
@@ -224,8 +225,56 @@ def f1(r: float, p: float) -> float:
     return 0.0 if r + p <= 0 else 2 * r * p / (r + p)
 
 
+def _word_spans(tokens: list[str]) -> list[tuple[int, int, str]]:
+    """Gom token sentencepiece ('▁' mo dau tu moi) thanh tu -> [(dau, cuoi, tu da chuan hoa)]."""
+    out: list[tuple[int, int, str]] = []
+    for i, tok in enumerate(tokens):
+        if not out or tok.startswith("▁"):
+            out.append((i, i + 1, tok.lstrip("▁")))
+        else:
+            a, _, w = out[-1]
+            out[-1] = (a, i + 1, w + tok)
+    return [(a, b, strip_diacritics(normalize(w))) for a, b, w in out if w.strip()]
+
+
+def without_phrases(block: TokenBlock, phrases: frozenset[tuple[str, ...]]) -> TokenBlock:
+    """Bo cac hang token thuoc mot cum tu trong `phrases` (moi cum la tuple tu da chuan hoa). Bo het -> giu nguyen."""
+    if not phrases or not len(block.emb):
+        return block
+    words = _word_spans(block.tokens)
+    drop: set[int] = set()
+    longest = max(len(p) for p in phrases)
+    for i in range(len(words)):
+        for n in range(min(longest, len(words) - i), 0, -1):
+            if tuple(w for _, _, w in words[i:i + n]) in phrases:
+                drop.update(range(words[i][0], words[i + n - 1][1]))
+                break
+    if not drop or len(drop) >= len(block.emb):
+        return block
+    keep = [k for k in range(len(block.emb)) if k not in drop]
+    return TokenBlock(block.key, block.emb[keep], [block.tokens[k] for k in keep],
+                      [block.offsets[k] for k in keep] if block.offsets else [])
+
+
+def level_phrases(snapshot=None, prep=None) -> frozenset[tuple[str, ...]]:
+    """Tu / cum tu chi cap bac (KB level_map + prep.level_aliases + prep.entry_level_keywords), da chuan hoa."""
+    raw: set[str] = set()
+    if snapshot is not None:
+        raw.update(snapshot.level_map)
+    if prep is not None:
+        raw.update(getattr(prep, "level_aliases", {}) or {})
+        raw.update(getattr(prep, "entry_level_keywords", []) or [])
+    return frozenset(tuple(strip_diacritics(normalize(x)).replace("-", " ").split()) for x in raw if x.strip())
+
+
+def title_level_words(cfg, snapshot=None) -> frozenset[tuple[str, ...]]:
+    """Cum tu cap bac can bo khi so chuc danh, theo `rerank.relevance.title_drop_level`."""
+    return level_phrases(snapshot, cfg.prep) if cfg.rerank.relevance.title_drop_level else frozenset()
+
+
 def score_top_k(jd: dict[str, TokenBlock], crit_ids: list[str], cvs: dict[str, dict[str, TokenBlock]], *,
-                title_last_n: int = 3, device: str | None = None, align: bool = True) -> dict[str, CvScores]:
+                title_last_n: int = 3, device: str | None = None, align: bool = True,
+                level_words: frozenset[tuple[str, ...]] = frozenset()) -> dict[str, CvScores]:
     """BERTScore moi cap (tieu chi trach nhiem, span) cho moi CV trong Top K.
 
     Moi CV mot phep nhan ma tran rieng: ket qua cua mot cap khong phu thuoc cac CV khac trong pool (thiet ke rerank
@@ -259,14 +308,17 @@ def score_top_k(jd: dict[str, TokenBlock], crit_ids: list[str], cvs: dict[str, d
                     best["align"] = [[int(x), round(float(blk[a, x]), 4)] for a, x in enumerate(b)]
             sc.best[cid] = best
         out[cv] = sc
-    # Chuc danh JD voi chuc danh tung cong viec (rieng vi so khoi nho): title_match va rel(job)
+    # Chuc danh JD voi chuc danh tung cong viec (rieng vi so khoi nho): title_match va rel(job). Bo token tu cap bac
+    # ("Senior", "Fresher"...): cap bac do level_fit do rieng; de lai thi "Senior QA" khop "Senior Java" chi nho chu Senior.
     t = jd.get(TITLE)
+    t = without_phrases(t, level_words) if t is not None else None
     for cv, spans in cvs.items():
         if t is None or not len(t.emb):
             continue
         per_job = {}
         for key, tb in spans.items():
             if key.startswith("title:E") and len(tb.emb):
+                tb = without_phrases(tb, level_words)
                 Sm = t.emb @ tb.emb.T
                 per_job[int(key[7:])] = f1(float(Sm.max(axis=1).mean()), float(Sm.max(axis=0).mean()))
         if not per_job:

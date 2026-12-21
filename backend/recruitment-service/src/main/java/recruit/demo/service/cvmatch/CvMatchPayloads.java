@@ -170,8 +170,12 @@ public final class CvMatchPayloads {
         }
         jd.put("skills", sk);
         jd.put("requirements", lines(requirements));
-        List<String> resp = new ArrayList<>(lines(description));
-        resp.addAll(lines(responsibilities));
+        // "Mo ta cong viec" la van tu do (gioi thieu vi tri, doi ngu, lo trinh...): gui rieng thanh `description`,
+        // cvmatch chi dung de truy hoi, khong cham tung cau nhu yeu cau. Tieu chi lay tu Yeu cau / Trach nhiem / Ky nang.
+        if (notBlank(description)) jd.put("description", description.trim());
+        List<String> resp = new ArrayList<>(lines(responsibilities));
+        // Tin chi co mo ta (khong yeu cau, trach nhiem, ky nang): van phai co noi dung de ghep -> dung mo ta nhu cu
+        if (resp.isEmpty() && sk.isEmpty() && lines(requirements).isEmpty()) resp.addAll(lines(description));
         jd.put("responsibilities", resp);
         return jd;
     }

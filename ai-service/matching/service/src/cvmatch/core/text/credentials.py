@@ -50,6 +50,23 @@ def degree_level(text: str | None) -> str | None:
     return next((level for level, pat in _DEGREES.items() if re.search(rf"\b(?:{pat})\b", folded)), None)
 
 
+# Loai co so dao tao doc tu TEN TRUONG khi CV khong ghi bac hoc ("Information Technology — PTIT"): moi truong dai hoc /
+# hoc vien deu co mot trong cac tu nay trong ten, khong can danh sach truong.
+_UNIVERSITY = re.compile(r"\b(?:dai hoc|truong dh|hoc vien|university|universite|institute|polytechnic university|"
+                         r"academy)\b|^dh\b")
+_COLLEGE = re.compile(r"\b(?:cao dang|college|polytechnic)\b")
+
+
+def school_level(school: str | None) -> str | None:
+    """Bac hoc suy tu ten truong: dai hoc / hoc vien -> bachelor; cao dang -> college; khong ro -> None."""
+    if not school or not str(school).strip():
+        return None
+    folded = strip_diacritics(normalize(str(school)))
+    if _UNIVERSITY.search(folded):
+        return "bachelor"
+    return "college" if _COLLEGE.search(folded) else None
+
+
 def certificate_name(text: str) -> str:
     name = strip_diacritics(normalize(text)).strip(" .,:;-")
     name = " ".join(re.sub(r"[:;,‐‑–—-]", " ", name).split())

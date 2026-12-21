@@ -107,7 +107,7 @@ class CvPatchOut(BaseModel):
 
 
 class SkillSummary(BaseModel):
-    met: list[str] = Field(default_factory=list, description="ky nang JD can, CV co")
+    met: list[str] = Field(default_factory=list, description="ky nang JD (bat buoc va uu tien) CV co")
     partial: list[str] = Field(default_factory=list, description="ky nang JD can, CV co ky nang gan (cha/con/anh em)")
     missing: list[str] = Field(default_factory=list, description="ky nang bat buoc chua thay trong CV")
 

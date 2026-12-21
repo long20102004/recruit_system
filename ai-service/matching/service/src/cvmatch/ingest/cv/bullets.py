@@ -20,6 +20,9 @@ _MARKER = r"[-*+•●○◦▪▫■□◆◇❖★☆✓✔➢➤►▶▸‣�
 _LEAD_MARKER_RE = re.compile(rf"^\s*(?:{_MARKER}+|\(?\d{{1,2}}[.)](?=\s))\s*")
 _INLINE_SPLIT_RE = re.compile(r"\s*[•●▪◦‣∙■□★➢➤►▶✓✔]\s*|\s+[-–—]\s+(?=[^\W\d_])|\s*;\s+")
 _SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
+# Viet tat co dau cham khong ket thuc cau: "TP. Hồ Chí Minh", "Q. 1", "e.g. Java", "Mr. A"
+_ABBREV_END_RE = re.compile(r"(?:^|[\s(])(?:tp|tx|q|p|tt|st|mr|mrs|ms|dr|e\.g|i\.e|vs|ths|ts|pgs)\.$",
+                            re.I)
 _WORD_RE = re.compile(r"\w+")
 _DATE_WORDS = {"tháng", "thang", "năm", "nam", "to", "đến", "den", "from", "hiện", "tại", "hien",
                "tai", "nay", "present", "now", "t"}
@@ -42,7 +45,7 @@ def _split_sentences(s: str) -> list[str]:
     pieces = _SENT_SPLIT_RE.split(s)
     out: list[str] = []
     for p in pieces:
-        if out and p and not p[0].isupper():
+        if out and p and (not p[0].isupper() or _ABBREV_END_RE.search(out[-1])):
             out[-1] = f"{out[-1]} {p}"
         else:
             out.append(p)
