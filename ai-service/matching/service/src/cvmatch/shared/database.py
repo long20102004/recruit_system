@@ -1,6 +1,7 @@
-"""Ket noi PostgreSQL + pgvector (thiet ke 03: mot CSDL duy nhat, Postgres la nguon su that).
+"""Kết nối PostgreSQL (kèm pgvector để lưu vector) và chạy migration.
 
-Dung psycopg 3. Moi buoc ghi cua Luong A/B goi `transaction()` de "hoac du het, hoac khong co gi".
+Mọi dữ liệu của module matching nằm trong một database PostgreSQL duy nhất. Mỗi lần ghi một CV / JD gói trong
+`transaction()`: hoặc ghi đủ mọi bảng, hoặc không ghi gì (lỗi giữa chừng thì rollback).
 """
 
 from __future__ import annotations
@@ -16,28 +17,33 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 DEFAULT_DB_URL = "postgresql://cvmatch:cvmatch@127.0.0.1:5433/cvmatch"
+# ai-service/matching/service/migrations: các file 001_*.sql, 002_*.sql... chạy theo thứ tự số
 MIGRATIONS_DIR = Path(__file__).resolve().parents[3] / "migrations"
 
 
 def db_url() -> str:
+    """Địa chỉ database: biến môi trường CVMATCH_DB_URL, không có thì dùng database local mặc định."""
     return os.environ.get("CVMATCH_DB_URL", DEFAULT_DB_URL)
 
 
 def _register_vector(db_connection: psycopg.Connection) -> None:
-    """Dang ky kieu vector/halfvec cua pgvector neu extension da co (sau migration 001)."""
-    with db_connection.cursor() as cur:
-        cur.execute("SELECT 1 FROM pg_extension WHERE extname = 'vector'")
-        has_ext = cur.fetchone() is not None
-    if has_ext:
+    """Cho psycopg hiểu kiểu `vector` / `halfvec` của pgvector (chỉ khi extension đã được cài)."""
+    with db_connection.cursor() as cursor:
+        cursor.execute("SELECT 1 FROM pg_extension WHERE extname = 'vector'")
+        has_extension = cursor.fetchone() is not None
+    if has_extension:
         from pgvector.psycopg import register_vector
 
         register_vector(db_connection)
 
 
 def connect(url: str | None = None, *, autocommit: bool = True) -> psycopg.Connection:
-    """Mac dinh autocommit=True: moi `conn.transaction()` la mot giao dich THAT va commit ngay khi ra
-    khoi khoi. (Khong autocommit thi mot SELECT truoc do da ngam mo giao dich, va `transaction()` chi
-    con la SAVEPOINT - du lieu chua commit, su kien "sau commit" phat qua som.)"""
+    """Mở kết nối; mỗi dòng kết quả trả về dạng dict {tên cột: giá trị}.
+
+    Vì sao mặc định autocommit=True: khi đó mỗi khối `with db_connection.transaction():` là một giao dịch thật và
+    commit ngay khi ra khỏi khối. Nếu tắt autocommit, một câu SELECT trước đó đã ngầm mở giao dịch, `transaction()`
+    chỉ còn là SAVEPOINT: dữ liệu chưa thật sự commit mà sự kiện "sau commit" đã phát đi.
+    """
     db_connection = psycopg.connect(url or db_url(), autocommit=autocommit, row_factory=dict_row)
     _register_vector(db_connection)
     return db_connection
@@ -59,80 +65,83 @@ def open_pool(url: str | None = None, *, max_size: int | None = None) -> Connect
 
 @contextmanager
 def transaction(db_connection: psycopg.Connection) -> Iterator[psycopg.Cursor]:
-    """Mot giao dich: loi bat ky -> rollback toan bo (thiet ke A11, B8)."""
+    """Một giao dịch: lỗi bất kỳ bên trong khối -> rollback toàn bộ."""
     with db_connection.transaction():
-        with db_connection.cursor() as cur:
-            yield cur
+        with db_connection.cursor() as cursor:
+            yield cursor
 
 
-def executemany(cur: psycopg.Cursor, sql: str, rows: Sequence[Sequence[Any] | dict]) -> None:
+def executemany(cursor: psycopg.Cursor, sql: str, rows: Sequence[Sequence[Any] | dict]) -> None:
     if rows:
-        cur.executemany(sql, rows)
+        cursor.executemany(sql, rows)
 
 
-# --------------------------------------------------------------------------- migrations
+# --------------------------------------------------------------------------- migration (tạo / sửa bảng)
 
 
 def _migration_files(directory: Path = MIGRATIONS_DIR) -> list[Path]:
-    return sorted(p for p in directory.glob("*.sql") if p.name[:3].isdigit())
+    return sorted(path for path in directory.glob("*.sql") if path.name[:3].isdigit())
 
 
 def applied_migrations(db_connection: psycopg.Connection) -> set[str]:
-    with db_connection.cursor() as cur:
-        cur.execute(
+    """Tên các file migration đã chạy (ghi trong bảng schema_migrations)."""
+    with db_connection.cursor() as cursor:
+        cursor.execute(
             "CREATE TABLE IF NOT EXISTS schema_migrations ("
             " name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())"
         )
-        cur.execute("SELECT name FROM schema_migrations")
-        return {r["name"] for r in cur.fetchall()}
+        cursor.execute("SELECT name FROM schema_migrations")
+        return {row["name"] for row in cursor.fetchall()}
 
 
 def migrate(url: str | None = None, directory: Path = MIGRATIONS_DIR) -> list[str]:
-    """Chay cac file migrations/NNN_*.sql chua chay, theo thu tu; moi file mot giao dich.
+    """Chạy các file migrations/NNN_*.sql chưa chạy, theo thứ tự; mỗi file một giao dịch.
 
-    Tra ve danh sach file vua chay. Chay lai lan hai khong lam gi.
+    Trả về danh sách file vừa chạy. Chạy lại lần hai không làm gì.
     """
-    ran: list[str] = []
+    newly_applied: list[str] = []
     with psycopg.connect(url or db_url(), autocommit=True, row_factory=dict_row) as db_connection:
-        done = applied_migrations(db_connection)
+        already_applied = applied_migrations(db_connection)
         for path in _migration_files(directory):
-            if path.name in done:
+            if path.name in already_applied:
                 continue
             sql = path.read_text(encoding="utf-8")
             with db_connection.transaction():
-                with db_connection.cursor() as cur:
-                    cur.execute(sql)
-                    cur.execute("INSERT INTO schema_migrations(name) VALUES (%s)", (path.name,))
-            ran.append(path.name)
-    return ran
+                with db_connection.cursor() as cursor:
+                    cursor.execute(sql)
+                    cursor.execute("INSERT INTO schema_migrations(name) VALUES (%s)", (path.name,))
+            newly_applied.append(path.name)
+    return newly_applied
 
 
 def list_tables(db_connection: psycopg.Connection, schema: str = "public") -> list[str]:
-    with db_connection.cursor() as cur:
-        cur.execute(
+    with db_connection.cursor() as cursor:
+        cursor.execute(
             "SELECT table_name FROM information_schema.tables"
             " WHERE table_schema = %s AND table_type = 'BASE TABLE' ORDER BY table_name",
             (schema,),
         )
-        return [r["table_name"] for r in cur.fetchall()]
+        return [row["table_name"] for row in cursor.fetchall()]
 
 
-# --------------------------------------------------------------------------- ghi nhieu dong
+# --------------------------------------------------------------------------- ghi nhiều dòng một lúc
 
 
-def insert_rows(cur: psycopg.Cursor, table: str, cols: tuple[str, ...] | list[str], rows: list[tuple],
+def insert_rows(cursor: psycopg.Cursor, table: str, cols: tuple[str, ...] | list[str], rows: list[tuple],
                 *, chunk: int = 500, suffix: str = "", placeholders: str | None = None) -> None:
-    """Chen nhieu dong bang MOT lenh `INSERT ... VALUES (...), (...)` moi `chunk` dong.
+    """Chèn nhiều dòng bằng MỘT lệnh `INSERT ... VALUES (...), (...), ...` cho mỗi `chunk` dòng.
 
-    Khong dung `cursor.executemany`: o psycopg 3 no chay pipeline mode va tren Windows/Docker Desktop
-    moi lan goi bi tre ~40 ms (do duoc 187 ms/CV khi ghi, so voi vai ms khi gop lenh).
+    Vì sao không dùng `cursor.executemany`: ở psycopg 3 nó gửi từng lệnh một, trên Windows / Docker Desktop mỗi
+    lệnh trễ khoảng 40 ms (đo được 187 ms mỗi CV, so với vài ms khi gộp thành một lệnh).
+
+    `placeholders`: mẫu cho một dòng khi khác mặc định, vd "(%s, to_tsvector('simple', %s))".
+    `suffix`: phần thêm vào cuối lệnh, vd "ON CONFLICT DO NOTHING".
     """
     if not rows:
         return
-    # `placeholders`: mau mot dong khac mac dinh, vd "(%s, to_tsvector('simple', %s))"
-    ph = placeholders or "(" + ", ".join(["%s"] * len(cols)) + ")"
+    row_template = placeholders or "(" + ", ".join(["%s"] * len(cols)) + ")"
     head = f"INSERT INTO {table}({', '.join(cols)}) VALUES "
-    for s in range(0, len(rows), chunk):
-        part = rows[s:s + chunk]
-        cur.execute(head + ", ".join([ph] * len(part)) + (f" {suffix}" if suffix else ""),
-                    [x for r in part for x in r])
+    for start in range(0, len(rows), chunk):
+        part = rows[start:start + chunk]
+        cursor.execute(head + ", ".join([row_template] * len(part)) + (f" {suffix}" if suffix else ""),
+                       [value for row in part for value in row])

@@ -1,13 +1,18 @@
-"""Luoi thang dung chung cho moi thoi luong cua matching v2 (thiet ke retrieval muc 6.1, rerank muc 8).
+"""Đếm số tháng kinh nghiệm trên "lưới tháng", không cộng trùng các việc làm song song.
 
-    months(dieu kien) = sum_{thang t} max_{kinh nghiem e dang dien ra tai t} w(e, dieu kien)
+Công thức:
 
-- Moi thang lay trong so CAO NHAT trong cac kinh nghiem dang dien ra -> du an song song khong bi cong trung
-  (Kafka o hai du an 01-06 va 04-09 cung nam = 9 thang, khong phai 12).
-- Quy uoc dem thang giong `core/timeutil.month_span`: tinh ca hai dau; kinh nghiem dang lam (`is_current`) keo toi
-  thang tham chieu nhung thang do chua tron nen khong tinh.
-- Kinh nghiem thieu ngay (khong co start, hoac khong co end ma khong dang lam) khong vao luoi: tra ve rieng
-  trong `undated` de ben goi quyet dinh (retrieval: dong gop `undated_months` thang + co; rerank: trang thai unknown).
+    số tháng (theo một điều kiện) = tổng qua từng tháng t của: trọng số CAO NHẤT trong các kinh nghiệm diễn ra ở t
+
+Ví dụ: Kafka dùng ở dự án A (01–06) và dự án B (04–09) cùng năm. Cộng thẳng là 6 + 6 = 12 tháng, nhưng tháng 04–06
+bị đếm hai lần. Trên lưới tháng: mỗi tháng 01..09 có ít nhất một dự án -> 9 tháng.
+
+Trọng số cho phép tính "một phần": vd việc làm đúng nghề trọng số 1,0, việc gần nghề 0,5.
+
+- Cách đếm tháng giống `months.month_span`: tính cả hai đầu; việc đang làm kéo tới tháng tham chiếu nhưng tháng đó
+  chưa trọn nên không tính.
+- Kinh nghiệm thiếu ngày không vào lưới, được trả riêng trong `undated` để nơi gọi tự quyết định
+  (bước tìm ứng viên: tính tạm vài tháng; bước chấm điểm: trạng thái "không rõ").
 """
 
 from __future__ import annotations
@@ -23,59 +28,69 @@ T = TypeVar("T")
 
 @dataclass(frozen=True)
 class Period:
+    """Khoảng thời gian của một mục kinh nghiệm."""
+
     start_ym: str | None
     end_ym: str | None
     is_current: bool = False
 
     def months(self, reference_month: str | None = None) -> range | None:
-        """Tap chi so thang; None = thieu ngay. `ref_ym` thay `end_ym` cho kinh nghiem dang lam."""
+        """Các chỉ số tháng của khoảng; None = thiếu ngày. Việc đang làm thì kết thúc ở `reference_month`."""
         end = (reference_month or self.end_ym) if self.is_current else self.end_ym
         return month_span(self.start_ym, end, is_current=self.is_current)
 
 
 @dataclass
 class TimelineResult(Generic[T]):
-    months: float                       # tong trong so theo thang (da khu chong lan)
-    last_full_ym: str | None            # thang gan nhat co trong so 1,0 (None = chua tung)
-    undated: list[T]                    # kinh nghiem co trong so > 0 nhung thieu ngay
-    dated_months: int                   # so thang co trong so > 0 (khong nhan trong so)
+    months: float                       # tổng trọng số theo tháng (đã bỏ phần chồng nhau)
+    last_full_ym: str | None            # tháng gần nhất có trọng số 1,0 (None = chưa từng)
+    undated: list[T]                    # kinh nghiệm có trọng số > 0 nhưng thiếu ngày
+    dated_months: int                   # số tháng có trọng số > 0 (không nhân trọng số)
 
 
 def weighted_months(items: Sequence[T], period: Callable[[T], Period], weight: Callable[[T], float], *,
                     reference_month: str, window_months: int | None = None) -> TimelineResult[T]:
-    """Tinh tren luoi thang. `window_months`: chi tinh `window_months` thang gan nhat truoc `ref_ym`
-    (thang tham chieu khong tinh vi chua tron); None = khong gioi han."""
-    ref = ym_to_index(reference_month)
-    lo = ref - window_months if window_months else None
-    best: dict[int, float] = {}
+    """Tính trên lưới tháng như mô tả ở đầu file.
+
+    `period(item)` cho biết khoảng thời gian của mục, `weight(item)` cho biết trọng số (0 = bỏ qua).
+    `window_months`: chỉ tính chừng ấy tháng gần nhất trước `reference_month`; None = không giới hạn.
+    """
+    reference_index = ym_to_index(reference_month)
+    window_start = reference_index - window_months if window_months else None
+    best_weight_by_month: dict[int, float] = {}
     undated: list[T] = []
-    for it in items:
-        w = float(weight(it))
-        if w <= 0:
+    for item in items:
+        item_weight = float(weight(item))
+        if item_weight <= 0:
             continue
-        span = period(it).months(reference_month)
+        span = period(item).months(reference_month)
         if span is None:
-            undated.append(it)
+            undated.append(item)
             continue
-        for t in span:
-            if t >= ref or (lo is not None and t < lo):
+        for month in span:
+            # bỏ tháng tham chiếu (chưa trọn) và tháng nằm ngoài cửa sổ
+            if month >= reference_index or (window_start is not None and month < window_start):
                 continue
-            if w > best.get(t, 0.0):
-                best[t] = w
-    full = [t for t, w in best.items() if w >= 1.0]
-    return TimelineResult(months=round(sum(best.values()), 4), last_full_ym=index_to_ym(max(full)) if full else None,
-                          undated=undated, dated_months=len(best))
+            if item_weight > best_weight_by_month.get(month, 0.0):
+                best_weight_by_month[month] = item_weight
+    full_months = [month for month, value in best_weight_by_month.items() if value >= 1.0]
+    return TimelineResult(months=round(sum(best_weight_by_month.values()), 4),
+                          last_full_ym=index_to_ym(max(full_months)) if full_months else None,
+                          undated=undated, dated_months=len(best_weight_by_month))
 
 
-def months_since(ym: str | None, reference_month: str, *, never: int) -> int:
-    """So thang tu `ym` (thang cuoi co kinh nghiem) den `ref_ym`; 0 neu dang lam / cung thang; `never` neu None."""
-    if ym is None:
+def months_since(year_month: str | None, reference_month: str, *, never: int) -> int:
+    """Số tháng từ `year_month` (tháng cuối có kinh nghiệm) tới `reference_month`.
+
+    0 nếu đang làm hoặc vừa kết thúc tháng trước; trả `never` nếu chưa từng có (year_month = None).
+    """
+    if year_month is None:
         return never
-    return max(0, ym_to_index(reference_month) - 1 - ym_to_index(ym))
+    return max(0, ym_to_index(reference_month) - 1 - ym_to_index(year_month))
 
 
 def union_months(periods: Iterable[Period], reference_month: str) -> tuple[int, bool]:
-    """So thang hop (khong trong so) + co moi muc deu du ngay. Dung cho tong kinh nghiem di lam."""
-    ps = list(periods)
-    res = weighted_months(ps, lambda p: p, lambda p: 1.0, reference_month=reference_month)
-    return res.dated_months, not res.undated
+    """(Tổng số tháng đi làm, không trọng số; mọi mục đều đủ ngày hay không)."""
+    period_list = list(periods)
+    result = weighted_months(period_list, lambda p: p, lambda p: 1.0, reference_month=reference_month)
+    return result.dated_months, not result.undated

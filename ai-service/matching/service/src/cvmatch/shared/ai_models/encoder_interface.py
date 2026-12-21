@@ -1,4 +1,10 @@
-"""Interface encoder dung chung cho Tang 0 (A10, B7), Retrieve va BERTScore (T10)."""
+"""Mô tả chung của một encoder (model biến văn bản thành vector), để bge-m3 thật và encoder giả dùng thay nhau.
+
+Encoder cho ba loại kết quả:
+- `encode(...).dense`: MỘT vector cho cả đoạn văn (dùng để tìm CV có nội dung gần JD, bước 2).
+- `encode(...).sparse`: trọng số từng từ (từ quan trọng có trọng số cao).
+- `token_embeddings(...)`: MỘT vector cho MỖI token (mảnh từ) trong câu, đầu vào của BERTScore (bước 3).
+"""
 
 from __future__ import annotations
 
@@ -10,24 +16,24 @@ import numpy as np
 
 @dataclass
 class EncodeResult:
-    dense: np.ndarray                 # (n, dim) float32, da chuan hoa L2
-    sparse: list[dict[str, float]]    # tu -> trong so (lexical weights cua bge-m3)
+    dense: np.ndarray                 # mảng (số văn bản, số chiều) float32, mỗi hàng có độ dài 1
+    sparse: list[dict[str, float]]    # mỗi văn bản: {từ: trọng số}
 
 
 @dataclass
 class TokenEmb:
-    """Embedding tung token cua MOT cau (BERTScore). Da bo <s>, </s>; moi hang chuan L2 = 1."""
+    """Vector của từng token trong MỘT câu. Đã bỏ token đặc biệt đầu / cuối câu; mỗi vector có độ dài 1."""
 
     tokens: list[str]
-    offsets: list[tuple[int, int]]    # vi tri ky tu trong van ban dau vao (gop sub-word -> tu o T10)
-    emb: np.ndarray                   # (n_tok, dim) float32
+    offsets: list[tuple[int, int]]    # vị trí (ký tự đầu, ký tự cuối) của token trong câu gốc
+    emb: np.ndarray                   # mảng (số token, số chiều) float32
 
 
 class Encoder(Protocol):
-    dim: int
+    dim: int                          # số chiều của vector (bge-m3: 1024)
 
     def key(self) -> str:
-        """Gia tri `embed_model` ghi vao moi ban ghi, vd 'bge-m3@5617a9f61b'."""
+        """Tên + phiên bản model ghi kèm mỗi bản ghi, vd 'bge-m3@5617a9f61b'."""
         ...
 
     def encode(self, texts: list[str], batch_size: int | None = None, *,
@@ -37,6 +43,7 @@ class Encoder(Protocol):
                          batch_size: int | None = None) -> list[TokenEmb]: ...
 
 
-def l2_normalize(x: np.ndarray, axis: int = -1) -> np.ndarray:
-    n = np.linalg.norm(x, axis=axis, keepdims=True)
-    return x / np.maximum(n, 1e-12)
+def l2_normalize(vectors: np.ndarray, axis: int = -1) -> np.ndarray:
+    """Chia mỗi vector cho độ dài của nó để độ dài = 1. Khi đó tích vô hướng hai vector chính là cosine."""
+    norms = np.linalg.norm(vectors, axis=axis, keepdims=True)
+    return vectors / np.maximum(norms, 1e-12)

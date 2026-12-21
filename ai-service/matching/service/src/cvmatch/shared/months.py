@@ -1,9 +1,14 @@
-"""Tien ich thang `YYYY-MM` dung chung (kinh nghiem va rerank).
+"""Tính toán với tháng dạng chuỗi "YYYY-MM" (vd "2024-03"), dùng cho kinh nghiệm làm việc.
 
-Quy uoc dem thang (chot o T04, khop ca hai vi du cua thiet ke 04 A6):
-- moi muc phu cac thang tu `start` den `end`, TINH CA HAI DAU;
-- muc dang lam (`is_current`): `end` = thang nap CV nhung thang nay CHUA tron nen khong tinh.
-  -> 2022-03 .. hien tai (nap 2026-11) = 56 thang = 4,7 nam; 2019-01..2020-06 + 2020-03..2022-12 = 48 thang.
+Để cộng trừ tháng dễ dàng, mỗi tháng được đổi thành một số nguyên "chỉ số tháng":
+    chỉ số = năm * 12 + (tháng - 1)        "2024-03" -> 2024*12 + 2 = 24290
+
+Quy ước đếm tháng của một mục kinh nghiệm:
+- tính cả tháng bắt đầu lẫn tháng kết thúc;
+- mục đang làm: tháng kết thúc là tháng hiện tại, nhưng tháng hiện tại chưa trọn nên KHÔNG tính.
+
+Ví dụ: 2022-03 .. đang làm (nạp CV tháng 2026-11) = 56 tháng;
+       2019-01..2020-06 cộng 2020-03..2022-12 = 48 tháng (phần chồng nhau chỉ tính một lần).
 """
 
 from __future__ import annotations
@@ -11,35 +16,38 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 
-def ym_to_index(ym: str) -> int:
-    y, m = ym.split("-")
-    return int(y) * 12 + int(m) - 1
+def ym_to_index(year_month: str) -> int:
+    """"2024-03" -> 24290 (xem giải thích ở đầu file)."""
+    year, month = year_month.split("-")
+    return int(year) * 12 + int(month) - 1
 
 
-def index_to_ym(i: int) -> str:
-    return f"{i // 12:04d}-{i % 12 + 1:02d}"
+def index_to_ym(month_index: int) -> str:
+    """24290 -> "2024-03"."""
+    return f"{month_index // 12:04d}-{month_index % 12 + 1:02d}"
 
 
-def add_months(ym: str, n: int) -> str:
-    return index_to_ym(ym_to_index(ym) + n)
+def add_months(year_month: str, count: int) -> str:
+    """add_months("2024-11", 3) -> "2025-02"."""
+    return index_to_ym(ym_to_index(year_month) + count)
 
 
 def month_span(start: str | None, end: str | None, *, is_current: bool = False) -> range | None:
-    """Tap thang (chi so) ma mot muc phu. Thieu start/end -> None. end < start -> None."""
+    """Các chỉ số tháng mà một mục kinh nghiệm phủ. Thiếu ngày, hoặc kết thúc trước khi bắt đầu -> None."""
     if not start or not end:
         return None
-    s, e = ym_to_index(start), ym_to_index(end)
+    first, last = ym_to_index(start), ym_to_index(end)
     if is_current:
-        e -= 1
-    if e < s:
+        last -= 1          # tháng hiện tại chưa trọn
+    if last < first:
         return None
-    return range(s, e + 1)
+    return range(first, last + 1)
 
 
 def count_months(spans: Iterable[range | None]) -> int:
-    """So thang cua hop cac khoang (gop chong lan)."""
+    """Tổng số tháng của nhiều khoảng, phần chồng nhau chỉ tính một lần."""
     months: set[int] = set()
-    for sp in spans:
-        if sp is not None:
-            months.update(sp)
+    for span in spans:
+        if span is not None:
+            months.update(span)
     return len(months)

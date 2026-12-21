@@ -1,8 +1,13 @@
-"""Su kien sau commit (thiet ke 04 A11: "chi sau khi commit moi cap nhat bo nho").
+"""Sự kiện phát ra SAU KHI dữ liệu đã ghi xong vào database.
 
-Don gian: danh sach callback trong tien trinh. Retrieve (T08) dang ky `on("cv_committed", ...)` de
-them hang vao ma tran; T10 dang ky `on("cv_deleted", ...)` de xoa cache BERTScore.
-Callback loi khong lam hong viec nap (da commit) - chi ghi log.
+Một số phần giữ dữ liệu trong bộ nhớ (vd bộ đệm BERTScore) cần biết khi có CV / JD mới hoặc bị xoá. Chỉ được báo
+sau khi giao dịch đã commit, nếu không bộ nhớ có thể chứa dữ liệu mà database đã rollback.
+
+Cách dùng:
+    on("cv_deleted", ham_xu_ly)      # đăng ký
+    emit("cv_deleted", CvDeleted(cv_id="..."))   # phát, mọi hàm đã đăng ký được gọi
+
+Hàm xử lý bị lỗi thì chỉ ghi log, không làm hỏng việc nạp (vì dữ liệu đã commit rồi).
 """
 
 from __future__ import annotations
@@ -18,7 +23,7 @@ log = logging.getLogger(__name__)
 @dataclass(frozen=True)
 class CvCommitted:
     cv_id: str
-    replaced_cv_id: str | None
+    replaced_cv_id: str | None       # CV cũ của cùng người bị bản mới thay thế (nếu có)
 
 
 @dataclass(frozen=True)
@@ -37,9 +42,10 @@ class JdCommitted:
 class JdStatusChanged:
     jd_id: str
     version: int
-    status: str
+    status: str                      # open / closed
 
 
+# tên sự kiện -> danh sách hàm xử lý
 _HANDLERS: dict[str, list[Callable]] = defaultdict(list)
 
 
@@ -53,8 +59,8 @@ def off(event: str, handler: Callable) -> None:
 
 
 def emit(event: str, payload) -> None:
-    for h in list(_HANDLERS[event]):
+    for handler in list(_HANDLERS[event]):
         try:
-            h(payload)
+            handler(payload)
         except Exception:  # noqa: BLE001
-            log.exception("handler su kien %s loi", event)
+            log.exception("hàm xử lý sự kiện %s bị lỗi", event)
