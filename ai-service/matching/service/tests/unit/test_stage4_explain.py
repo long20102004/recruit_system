@@ -18,7 +18,7 @@ from cvmatch.stage3_score_and_rank.step1_load_cv_facts import Experience
 from cvmatch.stage3_score_and_rank.step5_ranker_model import Contributions
 from cvmatch.stage3_score_and_rank.step3_responsibility_status import SpanMeta
 
-FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "explain_v2"
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "explanation_examples"
 
 
 def offsets(text, tokens):
