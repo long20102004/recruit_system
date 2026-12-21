@@ -1,6 +1,6 @@
 import numpy as np
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.ai_models import FakeEncoder
 from cvmatch.shared.bertscore.align_words import align_words
 from cvmatch.evaluation.golden.reference import ReferenceBertScorer
@@ -27,7 +27,7 @@ def test_prepare_keeps_case_and_tech_digits(matcher):
 
 
 def scorer(matcher=None):
-    return ReferenceBertScorer(FakeEncoder(), load_config().bertscore, matcher)
+    return ReferenceBertScorer(FakeEncoder(), load_settings().bertscore, matcher)
 
 
 def test_recall_matrix_shape_and_identity():

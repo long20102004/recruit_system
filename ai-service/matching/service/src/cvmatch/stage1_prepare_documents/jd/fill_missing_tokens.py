@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.database import connect, db_url, insert_rows, transaction
 from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
 from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
@@ -48,7 +48,7 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db-url", default=None)
     a = ap.parse_args(argv)
-    settings = load_config()
+    settings = load_settings()
     url = a.db_url or db_url()
     with connect(url) as db_connection:
         kb_snapshot = load_snapshot_db(db_connection, settings.ontology_version)

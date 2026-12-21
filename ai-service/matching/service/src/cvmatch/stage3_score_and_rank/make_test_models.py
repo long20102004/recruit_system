@@ -7,7 +7,7 @@ import lightgbm as lgb
 import numpy as np
 from scipy.optimize import isotonic_regression
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.stage3_score_and_rank.feature_list import FEATURES, FEATURE_SCHEMA, MONOTONE
 
 
@@ -50,5 +50,5 @@ def train_fixture(model_dir: Path) -> None:
 
 
 if __name__ == "__main__":
-    settings = load_config()
+    settings = load_settings()
     train_fixture(settings.config_dir / settings.rerank.ranker.model_dir)

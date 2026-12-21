@@ -2,7 +2,7 @@ import unicodedata
 
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.text_tools.vietnamese_diacritics import diacritic_ratio, is_vietnamese, no_diacritics
 from cvmatch.shared.text_tools.normalize import (
     is_present, normalize, normalize_location, parse_ym, strip_diacritics, to_raw,
@@ -99,7 +99,7 @@ def test_whitespace_segmenter_keeps_protected():
 
 
 def test_pyvi_segmenter_joins_words_and_keeps_protected(matcher):
-    settings = load_config()
+    settings = load_settings()
     seg = PyViSegmenter(set(settings.prep.protected_tokens) | matcher.protected_tokens())
     toks = seg.segment("lập trình viên java dùng c++ và node.js, asp.net core, ci/cd")
     assert "lập_trình_viên" in toks
@@ -111,7 +111,7 @@ def test_pyvi_segmenter_joins_words_and_keeps_protected(matcher):
 
 
 def test_patterns():
-    p = Patterns.from_config(load_config())
+    p = Patterns.from_config(load_settings())
     assert p.has_negation("Chưa từng triển khai Kubernetes trên môi trường production")
     assert p.has_negation("No experience with AWS yet")
     assert not p.has_negation("Triển khai Kubernetes cho 20 dịch vụ")

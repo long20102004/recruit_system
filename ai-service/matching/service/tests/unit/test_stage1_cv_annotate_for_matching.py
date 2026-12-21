@@ -6,7 +6,7 @@ import copy
 import numpy as np
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.knowledge_base.relatedness import RoleRelV2
 from cvmatch.shared.ai_models import FakeEncoder
 from cvmatch.shared.work_timeline import Period, weighted_months
@@ -39,7 +39,7 @@ CV = {
 
 @pytest.fixture(scope="module")
 def context(kb_mini):
-    return CvContext.create(load_config(), kb_mini, hmac_key="k", ingest_ym="2026-12")
+    return CvContext.create(load_settings(), kb_mini, hmac_key="k", ingest_ym="2026-12")
 
 
 @pytest.fixture(scope="module")

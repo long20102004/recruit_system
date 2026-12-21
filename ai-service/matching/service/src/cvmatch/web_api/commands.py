@@ -40,13 +40,13 @@ def cmd_prod(args: argparse.Namespace) -> int:
     from cvmatch.web_api.startup import BootstrapError, bootstrap
     from cvmatch.web_api.json_logging import setup_json_logging
     from cvmatch.web_api.matching_service import Services, config_and_encoder
-    from cvmatch.shared.settings import load_config
+    from cvmatch.shared.settings import load_settings
     from cvmatch.shared.database import db_url
 
     setup_json_logging(stream=True)
     url = db_url()
     try:
-        bootstrap(url, load_config(), kb_dir=os.environ.get("CVMATCH_KB_DIR"),
+        bootstrap(url, load_settings(), kb_dir=os.environ.get("CVMATCH_KB_DIR"),
                   db_timeout_s=float(os.environ.get("CVMATCH_DB_WAIT_S", "120")))
     except BootstrapError as e:
         print(f"cvmatch bootstrap loi: {e}", flush=True)

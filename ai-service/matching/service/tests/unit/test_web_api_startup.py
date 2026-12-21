@@ -21,8 +21,8 @@ def test_dev_allows_placeholder_but_not_empty(monkeypatch):
 
 
 def test_ontology_env_override(monkeypatch):
-    from cvmatch.shared.settings import load_config
+    from cvmatch.shared.settings import load_settings
 
     monkeypatch.setenv("CVMATCH_ONTOLOGY_VERSION", "kb-test-1")
-    assert load_config().ontology_version == "kb-test-1"
-    assert load_config(overrides={"ontology_version": "x"}).ontology_version == "x"
+    assert load_settings().ontology_version == "kb-test-1"
+    assert load_settings(overrides={"ontology_version": "x"}).ontology_version == "x"

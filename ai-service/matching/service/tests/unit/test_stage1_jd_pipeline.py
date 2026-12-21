@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
 from cvmatch.stage1_prepare_documents.jd.step05_read_requirements import parse_years
 from cvmatch.stage1_prepare_documents.jd.jd_pipeline import build_jd_record
@@ -19,7 +19,7 @@ SAMPLE = json.loads((FIX / "jd" / "jd_sample.json").read_text(encoding="utf-8"))
 
 @pytest.fixture(scope="module")
 def context(kb_mini):
-    return CvContext.create(load_config(), kb_mini, hmac_key="x")
+    return CvContext.create(load_settings(), kb_mini, hmac_key="x")
 
 
 @pytest.fixture(scope="module")

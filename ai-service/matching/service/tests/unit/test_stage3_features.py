@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.knowledge_base.relatedness import RoleRelV2, SkillRelations
 from cvmatch.shared.work_timeline import Period
 from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus
@@ -24,7 +24,7 @@ def title(level=3):
 
 @pytest.fixture
 def compute(kb_mini):
-    settings = load_config(overrides={"rerank": {"bertscore": {
+    settings = load_settings(overrides={"rerank": {"bertscore": {
         "thresholds": {"tau_hi": 0.86, "tau_lo": 0.78}}}})
     roles = RoleRelV2.from_config(kb_mini, settings.retrieve.role)
     skills = SkillRelations(kb_mini)
@@ -51,7 +51,7 @@ def _jobs():
 
 
 def test_bertscore_features_and_role(compute):
-    settings = load_config()
+    settings = load_settings()
     full = settings.rerank.relevance.full_f1
     criteria = [Criterion("R1", "responsibility", True), Criterion("R2", "responsibility", True),
                 Criterion("R3", "responsibility", False), criterion("S1", "skill_group", options=[]),
@@ -75,7 +75,7 @@ def test_bertscore_features_and_role(compute):
 
 
 def test_relevant_months_and_recency(compute):
-    settings = load_config()
+    settings = load_settings()
     cv = CvFacts(experiences=_jobs())
     bert = CvScores([], np.empty((0, 0)), np.empty((0, 0)), job_title_f1={0: settings.rerank.relevance.full_f1})
     v = compute([title()], cv, bert=bert).values

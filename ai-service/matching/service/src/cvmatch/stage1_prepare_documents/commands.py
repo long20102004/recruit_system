@@ -13,11 +13,11 @@ def _load_snapshot(args):
 
     if args.kb_dir:
         return KBSnapshot.from_dir(args.kb_dir)
-    from cvmatch.shared.settings import load_config
+    from cvmatch.shared.settings import load_settings
     from cvmatch.shared.database import connect
     from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
 
-    version = getattr(args, "kb_version", None) or load_config(args.config_dir).ontology_version
+    version = getattr(args, "kb_version", None) or load_settings(args.config_dir).ontology_version
     with connect(args.url) as db_connection:
         return load_snapshot_db(db_connection, version)  # None -> ban nap gan nhat
 
@@ -33,13 +33,13 @@ def _iter_json(path: Path):
 
 
 def cmd_ingest_cv(args: argparse.Namespace) -> int:
-    from cvmatch.shared.settings import load_config
+    from cvmatch.shared.settings import load_settings
     from cvmatch.shared.database import connect
     from cvmatch.shared.ai_models import get_encoder
     from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
     from cvmatch.stage1_prepare_documents.cv.cv_import_service import CvIngestor
 
-    settings = load_config(args.config_dir)
+    settings = load_settings(args.config_dir)
     context = CvContext.create(settings, _load_snapshot(args), ingest_ym=args.ingest_ym)
     encoder = get_encoder(settings, fake=True if args.fake_encoder else None)
     items = list(_iter_json(Path(args.path)))
@@ -63,13 +63,13 @@ def cmd_delete_cv(args: argparse.Namespace) -> int:
 
 
 def cmd_ingest_jd(args: argparse.Namespace) -> int:
-    from cvmatch.shared.settings import load_config
+    from cvmatch.shared.settings import load_settings
     from cvmatch.shared.database import connect
     from cvmatch.shared.ai_models import get_encoder
     from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
     from cvmatch.stage1_prepare_documents.jd.jd_pipeline import JdIngestor
 
-    settings = load_config(args.config_dir)
+    settings = load_settings(args.config_dir)
     context = CvContext.create(settings, _load_snapshot(args), hmac_key="unused-for-jd")
     encoder = get_encoder(settings, fake=True if args.fake_encoder else None)
     with connect(args.url) as db_connection:

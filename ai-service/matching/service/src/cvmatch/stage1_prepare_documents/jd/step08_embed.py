@@ -6,7 +6,7 @@ from collections import defaultdict
 
 import numpy as np
 
-from cvmatch.shared.settings import AppConfig
+from cvmatch.shared.settings import Settings
 from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
 from cvmatch.shared.ai_models import Encoder
 from cvmatch.shared.bertscore.stored_tokens import encode_texts, model_rev, pack
@@ -15,7 +15,7 @@ from cvmatch.shared.bertscore.prepare_text import prepare
 from cvmatch.stage3_score_and_rank.step2_bertscore import SCORED_TYPES
 
 
-def embed_jd_records(records: list[JdRecord], encoder: Encoder, settings: AppConfig,
+def embed_jd_records(records: list[JdRecord], encoder: Encoder, settings: Settings,
                      matcher: SkillMatcher | None = None) -> None:
     if not records:
         return
@@ -26,7 +26,7 @@ def embed_jd_records(records: list[JdRecord], encoder: Encoder, settings: AppCon
         record.vectors = {"embed_model": encoder.key(), "dense": row.astype(np.float16)}
 
 
-def role_fallback(records: list[JdRecord], encoder: Encoder, settings: AppConfig) -> int:
+def role_fallback(records: list[JdRecord], encoder: Encoder, settings: Settings) -> int:
     """M12 D-2 buoc 5: JD khong co nhom dich (alias + tu khoa truot) -> cosine bge-m3 (chuc danh + trach nhiem) voi
     tam nhom nghe; JD lai nhan them nhom nhi trong `second_margin`. Cap nhat ca tieu chi `title_level`."""
     from cvmatch.shared.knowledge_base.role_group_by_embedding import experience_text, load_centroids
@@ -62,7 +62,7 @@ def _f1(a: np.ndarray, b: np.ndarray) -> float:
     return 2 * precision * recall / (precision + recall) if min(precision, recall) > 0 else 0.0
 
 
-def embed_criterion_tokens(records: list[JdRecord], encoder: Encoder, settings: AppConfig,
+def embed_criterion_tokens(records: list[JdRecord], encoder: Encoder, settings: Settings,
                            matcher: SkillMatcher | None) -> None:
     bertscore_settings, v2 = settings.bertscore, settings.rerank.bertscore
     rev = model_rev(encoder, bertscore_settings.layer, v2.max_tokens, mask_numbers=bertscore_settings.mask_numbers,

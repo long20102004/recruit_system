@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
 from cvmatch.stage1_prepare_documents.cv.step01_unwrap_input import KG_FIELDS, adapt_cv
 from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
@@ -64,7 +64,7 @@ def test_null_end_without_start_is_not_current():
 def context():
     if not (KB / "manifest.json").exists():
         pytest.skip(f"khong co snapshot {KB}")
-    return CvContext.create(load_config(), KBSnapshot.from_dir(KB), hmac_key="k", ingest_ym="2026-11")
+    return CvContext.create(load_settings(), KBSnapshot.from_dir(KB), hmac_key="k", ingest_ym="2026-11")
 
 
 def test_luong_a_on_module1(context):

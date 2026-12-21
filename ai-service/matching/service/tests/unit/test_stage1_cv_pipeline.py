@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.text_tools.normalize import strip_diacritics
 from cvmatch.stage1_prepare_documents.cv.step03_anonymize import scrub_text, _name_regex
 from cvmatch.stage1_prepare_documents.cv.step07_split_bullets import split_description
@@ -22,7 +22,7 @@ SAMPLE = json.loads((FIXTURES / "cv" / "cv_sample.json").read_text(encoding="utf
 
 @pytest.fixture(scope="module")
 def context(kb_mini):
-    return CvContext.create(load_config(), kb_mini, hmac_key="test-key", ingest_ym="2026-11")
+    return CvContext.create(load_settings(), kb_mini, hmac_key="test-key", ingest_ym="2026-11")
 
 
 @pytest.fixture(scope="module")
@@ -140,7 +140,7 @@ def test_a01_flags_date_unparsed_and_low_content(context):
 
 def test_a02_duplicate_and_new_version(kb_mini):
     dedup = InMemoryDedup()
-    c = CvContext.create(load_config(), kb_mini, hmac_key="k", ingest_ym="2026-11", dedup=dedup)
+    c = CvContext.create(load_settings(), kb_mini, hmac_key="k", ingest_ym="2026-11", dedup=dedup)
     r1 = build_cv_record(copy.deepcopy(SAMPLE), c)
     dedup.add(r1)
     with pytest.raises(DuplicateCV) as e:

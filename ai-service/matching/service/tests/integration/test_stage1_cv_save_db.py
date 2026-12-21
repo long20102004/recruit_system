@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.database import connect, migrate
 from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
 from cvmatch.shared.ai_models import FakeEncoder
@@ -31,7 +31,7 @@ def db(fresh_db_url):
 
 @pytest.fixture()
 def ingestor(db):
-    context = CvContext.create(load_config(), KBSnapshot.from_dir(FIX / "kb_mini"),
+    context = CvContext.create(load_settings(), KBSnapshot.from_dir(FIX / "kb_mini"),
                            hmac_key="k", ingest_ym="2026-11")
     return CvIngestor(db, context, FakeEncoder(key="fake-bge-m3@5617a9f61b"))
 
@@ -227,7 +227,7 @@ def test_unknown_skill_counted_across_batch(db, ingestor):
 def test_committed_visible_to_other_connection_before_close(fresh_db_url):
     """Hoi quy: A11 phai COMMIT that (khong phai savepoint trong giao dich ngam do SELECT mo)."""
     migrate(fresh_db_url)
-    context = CvContext.create(load_config(), KBSnapshot.from_dir(FIX / "kb_mini"), hmac_key="k", ingest_ym="2026-11")
+    context = CvContext.create(load_settings(), KBSnapshot.from_dir(FIX / "kb_mini"), hmac_key="k", ingest_ym="2026-11")
     seen = []
 
     def check(ev):

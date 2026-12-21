@@ -113,9 +113,9 @@ def _default_location_normalizer(path: str) -> LocationNormalizer:
 def normalize_location(s: str | None, path: str | Path | None = None) -> str | None:
     """Tien ich: dung file locations.yaml cua config dang chay."""
     if path is None:
-        from cvmatch.shared.settings import get_config
+        from cvmatch.shared.settings import get_settings
 
-        path = get_config().pattern_path("locations")
+        path = get_settings().pattern_path("locations")
     return _default_location_normalizer(str(path))(s)
 
 

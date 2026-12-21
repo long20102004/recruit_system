@@ -1,6 +1,6 @@
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.work_timeline import Period
 from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
@@ -12,7 +12,7 @@ from cvmatch.stage3_score_and_rank.step1_load_cv_facts import Bullet, CvFacts, E
 
 @pytest.fixture(scope="module")
 def context(kb_mini):
-    return CvContext.create(load_config(), kb_mini, hmac_key="test")
+    return CvContext.create(load_settings(), kb_mini, hmac_key="test")
 
 
 def requirement(context, line, title="Backend Developer"):

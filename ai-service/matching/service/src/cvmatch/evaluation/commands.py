@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def cmd_golden(args: argparse.Namespace) -> int:
-    from cvmatch.shared.settings import load_config
+    from cvmatch.shared.settings import load_settings
     from cvmatch.shared.database import connect
     from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
     from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
@@ -18,7 +18,7 @@ def cmd_golden(args: argparse.Namespace) -> int:
     from cvmatch.evaluation.golden.reference import ReferenceBertScorer
 
     ov = {"bertscore": {"canonicalize_aliases": False, "mask_numbers": False}} if args.bare else {}
-    settings = load_config(args.config_dir, overrides=ov)
+    settings = load_settings(args.config_dir, overrides=ov)
     if args.kb_dir:
         kb_snapshot = KBSnapshot.from_dir(args.kb_dir)
     else:
@@ -42,13 +42,13 @@ def cmd_golden(args: argparse.Namespace) -> int:
 
 
 def cmd_coverage(args: argparse.Namespace) -> int:
-    from cvmatch.shared.settings import load_config
+    from cvmatch.shared.settings import load_settings
     from cvmatch.evaluation.module1_coverage import coverage_from_dirs
 
     if not args.cv and not args.jd:
         print("can --cv va/hoac --jd")
         return 2
-    settings = load_config(args.config_dir)
+    settings = load_settings(args.config_dir)
     tok, unit = None, "từ"
     if args.tokenizer:
         from transformers import AutoTokenizer
@@ -150,13 +150,13 @@ def cmd_prep_sample(args: argparse.Namespace) -> int:
 
 
 def cmd_fp16(args: argparse.Namespace) -> int:
-    from cvmatch.shared.settings import load_config
+    from cvmatch.shared.settings import load_settings
     from cvmatch.shared.database import connect
     from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
     from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
     from cvmatch.evaluation.fp16_check import check_fp16
 
-    settings = load_config(args.config_dir)
+    settings = load_settings(args.config_dir)
     if args.kb_dir:
         kb_snapshot = KBSnapshot.from_dir(args.kb_dir)
     else:

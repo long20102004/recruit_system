@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.stage3_score_and_rank.step2_bertscore import SCORED_TYPES
 from cvmatch.shared.database import connect, migrate
 from cvmatch.shared.ai_models import FakeEncoder
@@ -20,7 +20,7 @@ FIX = Path(__file__).resolve().parents[1] / "fixtures" / "jd_criteria"
 
 def test_ingest_jd_v2_tables(fresh_db_url, kb_mini):
     migrate(fresh_db_url)
-    settings = load_config()
+    settings = load_settings()
     context = CvContext.create(settings, kb_mini, hmac_key="test")
     enc = FakeEncoder(key="fake-bge-m3@5617a9f61b")
     raw = json.loads((FIX / "jd_crit_02_payment_backend.json").read_text(encoding="utf-8"))

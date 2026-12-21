@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.database import connect, migrate
 from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
 from cvmatch.shared.knowledge_base.database_store import import_snapshot
@@ -29,7 +29,7 @@ def _cvs():
 
 
 def _ctx(kb_snapshot, key):
-    settings = load_config(overrides={"ontology_version": kb_snapshot.ontology_version, "models": {"embed": {"key": key}}})
+    settings = load_settings(overrides={"ontology_version": kb_snapshot.ontology_version, "models": {"embed": {"key": key}}})
     return settings, CvContext.create(settings, kb_snapshot, hmac_key="k", ingest_ym="2026-11")
 
 
@@ -94,7 +94,7 @@ def test_reprocess_a10_new_model(env):
 
 def test_reprocess_a8_recompute_changed_text(env):
     db_connection, (cfg1, ctx1, enc1), s2, outs, jd = env
-    cfg4 = load_config(overrides={"ontology_version": "kb-mini-test", "models": {"embed": {"key": K1}},
+    cfg4 = load_settings(overrides={"ontology_version": "kb-mini-test", "models": {"embed": {"key": K1}},
                                   "prep": {"version": "prep-9.9-test"}})
     ctx4 = CvContext.create(cfg4, KBSnapshot.from_dir(FIX / "kb_mini"), hmac_key="k", ingest_ym="2026-11")
     rep = reprocess_cvs(db_connection, ctx4, enc1, from_step="A8")

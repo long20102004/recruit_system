@@ -2,13 +2,13 @@
 
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.text_tools.word_lists import LexiconsV2
 
 
 @pytest.fixture(scope="module")
 def settings():
-    return load_config()
+    return load_settings()
 
 
 @pytest.fixture(scope="module")

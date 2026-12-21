@@ -551,7 +551,7 @@ def invariance_check(db_connection, settings, snapshot, rank, reference_month, m
 def cmd_rerank(args):
     import lightgbm as lgb
 
-    from cvmatch.shared.settings import load_config
+    from cvmatch.shared.settings import load_settings
     from cvmatch.shared.database import DEFAULT_DB_URL, connect
     from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
     from cvmatch.evaluation.export_features import METADATA, feature_rows, write_features
@@ -564,7 +564,7 @@ def cmd_rerank(args):
         raise ValueError("--bootstrap must be positive")
     data, cache, out = map(Path, (args.data_dir, args.cache_dir, args.out))
     cache.mkdir(parents=True, exist_ok=True)
-    settings = load_config(args.config_dir)
+    settings = load_settings(args.config_dir)
     model_dir = settings.config_dir / settings.rerank.ranker.model_dir
     rev = settings.rerank.ranker.model_rev
     models = {code: lgb.Booster(model_file=str(model_dir / f"lgbm-{name}-{rev}.txt"))

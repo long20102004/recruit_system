@@ -5,7 +5,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.database import DEFAULT_DB_URL, connect
 from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
 from cvmatch.shared.text_tools.word_lists import LexiconsV2
@@ -186,7 +186,7 @@ def _case_signals(cur, scope, jd_key, symbols, sources, min_confidence, skills):
 
 
 def collect(jd_sources, cv_sources, url=TRAIN_DB, kb_url=DEFAULT_DB_URL, config_dir=None, *, compare_ann=False):
-    settings = load_config(config_dir)
+    settings = load_settings(config_dir)
     with connect(kb_url) as kb_conn:
         snapshot = load_snapshot_db(kb_conn, settings.ontology_version)
     symbols = LexiconsV2.from_config(settings).symbols

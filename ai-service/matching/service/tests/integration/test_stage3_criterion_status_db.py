@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.database import connect, migrate
 from cvmatch.shared.ai_models import FakeEncoder
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
@@ -19,7 +19,7 @@ pytestmark = pytest.mark.db
 
 def test_load_and_score_ingested_criteria(fresh_db_url, kb_mini):
     migrate(fresh_db_url)
-    settings = load_config()
+    settings = load_settings()
     context = CvContext.create(settings, kb_mini, hmac_key="test", ingest_ym="2025-10")
     encoder = FakeEncoder(key="fake-bge-m3@5617a9f61b")
     cv = {

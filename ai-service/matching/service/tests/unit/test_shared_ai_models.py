@@ -1,6 +1,6 @@
 import numpy as np
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.ai_models import FakeEncoder, get_encoder
 
 
@@ -28,5 +28,5 @@ def test_fake_token_embeddings():
 
 def test_get_encoder_fake_via_env(monkeypatch):
     monkeypatch.setenv("CVMATCH_FAKE_ENCODER", "1")
-    enc = get_encoder(load_config())
+    enc = get_encoder(load_settings())
     assert isinstance(enc, FakeEncoder) and enc.key().startswith("fake-")

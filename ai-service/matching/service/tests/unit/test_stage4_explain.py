@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.work_timeline import Period
 from cvmatch.stage4_explain.safety_checks import ExplainCheckError
 from cvmatch.stage4_explain.explain import build_candidate_analysis, build_hr_explanation, explain_from_run
@@ -33,7 +33,7 @@ def offsets(text, tokens):
 @pytest.fixture
 def kafka(matcher):
     data = json.loads((FIXTURES / "kafka.json").read_text(encoding="utf-8"))
-    settings = load_config()
+    settings = load_settings()
     criteria = [Criterion(**r) for r in data["criteria"]]
     spans = {sid: SpanMeta(sid, text, False) for sid, text in data["spans"].items()}
     scores = CvScores(list(spans), np.array([[0.93, 0.31, 0.40], [0.56, 0.81, 0.42], [0.55, 0.43, 0.34]]),
@@ -127,7 +127,7 @@ def test_hr_domain_uses_the_best_bert_span(kafka):
 
 
 def test_raw_offsets_and_boundaries(matcher):
-    settings = load_config()
+    settings = load_settings()
     jd = prepare_text("Quản lý môi trường", settings.bertscore, matcher)
     cv = prepare_text("K8s cho 12 môi trường", settings.bertscore, matcher)
     assert cv.text == "Kubernetes cho N môi trường"
@@ -198,7 +198,7 @@ def test_explain_from_run_recovers_alignment_and_caches(fresh_db_url, kb_mini, m
     from cvmatch.stage3_score_and_rank.rank_candidates import rerank_cv_to_jds, rerank_jd_to_cvs
 
     migrate(fresh_db_url)
-    settings = load_config(overrides={"rerank": {"ranker": {"model_rev": "dev-fixture"}}})
+    settings = load_settings(overrides={"rerank": {"ranker": {"model_rev": "dev-fixture"}}})
     context = CvContext.create(settings, kb_mini, hmac_key="test", ingest_ym="2025-10")
     encoder = FakeEncoder(key="fake-bge-m3@5617a9f61b")
     text = "Build Kafka streams for production systems."

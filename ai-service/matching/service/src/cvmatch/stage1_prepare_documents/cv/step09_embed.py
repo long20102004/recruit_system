@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from cvmatch.shared.settings import AppConfig
+from cvmatch.shared.settings import Settings
 from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
 from cvmatch.shared.ai_models import Encoder
 from cvmatch.shared.bertscore.stored_tokens import encode_texts, model_rev, pack
@@ -13,7 +13,7 @@ from cvmatch.shared.bertscore.prepare_text import prepare
 
 
 def embed_records(records: list[CvRecord], encoder: Encoder, batch_size: int | None = None, *,
-                  settings: AppConfig, matcher: SkillMatcher | None = None, context=None) -> None:
+                  settings: Settings, matcher: SkillMatcher | None = None, context=None) -> None:
     if not records:
         return
     if context is not None:   # M12 D-2: gan nhom nghe du phong bang bge-m3 truoc khi ghi cv_role_fit
@@ -27,7 +27,7 @@ def embed_records(records: list[CvRecord], encoder: Encoder, batch_size: int | N
     embed_span_tokens(records, encoder, settings, matcher, batch_size)
 
 
-def span_texts(record: CvRecord, settings: AppConfig) -> list[tuple[str, str]]:
+def span_texts(record: CvRecord, settings: Settings) -> list[tuple[str, str]]:
     """(span_key, text_raw) can ma tran token: gach trong `span_scope` + chuc danh tung muc kinh nghiem."""
     scope = set(settings.rerank.bertscore.span_scope)
     out = [(b.span_id, b.text_raw) for b in record.bullets if b.section in scope and b.span_id]
@@ -36,7 +36,7 @@ def span_texts(record: CvRecord, settings: AppConfig) -> list[tuple[str, str]]:
     return out
 
 
-def embed_span_tokens(records: list[CvRecord], encoder: Encoder, settings: AppConfig, matcher: SkillMatcher | None,
+def embed_span_tokens(records: list[CvRecord], encoder: Encoder, settings: Settings, matcher: SkillMatcher | None,
                       batch_size: int | None = None) -> None:
     bertscore_settings, mx = settings.bertscore, settings.rerank.bertscore.max_tokens
     rev = model_rev(encoder, bertscore_settings.layer, mx, mask_numbers=bertscore_settings.mask_numbers, canonicalize=bertscore_settings.canonicalize_aliases)

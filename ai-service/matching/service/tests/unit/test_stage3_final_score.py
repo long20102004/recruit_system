@@ -6,7 +6,7 @@ from shutil import copyfile
 import numpy as np
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus
 from cvmatch.stage3_score_and_rank.step4_features import FeatureRow
 from cvmatch.stage3_score_and_rank.step5_ranker_model import Ranker
@@ -62,7 +62,7 @@ def test_isotonic_interpolation_endpoints_and_monotone():
 
 
 def test_ranker_schema_and_native_missing(tmp_path):
-    settings = load_config()
+    settings = load_settings()
     source = settings.config_dir / settings.rerank.ranker.model_dir
     ranker = Ranker.load(source, "F", "dev-fixture")
     assert ranker.feature_schema == "rerank-12"
@@ -86,7 +86,7 @@ def test_ranker_schema_and_native_missing(tmp_path):
         Ranker.load(tmp_path, "F", "mismatch")
 
 def test_ranker_rejects_unknown_feature_schema(tmp_path):
-    settings = load_config()
+    settings = load_settings()
     source = settings.config_dir / settings.rerank.ranker.model_dir
     model = (source / "lgbm-F-dev-fixture.txt").read_text(encoding="utf-8")
     iso = json.loads((source / "iso-F-dev-fixture.json").read_text(encoding="utf-8"))

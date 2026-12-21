@@ -4,7 +4,7 @@ from threading import Event
 
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.database import connect, migrate
 from cvmatch.shared.ai_models import FakeEncoder
 from cvmatch.evaluation.export_features import feature_rows
@@ -20,7 +20,7 @@ pytestmark = pytest.mark.db
 def test_rerank_v2_run(fresh_db_url, kb_mini, monkeypatch):
     migrate(fresh_db_url)
     ranker = {"model_rev": "dev-fixture"}
-    settings = load_config(overrides={"rerank": {"ranker": ranker}, "models": {"embed": {"key": "fake-bge-m3@5617a9f61b"}}})
+    settings = load_settings(overrides={"rerank": {"ranker": ranker}, "models": {"embed": {"key": "fake-bge-m3@5617a9f61b"}}})
     context = CvContext.create(settings, kb_mini, hmac_key="test", ingest_ym="2025-10")
     encoder = FakeEncoder(key="fake-bge-m3@5617a9f61b")
     with connect(fresh_db_url) as db:
@@ -122,7 +122,7 @@ def test_rerank_v2_run(fresh_db_url, kb_mini, monkeypatch):
             return {}
 
         monkeypatch.setattr(bertscore_core, "score_top_k", slow)
-        settings = load_config(overrides={"rerank": {"ranker": ranker, "bertscore": {"timeout_s": 0.5}},
+        settings = load_settings(overrides={"rerank": {"ranker": ranker, "bertscore": {"timeout_s": 0.5}},
                                      "models": {"embed": {"key": encoder.key()}}})
         try:
             timed_out = run(cv_ids=ids, persist=False)

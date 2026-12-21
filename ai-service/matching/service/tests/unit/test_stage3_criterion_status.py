@@ -2,7 +2,7 @@
 
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.text_tools.education_and_languages import LanguageTests
 from cvmatch.shared.work_timeline import Period
 from cvmatch.stage3_score_and_rank.criteria import Criterion
@@ -12,7 +12,7 @@ from cvmatch.stage3_score_and_rank.step1_load_cv_facts import Bullet, CvFacts, E
 
 @pytest.fixture
 def settings():
-    return load_config()
+    return load_settings()
 
 
 @pytest.fixture

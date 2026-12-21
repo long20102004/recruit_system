@@ -72,7 +72,7 @@ def run_m11(args):
 
     import numpy as np
     import torch
-    from cvmatch.shared.settings import load_config
+    from cvmatch.shared.settings import load_settings
     from cvmatch.shared.database import DEFAULT_DB_URL, connect
     from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
     from cvmatch.evaluation.evaluate_retrieval import test_jds
@@ -82,7 +82,7 @@ def run_m11(args):
     if not args.url or not args.data_dir or args.samples < 1 or args.fake_encoder:
         raise ValueError("--m11 requires --url, --data-dir, positive --samples and stored real vectors")
     torch.set_num_threads(args.threads or 4)
-    settings = load_config(args.config_dir)
+    settings = load_settings(args.config_dir)
     with connect(args.kb_url or DEFAULT_DB_URL) as db_connection:
         snapshot = load_snapshot_db(db_connection, settings.ontology_version)
     split = json.loads((Path(args.data_dir) / "split.json").read_text(encoding="utf-8"))

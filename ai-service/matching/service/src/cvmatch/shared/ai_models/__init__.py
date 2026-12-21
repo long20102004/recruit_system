@@ -12,9 +12,9 @@ __all__ = ["EncodeResult", "Encoder", "TokenEmb", "FakeEncoder", "get_encoder", 
 
 def get_encoder(settings=None, *, fake: bool | None = None) -> Encoder:
     if settings is None:
-        from cvmatch.shared.settings import get_config
+        from cvmatch.shared.settings import get_settings
 
-        settings = get_config()
+        settings = get_settings()
     e = settings.models.embed
     if fake is None:
         fake = os.environ.get("CVMATCH_FAKE_ENCODER", "0") == "1"

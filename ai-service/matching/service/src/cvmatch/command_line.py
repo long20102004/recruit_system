@@ -27,10 +27,10 @@ def _cmd_db_status(args: argparse.Namespace) -> int:
 
 def _cmd_db_versions(args: argparse.Namespace) -> int:
     """Cac bo khoa phien ban dang co trong kho (sau reprocess co ban song song) va bo dang dung (active.yaml)."""
-    from cvmatch.shared.settings import load_config
+    from cvmatch.shared.settings import load_settings
     from cvmatch.shared.database import connect
 
-    v = load_config(args.config_dir).versions
+    v = load_settings(args.config_dir).versions
     active = (v.ontology_version, v.pipeline_version, v.embed_model)
     with connect(args.url) as db_connection:
         cv = {(r["ontology_version"], r["pipeline_version"], r["embed_model"]): r["n"] for r in db_connection.execute(
@@ -47,9 +47,9 @@ def _cmd_db_versions(args: argparse.Namespace) -> int:
 
 
 def _cmd_config_show(args: argparse.Namespace) -> int:
-    from cvmatch.shared.settings import load_config
+    from cvmatch.shared.settings import load_settings
 
-    settings = load_config(args.config_dir)
+    settings = load_settings(args.config_dir)
     print(json.dumps(settings.versions.model_dump(), ensure_ascii=False, indent=2))
     print("config_hash:", settings.config_hash())
     return 0

@@ -5,7 +5,7 @@ from uuid import UUID
 
 from psycopg.types.json import Jsonb
 
-from cvmatch.shared.settings import RerankConfig, load_config
+from cvmatch.shared.settings import RerankSettings, load_settings
 from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
 from cvmatch.shared.knowledge_base.relatedness import RoleRelV2
 from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
@@ -23,7 +23,7 @@ from cvmatch.stage2_find_candidates.find_candidates import QueryNotFound
 
 def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=None, force=False, direction=None) -> dict:
     """Load saved states, recover token details, and cache the rendered payload."""
-    settings = settings or load_config()
+    settings = settings or load_settings()
     try:
         run_id = str(UUID(str(run_id)))
     except ValueError as exc:
@@ -58,7 +58,7 @@ def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=N
     version = facts["jd_version"]
 
     settings = settings.model_copy(update={
-        "rerank": RerankConfig.model_validate(saved["rerank"]),
+        "rerank": RerankSettings.model_validate(saved["rerank"]),
         "bertscore": type(settings.bertscore).model_validate(saved["bertscore"]),
     })
     criteria = load_criteria(db_connection, jd_id, version)

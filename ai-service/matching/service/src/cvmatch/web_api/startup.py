@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 from cvmatch.web_api.json_logging import log_event
-from cvmatch.shared.settings import AppConfig
+from cvmatch.shared.settings import Settings
 from cvmatch.shared.database import connect, migrate
 from cvmatch.shared.knowledge_base.database_store import import_snapshot, list_versions
 
@@ -45,7 +45,7 @@ def wait_for_db(url: str, *, timeout_s: float = 120.0, interval_s: float = 2.0) 
     raise BootstrapError(f"khong ket noi duoc Postgres sau {timeout_s:.0f}s: {last}")
 
 
-def ensure_kb(url: str, settings: AppConfig, kb_dir: str | Path | None) -> str:
+def ensure_kb(url: str, settings: Settings, kb_dir: str | Path | None) -> str:
     """Ban `cfg.ontology_version` chua co trong DB -> nap tu `kb_dir/<version>`. Tra ve version dang dung."""
     version = settings.ontology_version
     with connect(url) as db_connection:
@@ -66,7 +66,7 @@ def ensure_kb(url: str, settings: AppConfig, kb_dir: str | Path | None) -> str:
     return got
 
 
-def bootstrap(url: str, settings: AppConfig, *, kb_dir: str | Path | None = None, db_timeout_s: float = 120.0) -> dict:
+def bootstrap(url: str, settings: Settings, *, kb_dir: str | Path | None = None, db_timeout_s: float = 120.0) -> dict:
     check_secrets()
     wait_for_db(url, timeout_s=db_timeout_s)
     ran = migrate(url)

@@ -12,7 +12,7 @@ from uuid import uuid4
 from cvmatch.web_api.json_logging import Timer, log_event
 from cvmatch.web_api.read_write_lock import RWLock
 from cvmatch.web_api.warmup import warm_models
-from cvmatch.shared.settings import AppConfig, load_config
+from cvmatch.shared.settings import Settings, load_settings
 from cvmatch.shared.database import db_url, open_pool
 from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
 from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
@@ -31,19 +31,19 @@ from cvmatch.stage2_find_candidates.find_candidates import QueryNotFound
 
 
 def config_and_encoder(config_dir=None, *, fake: bool | None = None, overrides: dict | None = None,
-                       ) -> tuple[AppConfig, Encoder | None]:
+                       ) -> tuple[Settings, Encoder | None]:
     """Config + encoder phu hop. FakeEncoder: khoa `embed_model` doi thanh `fake-...` (khong lan voi
     vector that trong cung DB). Encoder that tra None (nap luoi trong Services)."""
     if fake is None:
         fake = os.environ.get("CVMATCH_FAKE_ENCODER", "0") == "1"
     ov = dict(overrides or {})
     if not fake:
-        return load_config(config_dir, overrides=ov or None), None
-    base = load_config(config_dir, overrides=ov or None)
+        return load_settings(config_dir, overrides=ov or None), None
+    base = load_settings(config_dir, overrides=ov or None)
     key = base.models.embed.key
     key = key if key.startswith("fake-") else f"fake-{key}"
     ov.setdefault("models", {}).setdefault("embed", {})["key"] = key
-    settings = load_config(config_dir, overrides=ov)
+    settings = load_settings(config_dir, overrides=ov)
     return settings, FakeEncoder(dim=settings.models.embed.dim, key=key)
 
 
@@ -63,7 +63,7 @@ class MatchOutcome:
 
 
 class Services:
-    def __init__(self, settings: AppConfig, *, url: str | None = None, encoder: Encoder | None = None,
+    def __init__(self, settings: Settings, *, url: str | None = None, encoder: Encoder | None = None,
                  snapshot: KBSnapshot | None = None, hmac_key: str | None = None):
         self.url = url or db_url()
         self.pool = open_pool(self.url)

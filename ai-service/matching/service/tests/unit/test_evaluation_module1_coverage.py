@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.evaluation.module1_coverage import COVERAGE_FEATURES, coverage_from_dirs, cv_stats, date_shape, jd_stats, run_coverage
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures"
@@ -36,7 +36,7 @@ JD_MIN = {"jd_id": "J2", "title": "Dev", "skills": ["Java", "SQL"]}
 
 @pytest.fixture(scope="module")
 def settings():
-    return load_config()
+    return load_settings()
 
 
 def _report(settings, cvs, jds):

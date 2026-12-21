@@ -1,11 +1,11 @@
 import pytest
 from pydantic import ValidationError
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 
 
 def test_default_config_loads_with_design_values():
-    settings = load_config()
+    settings = load_settings()
     # 11 muc 1.1
     assert settings.prep.ev.in_description == 1.0
     assert settings.prep.ev.in_technologies == 0.8
@@ -22,11 +22,11 @@ def test_default_config_loads_with_design_values():
 
 def test_legacy_config_keys_rejected():
     with pytest.raises(ValidationError, match="weights"):
-        load_config(overrides={"rerank": {"weights": {"A1": 0.5}}})
+        load_settings(overrides={"rerank": {"weights": {"A1": 0.5}}})
 
 
 def test_bertscore_config_key():
-    settings = load_config()
+    settings = load_settings()
     key = settings.bertscore.key()
     # mau thiet ke 00 muc 3.4 + co doi alias, dau vao, kieu so
     assert key == "bge-m3@5617a9f61b/L24/noidf/norescale/2048/mask1/alias1/text_raw/fp32"
@@ -34,26 +34,26 @@ def test_bertscore_config_key():
 
 
 def test_versions_bundle():
-    v = load_config().versions
+    v = load_settings().versions
     assert v.pipeline_version == "prep-2.1"
     assert v.embed_model == "bge-m3@5617a9f61b"
     assert v.rerank_config_version == "rr-4.0"
-    assert v.ontology_version == load_config().ontology_version  # lay tu active.yaml
+    assert v.ontology_version == load_settings().ontology_version  # lay tu active.yaml
 
 
 def test_config_hash_stable_and_sensitive():
-    a = load_config().config_hash()
-    assert a == load_config().config_hash()
-    b = load_config(overrides={"rerank": {"bands": {"mid": 42}}}).config_hash()
+    a = load_settings().config_hash()
+    assert a == load_settings().config_hash()
+    b = load_settings(overrides={"rerank": {"bands": {"mid": 42}}}).config_hash()
     assert a != b
 
 
 def test_device_env_override(monkeypatch):
     monkeypatch.setenv("CVMATCH_DEVICE", "cpu")
-    assert load_config().models.embed.device == "cpu"
+    assert load_settings().models.embed.device == "cpu"
 
 
 def test_pattern_files_exist():
-    settings = load_config()
+    settings = load_settings()
     for name in ("negation", "coursework", "generic_resp", "injection", "locations"):
         assert settings.pattern_path(name).is_file(), name

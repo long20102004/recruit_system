@@ -97,7 +97,7 @@ def sandbox_db_url(base_url: str, name: str, *, fresh: bool) -> str:
 
 def build_services(args):
     from cvmatch.web_api.matching_service import Services, config_and_encoder
-    from cvmatch.shared.settings import load_config
+    from cvmatch.shared.settings import load_settings
     from cvmatch.shared.database import connect, db_url, migrate
     from cvmatch.shared.knowledge_base.database_store import import_snapshot, list_versions, read_snapshot_dir
 
@@ -105,7 +105,7 @@ def build_services(args):
     migrate(url)
     kb_dir = Path(args.kb_dir) if args.kb_dir else None
     if kb_dir is None:
-        version = load_config().ontology_version
+        version = load_settings().ontology_version
         if not version:
             raise SystemExit("config/active.yaml chua dat ontology_version: truyen --kb-dir")
         kb_dir = SERVICE_DIR.parent / "kb-builder" / "out" / "snapshot" / version

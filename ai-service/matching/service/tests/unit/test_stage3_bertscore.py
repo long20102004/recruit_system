@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.ai_models import FakeEncoder
 from cvmatch.shared.ai_models.encoder_interface import TokenEmb
 from cvmatch.shared.bertscore.stored_tokens import pack, unpack
@@ -22,7 +22,7 @@ def block(key, text):
 
 @pytest.fixture(scope="module")
 def settings():
-    return load_config()
+    return load_settings()
 
 
 def test_matches_v1_engine(settings):

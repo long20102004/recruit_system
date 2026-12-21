@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.database import connect, migrate
 from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
 from cvmatch.shared.ai_models import FakeEncoder
@@ -27,7 +27,7 @@ PREP_TABLES = ("cv", "cv_meta", "cv_experience", "cv_education", "cv_skill", "cv
 @pytest.fixture()
 def env(fresh_db_url):
     migrate(fresh_db_url)
-    context = CvContext.create(load_config(), KBSnapshot.from_dir(FIX / "kb_mini"), hmac_key="k", ingest_ym="2026-11")
+    context = CvContext.create(load_settings(), KBSnapshot.from_dir(FIX / "kb_mini"), hmac_key="k", ingest_ym="2026-11")
     enc = FakeEncoder(key="fake-bge-m3@5617a9f61b")
     with connect(fresh_db_url) as db_connection:
         yield db_connection, context, enc

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.text_tools.word_lists import TechSymbols
 from cvmatch.shared.work_timeline import Period
 from cvmatch.stage3_score_and_rank.criteria import Criterion
@@ -168,7 +168,7 @@ def _load_raw_hits(db_connection, ids, terms, facts, bullets, settings) -> None:
         facts[row["cv_id"]].raw_skill_levels[row["term"]] = 1.0 if row["work"] else 0.6
 
     if bullets:
-        settings = settings or load_config()
+        settings = settings or load_settings()
         symbols = TechSymbols.from_file(settings.config_dir / settings.retrieve.skill.symbols_file)
         texts = [symbols.apply(b.text_raw) for b in bullets]
         # Tra cum tren tung gach de gan bang chung, nhan phu dinh va tinh thoi luong theo muc.

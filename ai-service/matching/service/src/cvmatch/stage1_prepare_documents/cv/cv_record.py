@@ -15,7 +15,7 @@ from typing import Any, Literal, Protocol
 import yaml
 from pydantic import BaseModel, Field
 
-from cvmatch.shared.settings import AppConfig
+from cvmatch.shared.settings import Settings
 from cvmatch.shared.knowledge_base.title_lookup import TitleLookup
 from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
 from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
@@ -247,7 +247,7 @@ class InMemoryDedup:
 
 @dataclass
 class CvContext:
-    settings: AppConfig
+    settings: Settings
     snapshot: KBSnapshot
     matcher: SkillMatcher
     lookup: TitleLookup
@@ -266,7 +266,7 @@ class CvContext:
     @classmethod
     def create(
         cls,
-        settings: AppConfig,
+        settings: Settings,
         snapshot: KBSnapshot,
         *,
         hmac_key: str | bytes | None = None,
@@ -307,7 +307,7 @@ class MatchingV2Context:
     role_rel: Any       # core.kb.rel.RoleRelV2
 
 
-def _v2_context(settings: AppConfig, snapshot: KBSnapshot) -> MatchingV2Context:
+def _v2_context(settings: Settings, snapshot: KBSnapshot) -> MatchingV2Context:
     from cvmatch.shared.knowledge_base.relatedness import RoleRelV2
     from cvmatch.shared.text_tools.word_lists import LexiconsV2
 

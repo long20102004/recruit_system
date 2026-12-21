@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
 from cvmatch.stage1_prepare_documents.cv.step01_unwrap_input import adapt_cv
 from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
@@ -24,7 +24,7 @@ NEW = {"prep": {"experience": {"null_end_current": "latest"},
 
 
 def ctx_of(over, kb_snapshot):
-    return CvContext.create(load_config(overrides=over), kb_snapshot, hmac_key="k", ingest_ym="2026-11")
+    return CvContext.create(load_settings(overrides=over), kb_snapshot, hmac_key="k", ingest_ym="2026-11")
 
 
 @pytest.fixture(scope="module")

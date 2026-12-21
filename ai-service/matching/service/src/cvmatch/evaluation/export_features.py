@@ -115,11 +115,11 @@ def write_features(path, rows):
 
 
 def cmd_export_features(args):
-    from cvmatch.shared.settings import load_config
+    from cvmatch.shared.settings import load_settings
     from cvmatch.shared.database import DEFAULT_DB_URL, connect
     from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
 
-    settings = load_config(args.config_dir)
+    settings = load_settings(args.config_dir)
     pairs = read_pairs(args.pairs)
     with connect(args.kb_url or DEFAULT_DB_URL) as db_connection:
         snapshot = load_snapshot_db(db_connection, settings.ontology_version)

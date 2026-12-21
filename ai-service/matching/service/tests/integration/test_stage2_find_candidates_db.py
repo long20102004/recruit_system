@@ -4,7 +4,7 @@ from contextlib import contextmanager
 
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.database import connect, migrate
 from cvmatch.shared.ai_models import FakeEncoder
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
@@ -18,7 +18,7 @@ pytestmark = pytest.mark.db
 @pytest.fixture
 def corpus(fresh_db_url, kb_mini):
     migrate(fresh_db_url)
-    settings = load_config(overrides={"models": {"embed": {"key": "fake-bge-m3@5617a9f61b"}}})
+    settings = load_settings(overrides={"models": {"embed": {"key": "fake-bge-m3@5617a9f61b"}}})
     context = CvContext.create(settings, kb_mini, hmac_key="test", ingest_ym="2026-11")
     encoder = FakeEncoder(key="fake-bge-m3@5617a9f61b")
 

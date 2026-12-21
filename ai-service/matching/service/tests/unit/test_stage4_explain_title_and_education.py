@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.text_tools.education_and_languages import school_level
 from cvmatch.stage1_prepare_documents.cv.step07_split_bullets import _split_sentences
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
@@ -30,7 +30,7 @@ def test_sentence_split_keeps_abbreviations():
 
 @pytest.fixture(scope="module")
 def context(kb_mini):
-    return CvContext.create(load_config(), kb_mini, hmac_key="test")
+    return CvContext.create(load_settings(), kb_mini, hmac_key="test")
 
 
 def test_description_is_only_retrieval_text_not_criteria(context):

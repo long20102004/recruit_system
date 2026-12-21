@@ -2,7 +2,7 @@
 
 import pytest
 
-from cvmatch.shared.settings import DEFAULT_CONFIG_DIR, load_config
+from cvmatch.shared.settings import DEFAULT_CONFIG_DIR, load_settings
 from cvmatch.shared.text_tools.education_and_languages import (
     LanguageTests, SchoolCatalog, cv_language_scores, format_gpa, gpa_requirement, language_requirements, parse_gpa,
 )
@@ -25,7 +25,7 @@ def tests_():
 
 @pytest.fixture(scope="module")
 def settings():
-    return load_config()
+    return load_settings()
 
 
 @pytest.fixture(scope="module")
@@ -152,7 +152,7 @@ def test_cv_ingest_keeps_tags_not_school_name(context):
 
 
 def test_cv_ingest_old_prep_reads_nothing(settings, kb_mini):
-    old = CvContext.create(load_config(overrides={"prep": {"patterns": {"schools": None, "language_tests": None}}}),
+    old = CvContext.create(load_settings(overrides={"prep": {"patterns": {"schools": None, "language_tests": None}}}),
                            kb_mini, hmac_key="k", ingest_ym="2026-11")
     record = build_cv_record(_cv(), old)
     assert record.education[0].school_tags is None and record.languages == []

@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 import yaml
 
-from cvmatch.shared.settings import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.shared.ai_models import FakeEncoder
 from cvmatch.shared.text_tools.normalize import normalize
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
@@ -26,7 +26,7 @@ PREFIXES = {
 
 @pytest.fixture(scope="module")
 def context(kb_mini):
-    return CvContext.create(load_config(), kb_mini, hmac_key="test")
+    return CvContext.create(load_settings(), kb_mini, hmac_key="test")
 
 
 def _options(fields):
