@@ -115,8 +115,8 @@ def run_golden(scorer: ReferenceBertScorer, *, bare: bool | None = None) -> Gold
                 r.note[s] = t["note"](r.scores[s], span[s])[1]
         results.append(r)
     if bare is None:
-        bare = not (scorer.cfg.canonicalize_aliases or scorer.cfg.mask_numbers)
-    return GoldenReport(bare, scorer.cfg.key(), span, results, time.perf_counter() - t0)
+        bare = not (scorer.settings.canonicalize_aliases or scorer.settings.mask_numbers)
+    return GoldenReport(bare, scorer.settings.key(), span, results, time.perf_counter() - t0)
 
 
 def benchmark(scorer: ReferenceBertScorer, n_cv: int = 200, n_bullets: int = 8, n_resp: int = 3) -> dict:

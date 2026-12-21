@@ -25,9 +25,9 @@ class SpanMeta:
     negated: bool
 
 
-def load_span_meta(conn, cv_ids: list[str]) -> dict[str, dict[str, SpanMeta]]:
+def load_span_meta(db_connection, cv_ids: list[str]) -> dict[str, dict[str, SpanMeta]]:
     out: dict[str, dict[str, SpanMeta]] = {}
-    for r in conn.execute("SELECT cv_id::text AS cv_id, span_id, text_raw, has_negation FROM cv_bullet"
+    for r in db_connection.execute("SELECT cv_id::text AS cv_id, span_id, text_raw, has_negation FROM cv_bullet"
                           " WHERE cv_id = ANY(%s::uuid[]) AND span_id IS NOT NULL", (list(cv_ids),)):
         out.setdefault(r["cv_id"], {})[r["span_id"]] = SpanMeta(r["span_id"], r["text_raw"], r["has_negation"])
     return out
@@ -43,9 +43,9 @@ def recall_status(s: float, negated: bool, th) -> str:
 
 
 def responsibility_status(criteria: list[Criterion], scores: CvScores | None, spans: dict[str, SpanMeta], *,
-                          cfg) -> dict[str, CriterionStatus]:
+                          settings) -> dict[str, CriterionStatus]:
     """`cfg`: AppConfig (doc `rerank`). Tieu chi khong co ma tran token / CV khong co span -> unknown."""
-    th = cfg.rerank.responsibility.status_thresholds
+    th = settings.rerank.responsibility.status_thresholds
     out: dict[str, CriterionStatus] = {}
     for c in criteria:
         if c.type != "responsibility":

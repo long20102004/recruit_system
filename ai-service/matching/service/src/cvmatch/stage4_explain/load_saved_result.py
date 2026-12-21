@@ -21,14 +21,14 @@ from cvmatch.stage3_score_and_rank.step3_responsibility_status import load_span_
 from cvmatch.stage2_find_candidates.find_candidates import QueryNotFound
 
 
-def explain_from_run(conn, run_id, item_id, *, cfg=None, matcher=None, force=False, direction=None) -> dict:
+def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=None, force=False, direction=None) -> dict:
     """Load saved states, recover token details, and cache the rendered payload."""
-    cfg = cfg or load_config()
+    settings = settings or load_config()
     try:
         run_id = str(UUID(str(run_id)))
     except ValueError as exc:
         raise QueryNotFound("khong tim thay run") from exc
-    row = conn.execute("""
+    row = db_connection.execute("""
         SELECT r.direction, r.config_json, r.degraded, s.gated, s.score, s.band, s.cap_applied, s.model, s.facts_json,
                s.explanation_json, f.features_json, cv.updated_at, cv.ontology_version
         FROM rerank_run r JOIN rerank_result s USING (run_id)
@@ -43,7 +43,7 @@ def explain_from_run(conn, run_id, item_id, *, cfg=None, matcher=None, force=Fal
     facts = row["facts_json"]
     jd_id, cv_id = facts.get("jd_id") or saved.get("jd_id"), facts["cv_id"]
     ontology = matcher.snapshot.ontology_version if matcher is not None else row["ontology_version"]
-    fingerprint = f"{VERSION}/{row['updated_at']}/{ontology}/{cfg.config_dir}/{cfg.config_hash()}"
+    fingerprint = f"{VERSION}/{row['updated_at']}/{ontology}/{settings.config_dir}/{settings.config_hash()}"
     key = hashlib.sha256(f"{run_id}/{item_id}/{fingerprint}".encode()).hexdigest()
     explanations = row["explanation_json"] or {}
     cached = explanations.get(VERSION) or (explanations if row["model"] is None else None)
@@ -51,55 +51,55 @@ def explain_from_run(conn, run_id, item_id, *, cfg=None, matcher=None, force=Fal
                                  (row["model"] is None and "text" in cached)):
         return cached
     if matcher is None:
-        matcher = SkillMatcher(load_snapshot_db(conn, row["ontology_version"]))
+        matcher = SkillMatcher(load_snapshot_db(db_connection, row["ontology_version"]))
     if row["model"] is None:
-        return _explain_saved_result(row, cfg, matcher, jd_id, key)
+        return _explain_saved_result(row, settings, matcher, jd_id, key)
 
     version = facts["jd_version"]
 
-    cfg = cfg.model_copy(update={
+    settings = settings.model_copy(update={
         "rerank": RerankConfig.model_validate(saved["rerank"]),
-        "bertscore": type(cfg.bertscore).model_validate(saved["bertscore"]),
+        "bertscore": type(settings.bertscore).model_validate(saved["bertscore"]),
     })
-    criteria = load_criteria(conn, jd_id, version)
+    criteria = load_criteria(db_connection, jd_id, version)
     for criterion in criteria:
         criterion.critical |= criterion.criterion_id in saved.get("critical_criteria", ())
-    statuses = {r["criterion_id"]: CriterionStatus(**r) for r in conn.execute(
+    statuses = {r["criterion_id"]: CriterionStatus(**r) for r in db_connection.execute(
         "SELECT criterion_id, status, value, evidence FROM rerank_criterion WHERE run_id = %s AND item_id = %s",
         (run_id, str(item_id)))}
-    spans = load_span_meta(conn, [cv_id]).get(cv_id, {})
+    spans = load_span_meta(db_connection, [cv_id]).get(cv_id, {})
     rev = saved.get("token_revs", {}).get(jd_id)
     jd_tokens, cv_tokens, scores = {}, {}, None
     jobs, relevance = {}, None
     title, experiences = None, None
     degraded = row["model"] == "L"
     if rev and not degraded:
-        jd_tokens = bertscore_core.load_jd_tokens(conn, jd_id, version, rev)
-        cv_tokens = bertscore_core.load_cv_tokens(conn, [cv_id], rev).get(cv_id, {})
+        jd_tokens = bertscore_core.load_jd_tokens(db_connection, jd_id, version, rev)
+        cv_tokens = bertscore_core.load_cv_tokens(db_connection, [cv_id], rev).get(cv_id, {})
         scored_types = {"responsibility", "domain"} if row["direction"] == "jd_to_cv" else {"responsibility"}
         ids = [c.criterion_id for c in criteria if c.type in scored_types and c.criterion_id in jd_tokens
                and len(jd_tokens[c.criterion_id].emb)]
         blocks = {sid: block for sid, block in cv_tokens.items() if sid in spans or sid.startswith("title:E")}
         scores = bertscore_core.score_top_k(jd_tokens, ids, {cv_id: blocks},
-                                           title_last_n=cfg.rerank.timeline.title_last_n,
-                                           level_words=bertscore_core.title_level_words(cfg, matcher.snapshot))[cv_id]
-        experiences = load_cv_facts(conn, [cv_id], cfg=cfg)[cv_id].experiences
+                                           title_last_n=settings.rerank.timeline.title_last_n,
+                                           level_words=bertscore_core.title_level_words(settings, matcher.snapshot))[cv_id]
+        experiences = load_cv_facts(db_connection, [cv_id], settings=settings)[cv_id].experiences
         title = next((c for c in criteria if c.type == "title_level"), None)
         targets = role_targets(title, (c for c in criteria if c.type == "experience_relevant"))
-        role_rel = RoleRelV2.from_config(matcher.snapshot, cfg.retrieve.role)
+        role_rel = RoleRelV2.from_config(matcher.snapshot, settings.retrieve.role)
         jobs = span_jobs(experiences)
-        relevance = job_relevance(experiences, scores, targets, role_rel, cfg)
+        relevance = job_relevance(experiences, scores, targets, role_rel, settings)
     if title is None:
         title = next((c for c in criteria if c.type == "title_level"), None)
     stored = statuses.get(title.criterion_id) if title is not None else None
     # rerank luu dong chuc danh la unknown (chi dung title_match): suy trang thai tu nhom nghe cong viec / du an
     if title is not None and (stored is None or (stored.status == "unknown" and not stored.value)):
         if experiences is None:
-            experiences = load_cv_facts(conn, [cv_id], cfg=cfg)[cv_id].experiences
-        derived = title_status(title, experiences, RoleRelV2.from_config(matcher.snapshot, cfg.retrieve.role))
+            experiences = load_cv_facts(db_connection, [cv_id], settings=settings)[cv_id].experiences
+        derived = title_status(title, experiences, RoleRelV2.from_config(matcher.snapshot, settings.retrieve.role))
         if derived is not None and all(ev["span_id"] in spans for ev in derived.evidence):
             statuses[title.criterion_id] = derived
-    inputs = dict(cfg=cfg, scores=scores, jd_tokens=jd_tokens, cv_tokens=cv_tokens, matcher=matcher,
+    inputs = dict(settings=settings, scores=scores, jd_tokens=jd_tokens, cv_tokens=cv_tokens, matcher=matcher,
                   degraded=degraded, jobs=jobs, relevance=relevance)
     if row["direction"] == "cv_to_jd":
         out = build_candidate_analysis(criteria, statuses, spans, **inputs, band=row["band"])
@@ -111,16 +111,16 @@ def explain_from_run(conn, run_id, item_id, *, cfg=None, matcher=None, force=Fal
             contrib_top=Contributions(tuple(contrib.get("pos", [])), tuple(contrib.get("neg", []))))
     band = row["band"]
     out.update(cv_id=cv_id, jd_id=jd_id, score=row["score"], band=band,
-               band_label=getattr(cfg.explain.band_labels, band), cap_applied=row["cap_applied"],
+               band_label=getattr(settings.explain.band_labels, band), cap_applied=row["cap_applied"],
                gated=bool(row["gated"]), degraded=row["degraded"], cache_key=key)
-    conn.execute("""
+    db_connection.execute("""
         UPDATE rerank_result SET explanation_json = jsonb_set(COALESCE(explanation_json, '{}'::jsonb), %s, %s)
         WHERE run_id = %s AND item_id = %s
         """, ([VERSION], Jsonb(out), run_id, str(item_id)))
     return out
 
 
-def _explain_saved_result(row, cfg, matcher, jd_id, key):
+def _explain_saved_result(row, settings, matcher, jd_id, key):
     """Doc diem va ky nang da luu cua run truoc khi chuyen v2."""
     facts = row["facts_json"]
     skills = facts.get("skill_facts", {})
@@ -136,9 +136,9 @@ def _explain_saved_result(row, cfg, matcher, jd_id, key):
     score = row["score"]
     band = "high" if score >= high else "mid" if score >= mid else "low"
     if row["direction"] == "cv_to_jd":
-        out = build_candidate_analysis(criteria, statuses, {}, cfg=cfg, matcher=matcher, band=band)
+        out = build_candidate_analysis(criteria, statuses, {}, settings=settings, matcher=matcher, band=band)
     else:
-        out = build_hr_explanation(criteria, statuses, {}, cfg=cfg, matcher=matcher, score=score,
+        out = build_hr_explanation(criteria, statuses, {}, settings=settings, matcher=matcher, score=score,
                                    band=band, cap_applied=row["cap_applied"])
     return dict(out, cv_id=facts["cv_id"], jd_id=jd_id, score=score, band=band,
-                band_label=getattr(cfg.explain.band_labels, band), cap_applied=row["cap_applied"], cache_key=key)
+                band_label=getattr(settings.explain.band_labels, band), cap_applied=row["cap_applied"], cache_key=key)

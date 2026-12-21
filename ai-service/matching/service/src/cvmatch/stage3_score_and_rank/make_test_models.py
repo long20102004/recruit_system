@@ -50,5 +50,5 @@ def train_fixture(model_dir: Path) -> None:
 
 
 if __name__ == "__main__":
-    cfg = load_config()
-    train_fixture(cfg.config_dir / cfg.rerank.ranker.model_dir)
+    settings = load_config()
+    train_fixture(settings.config_dir / settings.rerank.ranker.model_dir)

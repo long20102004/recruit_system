@@ -18,9 +18,9 @@ def _cmd_db_migrate(args: argparse.Namespace) -> int:
 def _cmd_db_status(args: argparse.Namespace) -> int:
     from cvmatch.shared.database import applied_migrations, connect, list_tables
 
-    with connect(args.url, autocommit=True) as conn:
-        print("Migrations:", ", ".join(sorted(applied_migrations(conn))) or "(chua co)")
-        tables = list_tables(conn)
+    with connect(args.url, autocommit=True) as db_connection:
+        print("Migrations:", ", ".join(sorted(applied_migrations(db_connection))) or "(chua co)")
+        tables = list_tables(db_connection)
         print(f"{len(tables)} bang:", ", ".join(tables))
     return 0
 
@@ -32,11 +32,11 @@ def _cmd_db_versions(args: argparse.Namespace) -> int:
 
     v = load_config(args.config_dir).versions
     active = (v.ontology_version, v.pipeline_version, v.embed_model)
-    with connect(args.url) as conn:
-        cv = {(r["ontology_version"], r["pipeline_version"], r["embed_model"]): r["n"] for r in conn.execute(
+    with connect(args.url) as db_connection:
+        cv = {(r["ontology_version"], r["pipeline_version"], r["embed_model"]): r["n"] for r in db_connection.execute(
             "SELECT ontology_version, pipeline_version, embed_model, count(*) AS n FROM cv"
             " WHERE status = 'active' AND is_latest GROUP BY 1, 2, 3")}
-        jd = {(r["ontology_version"], r["pipeline_version"], r["embed_model"]): r["n"] for r in conn.execute(
+        jd = {(r["ontology_version"], r["pipeline_version"], r["embed_model"]): r["n"] for r in db_connection.execute(
             "SELECT ontology_version, pipeline_version, embed_model, count(DISTINCT jd_id) AS n FROM jd"
             " WHERE status = 'open' GROUP BY 1, 2, 3")}
     print(f"{'':2} {'ontology_version':22} {'pipeline':10} {'embed_model':24} {'CV':>6} {'JD mo':>6}")
@@ -49,9 +49,9 @@ def _cmd_db_versions(args: argparse.Namespace) -> int:
 def _cmd_config_show(args: argparse.Namespace) -> int:
     from cvmatch.shared.settings import load_config
 
-    cfg = load_config(args.config_dir)
-    print(json.dumps(cfg.versions.model_dump(), ensure_ascii=False, indent=2))
-    print("config_hash:", cfg.config_hash())
+    settings = load_config(args.config_dir)
+    print(json.dumps(settings.versions.model_dump(), ensure_ascii=False, indent=2))
+    print("config_hash:", settings.config_hash())
     return 0
 
 
@@ -59,11 +59,11 @@ def _cmd_kb_import(args: argparse.Namespace) -> int:
     from cvmatch.shared.database import connect
     from cvmatch.shared.knowledge_base.database_store import import_snapshot, load_snapshot_db
 
-    with connect(args.url) as conn:
-        version = import_snapshot(conn, args.path, replace=args.replace)
-        snap = load_snapshot_db(conn, version)
-    print(f"Da nap {version}: {len(snap.skills)} ky nang, {len(snap.title_map)} alias chuc danh, "
-          f"{len(snap.level_map)} alias cap bac, {len(snap.major_map)} alias nganh, {len(snap.ambiguous)} alias de nham")
+    with connect(args.url) as db_connection:
+        version = import_snapshot(db_connection, args.path, replace=args.replace)
+        kb_snapshot = load_snapshot_db(db_connection, version)
+    print(f"Da nap {version}: {len(kb_snapshot.skills)} ky nang, {len(kb_snapshot.title_map)} alias chuc danh, "
+          f"{len(kb_snapshot.level_map)} alias cap bac, {len(kb_snapshot.major_map)} alias nganh, {len(kb_snapshot.ambiguous)} alias de nham")
     print(f"Dat `ontology_version: {version}` trong config/active.yaml de dung mac dinh.")
     return 0
 
@@ -72,8 +72,8 @@ def _cmd_kb_list(args: argparse.Namespace) -> int:
     from cvmatch.shared.database import connect
     from cvmatch.shared.knowledge_base.database_store import list_versions
 
-    with connect(args.url) as conn:
-        for r in list_versions(conn):
+    with connect(args.url) as db_connection:
+        for r in list_versions(db_connection):
             print(r["ontology_version"], r["imported_at"], "dev" if r["include_candidate"] else "")
     return 0
 
@@ -95,8 +95,8 @@ def build_parser() -> argparse.ArgumentParser:
     dv.add_argument("--url", default=None)
     dv.set_defaults(func=_cmd_db_versions)
 
-    cfg = sub.add_parser("config", help="cau hinh co phien ban")
-    cfgs = cfg.add_subparsers(dest="cmd", required=True)
+    settings = sub.add_parser("config", help="cau hinh co phien ban")
+    cfgs = settings.add_subparsers(dest="cmd", required=True)
     sh = cfgs.add_parser("show", help="in bo khoa phien ban va config_hash")
     sh.add_argument("--config-dir", default=None)
     sh.set_defaults(func=_cmd_config_show)

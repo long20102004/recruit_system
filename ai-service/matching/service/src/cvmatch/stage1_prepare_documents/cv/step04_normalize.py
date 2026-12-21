@@ -54,26 +54,26 @@ def free_texts(cv: dict) -> list[str]:
     return out
 
 
-def step_a04(rec: CvRecord, ctx: CvContext) -> CvRecord:
-    anon = rec.anon_json or {}
-    rec.anon_raw = _map_strings(copy.deepcopy(anon), nfc)
+def step_a04(record: CvRecord, context: CvContext) -> CvRecord:
+    anon = record.anon_json or {}
+    record.anon_raw = _map_strings(copy.deepcopy(anon), nfc)
 
     norm = _map_strings(copy.deepcopy(anon), lambda s: normalize(s, keep_newlines=True))
-    loc_code = ctx.locations(anon.get("location"))
+    loc_code = context.locations(anon.get("location"))
     if anon.get("location") is not None:
         norm["location"] = loc_code or normalize(anon["location"])
     for sec in ("experiences", "projects"):
         for it in norm.get(sec) or []:
             if it.get("is_current"):
-                it["end"] = ctx.ingest_ym
-    rec.anon_json = norm
-    rec.meta.location = loc_code
+                it["end"] = context.ingest_ym
+    record.anon_json = norm
+    record.meta.location = loc_code
 
-    rec.item_order = {
-        "experience": recency_order(norm.get("experiences") or [], ctx.ingest_ym),
-        "project": recency_order(norm.get("projects") or [], ctx.ingest_ym),
+    record.item_order = {
+        "experience": recency_order(norm.get("experiences") or [], context.ingest_ym),
+        "project": recency_order(norm.get("projects") or [], context.ingest_ym),
     }
 
-    if no_diacritics(free_texts(rec.anon_raw), ctx.cfg.prep.no_diacritics.threshold):
-        rec.add_flag("no_diacritics")
-    return rec
+    if no_diacritics(free_texts(record.anon_raw), context.settings.prep.no_diacritics.threshold):
+        record.add_flag("no_diacritics")
+    return record

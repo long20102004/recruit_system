@@ -20,11 +20,11 @@ pytestmark = pytest.mark.db
 def test_rerank_v2_run(fresh_db_url, kb_mini, monkeypatch):
     migrate(fresh_db_url)
     ranker = {"model_rev": "dev-fixture"}
-    cfg = load_config(overrides={"rerank": {"ranker": ranker}, "models": {"embed": {"key": "fake-bge-m3@5617a9f61b"}}})
-    ctx = CvContext.create(cfg, kb_mini, hmac_key="test", ingest_ym="2025-10")
+    settings = load_config(overrides={"rerank": {"ranker": ranker}, "models": {"embed": {"key": "fake-bge-m3@5617a9f61b"}}})
+    context = CvContext.create(settings, kb_mini, hmac_key="test", ingest_ym="2025-10")
     encoder = FakeEncoder(key="fake-bge-m3@5617a9f61b")
     with connect(fresh_db_url) as db:
-        cv_ingest = CvIngestor(db, ctx, encoder)
+        cv_ingest = CvIngestor(db, context, encoder)
         ids = []
         for i in range(5):
             cv = {"email": f"v2-{i}@example.com", "skills": ["Docker"], "experiences": [{
@@ -35,7 +35,7 @@ def test_rerank_v2_run(fresh_db_url, kb_mini, monkeypatch):
             imported = cv_ingest.ingest_one(cv)
             assert imported.status == "ok", imported
             ids.append(str(imported.cv_id))
-        jd = JdIngestor(db, ctx, encoder).ingest_one({
+        jd = JdIngestor(db, context, encoder).ingest_one({
             "jd_id": "m06-backend", "title": "Backend Developer", "skills": ["Docker", "Kafka"],
             "requirements": ["4 months of experience with Kafka"],
             "responsibilities": ["Build Kafka event streams for production systems."],
@@ -44,7 +44,7 @@ def test_rerank_v2_run(fresh_db_url, kb_mini, monkeypatch):
         db.execute("UPDATE jd_criterion SET critical = true WHERE jd_id = %s AND type = 'skill_duration'", (jd.jd_id,))
 
         def run(**kwargs):
-            return rerank_jd_to_cvs(db, cfg, kb_mini, jd.jd_id, ref_ym="2025-10", **kwargs)
+            return rerank_jd_to_cvs(db, settings, kb_mini, jd.jd_id, reference_month="2025-10", **kwargs)
 
         full = run(K=5, N=2)
         assert full.model == "F" and full.degraded is None
@@ -71,7 +71,7 @@ def test_rerank_v2_run(fresh_db_url, kb_mini, monkeypatch):
 
         small = run(cv_ids=ids[:2], persist=False)
         shuffled = run(cv_ids=[ids[i] for i in (4, 2, 0, 3, 1)], persist=False)
-        reverse = rerank_cv_to_jds(db, cfg, kb_mini, ids[0], jd_ids=[jd.jd_id], ref_ym="2025-10", persist=False)
+        reverse = rerank_cv_to_jds(db, settings, kb_mini, ids[0], jd_ids=[jd.jd_id], reference_month="2025-10", persist=False)
 
         def pairs(result):
             return {p.cv_id: (p.scored.raw_score, p.scored.display_score) for p in result.results}
@@ -83,7 +83,7 @@ def test_rerank_v2_run(fresh_db_url, kb_mini, monkeypatch):
 
         labeled = [{"cv_id": ids[i], "jd_id": jd.jd_id, "grade": grade, "label_source": "test", "split": "dev"}
                    for i, grade in ((0, None), (1, 2))]
-        exported = list(feature_rows(db, cfg, kb_mini, labeled, "2025-10"))
+        exported = list(feature_rows(db, settings, kb_mini, labeled, "2025-10"))
         assert [row["cv_id"] for row in exported] == ids[:2]
         assert [row["grade"] for row in exported] == [None, 2]
         expected = {p.cv_id: p.features for p in small.results}
@@ -122,7 +122,7 @@ def test_rerank_v2_run(fresh_db_url, kb_mini, monkeypatch):
             return {}
 
         monkeypatch.setattr(bertscore_core, "score_top_k", slow)
-        cfg = load_config(overrides={"rerank": {"ranker": ranker, "bertscore": {"timeout_s": 0.5}},
+        settings = load_config(overrides={"rerank": {"ranker": ranker, "bertscore": {"timeout_s": 0.5}},
                                      "models": {"embed": {"key": encoder.key()}}})
         try:
             timed_out = run(cv_ids=ids, persist=False)

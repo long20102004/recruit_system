@@ -35,13 +35,13 @@ def ensure_database(base_url: str, name: str, *, reset: bool = False) -> tuple[s
     """-> (url, tao_moi)."""
     import psycopg
 
-    with psycopg.connect(base_url, autocommit=True) as conn:
-        exists = conn.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone() is not None
+    with psycopg.connect(base_url, autocommit=True) as db_connection:
+        exists = db_connection.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone() is not None
         if exists and reset:
-            conn.execute(f'DROP DATABASE "{name}" WITH (FORCE)')
+            db_connection.execute(f'DROP DATABASE "{name}" WITH (FORCE)')
             exists = False
         if not exists:
-            conn.execute(f'CREATE DATABASE "{name}"')
+            db_connection.execute(f'CREATE DATABASE "{name}"')
     return _with_db(base_url, name), not exists
 
 
@@ -55,9 +55,9 @@ def load_state(path: str | Path | None = None) -> dict:
 def services_from_state(state: dict):
     from cvmatch.web_api.matching_service import Services, config_and_encoder
 
-    cfg, enc = config_and_encoder(state.get("config_dir"), fake=state["fake_encoder"],
+    settings, enc = config_and_encoder(state.get("config_dir"), fake=state["fake_encoder"],
                                   overrides={"ontology_version": state["kb_version"]})
-    return Services(cfg, url=state["db_url"], encoder=enc, hmac_key=state["hmac_key"])
+    return Services(settings, url=state["db_url"], encoder=enc, hmac_key=state["hmac_key"])
 
 
 def _files(d: Path) -> list[tuple[str, dict]]:
@@ -81,18 +81,18 @@ def seed(*, data_dir: str | Path = DEFAULT_DIR, base_url: str | None = None, db_
     if ran:
         log(f"migrate: {', '.join(ran)}")
     kb_version = read_snapshot_dir(kb_dir)[0]["ontology_version"]
-    with connect(url) as conn:
-        if kb_version not in {r["ontology_version"] for r in list_versions(conn)}:
-            import_snapshot(conn, kb_dir)
+    with connect(url) as db_connection:
+        if kb_version not in {r["ontology_version"] for r in list_versions(db_connection)}:
+            import_snapshot(db_connection, kb_dir)
             log(f"nap KB {kb_version}")
     state = {"db_name": db_name, "db_url": url, "kb_version": kb_version, "kb_dir": str(kb_dir), "fake_encoder": fake,
              "hmac_key": DEMO_HMAC, "data_dir": str(data_dir), "cv": {}, "cv_updates": {}, "jd": {}, "timings": {}}
     from cvmatch.web_api.matching_service import Services, config_and_encoder
 
-    cfg, enc = config_and_encoder(fake=fake, overrides={"ontology_version": kb_version})
-    with Services(cfg, url=url, encoder=enc, hmac_key=DEMO_HMAC) as svc:
+    settings, enc = config_and_encoder(fake=fake, overrides={"ontology_version": kb_version})
+    with Services(settings, url=url, encoder=enc, hmac_key=DEMO_HMAC) as svc:
         state["timings"]["load_s"] = round(time.perf_counter() - t0, 1)
-        state["versions"] = svc.cfg.versions.model_dump()
+        state["versions"] = svc.settings.versions.model_dump()
         for sub in ("cv", "cv_updates"):
             items = _files(data_dir / sub)
             t = time.perf_counter()

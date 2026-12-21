@@ -10,7 +10,7 @@ from cvmatch.stage2_find_candidates import step2_branch_skills as branch_skill
 from cvmatch.stage2_find_candidates.step1_eligibility_filter import VERSION_KEYS, eligible_jd
 
 
-def retrieve_cv_to_jds(conn_or_pool, cfg, snapshot, cv_id, *, K=None, include_jd_ids=None,
+def retrieve_cv_to_jds(conn_or_pool, settings, snapshot, cv_id, *, K=None, include_jd_ids=None,
                        exclude_jd_ids=None, hard_filters=None, persist=True, views=None, require_recommendable=True):
     """Tra JD cung bo phien ban voi CV, vector JD luon quet chinh xac."""
     try:
@@ -34,7 +34,7 @@ def retrieve_cv_to_jds(conn_or_pool, cfg, snapshot, cv_id, *, K=None, include_jd
                        rng=config.role.target_range)
 
         def skill(cur, scope, limit):
-            symbols = LexiconsV2.from_config(cfg).symbols
+            symbols = LexiconsV2.from_config(settings).symbols
             return branch_skill.cv_to_jds(cur, scope, limit, cv_id, snapshot, symbols, config.skill.evidence_level)
 
         unknown = set()
@@ -44,5 +44,5 @@ def retrieve_cv_to_jds(conn_or_pool, cfg, snapshot, cv_id, *, K=None, include_jd
         blocked = "cv_not_recommendable" if require_recommendable and not query["recommendable"] else None
         return query, scope, role, skill, blocked, unknown
 
-    return _run(conn_or_pool, cfg, snapshot, cv_id, "cv_to_jd", prepare,
+    return _run(conn_or_pool, settings, snapshot, cv_id, "cv_to_jd", prepare,
                 K=K, bypass=False, persist=persist, views=views)

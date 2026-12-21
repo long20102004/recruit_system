@@ -9,12 +9,12 @@ from cvmatch.stage2_find_candidates.find_candidates import retrieve_cv_to_jds, r
 
 
 def run(args):
-    cfg, _ = config_and_encoder(args.config_dir)
-    with connect(args.url) as conn:
-        snapshot = load_snapshot_db(conn, cfg.ontology_version)
+    settings, _ = config_and_encoder(args.config_dir)
+    with connect(args.url) as db_connection:
+        snapshot = load_snapshot_db(db_connection, settings.ontology_version)
         fn = retrieve_jd_to_cvs if args.cmd == "jd" else retrieve_cv_to_jds
         opts = {"require_recommendable": False} if args.cmd == "cv" else {}
-        out = fn(conn, cfg, snapshot, args.id, K=args.k, views=args.views, persist=not args.no_log, **opts)
+        out = fn(db_connection, settings, snapshot, args.id, K=args.k, views=args.views, persist=not args.no_log, **opts)
     print(json.dumps({**vars(out), "candidates": out.candidates[:args.top]}, ensure_ascii=False, indent=2))
     return 0
 

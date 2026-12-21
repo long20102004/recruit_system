@@ -220,7 +220,7 @@ def adapt_dataset_cv(raw: dict) -> dict:
     exps, projs = [], []
     for k in sorted(x for x in sec if _re.fullmatch(r"e\d+", x)):
         parts = [p.strip() for p in str(sec[k]).split(" | ")]
-        title, when, ctx = (parts + ["", "", ""])[:3]
+        title, when, context = (parts + ["", "", ""])[:3]
         start, _, end = (x.strip() for x in when.partition("–"))
         bullets = [sec[b] for b in sorted(x for x in sec if _re.fullmatch(rf"{k}b\d+", x))]
         current = end.lower() in ("present", "nay", "hiện tại", "now")
@@ -228,9 +228,9 @@ def adapt_dataset_cv(raw: dict) -> dict:
         if current:
             item["is_current"] = True
         if _PROJECT_TITLE_RE.search(title) and not _re.search(r"thực tập|intern", title, _re.I):
-            projs.append({**item, "name": ctx or title, "role": title})
+            projs.append({**item, "name": context or title, "role": title})
         else:
-            exps.append({**item, "title": title, "company": ctx or None})
+            exps.append({**item, "title": title, "company": context or None})
     blob = sec.get("experience")
     if isinstance(blob, str) and blob.strip():
         heads = list(_DEV01_EXP_RE.finditer(blob))

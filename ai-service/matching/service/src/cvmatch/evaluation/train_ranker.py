@@ -160,9 +160,9 @@ def train_ranker(rows, model_dir, model_rev, *, rounds=None, params_f=None):
 
 
 def cmd_train_ranker(args):
-    cfg = load_config(args.config_dir)
-    ranker = cfg.rerank.ranker
-    out = args.out or cfg.config_dir / ranker.model_dir
+    settings = load_config(args.config_dir)
+    ranker = settings.rerank.ranker
+    out = args.out or settings.config_dir / ranker.model_dir
     summary = train_ranker(read_features(args.features), out, args.model_rev or ranker.model_rev,
                            rounds=getattr(args, "rounds", None),
                            params_f=json.loads(args.params_f) if getattr(args, "params_f", None) else None)

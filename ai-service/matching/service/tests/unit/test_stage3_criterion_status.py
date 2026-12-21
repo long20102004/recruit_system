@@ -11,14 +11,14 @@ from cvmatch.stage3_score_and_rank.step1_load_cv_facts import Bullet, CvFacts, E
 
 
 @pytest.fixture
-def cfg():
+def settings():
     return load_config()
 
 
 @pytest.fixture
-def assess(cfg, kb_mini):
+def assess(settings, kb_mini):
     def run(facts, *criteria):
-        return hard_status(list(criteria), facts, cfg=cfg, snapshot=kb_mini, ref_ym="2025-10")
+        return hard_status(list(criteria), facts, settings=settings, snapshot=kb_mini, reference_month="2025-10")
 
     return run
 
@@ -138,8 +138,8 @@ def test_education(assess, edu, status):
     assert assess(facts, req)["C"].status == status
 
 
-def test_education_equivalence_uses_jd_role(assess, cfg):
-    months = cfg.rerank.education.equivalent_default_months
+def test_education_equivalence_uses_jd_role(assess, settings):
+    months = settings.rerank.education.equivalent_default_months
     title = criterion("title_level", "T", target_groups=[{"group": "Backend", "conf": 1}])
     req = criterion("education", level="bachelor", majors=["it"], equivalent_months=months)
     facts = CvFacts(education=[Education("college", "it")], experiences=[
@@ -169,8 +169,8 @@ def test_certification(assess, certs, status):
     ("IELTS 5.5", "met"), ("TOEIC 550", "partial"), ("IELTS 4.0", "partial"),
     ("TOEIC 225", "not_met"), ("JLPT N2", "unknown"),
 ])
-def test_language_cefr(assess, cfg, text, status):
-    tests = LanguageTests.from_file(cfg.config_dir / "patterns/language_tests.yaml")
+def test_language_cefr(assess, settings, text, status):
+    tests = LanguageTests.from_file(settings.config_dir / "patterns/language_tests.yaml")
     facts = CvFacts(languages=[Language(l.lang, l.cefr, l.text) for l in tests.scores(text)])
     req = criterion("language", lang="en", cefr=4.0)
     assert assess(facts, req)["C"].status == status

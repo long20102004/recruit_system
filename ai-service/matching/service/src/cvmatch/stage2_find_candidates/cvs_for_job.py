@@ -10,7 +10,7 @@ from cvmatch.stage2_find_candidates import step2_branch_skills as branch_skill
 from cvmatch.stage2_find_candidates.step1_eligibility_filter import VERSION_KEYS, eligible_cv
 
 
-def retrieve_jd_to_cvs(conn_or_pool, cfg, snapshot, jd_id, *, mode: Literal["sourcing", "applicant"] = "sourcing",
+def retrieve_jd_to_cvs(conn_or_pool, settings, snapshot, jd_id, *, mode: Literal["sourcing", "applicant"] = "sourcing",
                        K=None, include_cv_ids=None, exclude_cv_ids=None, hard_filters=None,
                        persist=True, views=None, only_recommendable=False):
     """Tra CV du dieu kien cung bo phien ban voi JD moi nhat."""
@@ -20,7 +20,7 @@ def retrieve_jd_to_cvs(conn_or_pool, cfg, snapshot, jd_id, *, mode: Literal["sou
     if mode == "applicant" and include is None:
         raise ValueError("applicant can include_cv_ids")
     exclude = set(exclude_cv_ids or ())
-    config = cfg.retrieve
+    config = settings.retrieve
     bypass = (mode == "applicant" and config.modes.applicant.bypass_max is not None
               and len(include) <= config.modes.applicant.bypass_max)
 
@@ -40,7 +40,7 @@ def retrieve_jd_to_cvs(conn_or_pool, cfg, snapshot, jd_id, *, mode: Literal["sou
                        rng=config.role.target_range)
 
         def skill(cur, scope, limit):
-            symbols = LexiconsV2.from_config(cfg).symbols
+            symbols = LexiconsV2.from_config(settings).symbols
             return branch_skill.jd_to_cvs(cur, scope, limit, jd_key, snapshot, symbols, config.skill.evidence_level)
 
         unknown = set()
@@ -50,4 +50,4 @@ def retrieve_jd_to_cvs(conn_or_pool, cfg, snapshot, jd_id, *, mode: Literal["sou
                 cte + " SELECT item_id FROM eligible", args)}
         return query, scope, role, skill, None, unknown
 
-    return _run(conn_or_pool, cfg, snapshot, jd_id, mode, prepare, K=K, bypass=bypass, persist=persist, views=views)
+    return _run(conn_or_pool, settings, snapshot, jd_id, mode, prepare, K=K, bypass=bypass, persist=persist, views=views)

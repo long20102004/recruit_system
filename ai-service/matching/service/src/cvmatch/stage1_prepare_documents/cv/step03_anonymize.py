@@ -70,11 +70,11 @@ def anonymize(cv: dict) -> dict:
     return _scrub(out, name_re)
 
 
-def step_a03(rec: CvRecord, ctx: CvContext) -> CvRecord:
-    rec.anon_json = anonymize(rec.raw_json)
-    if ctx.patterns.suspected_injection(" ".join(_iter_strings(rec.anon_json))):
-        rec.add_flag("suspected_injection")  # 08 muc 6: quet luc nap, chi gan co
-    return rec
+def step_a03(record: CvRecord, context: CvContext) -> CvRecord:
+    record.anon_json = anonymize(record.raw_json)
+    if context.patterns.suspected_injection(" ".join(_iter_strings(record.anon_json))):
+        record.add_flag("suspected_injection")  # 08 muc 6: quet luc nap, chi gan co
+    return record
 
 
 def _iter_strings(obj: Any):

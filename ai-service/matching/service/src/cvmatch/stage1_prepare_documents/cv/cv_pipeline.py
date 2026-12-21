@@ -25,13 +25,13 @@ from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext, CvRecord
 STEPS_AFTER_A04 = (step_a05, step_a06, step_a07, step_v2)
 
 
-def build_cv_record(raw_input: Any, ctx: CvContext) -> CvRecord:
+def build_cv_record(raw_input: Any, context: CvContext) -> CvRecord:
     # bo vo ApiResponse {message, code, data} (neu co) truoc A1/A2: hash tinh tren CV, khong tren vo
     raw_input = unwrap_envelope(raw_input)
-    rec = step_a01(raw_input, ctx)
-    rec = step_a02(rec, raw_input, ctx)
-    rec = step_a03(rec, ctx)
-    rec = step_a04(rec, ctx)
+    record = step_a01(raw_input, context)
+    record = step_a02(record, raw_input, context)
+    record = step_a03(record, context)
+    record = step_a04(record, context)
     for step in STEPS_AFTER_A04:
-        rec = step(rec, ctx)
-    return rec
+        record = step(record, context)
+    return record

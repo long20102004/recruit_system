@@ -61,40 +61,40 @@ def test_null_end_without_start_is_not_current():
 
 
 @pytest.fixture(scope="module")
-def ctx():
+def context():
     if not (KB / "manifest.json").exists():
         pytest.skip(f"khong co snapshot {KB}")
     return CvContext.create(load_config(), KBSnapshot.from_dir(KB), hmac_key="k", ingest_ym="2026-11")
 
 
-def test_luong_a_on_module1(ctx):
-    def rec(name):
-        return build_cv_record(load(name), ctx)
+def test_luong_a_on_module1(context):
+    def record(name):
+        return build_cv_record(load(name), context)
 
-    be = rec("m1_backend_java")
+    be = record("m1_backend_java")
     assert be.flags == [] and be.candidate_key
     assert be.meta.years_experience == 7.3                    # 2019-07 .. 2022-02 + 2022-03 .. hien tai (2026-11)
-    snap = KBSnapshot.from_dir(KB)
-    names = {snap.skills[s.skill_id].name for s in be.skills_found}
+    kb_snapshot = KBSnapshot.from_dir(KB)
+    names = {kb_snapshot.skills[s.skill_id].name for s in be.skills_found}
     assert {"Java", "Spring Boot", "PostgreSQL", "Hibernate", "Redis"} <= names
     assert "JVM" not in names                                 # implied_skills cua KG bi bo
 
-    fe = rec("m1_frontend_english")
+    fe = record("m1_frontend_english")
     assert fe.flags == [] and fe.meta.years_experience == 4.7    # "Present"
 
-    st = rec("m1_student_phone_only")
+    st = record("m1_student_phone_only")
     assert st.candidate_key and "no_identity" not in st.flags    # chi co sdt van nhan dang duoc
 
-    assert "no_identity" in rec("m1_empty_personal").flags
-    assert {"date_unparsed", "years_uncertain"} <= set(rec("m1_devops_bad_date").flags)
+    assert "no_identity" in record("m1_empty_personal").flags
+    assert {"date_unparsed", "years_uncertain"} <= set(record("m1_devops_bad_date").flags)
 
 
-def test_same_account_email_is_same_candidate(ctx):
+def test_same_account_email_is_same_candidate(context):
     a = load("m1_backend_java")
     b = copy.deepcopy(a)
     b["personal_info"]["email"] = " GIA.backend@Example.test"
     b["skills"].append("Kafka")
-    ra, rb = build_cv_record(a, ctx), build_cv_record(b, ctx)
+    ra, rb = build_cv_record(a, context), build_cv_record(b, context)
     assert ra.candidate_key == rb.candidate_key and ra.content_hash != rb.content_hash
 
 
@@ -126,18 +126,18 @@ def test_cv_with_data_field_is_not_unwrapped():
     assert cv["full_name"] == "X" and "data" in cv
 
 
-def test_luong_a_on_envelope(ctx):
+def test_luong_a_on_envelope(context):
     raw = load(ENV)
-    r = build_cv_record(raw, ctx)
+    r = build_cv_record(raw, context)
     assert r.flags == [] and r.candidate_key
     # hash tinh tren CV ben trong: doi message/code cua vo khong sinh CV moi
     other = copy.deepcopy(raw)
     other["message"] = "OK"
-    assert build_cv_record(other, ctx).content_hash == r.content_hash == build_cv_record(raw["data"], ctx).content_hash
+    assert build_cv_record(other, context).content_hash == r.content_hash == build_cv_record(raw["data"], context).content_hash
     assert r.meta.role_group == "Backend" and r.meta.major_group == "it"
     assert r.experiences[0].start_ym == "2025-10" and r.experiences[0].end_ym == "2026-05"  # "October 2025"
     assert r.education[0].status == "studying" and r.education[0].end_year == 2027
-    names = {ctx.snapshot.skills[s.skill_id].name for s in r.skills_found}
+    names = {context.snapshot.skills[s.skill_id].name for s in r.skills_found}
     assert {"Java", "Spring Boot", "MySQL", "PostgreSQL", "Redis", "Docker"} <= names
     assert "github_url" not in r.anon_json
     assert "example-demo" not in json.dumps(r.anon_json, ensure_ascii=False)

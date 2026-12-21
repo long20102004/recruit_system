@@ -39,10 +39,10 @@ JD_PLAIN = {**JD, "jd_id": "CRED-0", "requirements": ["Có kinh nghiệm làm vi
 @pytest.fixture()
 def svc(fresh_db_url):
     migrate(fresh_db_url)
-    with connect(fresh_db_url) as conn:
-        version = import_snapshot(conn, FIX / "kb_mini")
-    cfg, enc = config_and_encoder(fake=True, overrides={"ontology_version": version})
-    with Services(cfg, url=fresh_db_url, encoder=enc, hmac_key="k") as s:
+    with connect(fresh_db_url) as db_connection:
+        version = import_snapshot(db_connection, FIX / "kb_mini")
+    settings, enc = config_and_encoder(fake=True, overrides={"ontology_version": version})
+    with Services(settings, url=fresh_db_url, encoder=enc, hmac_key="k") as s:
         s.ingest_cvs([("bk.json", _cv("bk@example.com", "Đại học Bách khoa Hà Nội", "3.2/4", "IELTS 6.0")),
                       ("x.json", _cv("x@example.com", "Đại học Kinh tế Quốc dân", "2.6/4", "TOEIC 400"))])
         assert s.ingest_jd(copy.deepcopy(JD)).status == "ok"
@@ -51,18 +51,18 @@ def svc(fresh_db_url):
 
 
 def _ids(svc):
-    with svc.connect() as conn:
-        rows = conn.execute("SELECT c.cv_id::text AS id, e.school_tags FROM cv c JOIN cv_education e USING (cv_id)"
+    with svc.connect() as db_connection:
+        rows = db_connection.execute("SELECT c.cv_id::text AS id, e.school_tags FROM cv c JOIN cv_education e USING (cv_id)"
                             " WHERE c.is_latest").fetchall()
     return {("bk" if "hust" in (r["school_tags"] or []) else "x"): r["id"] for r in rows}
 
 
 def test_stored_without_school_name(svc):
-    with svc.connect() as conn:
-        edu = conn.execute("SELECT school_tags, gpa, gpa_scale FROM cv_education ORDER BY gpa DESC").fetchall()
-        langs = conn.execute("SELECT lang, test, score, text FROM cv_language ORDER BY score").fetchall()
-        anon = conn.execute("SELECT anon_json FROM cv").fetchall()
-        meta = conn.execute("SELECT school_tags, gpa_min, lang_req FROM jd_meta WHERE jd_id = 'CRED-1'").fetchone()
+    with svc.connect() as db_connection:
+        edu = db_connection.execute("SELECT school_tags, gpa, gpa_scale FROM cv_education ORDER BY gpa DESC").fetchall()
+        langs = db_connection.execute("SELECT lang, test, score, text FROM cv_language ORDER BY score").fetchall()
+        anon = db_connection.execute("SELECT anon_json FROM cv").fetchall()
+        meta = db_connection.execute("SELECT school_tags, gpa_min, lang_req FROM jd_meta WHERE jd_id = 'CRED-1'").fetchone()
     assert [r["school_tags"] for r in edu] == [["hust", "bach_khoa"], []]
     assert [round(r["gpa"], 3) for r in edu] == [0.8, 0.65]
     assert [(r["test"], r["text"]) for r in langs] == [("ielts", "IELTS 6.0"), ("toeic", "TOEIC 400")]

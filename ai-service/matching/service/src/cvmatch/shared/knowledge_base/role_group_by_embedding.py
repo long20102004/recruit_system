@@ -46,11 +46,11 @@ class RoleCentroids:
         return out
 
 
-def load_centroids(cfg, encoder_key: str | None) -> RoleCentroids | None:
-    fb = cfg.retrieve.role.embed_fallback
+def load_centroids(settings, encoder_key: str | None) -> RoleCentroids | None:
+    fb = settings.retrieve.role.embed_fallback
     if not fb.centroids:
         return None
-    return _load(str(cfg.config_dir / "models" / fb.centroids), encoder_key, fb.min_cos, fb.second_margin)
+    return _load(str(settings.config_dir / "models" / fb.centroids), encoder_key, fb.min_cos, fb.second_margin)
 
 
 @lru_cache(maxsize=4)

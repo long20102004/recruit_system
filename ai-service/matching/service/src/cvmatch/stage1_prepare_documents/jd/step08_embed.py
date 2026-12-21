@@ -15,33 +15,33 @@ from cvmatch.shared.bertscore.prepare_text import prepare
 from cvmatch.stage3_score_and_rank.step2_bertscore import SCORED_TYPES
 
 
-def embed_jd_records(records: list[JdRecord], encoder: Encoder, cfg: AppConfig,
+def embed_jd_records(records: list[JdRecord], encoder: Encoder, settings: AppConfig,
                      matcher: SkillMatcher | None = None) -> None:
     if not records:
         return
-    role_fallback(records, encoder, cfg)
-    dense = encoder.encode([r.query_text_v2 for r in records], max_tokens=cfg.retrieve.semantic.max_tokens).dense
-    embed_criterion_tokens(records, encoder, cfg, matcher)
+    role_fallback(records, encoder, settings)
+    dense = encoder.encode([r.query_text_v2 for r in records], max_tokens=settings.retrieve.semantic.max_tokens).dense
+    embed_criterion_tokens(records, encoder, settings, matcher)
     for record, row in zip(records, dense):
         record.vectors = {"embed_model": encoder.key(), "dense": row.astype(np.float16)}
 
 
-def role_fallback(records: list[JdRecord], encoder: Encoder, cfg: AppConfig) -> int:
+def role_fallback(records: list[JdRecord], encoder: Encoder, settings: AppConfig) -> int:
     """M12 D-2 buoc 5: JD khong co nhom dich (alias + tu khoa truot) -> cosine bge-m3 (chuc danh + trach nhiem) voi
     tam nhom nghe; JD lai nhan them nhom nhi trong `second_margin`. Cap nhat ca tieu chi `title_level`."""
     from cvmatch.shared.knowledge_base.role_group_by_embedding import experience_text, load_centroids
 
-    cents = load_centroids(cfg, encoder.key())
+    cents = load_centroids(settings, encoder.key())
     todo = [r for r in records if not r.target_groups] if cents is not None else []
     if not todo:
         return 0
     texts = [experience_text(r.raw_json.get("title"), [x.text_raw for x in r.responsibilities]) for r in todo]
     n = 0
-    for rec, row in zip(todo, cents.scores(encoder.encode(texts, max_tokens=512).dense)):
+    for record, row in zip(todo, cents.scores(encoder.encode(texts, max_tokens=512).dense)):
         groups = [{"group": g, "conf": c} for g, c in cents.top(row, hybrid=True)]
         if groups:
-            rec.target_groups = groups
-            for c in rec.criteria:
+            record.target_groups = groups
+            for c in record.criteria:
                 if c.type == "title_level":
                     c.fields = {**c.fields, "target_groups": groups}
             n += 1
@@ -62,26 +62,26 @@ def _f1(a: np.ndarray, b: np.ndarray) -> float:
     return 2 * precision * recall / (precision + recall) if min(precision, recall) > 0 else 0.0
 
 
-def embed_criterion_tokens(records: list[JdRecord], encoder: Encoder, cfg: AppConfig,
+def embed_criterion_tokens(records: list[JdRecord], encoder: Encoder, settings: AppConfig,
                            matcher: SkillMatcher | None) -> None:
-    bs, v2 = cfg.bertscore, cfg.rerank.bertscore
-    rev = model_rev(encoder, bs.layer, v2.max_tokens, mask_numbers=bs.mask_numbers,
-                    canonicalize=bs.canonicalize_aliases)
+    bertscore_settings, v2 = settings.bertscore, settings.rerank.bertscore
+    rev = model_rev(encoder, bertscore_settings.layer, v2.max_tokens, mask_numbers=bertscore_settings.mask_numbers,
+                    canonicalize=bertscore_settings.canonicalize_aliases)
     items = []
-    for i, rec in enumerate(records):
-        for c in rec.criteria:
+    for i, record in enumerate(records):
+        for c in record.criteria:
             if c.type in ("title_level", *SCORED_TYPES):
-                p = prepare(c.text_raw, matcher, canonicalize_aliases=bs.canonicalize_aliases,
-                            mask_numbers=bs.mask_numbers)
+                p = prepare(c.text_raw, matcher, canonicalize_aliases=bertscore_settings.canonicalize_aliases,
+                            mask_numbers=bertscore_settings.mask_numbers)
                 items.append((f"{i}\x1f{c.criterion_id}", p.text))
     by_record = defaultdict(lambda: defaultdict(list))
-    for part in encode_texts(encoder, items, layer=bs.layer, max_tokens=v2.max_tokens):
+    for part in encode_texts(encoder, items, layer=bertscore_settings.layer, max_tokens=v2.max_tokens):
         i, key = part.key.split("\x1f", 1)
         by_record[int(i)][key].append(part)
     results = []
-    for i, rec in enumerate(records):
+    for i, record in enumerate(records):
         parts = by_record[i]
-        responsibilities = [c for c in rec.criteria if c.type == "responsibility"]
+        responsibilities = [c for c in record.criteria if c.type == "responsibility"]
         kept, removed = [], set()
         for c in sorted(responsibilities, key=lambda c: -len(c.text_raw)):
             mat = np.concatenate([p.emb.emb for p in parts[c.criterion_id]]).astype(np.float32)
@@ -89,7 +89,7 @@ def embed_criterion_tokens(records: list[JdRecord], encoder: Encoder, cfg: AppCo
                 removed.add(c.criterion_id)
             else:
                 kept.append(mat)
-        criteria = [c for c in rec.criteria if c.criterion_id not in removed]
+        criteria = [c for c in record.criteria if c.criterion_id not in removed]
         tokens = []
         for c in criteria:
             for part in parts.get(c.criterion_id, ()):
@@ -97,5 +97,5 @@ def embed_criterion_tokens(records: list[JdRecord], encoder: Encoder, cfg: AppCo
                 tokens.append(CriterionTokens(criterion_id=c.criterion_id, part=part.part, n_tokens=n,
                                               tokens_json=toks, emb=blob))
         results.append((criteria, tokens))
-    for rec, (criteria, tokens) in zip(records, results):
-        rec.criteria, rec.criterion_tokens, rec.token_model_rev = criteria, tokens, rev
+    for record, (criteria, tokens) in zip(records, results):
+        record.criteria, record.criterion_tokens, record.token_model_rev = criteria, tokens, rev

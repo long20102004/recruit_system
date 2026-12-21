@@ -147,13 +147,13 @@ class LexiconsV2:
     symbols: TechSymbols
 
     @classmethod
-    def from_config(cls, cfg) -> "LexiconsV2":
+    def from_config(cls, settings) -> "LexiconsV2":
         """`cfg`: AppConfig co `retrieve` va `rerank`."""
-        d = cfg.config_dir
-        r = cfg.rerank
+        d = settings.config_dir
+        r = settings.rerank
         return cls(
             action=ActionLexicon.from_file(d / r.responsibility.action_lexicon_file),
             env=TagLexicon.from_file(d / r.context.env_tags_file, "tags"),
             domains=TagLexicon.from_file(d / r.context.domains_file, "domains"),
-            symbols=TechSymbols.from_file(d / cfg.retrieve.skill.symbols_file),
+            symbols=TechSymbols.from_file(d / settings.retrieve.skill.symbols_file),
         )

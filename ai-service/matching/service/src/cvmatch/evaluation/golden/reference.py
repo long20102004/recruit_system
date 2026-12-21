@@ -10,18 +10,18 @@ from cvmatch.shared.ai_models.encoder_interface import Encoder, TokenEmb
 from cvmatch.shared.bertscore.prepare_text import Prepared, prepare
 
 class ReferenceBertScorer:
-    def __init__(self, encoder: Encoder, cfg: BertScoreConfig, matcher: SkillMatcher | None = None):
+    def __init__(self, encoder: Encoder, settings: BertScoreConfig, matcher: SkillMatcher | None = None):
         self.encoder = encoder
-        self.cfg = cfg
+        self.settings = settings
         self.matcher = matcher
 
     def prepare(self, texts: list[str]) -> list[Prepared]:
-        return [prepare(t, self.matcher, canonicalize_aliases=self.cfg.canonicalize_aliases,
-                        mask_numbers=self.cfg.mask_numbers) for t in texts]
+        return [prepare(t, self.matcher, canonicalize_aliases=self.settings.canonicalize_aliases,
+                        mask_numbers=self.settings.mask_numbers) for t in texts]
 
     def embed(self, prepared: list[Prepared]) -> list[TokenEmb]:
         texts = list(dict.fromkeys(p.text for p in prepared))
-        values = self.encoder.token_embeddings(texts, layer=self.cfg.layer, max_len=self.cfg.max_len)
+        values = self.encoder.token_embeddings(texts, layer=self.settings.layer, max_len=self.settings.max_len)
         got = dict(zip(texts, values))
         return [got[p.text] for p in prepared]
 

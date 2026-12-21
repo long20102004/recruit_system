@@ -24,15 +24,15 @@ def title(level=3):
 
 @pytest.fixture
 def compute(kb_mini):
-    cfg = load_config(overrides={"rerank": {"bertscore": {
+    settings = load_config(overrides={"rerank": {"bertscore": {
         "thresholds": {"tau_hi": 0.86, "tau_lo": 0.78}}}})
-    roles = RoleRelV2.from_config(kb_mini, cfg.retrieve.role)
+    roles = RoleRelV2.from_config(kb_mini, settings.retrieve.role)
     skills = SkillRelations(kb_mini)
 
     def run(criteria, facts, *, bert=None, overrides=None, **features):
-        statuses = hard_status(criteria, facts, cfg=cfg, snapshot=kb_mini, ref_ym="2025-07")
+        statuses = hard_status(criteria, facts, settings=settings, snapshot=kb_mini, reference_month="2025-07")
         statuses.update(overrides or {})
-        return extract(criteria, facts, bert, statuses, "2025-07", cfg=cfg, role_rel=roles,
+        return extract(criteria, facts, bert, statuses, "2025-07", settings=settings, role_rel=roles,
                        skill_rel=skills, **features)
     return run
 
@@ -51,8 +51,8 @@ def _jobs():
 
 
 def test_bertscore_features_and_role(compute):
-    cfg = load_config()
-    full = cfg.rerank.relevance.full_f1
+    settings = load_config()
+    full = settings.rerank.relevance.full_f1
     criteria = [Criterion("R1", "responsibility", True), Criterion("R2", "responsibility", True),
                 Criterion("R3", "responsibility", False), criterion("S1", "skill_group", options=[]),
                 criterion("G1", "domain", domain="fintech"), title()]
@@ -66,7 +66,7 @@ def test_bertscore_features_and_role(compute):
     assert v["responsibility_in_role"] == pytest.approx((0.9 * 1 + 0.7 * 0.6 + 0.5 * 0.95 * 0.5) / 2.5)
     assert v["criteria_coverage"] == pytest.approx((0.9 + 0.7 + 0.95 + 0.8 + 0.6) / 5)
     assert (v["domain_match"], v["title_match"]) == pytest.approx((0.6, 0.92))
-    bert.job_title_f1 = {0: cfg.rerank.relevance.baseline_f1}        # chuc danh khac nghe -> rel 0
+    bert.job_title_f1 = {0: settings.rerank.relevance.baseline_f1}        # chuc danh khac nghe -> rel 0
     assert compute(criteria, CvFacts(experiences=_jobs()), bert=bert).values["responsibility_in_role"] == pytest.approx(
         (0.7 * 0.6 + 0.5 * 0.95 * 0.5) / 2.5)
     del best["R2"]
@@ -75,13 +75,13 @@ def test_bertscore_features_and_role(compute):
 
 
 def test_relevant_months_and_recency(compute):
-    cfg = load_config()
+    settings = load_config()
     cv = CvFacts(experiences=_jobs())
-    bert = CvScores([], np.empty((0, 0)), np.empty((0, 0)), job_title_f1={0: cfg.rerank.relevance.full_f1})
+    bert = CvScores([], np.empty((0, 0)), np.empty((0, 0)), job_title_f1={0: settings.rerank.relevance.full_f1})
     v = compute([title()], cv, bert=bert).values
     assert v["months_since_relevant"] == 0 and v["relevant_experience"] == pytest.approx(36 / 60)       # 2022-07 .. 2025-06, du an khong tinh
     assert v["months_since_relevant_kb"] == 0 and v["relevant_experience_kb"] == pytest.approx(36 / 60)      # nhom nghe Backend = dich
-    bert.job_title_f1 = {0: cfg.rerank.relevance.baseline_f1}
+    bert.job_title_f1 = {0: settings.rerank.relevance.baseline_f1}
     v = compute([title()], cv, bert=bert).values
     assert (v["relevant_experience"], v["months_since_relevant"]) == (0, 120)
     cv.experiences[0].period = Period("2020-01", "2024-12")

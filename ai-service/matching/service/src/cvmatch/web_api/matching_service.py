@@ -43,8 +43,8 @@ def config_and_encoder(config_dir=None, *, fake: bool | None = None, overrides: 
     key = base.models.embed.key
     key = key if key.startswith("fake-") else f"fake-{key}"
     ov.setdefault("models", {}).setdefault("embed", {})["key"] = key
-    cfg = load_config(config_dir, overrides=ov)
-    return cfg, FakeEncoder(dim=cfg.models.embed.dim, key=key)
+    settings = load_config(config_dir, overrides=ov)
+    return settings, FakeEncoder(dim=settings.models.embed.dim, key=key)
 
 
 @dataclass
@@ -63,20 +63,20 @@ class MatchOutcome:
 
 
 class Services:
-    def __init__(self, cfg: AppConfig, *, url: str | None = None, encoder: Encoder | None = None,
+    def __init__(self, settings: AppConfig, *, url: str | None = None, encoder: Encoder | None = None,
                  snapshot: KBSnapshot | None = None, hmac_key: str | None = None):
         self.url = url or db_url()
         self.pool = open_pool(self.url)
         self.lock = RWLock()
-        with self.connect() as conn:
-            self.snapshot = snapshot or load_snapshot_db(conn, cfg.ontology_version)
-        self.cfg = cfg.model_copy(update={"ontology_version": self.snapshot.ontology_version})
+        with self.connect() as db_connection:
+            self.snapshot = snapshot or load_snapshot_db(db_connection, settings.ontology_version)
+        self.settings = settings.model_copy(update={"ontology_version": self.snapshot.ontology_version})
         with Timer() as timer:
-            self.encoder = encoder or get_encoder(self.cfg, fake=False)
-            self.warm_status = warm_models(self.cfg, self.encoder)
+            self.encoder = encoder or get_encoder(self.settings, fake=False)
+            self.warm_status = warm_models(self.settings, self.encoder)
         self.timings = {"load_encoder_s": timer.s}
-        self.ctx = CvContext.create(self.cfg, self.snapshot, hmac_key=hmac_key)
-        log_event("services_ready", ontology_version=self.cfg.ontology_version, embed_model=self.encoder.key(),
+        self.context = CvContext.create(self.settings, self.snapshot, hmac_key=hmac_key)
+        log_event("services_ready", ontology_version=self.settings.ontology_version, embed_model=self.encoder.key(),
                   **self.timings)
 
     def connect(self):
@@ -100,7 +100,7 @@ class Services:
         def run():
             try:
                 with Timer() as t:
-                    n = prewarm_tokens(self.url, self.cfg, **ids)
+                    n = prewarm_tokens(self.url, self.settings, **ids)
                 log_event("prewarm_tokens", n=n, duration_s=t.s)
             except Exception:       # chi la tang toc: loi thi request tu doc DB nhu thuong
                 logging.getLogger(__name__).warning("prewarm tokens loi", exc_info=True)
@@ -108,8 +108,8 @@ class Services:
         Thread(target=run, name="prewarm-tokens", daemon=True).start()
 
     def ingest_cvs(self, items: list[tuple[str, Any]], *, batch_size: int = 32) -> list[IngestOutcome]:
-        with self.lock.write(), self.connect() as conn, Timer() as t:
-            out = CvIngestor(conn, self.ctx, self.encoder, batch_size=batch_size).ingest_many(items)
+        with self.lock.write(), self.connect() as db_connection, Timer() as t:
+            out = CvIngestor(db_connection, self.context, self.encoder, batch_size=batch_size).ingest_many(items)
         log_event("ingest_cv", n=len(items), ok=sum(o.status == "ok" for o in out), duration_s=t.s)
         if fresh := [o.cv_id for o in out if o.status == "ok"]:
             self.prewarm(cv_ids=fresh)
@@ -119,20 +119,20 @@ class Services:
         return self.ingest_cvs([(source, raw)])[0]
 
     def delete_cv(self, cv_id: str) -> bool:
-        with self.lock.write(), self.connect() as conn:
-            ok = delete_cv(conn, cv_id)
+        with self.lock.write(), self.connect() as db_connection:
+            ok = delete_cv(db_connection, cv_id)
         bertscore_core.TOKENS.drop(cv_id)
         log_event("delete_cv", cv_id=cv_id, found=ok)
         return ok
 
     def set_recommendable(self, cv_id: str, value: bool) -> list[str] | None:
         """S07: bat / tat nhan goi y cho UNG VIEN cua `cv_id` (moi ban cung candidate_key). None = khong co CV."""
-        with self.lock.write(), self.connect() as conn:
-            row = conn.execute("SELECT candidate_key FROM cv WHERE cv_id = %s AND status <> 'deleted'",
+        with self.lock.write(), self.connect() as db_connection:
+            row = db_connection.execute("SELECT candidate_key FROM cv WHERE cv_id = %s AND status <> 'deleted'",
                                (cv_id,)).fetchone()
             if row is None:
                 return None
-            ids = [str(r["cv_id"]) for r in conn.execute(
+            ids = [str(r["cv_id"]) for r in db_connection.execute(
                 "UPDATE cv SET recommendable = %s, updated_at = now() WHERE cv_id = %s"
                 " OR (candidate_key IS NOT NULL AND candidate_key = %s) RETURNING cv_id",
                 (value, cv_id, row["candidate_key"]))]
@@ -140,16 +140,16 @@ class Services:
         return ids
 
     def ingest_jd(self, raw: Any, source: str = "api") -> JdOutcome:
-        with self.lock.write(), self.connect() as conn, Timer() as t:
-            out = JdIngestor(conn, self.ctx, self.encoder).ingest_one(raw, source)
+        with self.lock.write(), self.connect() as db_connection, Timer() as t:
+            out = JdIngestor(db_connection, self.context, self.encoder).ingest_one(raw, source)
         log_event("ingest_jd", jd_id=out.jd_id, version=out.version, status=out.status, duration_s=t.s)
         if out.status == "ok":
             self.prewarm(jd_ids=[out.jd_id])
         return out
 
     def set_jd_status(self, jd_id: str, status: str) -> int | None:
-        with self.lock.write(), self.connect() as conn:
-            return set_jd_status(conn, jd_id, status)
+        with self.lock.write(), self.connect() as db_connection:
+            return set_jd_status(db_connection, jd_id, status)
 
     def _norm_filters(self, hf: dict | None) -> dict | None:
         """Dia diem loc cung -> CUNG ma chuan hoa voi cv_meta / jd_meta (A4/B2: "Hà Nội" -> ma tinh)."""
@@ -157,18 +157,18 @@ class Services:
             return None
         hf = dict(hf)
         if hf.get("location"):
-            hf["location"] = self.ctx.locations(hf["location"]) or hf["location"]
+            hf["location"] = self.context.locations(hf["location"]) or hf["location"]
         return hf
 
     def jd_criteria(self, jd_id: str) -> dict:
-        with self.connect() as conn, conn.transaction():
-            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
-            row = conn.execute("SELECT version FROM jd WHERE jd_id = %s AND is_latest", (jd_id,)).fetchone()
+        with self.connect() as db_connection, db_connection.transaction():
+            db_connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            row = db_connection.execute("SELECT version FROM jd WHERE jd_id = %s AND is_latest", (jd_id,)).fetchone()
             if row is None:
                 raise QueryNotFound(f"khong co JD {jd_id}")
             version = row["version"]
             return {"jd_id": jd_id, "jd_version": version,
-                    "criteria": [asdict(c) for c in load_criteria(conn, jd_id, version)]}
+                    "criteria": [asdict(c) for c in load_criteria(db_connection, jd_id, version)]}
 
     def _outcome(self, out, query_id, *, reverse=False, min_score=None, n_retrieve_top=None, opened=None, preview=False):
         res = out.retrieval
@@ -211,81 +211,81 @@ class Services:
                             warnings, timings, top, final, out.degraded)
 
     def match_jd(self, jd_id: str, *, K: int | None = None, N: int | None = None, hard_filters: dict | None = None,
-                 exclude_cv_ids: list[str] | None = None, views: list[str] | None = None, ref_ym: str | None = None,
+                 exclude_cv_ids: list[str] | None = None, views: list[str] | None = None, reference_month: str | None = None,
                  n_retrieve_top: int = 30, include_cv_ids: list[str] | None = None,
                  only_recommendable: bool = False, min_score: int | None = None,
                  critical_criteria: list[str] | None = None) -> MatchOutcome:
-        with self.lock.read(), self.connect() as conn:
-            out = rerank_jd_to_cvs(conn, self.cfg, self.snapshot, jd_id, K=K, N=N,
+        with self.lock.read(), self.connect() as db_connection:
+            out = rerank_jd_to_cvs(db_connection, self.settings, self.snapshot, jd_id, K=K, N=N,
                                    mode="sourcing" if include_cv_ids is None else "applicant",
                                    hard_filters=self._norm_filters(hard_filters), exclude_cv_ids=exclude_cv_ids,
-                                   include_cv_ids=include_cv_ids, views=views, ref_ym=ref_ym, encoder=self.encoder,
+                                   include_cv_ids=include_cv_ids, views=views, reference_month=reference_month, encoder=self.encoder,
                                    only_recommendable=only_recommendable, critical_criteria=critical_criteria or ())
         return self._outcome(out, jd_id, min_score=min_score, n_retrieve_top=n_retrieve_top)
 
     def match_cv(self, cv_id: str, *, K: int | None = None, N: int | None = None, hard_filters: dict | None = None,
                  exclude_jd_ids: list[str] | None = None, views: list[str] | None = None,
-                 ref_ym: str | None = None, include_jd_ids: list[str] | None = None) -> MatchOutcome:
-        with self.lock.read(), self.connect() as conn:
-            out = rerank_cv_to_jds(conn, self.cfg, self.snapshot, cv_id, K=K, N=N,
+                 reference_month: str | None = None, include_jd_ids: list[str] | None = None) -> MatchOutcome:
+        with self.lock.read(), self.connect() as db_connection:
+            out = rerank_cv_to_jds(db_connection, self.settings, self.snapshot, cv_id, K=K, N=N,
                                    hard_filters=self._norm_filters(hard_filters), exclude_jd_ids=exclude_jd_ids,
-                                   include_jd_ids=include_jd_ids, views=views, ref_ym=ref_ym, encoder=self.encoder,
+                                   include_jd_ids=include_jd_ids, views=views, reference_month=reference_month, encoder=self.encoder,
                                    require_recommendable=False)
-            opened = {r["jd_id"] for r in conn.execute(
+            opened = {r["jd_id"] for r in db_connection.execute(
                 "SELECT jd_id FROM jd WHERE jd_id = ANY(%s) AND is_latest AND status = 'open'",
                 ([p.jd_id for p in out.top],))}
         return self._outcome(out, cv_id, reverse=True, opened=opened)
 
     def preview_cv(self, raw: dict, *, N: int | None = None, hard_filters: dict | None = None,
-                   ref_ym: str | None = None, n_explain: int | None = None) -> dict:
+                   reference_month: str | None = None, n_explain: int | None = None) -> dict:
         """Chay trong mot giao dich rollback, ke ca khi match hoac explain loi."""
         tmp = unwrap_envelope(raw)
         if isinstance(tmp, dict):
             tmp = dict(tmp, email=f"preview-{uuid4().hex}@preview.local", phone=None)
-        with self.lock.write(), self.connect() as conn, conn.transaction(force_rollback=True):
-            o = CvIngestor(conn, self.ctx, self.encoder).ingest_one(tmp, "preview")
+        with self.lock.write(), self.connect() as db_connection, db_connection.transaction(force_rollback=True):
+            o = CvIngestor(db_connection, self.context, self.encoder).ingest_one(tmp, "preview")
             if o.status not in ("ok", "duplicate"):
                 return {"status": o.status, "detail": o.detail}
-            out = rerank_cv_to_jds(conn, self.cfg, self.snapshot, o.cv_id, N=N,
-                                   hard_filters=self._norm_filters(hard_filters), ref_ym=ref_ym, encoder=self.encoder,
+            out = rerank_cv_to_jds(db_connection, self.settings, self.snapshot, o.cv_id, N=N,
+                                   hard_filters=self._norm_filters(hard_filters), reference_month=reference_month, encoder=self.encoder,
                                    require_recommendable=False)
             m = self._outcome(out, o.cv_id, reverse=True, preview=True)
             explanations = []
             for item in m.items[:n_explain]:
-                e = explain_from_run(conn, m.run_id, item["jd_id"], cfg=self.cfg, matcher=self.ctx.matcher)
+                e = explain_from_run(db_connection, m.run_id, item["jd_id"], settings=self.settings, matcher=self.context.matcher)
                 explanations.append({k: e[k] for k in ("jd_id", "band", "band_label", "text")})
             return {"status": "ok", "items": m.items, "explanations": explanations,
                     "warnings": m.warnings, "degraded": m.degraded}
 
     def explain(self, run_id: str, item_id: str, *, force: bool = False, direction: str | None = None) -> dict:
-        with self.lock.read(), self.connect() as conn, Timer() as timer:
-            out = explain_from_run(conn, run_id, item_id, cfg=self.cfg, matcher=self.ctx.matcher,
+        with self.lock.read(), self.connect() as db_connection, Timer() as timer:
+            out = explain_from_run(db_connection, run_id, item_id, settings=self.settings, matcher=self.context.matcher,
                                    force=force, direction=direction)
         log_event("explain", run_id=run_id, item_id=item_id, duration_s=timer.s)
         return out
 
     def health(self) -> dict:
-        keys = (self.cfg.ontology_version, self.cfg.prep.version, self.encoder.key())
+        keys = (self.settings.ontology_version, self.settings.prep.version, self.encoder.key())
         n_cv = n_jd_open = 0
         try:
-            with self.connect() as conn:
-                n_cv = conn.execute(
+            with self.connect() as db_connection:
+                n_cv = db_connection.execute(
                     "SELECT count(*) AS n FROM cv WHERE status = 'active' AND is_latest"
                     " AND (ontology_version, pipeline_version, embed_model) = (%s,%s,%s)", keys).fetchone()["n"]
-                n_jd_open = conn.execute(
+                n_jd_open = db_connection.execute(
                     "SELECT count(*) AS n FROM jd WHERE status = 'open' AND is_latest"
                     " AND (ontology_version, pipeline_version, embed_model) = (%s,%s,%s)", keys).fetchone()["n"]
-                ready = conn.execute("SELECT to_regclass('cv_span_tokens') IS NOT NULL"
+                ready = db_connection.execute("SELECT to_regclass('cv_span_tokens') IS NOT NULL"
                                      " AND to_regclass('jd_criterion_tokens') IS NOT NULL AS ready").fetchone()["ready"]
             db, store = "ok", "ok" if ready else "missing_tables"
         except Exception as exc:
             db, store = f"error: {type(exc).__name__}", "unavailable"
-        bs, rr = self.cfg.bertscore, self.cfg.rerank
-        rev = token_model_rev(self.encoder, bs.layer, rr.bertscore.max_tokens,
-                              mask_numbers=bs.mask_numbers, canonicalize=bs.canonicalize_aliases)
+        bertscore_settings, rr = self.settings.bertscore, self.settings.rerank
+        rev = token_model_rev(self.encoder, bertscore_settings.layer, rr.bertscore.max_tokens,
+                              mask_numbers=bertscore_settings.mask_numbers, canonicalize=bertscore_settings.canonicalize_aliases)
         return {"status": "ok" if db == store == "ok" else "degraded", "db": db,
-                "versions": self.cfg.versions.model_dump(), "config_files": dict(self.cfg.files),
-                "config_hash": self.cfg.config_hash(), "encoder": self.encoder.key(),
+                "versions": self.settings.versions.model_dump(), "config_files": dict(self.settings.files),
+                "config_hash": self.settings.config_hash(), "encoder": self.encoder.key(),
                 "n_cv": n_cv, "n_jd_open": n_jd_open, "index_memory_mb": {},
                 "warm_cache": self.warm_status, "timings": self.timings,
                 "model_rev": rr.ranker.model_rev, "token_store": {"status": store, "model_rev": rev}}

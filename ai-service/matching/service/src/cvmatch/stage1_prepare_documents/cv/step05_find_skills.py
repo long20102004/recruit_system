@@ -47,18 +47,18 @@ class _Collector:
             self.unknown[item_norm] = UnknownSkill(text=item_norm, example=example)
 
 
-def step_a05(rec: CvRecord, ctx: CvContext) -> CvRecord:
-    ev = ctx.cfg.prep.ev
-    m = ctx.matcher
-    cv = rec.anon_json or {}
-    cv_raw = rec.anon_raw or {}
+def step_a05(record: CvRecord, context: CvContext) -> CvRecord:
+    ev = context.settings.prep.ev
+    m = context.matcher
+    cv = record.anon_json or {}
+    cv_raw = record.anon_raw or {}
     col = _Collector()
-    min_words = ctx.cfg.prep.bullet.min_words
+    min_words = context.settings.prep.bullet.min_words
 
     # 1) description + technologies cua kinh nghiem / du an
     for section, key in SECTIONS:
         items, items_raw = cv.get(key) or [], cv_raw.get(key) or []
-        recency = {src: idx for idx, src in enumerate(rec.item_order.get(section, []))}
+        recency = {src: idx for idx, src in enumerate(record.item_order.get(section, []))}
         for src, item in enumerate(items):
             end_ym = item.get("end")
             for part in split_description(items_raw[src].get("description"), min_words):
@@ -101,6 +101,6 @@ def step_a05(rec: CvRecord, ctx: CvContext) -> CvRecord:
         sf.last_used = col.last_used.get(sid)
         found.append(sf)
     found.sort(key=lambda x: (-x.ev, x.skill_id))
-    rec.skills_found = found
-    rec.unknown_skills = list(col.unknown.values())
-    return rec
+    record.skills_found = found
+    record.unknown_skills = list(col.unknown.values())
+    return record

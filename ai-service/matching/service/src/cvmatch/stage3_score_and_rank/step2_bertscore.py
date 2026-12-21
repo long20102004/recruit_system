@@ -71,15 +71,15 @@ def _unpack_rows(rows) -> list[TokenEmb]:
         return list(ex.map(lambda r: unpack(r["n_tokens"], r["tokens_json"], r["emb"]), rows))
 
 
-def _fetch(conn, sql: str, params) -> list:
+def _fetch(db_connection, sql: str, params) -> list:
     """Doc dang nhi phan: bytea khong bi ma hex (nhanh gap doi qua mang Docker Desktop, do o plan M05)."""
-    with conn.cursor(binary=True) as cur:
+    with db_connection.cursor(binary=True) as cur:
         cur.execute(sql, params)
         return cur.fetchall()
 
 
-def load_jd_tokens(conn, jd_id: str, version: int, model_rev: str) -> dict[str, TokenBlock]:
-    rows = _fetch(conn, "SELECT criterion_id, part, n_tokens, tokens_json, emb FROM jd_criterion_tokens"
+def load_jd_tokens(db_connection, jd_id: str, version: int, model_rev: str) -> dict[str, TokenBlock]:
+    rows = _fetch(db_connection, "SELECT criterion_id, part, n_tokens, tokens_json, emb FROM jd_criterion_tokens"
                   " WHERE jd_id = %s AND version = %s AND model_rev = %s", (jd_id, version, model_rev))
     parts: dict[str, list] = defaultdict(list)
     for r, e in zip(rows, _unpack_rows(rows)):
@@ -138,10 +138,10 @@ def _cached(keys: dict[str, tuple], read, tick) -> dict[str, dict[str, TokenBloc
     return out
 
 
-def load_jd_tokens_many(conn, versions: dict[str, int], model_rev: str, tick=None) -> dict[str, dict[str, TokenBlock]]:
+def load_jd_tokens_many(db_connection, versions: dict[str, int], model_rev: str, tick=None) -> dict[str, dict[str, TokenBlock]]:
     """`load_jd_tokens` cho nhieu JD, gop truy van: jd_id -> criterion_id -> khoi token."""
     def read(ids):
-        rows = _fetch(conn, "SELECT t.jd_id, t.criterion_id, t.part, t.n_tokens, t.tokens_json, t.emb"
+        rows = _fetch(db_connection, "SELECT t.jd_id, t.criterion_id, t.part, t.n_tokens, t.tokens_json, t.emb"
                       " FROM jd_criterion_tokens t JOIN unnest(%s::text[], %s::int[]) AS q(jd_id, version)"
                       " ON t.jd_id = q.jd_id AND t.version = q.version WHERE t.model_rev = %s",
                       (ids, [versions[i] for i in ids], model_rev))
@@ -151,10 +151,10 @@ def load_jd_tokens_many(conn, versions: dict[str, int], model_rev: str, tick=Non
     return {i: found.get(i, {}) for i in versions}
 
 
-def load_cv_tokens(conn, cv_ids: list[str], model_rev: str, tick=None) -> dict[str, dict[str, TokenBlock]]:
+def load_cv_tokens(db_connection, cv_ids: list[str], model_rev: str, tick=None) -> dict[str, dict[str, TokenBlock]]:
     """cv_id -> span_key -> khoi token (gom ca 'title:E{i}')."""
     def read(ids):
-        rows = _fetch(conn, "SELECT cv_id::text AS cv_id, span_key, part, n_tokens, tokens_json, emb"
+        rows = _fetch(db_connection, "SELECT cv_id::text AS cv_id, span_key, part, n_tokens, tokens_json, emb"
                       " FROM cv_span_tokens WHERE cv_id = ANY(%s::uuid[]) AND model_rev = %s", (ids, model_rev))
         return _group(rows, "cv_id", "span_key")
 
@@ -267,9 +267,9 @@ def level_phrases(snapshot=None, prep=None) -> frozenset[tuple[str, ...]]:
     return frozenset(tuple(strip_diacritics(normalize(x)).replace("-", " ").split()) for x in raw if x.strip())
 
 
-def title_level_words(cfg, snapshot=None) -> frozenset[tuple[str, ...]]:
+def title_level_words(settings, snapshot=None) -> frozenset[tuple[str, ...]]:
     """Cum tu cap bac can bo khi so chuc danh, theo `rerank.relevance.title_drop_level`."""
-    return level_phrases(snapshot, cfg.prep) if cfg.rerank.relevance.title_drop_level else frozenset()
+    return level_phrases(snapshot, settings.prep) if settings.rerank.relevance.title_drop_level else frozenset()
 
 
 def score_top_k(jd: dict[str, TokenBlock], crit_ids: list[str], cvs: dict[str, dict[str, TokenBlock]], *,
@@ -341,38 +341,38 @@ def criteria_f1(a: TokenBlock, b: TokenBlock) -> float:
 # --------------------------------------------------------------------------- du phong: CV thieu token
 
 
-def ensure_cv_tokens(conn, cv_ids: list[str], model_rev: str, encoder, cfg, matcher) -> list[str]:
+def ensure_cv_tokens(db_connection, cv_ids: list[str], model_rev: str, encoder, settings, matcher) -> list[str]:
     """Ma hoa ngay span + chuc danh cua cac CV chua co token `model_rev` va ghi vao `cv_span_tokens`.
     Tra ve cv_id da bo sung."""
     from cvmatch.shared.database import insert_rows
     from cvmatch.shared.bertscore.stored_tokens import encode_texts, pack
     from cvmatch.shared.bertscore.prepare_text import prepare
 
-    have = {r["cv_id"] for r in conn.execute(
+    have = {r["cv_id"] for r in db_connection.execute(
         "SELECT DISTINCT cv_id::text AS cv_id FROM cv_span_tokens WHERE cv_id = ANY(%s::uuid[]) AND model_rev = %s",
         (list(cv_ids), model_rev))}
     missing = [c for c in cv_ids if c not in have]
     if not missing:
         return []
-    scope = set(cfg.rerank.bertscore.span_scope)
+    scope = set(settings.rerank.bertscore.span_scope)
     items: list[tuple[str, str]] = []
-    for r in conn.execute("SELECT cv_id::text AS cv_id, span_id, section, text_raw FROM cv_bullet"
+    for r in db_connection.execute("SELECT cv_id::text AS cv_id, span_id, section, text_raw FROM cv_bullet"
                           " WHERE cv_id = ANY(%s::uuid[]) AND span_id IS NOT NULL", (missing,)):
         if r["section"] in scope:
             items.append((f"{r['cv_id']}\x1f{r['span_id']}", r["text_raw"]))
-    for r in conn.execute("SELECT cv_id::text AS cv_id, idx, title_raw FROM cv_experience WHERE cv_id = ANY(%s::uuid[])"
+    for r in db_connection.execute("SELECT cv_id::text AS cv_id, idx, title_raw FROM cv_experience WHERE cv_id = ANY(%s::uuid[])"
                           " AND kind IN ('job', 'intern') AND title_raw IS NOT NULL", (missing,)):
         items.append((f"{r['cv_id']}\x1ftitle:E{r['idx']}", r["title_raw"]))
-    bs = cfg.bertscore
-    prepped = [(k, prepare(t, matcher, canonicalize_aliases=bs.canonicalize_aliases, mask_numbers=bs.mask_numbers).text)
+    bertscore_settings = settings.bertscore
+    prepped = [(k, prepare(t, matcher, canonicalize_aliases=bertscore_settings.canonicalize_aliases, mask_numbers=bertscore_settings.mask_numbers).text)
                for k, t in items]
     rows = []
-    for st in encode_texts(encoder, prepped, layer=bs.layer, max_tokens=cfg.rerank.bertscore.max_tokens):
+    for st in encode_texts(encoder, prepped, layer=bertscore_settings.layer, max_tokens=settings.rerank.bertscore.max_tokens):
         cv, key = st.key.split("\x1f", 1)
         n, toks, blob = pack(st.emb)
         rows.append((cv, key, st.part, model_rev, n, toks, blob))
-    with conn.transaction():
-        with conn.cursor() as cur:
+    with db_connection.transaction():
+        with db_connection.cursor() as cur:
             insert_rows(cur, "cv_span_tokens", ("cv_id", "span_key", "part", "model_rev", "n_tokens", "tokens_json",
                                                 "emb"), rows, chunk=100)
     return missing
@@ -384,7 +384,7 @@ class StoredTokenScorer:
 
     def __init__(self, scorer):
         self.v1 = scorer
-        self.cfg = scorer.cfg
+        self.settings = scorer.settings
 
     def recall_matrix(self, jd_texts: list[str], cv_texts: list[str], *, precision: bool = False):
         from cvmatch.shared.bertscore.stored_tokens import pack

@@ -27,8 +27,8 @@ _ERR = {404: {"model": S.ErrorOut}, 409: {"model": S.ErrorOut}}
 
 
 def default_services() -> Services:
-    cfg, enc = config_and_encoder()
-    return Services(cfg, encoder=enc)
+    settings, enc = config_and_encoder()
+    return Services(settings, encoder=enc)
 
 
 def _cv_result(o) -> dict:
@@ -81,7 +81,7 @@ def create_app(services: Services | Callable[[], Services] | None = None, *, tok
         own = not isinstance(services, Services)
         svc = services if isinstance(services, Services) else (services or default_services)()
         app.state.svc, app.state.jobs = svc, JobRegistry()
-        log_event("api_start", **{k: v for k, v in svc.cfg.versions.model_dump().items()})
+        log_event("api_start", **{k: v for k, v in svc.settings.versions.model_dump().items()})
         svc.prewarm()
         try:
             yield
@@ -182,7 +182,7 @@ def create_app(services: Services | Callable[[], Services] | None = None, *, tok
             hf = None
         run = lambda: _match_out(s.match_jd(jd_id, K=body.K, N=body.N, hard_filters=hf,  # noqa: E731
                                             exclude_cv_ids=body.exclude_cv_ids, views=body.views,
-                                            ref_ym=body.ref_ym, include_cv_ids=body.include_cv_ids,
+                                            reference_month=body.ref_ym, include_cv_ids=body.include_cv_ids,
                                             only_recommendable=body.only_recommendable, min_score=body.min_score,
                                             critical_criteria=body.critical_criteria))
         if body.background:
@@ -200,7 +200,7 @@ def create_app(services: Services | Callable[[], Services] | None = None, *, tok
     def match_cv_preview(request: Request, body: S.PreviewIn):
         """CV tam: Luong A -> D -> giai thich ngay; KHONG luu CV, log match/rerank sau khi tra."""
         hf = body.hard_filters.model_dump(exclude_none=True) if body.hard_filters else None
-        out = svc(request).preview_cv(body.cv, N=body.N, hard_filters=hf or None, ref_ym=body.ref_ym,
+        out = svc(request).preview_cv(body.cv, N=body.N, hard_filters=hf or None, reference_month=body.ref_ym,
                                       n_explain=body.n_explain)
         code = {"invalid": 422, "failed": 500}.get(out["status"], 200)
         return JSONResponse(S.PreviewOut(**out).model_dump(mode="json"), status_code=code)
@@ -215,7 +215,7 @@ def create_app(services: Services | Callable[[], Services] | None = None, *, tok
 
         def run():
             m = s.match_cv(cv_id, K=body.K, N=body.N, hard_filters=hf or None, exclude_jd_ids=body.exclude_jd_ids,
-                           views=body.views, ref_ym=body.ref_ym, include_jd_ids=body.include_jd_ids)
+                           views=body.views, reference_month=body.ref_ym, include_jd_ids=body.include_jd_ids)
             return S.MatchCvOut(run_id=m.run_id, retrieve_run_id=m.retrieve_run_id, cv_id=cv_id, n_pool=m.n_pool,
                                 items=m.items, warnings=m.warnings, timings=m.timings, degraded=m.degraded).model_dump(mode="json")
 

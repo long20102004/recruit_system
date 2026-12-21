@@ -45,22 +45,22 @@ def read_snapshot_dir(path: str | Path) -> tuple[dict, dict[str, list[dict]]]:
     return manifest, rows
 
 
-def import_snapshot(conn: psycopg.Connection, path: str | Path, *, replace: bool = False) -> str:
+def import_snapshot(db_connection: psycopg.Connection, path: str | Path, *, replace: bool = False) -> str:
     manifest, rows = read_snapshot_dir(path)
     version = manifest["ontology_version"]
     KBSnapshot.from_rows(manifest, rows)  # kiem alias trung theo dung ham chuan hoa A4 truoc khi ghi
-    with conn.transaction():
-        exists = conn.execute("SELECT 1 FROM kb_version WHERE ontology_version = %s", (version,)).fetchone()
+    with db_connection.transaction():
+        exists = db_connection.execute("SELECT 1 FROM kb_version WHERE ontology_version = %s", (version,)).fetchone()
         if exists:
             if not (replace and version.endswith("-dev")):
                 raise SnapshotError(f"{version} da duoc nap; chi ban -dev moi duoc --replace")
-            conn.execute("DELETE FROM kb_version WHERE ontology_version = %s", (version,))  # cascade 5 bang
-        conn.execute(
+            db_connection.execute("DELETE FROM kb_version WHERE ontology_version = %s", (version,))  # cascade 5 bang
+        db_connection.execute(
             "INSERT INTO kb_version(ontology_version, created_at, include_candidate, manifest)"
             " VALUES (%s, %s, %s, %s)",
             (version, manifest.get("created_at"), bool(manifest.get("include_candidate")),
              json.dumps(manifest, ensure_ascii=False)))
-        with conn.cursor() as cur:
+        with db_connection.cursor() as cur:
             for name, cols in _COLS.items():
                 data = [(version, *(r.get(c, _DEFAULTS.get(c)) if r.get(c) is not None else _DEFAULTS.get(c)
                                     for c in cols)) for r in rows[name]]
@@ -75,24 +75,24 @@ def import_snapshot(conn: psycopg.Connection, path: str | Path, *, replace: bool
     return version
 
 
-def list_versions(conn: psycopg.Connection) -> list[dict]:
-    return conn.execute("SELECT ontology_version, created_at, imported_at, include_candidate FROM kb_version"
+def list_versions(db_connection: psycopg.Connection) -> list[dict]:
+    return db_connection.execute("SELECT ontology_version, created_at, imported_at, include_candidate FROM kb_version"
                         " ORDER BY imported_at DESC").fetchall()
 
 
-def load_snapshot_db(conn: psycopg.Connection, version: str | None = None) -> KBSnapshot:
+def load_snapshot_db(db_connection: psycopg.Connection, version: str | None = None) -> KBSnapshot:
     """version None -> ban nap gan nhat."""
     if version is None:
-        row = conn.execute("SELECT ontology_version FROM kb_version ORDER BY imported_at DESC LIMIT 1").fetchone()
+        row = db_connection.execute("SELECT ontology_version FROM kb_version ORDER BY imported_at DESC LIMIT 1").fetchone()
         if row is None:
             raise SnapshotError("chua nap ban chup KB nao (cvmatch kb import)")
         version = row["ontology_version"]
-    mrow = conn.execute("SELECT manifest FROM kb_version WHERE ontology_version = %s", (version,)).fetchone()
+    mrow = db_connection.execute("SELECT manifest FROM kb_version WHERE ontology_version = %s", (version,)).fetchone()
     if mrow is None:
         raise SnapshotError(f"khong co ban chup {version}")
     rows = {}
     for name, cols in _COLS.items():
         qcols = ", ".join(f'"{c}"' for c in cols)
-        rows[name] = [dict(r) for r in conn.execute(
+        rows[name] = [dict(r) for r in db_connection.execute(
             f"SELECT {qcols} FROM {name} WHERE ontology_version = %s", (version,)).fetchall()]
     return KBSnapshot.from_rows(mrow["manifest"], rows)

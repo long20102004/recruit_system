@@ -81,14 +81,14 @@ def raw_terms_for(criteria: Iterable[Criterion]) -> set[str]:
     return terms
 
 
-def load_cv_facts(conn, cv_ids: Iterable[str], *, raw_terms: Iterable[str] = (), cfg=None) -> dict[str, CvFacts]:
+def load_cv_facts(db_connection, cv_ids: Iterable[str], *, raw_terms: Iterable[str] = (), settings=None) -> dict[str, CvFacts]:
     """Doc cac CV ton tai theo lo. Truyen raw_terms_for(criteria) de tra cum ngoai KB."""
     ids = list(dict.fromkeys(map(str, cv_ids)))
     if not ids:
         return {}
 
     out = {}
-    for row in conn.execute("""
+    for row in db_connection.execute("""
         SELECT cv.cv_id::text AS cv_id, total_exp_months, total_exp_dated, level_rank, level_source,
                COALESCE(NULLIF(anon_json->'certificates', 'null'::jsonb),
                         NULLIF(raw_json->'certificates', 'null'::jsonb)) AS certificates
@@ -104,7 +104,7 @@ def load_cv_facts(conn, cv_ids: Iterable[str], *, raw_terms: Iterable[str] = (),
 
     by_item = {}
     exp_counts = dict.fromkeys(out, 0)
-    for row in conn.execute("""
+    for row in db_connection.execute("""
         SELECT cv_id::text AS cv_id, idx, kind, start_ym, end_ym, is_current,
                role_group, dates_quality, env_tags, domain, title_raw
         FROM cv_experience WHERE cv_id = ANY(%s::uuid[]) ORDER BY cv_id, idx
@@ -122,7 +122,7 @@ def load_cv_facts(conn, cv_ids: Iterable[str], *, raw_terms: Iterable[str] = (),
             by_item[cv_id, "project", e.idx - exp_counts[cv_id]] = e
 
     bullets = []
-    for row in conn.execute("""
+    for row in db_connection.execute("""
         SELECT cv_id::text AS cv_id, section, item_idx, span_id, text_raw,
                has_negation, concepts
         FROM cv_bullet WHERE cv_id = ANY(%s::uuid[]) ORDER BY cv_id, section, item_idx, pos
@@ -134,29 +134,29 @@ def load_cv_facts(conn, cv_ids: Iterable[str], *, raw_terms: Iterable[str] = (),
             item.bullets.append(b)
             bullets.append(b)
 
-    for row in conn.execute("""
+    for row in db_connection.execute("""
         SELECT cv_id::text AS cv_id, concept_id, level, section, span_id, last_ym
         FROM cv_skill_evidence WHERE cv_id = ANY(%s::uuid[]) ORDER BY cv_id, concept_id
         """, (ids,)):
         out[row.pop("cv_id")].skill_evidence.append(SkillEvidence(**row))
-    for row in conn.execute("""
+    for row in db_connection.execute("""
         SELECT cv_id::text AS cv_id, level, major_group, status, COALESCE(school_tags, '{}') AS school_tags, expected_end_ym
         FROM cv_education WHERE cv_id = ANY(%s::uuid[]) ORDER BY cv_id, idx
         """, (ids,)):
         out[row.pop("cv_id")].education.append(Education(**row))
-    for row in conn.execute("""
+    for row in db_connection.execute("""
         SELECT cv_id::text AS cv_id, lang, cefr, text
         FROM cv_language WHERE cv_id = ANY(%s::uuid[]) ORDER BY cv_id, idx
         """, (ids,)):
         out[row.pop("cv_id")].languages.append(Language(**row))
 
     if terms := sorted(set(raw_terms) - {""}):
-        _load_raw_hits(conn, ids, terms, out, bullets, cfg)
+        _load_raw_hits(db_connection, ids, terms, out, bullets, settings)
     return out
 
 
-def _load_raw_hits(conn, ids, terms, facts, bullets, cfg) -> None:
-    for row in conn.execute("""
+def _load_raw_hits(db_connection, ids, terms, facts, bullets, settings) -> None:
+    for row in db_connection.execute("""
         WITH queries AS (
             SELECT term, phraseto_tsquery('simple', term) AS query
             FROM unnest(%s::text[]) AS terms(term)
@@ -168,11 +168,11 @@ def _load_raw_hits(conn, ids, terms, facts, bullets, cfg) -> None:
         facts[row["cv_id"]].raw_skill_levels[row["term"]] = 1.0 if row["work"] else 0.6
 
     if bullets:
-        cfg = cfg or load_config()
-        symbols = TechSymbols.from_file(cfg.config_dir / cfg.retrieve.skill.symbols_file)
+        settings = settings or load_config()
+        symbols = TechSymbols.from_file(settings.config_dir / settings.retrieve.skill.symbols_file)
         texts = [symbols.apply(b.text_raw) for b in bullets]
         # Tra cum tren tung gach de gan bang chung, nhan phu dinh va tinh thoi luong theo muc.
-        for row in conn.execute("""
+        for row in db_connection.execute("""
             WITH queries AS (
                 SELECT term, phraseto_tsquery('simple', term) AS query
                 FROM unnest(%s::text[]) AS terms(term)

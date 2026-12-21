@@ -23,24 +23,24 @@ def db_url() -> str:
     return os.environ.get("CVMATCH_DB_URL", DEFAULT_DB_URL)
 
 
-def _register_vector(conn: psycopg.Connection) -> None:
+def _register_vector(db_connection: psycopg.Connection) -> None:
     """Dang ky kieu vector/halfvec cua pgvector neu extension da co (sau migration 001)."""
-    with conn.cursor() as cur:
+    with db_connection.cursor() as cur:
         cur.execute("SELECT 1 FROM pg_extension WHERE extname = 'vector'")
         has_ext = cur.fetchone() is not None
     if has_ext:
         from pgvector.psycopg import register_vector
 
-        register_vector(conn)
+        register_vector(db_connection)
 
 
 def connect(url: str | None = None, *, autocommit: bool = True) -> psycopg.Connection:
     """Mac dinh autocommit=True: moi `conn.transaction()` la mot giao dich THAT va commit ngay khi ra
     khoi khoi. (Khong autocommit thi mot SELECT truoc do da ngam mo giao dich, va `transaction()` chi
     con la SAVEPOINT - du lieu chua commit, su kien "sau commit" phat qua som.)"""
-    conn = psycopg.connect(url or db_url(), autocommit=autocommit, row_factory=dict_row)
-    _register_vector(conn)
-    return conn
+    db_connection = psycopg.connect(url or db_url(), autocommit=autocommit, row_factory=dict_row)
+    _register_vector(db_connection)
+    return db_connection
 
 
 def open_pool(url: str | None = None, *, max_size: int | None = None) -> ConnectionPool:
@@ -58,10 +58,10 @@ def open_pool(url: str | None = None, *, max_size: int | None = None) -> Connect
 
 
 @contextmanager
-def transaction(conn: psycopg.Connection) -> Iterator[psycopg.Cursor]:
+def transaction(db_connection: psycopg.Connection) -> Iterator[psycopg.Cursor]:
     """Mot giao dich: loi bat ky -> rollback toan bo (thiet ke A11, B8)."""
-    with conn.transaction():
-        with conn.cursor() as cur:
+    with db_connection.transaction():
+        with db_connection.cursor() as cur:
             yield cur
 
 
@@ -77,8 +77,8 @@ def _migration_files(directory: Path = MIGRATIONS_DIR) -> list[Path]:
     return sorted(p for p in directory.glob("*.sql") if p.name[:3].isdigit())
 
 
-def applied_migrations(conn: psycopg.Connection) -> set[str]:
-    with conn.cursor() as cur:
+def applied_migrations(db_connection: psycopg.Connection) -> set[str]:
+    with db_connection.cursor() as cur:
         cur.execute(
             "CREATE TABLE IF NOT EXISTS schema_migrations ("
             " name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())"
@@ -93,22 +93,22 @@ def migrate(url: str | None = None, directory: Path = MIGRATIONS_DIR) -> list[st
     Tra ve danh sach file vua chay. Chay lai lan hai khong lam gi.
     """
     ran: list[str] = []
-    with psycopg.connect(url or db_url(), autocommit=True, row_factory=dict_row) as conn:
-        done = applied_migrations(conn)
+    with psycopg.connect(url or db_url(), autocommit=True, row_factory=dict_row) as db_connection:
+        done = applied_migrations(db_connection)
         for path in _migration_files(directory):
             if path.name in done:
                 continue
             sql = path.read_text(encoding="utf-8")
-            with conn.transaction():
-                with conn.cursor() as cur:
+            with db_connection.transaction():
+                with db_connection.cursor() as cur:
                     cur.execute(sql)
                     cur.execute("INSERT INTO schema_migrations(name) VALUES (%s)", (path.name,))
             ran.append(path.name)
     return ran
 
 
-def list_tables(conn: psycopg.Connection, schema: str = "public") -> list[str]:
-    with conn.cursor() as cur:
+def list_tables(db_connection: psycopg.Connection, schema: str = "public") -> list[str]:
+    with db_connection.cursor() as cur:
         cur.execute(
             "SELECT table_name FROM information_schema.tables"
             " WHERE table_schema = %s AND table_type = 'BASE TABLE' ORDER BY table_name",

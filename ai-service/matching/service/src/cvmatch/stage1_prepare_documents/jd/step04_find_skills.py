@@ -38,13 +38,13 @@ def option_groups(text: str, matches: list[Match]) -> list[list[Match]]:
     return groups
 
 
-def w_imp_of(importance: str | None, ctx: PrepContext) -> float:
-    w = ctx.cfg.prep.w_imp
+def w_imp_of(importance: str | None, context: PrepContext) -> float:
+    w = context.settings.prep.w_imp
     return {"core": w.core, "medium": w.medium, "minor": w.minor}.get(normalize(importance or ""), w.default)
 
 
-def step_b04(rec: JdRecord, ctx: PrepContext) -> JdRecord:
-    m = ctx.matcher
+def step_b04(record: JdRecord, context: PrepContext) -> JdRecord:
+    m = context.matcher
     found: dict[str, JdSkill] = {}
     group_of: dict[str, int] = {}
     next_group = 1
@@ -58,15 +58,15 @@ def step_b04(rec: JdRecord, ctx: PrepContext) -> JdRecord:
             for s in g:
                 group_of.setdefault(s, gid)
 
-    raw_skills = rec.raw_json.get("skills") or []
-    rec.n_skill_items = len(raw_skills)
+    raw_skills = record.raw_json.get("skills") or []
+    record.n_skill_items = len(raw_skills)
     for s in raw_skills:
         name = skill_name(s)
         required = s.get("required", True) if isinstance(s, dict) else True
-        w = w_imp_of(s.get("importance") if isinstance(s, dict) else None, ctx)
+        w = w_imp_of(s.get("importance") if isinstance(s, dict) else None, context)
         matches = m.match_list_item(name)
         if not matches:
-            rec.unknown_skills.append((normalize(name).strip(" ,;."), f"jd skills: {name}"))
+            record.unknown_skills.append((normalize(name).strip(" ,;."), f"jd skills: {name}"))
             continue
         assign_groups(or_groups(normalize(name), matches))
         for mt in matches:
@@ -78,18 +78,18 @@ def step_b04(rec: JdRecord, ctx: PrepContext) -> JdRecord:
                 cur.required = cur.required or bool(required)
                 cur.w_imp = max(cur.w_imp, w)
 
-    for line in rec.raw_json.get("requirements") or []:
+    for line in record.raw_json.get("requirements") or []:
         text = normalize(line)
         matches = m.find(text)
         assign_groups(or_groups(text, matches))
         for mt in matches:
             if mt.skill_id not in found:
                 found[mt.skill_id] = JdSkill(skill_id=mt.skill_id, required=False,
-                                             w_imp=ctx.cfg.prep.w_imp.minor, source="requirements",
+                                             w_imp=context.settings.prep.w_imp.minor, source="requirements",
                                              raw_text=line)
 
     for sid, js in found.items():
         js.group_id = group_of.get(sid)
-    rec.skills_found = list(found.values())
-    rec.unknown_skills = list(dict(rec.unknown_skills).items())  # bo trung, giu thu tu
-    return rec
+    record.skills_found = list(found.values())
+    record.unknown_skills = list(dict(record.unknown_skills).items())  # bo trung, giu thu tu
+    return record

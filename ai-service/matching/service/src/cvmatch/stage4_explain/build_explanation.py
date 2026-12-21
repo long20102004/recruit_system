@@ -47,11 +47,11 @@ def title_status(criterion, experiences, role_rel) -> CriterionStatus | None:
                             "kind": exp.kind}, evidence)
 
 
-def criterion_rows(cfg, criteria, statuses, spans, *, scores=None, jd_tokens=None, cv_tokens=None,
+def criterion_rows(settings, criteria, statuses, spans, *, scores=None, jd_tokens=None, cv_tokens=None,
                    matcher=None, degraded=False, hr=False, jobs=None, relevance=None):
     """Use persisted evidence first, with the winning alignment as a fallback."""
     jd_tokens, cv_tokens = jd_tokens or {}, cv_tokens or {}
-    limits = cfg.rerank.bertscore.highlight
+    limits = settings.rerank.bertscore.highlight
     rows = []
     for c in criteria:
         if degraded and c.type in {"responsibility", "title_level"}:
@@ -84,8 +84,8 @@ def criterion_rows(cfg, criteria, statuses, spans, *, scores=None, jd_tokens=Non
                 align = best.get("align")
             jd, cv = jd_tokens.get(c.criterion_id), cv_tokens.get(span_id)
             if align is not None and jd and cv and not {"highlight", "uncovered_jd_terms"} <= item.keys():
-                jd_prep = prepare_text(c.text_raw, cfg.bertscore, matcher)
-                cv_prep = prepare_text(quote, cfg.bertscore, matcher)
+                jd_prep = prepare_text(c.text_raw, settings.bertscore, matcher)
+                cv_prep = prepare_text(quote, settings.bertscore, matcher)
                 if cv_prep.raw == quote:
                     marks, uncovered = highlight_alignment(
                         jd_prep, cv_prep, jd.offsets, cv.offsets, align, **limits.model_dump())
@@ -136,10 +136,10 @@ def _template(path: Path):
     return env.from_string(path.read_text(encoding="utf-8"))
 
 
-def render(cfg, *, audience, sections, rows, contributions, spans, matcher=None):
-    ec = cfg.explain
+def render(settings, *, audience, sections, rows, contributions, spans, matcher=None):
+    ec = settings.explain
     path = ec.template_file if audience == "hr" else ec.candidate_template_file
-    tpl = _template(cfg.config_dir / path)
+    tpl = _template(settings.config_dir / path)
     context = dict(sections=sections, criteria=rows, contributions=contributions)
     text = tpl.render(**context, masked=False).strip() + "\n"
     masked = tpl.render(**context, masked=True).strip()
@@ -155,7 +155,7 @@ def render(cfg, *, audience, sections, rows, contributions, spans, matcher=None)
     problems = checks.find_problems(
         text, masked, cited_evidence=cited, cv_evidence=set(spans),
         cap_applied=sections.get("cap_applied", False), forbidden=checks.load_forbidden(
-            cfg.config_dir / ec.forbidden_file), matcher=matcher, allowed_skills=allowed)
+            settings.config_dir / ec.forbidden_file), matcher=matcher, allowed_skills=allowed)
     if problems:
         raise checks.ExplainCheckError(problems)
     return {"template_version": VERSION, "mode": "template", "audience": audience, "text": text,

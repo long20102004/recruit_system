@@ -50,15 +50,15 @@ class ReprocessReport:
     duration_s: float = 0.0
 
 
-def reprocess_cvs(conn: psycopg.Connection, ctx: CvContext, encoder: Encoder, *, from_step: str = "A5",
+def reprocess_cvs(db_connection: psycopg.Connection, context: CvContext, encoder: Encoder, *, from_step: str = "A5",
                   batch_size: int = 32, limit: int | None = None) -> ReprocessReport:
     if from_step not in FROM_STEPS:
         raise ValueError(f"--from phai thuoc {FROM_STEPS}")
-    keys = (ctx.snapshot.ontology_version, ctx.cfg.prep.version, encoder.key())
+    keys = (context.snapshot.ontology_version, context.settings.prep.version, encoder.key())
     rep = ReprocessReport("cv", from_step, keys)
     t0 = time.perf_counter()
     # CV dang dung (moi bo khoa cu) chua co ban song song o bo khoa moi
-    rows = conn.execute(
+    rows = db_connection.execute(
         "SELECT c.cv_id::text AS cv_id, c.raw_json, c.content_hash, c.candidate_key, c.version, c.embed_model, c.pipeline_version"
         " FROM cv c WHERE c.status = 'active' AND c.is_latest AND c.raw_json IS NOT NULL"
         " AND (c.ontology_version, c.pipeline_version, c.embed_model) <> (%s, %s, %s)"
@@ -68,70 +68,70 @@ def reprocess_cvs(conn: psycopg.Connection, ctx: CvContext, encoder: Encoder, *,
     if limit:
         rows = rows[:limit]
     rep.n_candidates = len(rows)
-    saved = ctx.dedup
-    ctx.dedup = None                                       # khong dedup: day la ban song song co chu dich
+    saved = context.dedup
+    context.dedup = None                                       # khong dedup: day la ban song song co chu dich
     try:
         for s in range(0, len(rows), batch_size):
-            _batch(conn, ctx, encoder, rows[s:s + batch_size], from_step, rep)
+            _batch(db_connection, context, encoder, rows[s:s + batch_size], from_step, rep)
     finally:
-        ctx.dedup = saved
+        context.dedup = saved
     rep.duration_s = round(time.perf_counter() - t0, 3)
     return rep
 
 
-def _batch(conn, ctx: CvContext, encoder: Encoder, rows: list[dict], from_step: str, rep: ReprocessReport) -> None:
+def _batch(db_connection, context: CvContext, encoder: Encoder, rows: list[dict], from_step: str, rep: ReprocessReport) -> None:
     recs, olds = [], []
     for r in rows:
         try:
-            rec = build_cv_record(r["raw_json"], ctx)
+            record = build_cv_record(r["raw_json"], context)
         except Exception as e:  # noqa: BLE001 - JSON da luu khong qua A1 cua pipeline moi
             rep.n_failed += 1
             rep.errors.append({"cv_id": r["cv_id"], "error": f"{type(e).__name__}: {e}"})
             continue
-        rec.content_hash = r["content_hash"]               # giu dinh danh noi dung cua lan nap goc
-        rec.candidate_key = r["candidate_key"]
-        rec.version = int(r["version"])
-        rec.replaces_cv_id = None
-        rec.is_latest = True
-        recs.append(rec)
+        record.content_hash = r["content_hash"]               # giu dinh danh noi dung cua lan nap goc
+        record.candidate_key = r["candidate_key"]
+        record.version = int(r["version"])
+        record.replaces_cv_id = None
+        record.is_latest = True
+        recs.append(record)
         olds.append(r)
     if not recs:
         return
     need_doc = []
-    for rec, old in zip(recs, olds):
+    for record, old in zip(recs, olds):
         # Chi dung lai vector tao tu cung mau van ban va cung encoder.
         doc = None
-        if from_step == "A5" and old["embed_model"] == encoder.key() and old["pipeline_version"] == ctx.cfg.prep.version:
-            doc = conn.execute("SELECT dense FROM cv_vector WHERE cv_id = %s", (old["cv_id"],)).fetchone()
+        if from_step == "A5" and old["embed_model"] == encoder.key() and old["pipeline_version"] == context.settings.prep.version:
+            doc = db_connection.execute("SELECT dense FROM cv_vector WHERE cv_id = %s", (old["cv_id"],)).fetchone()
         if doc is None:
-            need_doc.append(rec)
+            need_doc.append(record)
         else:
-            rec.vectors = {"embed_model": encoder.key(), "doc_dense": doc["dense"].to_numpy()}
+            record.vectors = {"embed_model": encoder.key(), "doc_dense": doc["dense"].to_numpy()}
             rep.reused_doc_vectors += 1
     from cvmatch.stage1_prepare_documents.cv.step08_annotate_for_matching import role_fallback
 
-    role_fallback([r for r in recs if not any(r is x for x in need_doc)], encoder, ctx)
-    embed_records(need_doc, encoder, cfg=ctx.cfg, matcher=ctx.matcher, ctx=ctx)
-    embed_span_tokens([r for r in recs if r.span_tokens is None], encoder, ctx.cfg, ctx.matcher)
+    role_fallback([r for r in recs if not any(r is x for x in need_doc)], encoder, context)
+    embed_records(need_doc, encoder, settings=context.settings, matcher=context.matcher, context=context)
+    embed_span_tokens([r for r in recs if r.span_tokens is None], encoder, context.settings, context.matcher)
     rep.embedded_texts += len(need_doc)
     rep.embedded_token_spans += sum(len(r.span_tokens or []) for r in recs)
-    write_cvs(conn, recs)
+    write_cvs(db_connection, recs)
     for r in recs:
         events.emit("cv_committed", events.CvCommitted(r.cv_id, None))
     rep.n_done += len(recs)
 
 
-def reprocess_jds(conn: psycopg.Connection, ctx, encoder: Encoder, *, limit: int | None = None) -> ReprocessReport:
+def reprocess_jds(db_connection: psycopg.Connection, context, encoder: Encoder, *, limit: int | None = None) -> ReprocessReport:
     """JD: Luong B lai tren raw_json cua ban moi nhat -> version moi o bo khoa moi (ban cu giu de cau hinh cu
     van chon duoc theo bo khoa). Trang thai tin giu nguyen."""
     from cvmatch.stage1_prepare_documents.jd.step08_embed import embed_jd_records
     from cvmatch.stage1_prepare_documents.jd.step09_save import write_jd
     from cvmatch.stage1_prepare_documents.jd.jd_pipeline import PgJdVersions, build_jd_record
 
-    keys = (ctx.snapshot.ontology_version, ctx.cfg.prep.version, encoder.key())
+    keys = (context.snapshot.ontology_version, context.settings.prep.version, encoder.key())
     rep = ReprocessReport("jd", None, keys)
     t0 = time.perf_counter()
-    rows = conn.execute(
+    rows = db_connection.execute(
         "SELECT j.jd_id, j.version, j.status, j.raw_json FROM jd j WHERE j.is_latest"
         " AND (j.ontology_version, j.pipeline_version, j.embed_model) <> (%s, %s, %s) ORDER BY j.jd_id",
         keys).fetchall()
@@ -140,13 +140,13 @@ def reprocess_jds(conn: psycopg.Connection, ctx, encoder: Encoder, *, limit: int
     rep.n_candidates = len(rows)
     for r in rows:
         try:
-            rec = build_jd_record(r["raw_json"], ctx, PgJdVersions(conn, keys))
-            rec.status = r["status"]
-            embed_jd_records([rec], encoder, ctx.cfg, ctx.matcher)
-            write_jd(conn, rec)
+            record = build_jd_record(r["raw_json"], context, PgJdVersions(db_connection, keys))
+            record.status = r["status"]
+            embed_jd_records([record], encoder, context.settings, context.matcher)
+            write_jd(db_connection, record)
             rep.n_done += 1
-            rep.embedded_texts += 1 + len(rec.responsibilities)
-            events.emit("jd_committed", events.JdCommitted(rec.jd_id, rec.version))
+            rep.embedded_texts += 1 + len(record.responsibilities)
+            events.emit("jd_committed", events.JdCommitted(record.jd_id, record.version))
         except Exception as e:  # noqa: BLE001
             rep.n_failed += 1
             rep.errors.append({"jd_id": r["jd_id"], "error": f"{type(e).__name__}: {e}"})

@@ -23,12 +23,12 @@ NEW = {"prep": {"experience": {"null_end_current": "latest"},
                 "role_title_fallback": True, "jd": {"split_min_words": 25}}}
 
 
-def ctx_of(over, snap):
-    return CvContext.create(load_config(overrides=over), snap, hmac_key="k", ingest_ym="2026-11")
+def ctx_of(over, kb_snapshot):
+    return CvContext.create(load_config(overrides=over), kb_snapshot, hmac_key="k", ingest_ym="2026-11")
 
 
 @pytest.fixture(scope="module")
-def snap():
+def kb_snapshot():
     if not (KB / "manifest.json").exists():
         pytest.skip(f"khong co snapshot {KB}")
     return KBSnapshot.from_dir(KB)
@@ -52,9 +52,9 @@ def test_v06_adapter_only_latest_is_current():
     assert [e.get("is_current") for e in new["experiences"]] == [True, None]
 
 
-def test_v06_years_not_counted_twice(snap):
-    old = build_cv_record(_two_open_jobs(), ctx_of(OLD, snap))
-    new = build_cv_record(_two_open_jobs(), ctx_of(NEW, snap))
+def test_v06_years_not_counted_twice(kb_snapshot):
+    old = build_cv_record(_two_open_jobs(), ctx_of(OLD, kb_snapshot))
+    new = build_cv_record(_two_open_jobs(), ctx_of(NEW, kb_snapshot))
     assert old.meta.years_experience == pytest.approx(7.8)       # 2019-01 .. hien tai (gop chong lan, quy uoc dem thang)
     assert new.meta.years_experience == pytest.approx(3.7)       # chi 2023-03 .. 2026-11
     assert "years_uncertain" in new.flags
@@ -69,15 +69,15 @@ def _student(start, end=None):
             "skills": ["Java"]}
 
 
-def test_v07_recent_start_without_end_is_studying(snap):
-    assert build_cv_record(_student(2023), ctx_of(OLD, snap)).education[0].status == "unknown"
-    r = build_cv_record(_student(2023), ctx_of(NEW, snap))
+def test_v07_recent_start_without_end_is_studying(kb_snapshot):
+    assert build_cv_record(_student(2023), ctx_of(OLD, kb_snapshot)).education[0].status == "unknown"
+    r = build_cv_record(_student(2023), ctx_of(NEW, kb_snapshot))
     assert r.education[0].status == "studying" and r.education[0].expected_end_ym == "2027-01"
     assert "edu_end_inferred" in r.flags
 
 
-def test_v07_old_start_stays_unknown(snap):
-    r = build_cv_record(_student(2015), ctx_of(NEW, snap))
+def test_v07_old_start_stays_unknown(kb_snapshot):
+    r = build_cv_record(_student(2015), ctx_of(NEW, kb_snapshot))
     assert r.education[0].status == "unknown" and "edu_end_inferred" not in r.flags
 
 
@@ -92,13 +92,13 @@ def _jd(title, **kw):
 
 
 @pytest.mark.parametrize("title", ["Java Intern", "Thực tập sinh Java", "Fresher Java", "Backend Intern"])
-def test_v02_title_with_level_gets_role(snap, title):
-    assert build_jd_record(_jd(title), ctx_of(OLD, snap)).meta.role_group is None
-    assert build_jd_record(_jd(title), ctx_of(NEW, snap)).meta.role_group == "Backend"
+def test_v02_title_with_level_gets_role(kb_snapshot, title):
+    assert build_jd_record(_jd(title), ctx_of(OLD, kb_snapshot)).meta.role_group is None
+    assert build_jd_record(_jd(title), ctx_of(NEW, kb_snapshot)).meta.role_group == "Backend"
 
 
-def test_v02_bare_level_word_has_no_role(snap):
-    assert build_jd_record(_jd("Intern"), ctx_of(NEW, snap)).meta.role_group is None
+def test_v02_bare_level_word_has_no_role(kb_snapshot):
+    assert build_jd_record(_jd("Intern"), ctx_of(NEW, kb_snapshot)).meta.role_group is None
 
 
 # ------------------------------------------------------------------ V-05, V-18
@@ -108,18 +108,18 @@ PARA = ("Thiết kế và phát triển REST API cho hệ thống thanh toán b�
         "Phối hợp với nhóm frontend để tích hợp giao diện quản trị.")
 
 
-def test_v05_long_paragraph_is_split(snap):
-    old = build_jd_record(_jd("Java Developer", responsibilities=[PARA]), ctx_of(OLD, snap))
-    new = build_jd_record(_jd("Java Developer", responsibilities=[PARA]), ctx_of(NEW, snap))
+def test_v05_long_paragraph_is_split(kb_snapshot):
+    old = build_jd_record(_jd("Java Developer", responsibilities=[PARA]), ctx_of(OLD, kb_snapshot))
+    new = build_jd_record(_jd("Java Developer", responsibilities=[PARA]), ctx_of(NEW, kb_snapshot))
     assert len(old.responsibilities) == 1 and len(new.responsibilities) == 4
 
 
-def test_v05_list_unchanged(snap):
+def test_v05_list_unchanged(kb_snapshot):
     lines = ["Thiết kế REST API cho hệ thống thanh toán", "Tối ưu truy vấn PostgreSQL cho báo cáo"]
-    assert len(build_jd_record(_jd("Java Developer", responsibilities=lines), ctx_of(NEW, snap)).responsibilities) == 2
+    assert len(build_jd_record(_jd("Java Developer", responsibilities=lines), ctx_of(NEW, kb_snapshot)).responsibilities) == 2
 
 
-def test_v18_warnings_have_hint(snap):
-    rec = build_jd_record(_jd("Java Developer"), ctx_of(NEW, snap))
-    short = next(w for w in rec.warnings if w["code"] == "short_query")
+def test_v18_warnings_have_hint(kb_snapshot):
+    record = build_jd_record(_jd("Java Developer"), ctx_of(NEW, kb_snapshot))
+    short = next(w for w in record.warnings if w["code"] == "short_query")
     assert short["hint"] and "trách nhiệm" in short["hint"]

@@ -39,8 +39,8 @@ class CriterionStatus:
     evidence: list[dict[str, Any]] = field(default_factory=list)   # [{span_id, quote?, highlight?, ...}]
 
 
-def load_criteria(conn, jd_id: str, version: int) -> list[Criterion]:
-    rows = conn.execute(
+def load_criteria(db_connection, jd_id: str, version: int) -> list[Criterion]:
+    rows = db_connection.execute(
         "SELECT criterion_id, type, required, critical, group_no, text_raw, object_concepts, fields"
         " FROM jd_criterion WHERE jd_id = %s AND version = %s ORDER BY criterion_id", (jd_id, version)).fetchall()
     return [_criterion(r) for r in rows]

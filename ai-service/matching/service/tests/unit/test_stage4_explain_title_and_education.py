@@ -29,17 +29,17 @@ def test_sentence_split_keeps_abbreviations():
 
 
 @pytest.fixture(scope="module")
-def ctx(kb_mini):
+def context(kb_mini):
     return CvContext.create(load_config(), kb_mini, hmac_key="test")
 
 
-def test_description_is_only_retrieval_text_not_criteria(ctx):
+def test_description_is_only_retrieval_text_not_criteria(context):
     """Doan "Mo ta cong viec" (description) khong sinh tieu chi, du viet the nao; chi vao van ban truy hoi."""
-    rec = build_jd_record({"jd_id": "p", "title": "Fresher Java Backend Developer", "description": DESC,
-                           "responsibilities": ["Phát triển và bảo trì API backend"]}, ctx)
-    texts = [c.text_raw for c in rec.criteria if c.type == "responsibility"]
+    record = build_jd_record({"jd_id": "p", "title": "Fresher Java Backend Developer", "description": DESC,
+                           "responsibilities": ["Phát triển và bảo trì API backend"]}, context)
+    texts = [c.text_raw for c in record.criteria if c.type == "responsibility"]
     assert texts == ["Phát triển và bảo trì API backend"]
-    assert "description: Chúng tôi tìm Fresher" in rec.query_text_v2
+    assert "description: Chúng tôi tìm Fresher" in record.query_text_v2
 
 
 @pytest.mark.parametrize("school,level", [

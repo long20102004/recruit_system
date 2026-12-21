@@ -22,10 +22,10 @@ def _load(d: Path) -> list[dict]:
 
 def _svc(url, **kw):
     migrate(url)
-    with connect(url) as conn:
-        version = import_snapshot(conn, FIX / "kb_mini")
-    cfg, enc = config_and_encoder(fake=True, overrides={"ontology_version": version})
-    return Services(cfg, url=url, encoder=enc, hmac_key="k", **kw)
+    with connect(url) as db_connection:
+        version = import_snapshot(db_connection, FIX / "kb_mini")
+    settings, enc = config_and_encoder(fake=True, overrides={"ontology_version": version})
+    return Services(settings, url=url, encoder=enc, hmac_key="k", **kw)
 
 
 # ------------------------------------------------------------------ khoa doc - ghi
@@ -89,8 +89,8 @@ def test_applicant_pool_fully_scored_and_pool_independent(fresh_db_url):
         ids = [o.cv_id for o in out if o.status == "ok"]
         jd = _load(E2E / "jd")[0]
         svc.ingest_jd(jd)
-        assert svc.cfg.retrieve.modes.applicant.bypass_max >= len(ids) > svc.cfg.rerank.N
-        m = svc.match_jd(jd["jd_id"], N=svc.cfg.rerank.N, include_cv_ids=ids)
+        assert svc.settings.retrieve.modes.applicant.bypass_max >= len(ids) > svc.settings.rerank.N
+        m = svc.match_jd(jd["jd_id"], N=svc.settings.rerank.N, include_cv_ids=ids)
         assert len(m.items) == len(ids)
         by = {it["cv_id"]: it["score"] for it in m.items}
         for cv in ids[:8]:
@@ -104,7 +104,7 @@ def test_bank_search_keeps_top_n(fresh_db_url):
         svc.ingest_cvs([(f"cv{i}", cv) for i, cv in enumerate(_load(E2E / "cv"))])
         jd = _load(E2E / "jd")[0]
         svc.ingest_jd(jd)
-        assert len(svc.match_jd(jd["jd_id"]).items) == svc.cfg.rerank.N
+        assert len(svc.match_jd(jd["jd_id"]).items) == svc.settings.rerank.N
 
 
 # ------------------------------------------------------------------ S07: goi y khi co tin moi

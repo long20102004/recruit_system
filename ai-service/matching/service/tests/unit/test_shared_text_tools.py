@@ -99,8 +99,8 @@ def test_whitespace_segmenter_keeps_protected():
 
 
 def test_pyvi_segmenter_joins_words_and_keeps_protected(matcher):
-    cfg = load_config()
-    seg = PyViSegmenter(set(cfg.prep.protected_tokens) | matcher.protected_tokens())
+    settings = load_config()
+    seg = PyViSegmenter(set(settings.prep.protected_tokens) | matcher.protected_tokens())
     toks = seg.segment("lập trình viên java dùng c++ và node.js, asp.net core, ci/cd")
     assert "lập_trình_viên" in toks
     for t in ("c++", "node.js", "asp.net", "ci/cd"):

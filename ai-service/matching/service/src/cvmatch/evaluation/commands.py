@@ -18,13 +18,13 @@ def cmd_golden(args: argparse.Namespace) -> int:
     from cvmatch.evaluation.golden.reference import ReferenceBertScorer
 
     ov = {"bertscore": {"canonicalize_aliases": False, "mask_numbers": False}} if args.bare else {}
-    cfg = load_config(args.config_dir, overrides=ov)
+    settings = load_config(args.config_dir, overrides=ov)
     if args.kb_dir:
-        snap = KBSnapshot.from_dir(args.kb_dir)
+        kb_snapshot = KBSnapshot.from_dir(args.kb_dir)
     else:
-        with connect(args.url) as conn:
-            snap = load_snapshot_db(conn, cfg.ontology_version)
-    scorer = ReferenceBertScorer(get_encoder(cfg), cfg.bertscore, SkillMatcher(snap))
+        with connect(args.url) as db_connection:
+            kb_snapshot = load_snapshot_db(db_connection, settings.ontology_version)
+    scorer = ReferenceBertScorer(get_encoder(settings), settings.bertscore, SkillMatcher(kb_snapshot))
     rep = run_golden(scorer, bare=args.bare)
     md = rep.to_markdown()
     if args.bench:
@@ -48,15 +48,15 @@ def cmd_coverage(args: argparse.Namespace) -> int:
     if not args.cv and not args.jd:
         print("can --cv va/hoac --jd")
         return 2
-    cfg = load_config(args.config_dir)
+    settings = load_config(args.config_dir)
     tok, unit = None, "từ"
     if args.tokenizer:
         from transformers import AutoTokenizer
 
-        e = cfg.models.embed
+        e = settings.models.embed
         hf = AutoTokenizer.from_pretrained(e.model, revision=e.revision)
         tok, unit = (lambda s: hf.tokenize(s)), "token bge-m3"
-    rep = coverage_from_dirs(args.cv, args.jd, cfg, tokenizer=tok, len_unit=unit)
+    rep = coverage_from_dirs(args.cv, args.jd, settings, tokenizer=tok, len_unit=unit)
     md = rep.to_markdown()
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(md, encoding="utf-8")
@@ -82,12 +82,12 @@ def cmd_split(args: argparse.Namespace) -> int:
     from cvmatch.evaluation.labels import load_graded, split_dev_test
 
     labels = load_graded(args.labels)
-    with connect(args.url) as conn:
+    with connect(args.url) as db_connection:
         if args.direction == "jd_to_cv":
-            grp = {r["jd_id"]: r["role_group"] for r in conn.execute(
+            grp = {r["jd_id"]: r["role_group"] for r in db_connection.execute(
                 "SELECT m.jd_id, m.role_group FROM jd_meta m JOIN jd USING (jd_id, version) WHERE jd.is_latest")}
         else:
-            grp = {str(r["cv_id"]): r["role_group"] for r in conn.execute("SELECT cv_id, role_group FROM cv_meta")}
+            grp = {str(r["cv_id"]): r["role_group"] for r in db_connection.execute("SELECT cv_id, role_group FROM cv_meta")}
     split = split_dev_test({q: grp.get(q) for q in labels.queries}, seed=args.seed)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(split, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
@@ -115,11 +115,11 @@ def _svc_fresh(args):
 
     url = create_database(args.url or db_url(), f"cvmatch_eval_{datetime.now():%Y%m%d_%H%M%S}")
     migrate(url)
-    with connect(url) as conn:
-        version = import_snapshot(conn, args.kb_dir) if args.kb_dir else None
-    cfg, enc = _cfg_enc(args, {"ontology_version": version} if version else None)
+    with connect(url) as db_connection:
+        version = import_snapshot(db_connection, args.kb_dir) if args.kb_dir else None
+    settings, enc = _cfg_enc(args, {"ontology_version": version} if version else None)
     print(f"database rieng: {url.split('dbname=')[-1] if 'dbname=' in url else url}")
-    return Services(cfg, url=url, encoder=enc, hmac_key="eval-local-key")
+    return Services(settings, url=url, encoder=enc, hmac_key="eval-local-key")
 
 
 def cmd_invariance(args: argparse.Namespace) -> int:
@@ -130,7 +130,7 @@ def cmd_invariance(args: argparse.Namespace) -> int:
     jd_p = Path(args.jd)
     jds = [json.loads(f.read_text(encoding="utf-8")) for f in (sorted(jd_p.glob("*.json")) if jd_p.is_dir() else [jd_p])]
     with _svc_fresh(args) as svc:
-        rep = run_invariance(svc, cvs, jds, ref_ym=args.ref_ym)
+        rep = run_invariance(svc, cvs, jds, reference_month=args.reference_month)
     md = rep.to_markdown()
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(md, encoding="utf-8")
@@ -142,10 +142,10 @@ def cmd_prep_sample(args: argparse.Namespace) -> int:
     from cvmatch.shared.database import connect
     from cvmatch.evaluation.preprocessing_quality import export_sample
 
-    with connect(args.url) as conn:
-        names = {r["skill_id"]: r["name"] for r in conn.execute(
+    with connect(args.url) as db_connection:
+        names = {r["skill_id"]: r["name"] for r in db_connection.execute(
             "SELECT DISTINCT ON (skill_id) skill_id, name FROM skill_ontology ORDER BY skill_id")}
-        print(export_sample(conn, args.out, n_cv=args.n_cv, n_jd=args.n_jd, seed=args.seed, names=names))
+        print(export_sample(db_connection, args.out, n_cv=args.n_cv, n_jd=args.n_jd, seed=args.seed, names=names))
     return 0
 
 
@@ -156,13 +156,13 @@ def cmd_fp16(args: argparse.Namespace) -> int:
     from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
     from cvmatch.evaluation.fp16_check import check_fp16
 
-    cfg = load_config(args.config_dir)
+    settings = load_config(args.config_dir)
     if args.kb_dir:
-        snap = KBSnapshot.from_dir(args.kb_dir)
+        kb_snapshot = KBSnapshot.from_dir(args.kb_dir)
     else:
-        with connect(args.url) as conn:
-            snap = load_snapshot_db(conn, cfg.ontology_version)
-    res = check_fp16(cfg, snap, threshold=args.threshold)
+        with connect(args.url) as db_connection:
+            kb_snapshot = load_snapshot_db(db_connection, settings.ontology_version)
+    res = check_fp16(settings, kb_snapshot, threshold=args.threshold)
     md = res.to_markdown()
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(md, encoding="utf-8")
@@ -190,10 +190,10 @@ def cmd_bench(args: argparse.Namespace) -> int:
 
     if args.threads:
         torch.set_num_threads(args.threads)
-    cfg, enc = config_and_encoder(args.config_dir, fake=args.fake_encoder)
-    with Services(cfg, url=args.url, encoder=enc) as svc:
+    settings, enc = config_and_encoder(args.config_dir, fake=args.fake_encoder)
+    with Services(settings, url=args.url, encoder=enc) as svc:
         rows = run_bench(svc, sizes=[int(x) for x in args.sizes.split(",")], jd_id=args.jd)
-        md = to_markdown(rows, device=svc.cfg.models.embed.device, threads=torch.get_num_threads(),
+        md = to_markdown(rows, device=svc.settings.models.embed.device, threads=torch.get_num_threads(),
                          n_cv=svc.health()["n_cv"])
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(md, encoding="utf-8")
@@ -224,7 +224,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     ef.add_argument("--out", required=True, help=".csv hoac .parquet (can pyarrow)")
     ef.add_argument("--url", default=None, help="DB chua cap JD/CV")
     ef.add_argument("--kb-url", default=None, help="DB chua KB (mac dinh: cvmatch)")
-    ef.add_argument("--ref-ym", default=None, help="thang tham chieu YYYY-MM")
+    ef.add_argument("--ref-ym", dest="reference_month", default=None, help="thang tham chieu YYYY-MM")
     ef.add_argument("--config-dir", default=None)
     ef.set_defaults(func=export_features)
 
@@ -309,7 +309,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     iv.add_argument("--jd", required=True)
     iv.add_argument("--kb-dir", default=None)
     iv.add_argument("--limit", type=int, default=50)
-    iv.add_argument("--ref-ym", default=None)
+    iv.add_argument("--ref-ym", dest="reference_month", default=None)
     iv.add_argument("--out", default="research/reports/invariance.md")
     common(iv)
     iv.set_defaults(func=cmd_invariance)

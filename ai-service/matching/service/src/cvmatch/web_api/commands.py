@@ -17,8 +17,8 @@ def cmd_serve(args: argparse.Namespace) -> int:
         os.environ["CVMATCH_DB_URL"] = args.url
 
     def factory() -> Services:
-        cfg, enc = config_and_encoder(args.config_dir, fake=True if args.fake_encoder else None)
-        return Services(cfg, encoder=enc)
+        settings, enc = config_and_encoder(args.config_dir, fake=True if args.fake_encoder else None)
+        return Services(settings, encoder=enc)
 
     uvicorn.run(create_app(factory), host=args.host, port=args.port, log_level="info", http=HTTP_IMPL)
     return 0
@@ -53,8 +53,8 @@ def cmd_prod(args: argparse.Namespace) -> int:
         return 2
 
     def factory() -> Services:
-        cfg, enc = config_and_encoder()
-        return Services(cfg, url=url, encoder=enc)
+        settings, enc = config_and_encoder()
+        return Services(settings, url=url, encoder=enc)
 
     uvicorn.run(create_app(factory), host=os.environ.get("CVMATCH_HOST", "0.0.0.0"),
                 port=int(os.environ.get("CVMATCH_PORT", "8000")), log_level="info", workers=1,
@@ -74,7 +74,7 @@ def cmd_e2e(args: argparse.Namespace) -> int:
         url = create_database(url, name)
         print(f"database moi: {name} (giu lai sau khi chay)")
     s = run_e2e(args.cv_dir, args.jd, url=url, config_dir=args.config_dir, kb_dir=args.kb_dir,
-                fake=args.fake_encoder, out_dir=args.out, n_explain=args.explain_top, ref_ym=args.ref_ym,
+                fake=args.fake_encoder, out_dir=args.out, n_explain=args.explain_top, reference_month=args.reference_month,
                 N=args.n, K=args.k)
     print("phien ban:", json.dumps(s["versions"], ensure_ascii=False))
     print("CV:", s["cv_status"], "· JD:", ", ".join(f"{j['jd_id']} {j['status']}" for j in s["jd_status"]))
@@ -121,7 +121,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     e.add_argument("--explain-top", type=int, default=5)
     e.add_argument("--n", type=int, default=None)
     e.add_argument("--k", type=int, default=None)
-    e.add_argument("--ref-ym", default=None)
+    e.add_argument("--ref-ym", dest="reference_month", default=None)
     e.add_argument("--config-dir", default=None)
     e.add_argument("--url", default=None)
     e.set_defaults(func=cmd_e2e)

@@ -23,10 +23,10 @@ E2E = SERVICE / "tests" / "fixtures" / "e2e"
 @pytest.fixture()
 def svc(fresh_db_url):
     migrate(fresh_db_url)
-    with connect(fresh_db_url) as conn:
-        version = import_snapshot(conn, SERVICE / "tests" / "fixtures" / "kb_mini")
-    cfg, enc = config_and_encoder(fake=True, overrides={"ontology_version": version})
-    with Services(cfg, url=fresh_db_url, encoder=enc, hmac_key="k") as s:
+    with connect(fresh_db_url) as db_connection:
+        version = import_snapshot(db_connection, SERVICE / "tests" / "fixtures" / "kb_mini")
+    settings, enc = config_and_encoder(fake=True, overrides={"ontology_version": version})
+    with Services(settings, url=fresh_db_url, encoder=enc, hmac_key="k") as s:
         yield s
 
 

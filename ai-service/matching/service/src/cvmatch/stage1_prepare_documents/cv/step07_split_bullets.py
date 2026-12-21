@@ -106,13 +106,13 @@ def item_context(section: str, item_norm: dict) -> str | None:
 SECTIONS = (("experience", "experiences"), ("project", "projects"))
 
 
-def step_a07(rec: CvRecord, ctx: CvContext) -> CvRecord:
-    min_words = ctx.cfg.prep.bullet.min_words
+def step_a07(record: CvRecord, context: CvContext) -> CvRecord:
+    min_words = context.settings.prep.bullet.min_words
     bullets: list[Bullet] = []
     for section, key in SECTIONS:
-        raw_items = (rec.anon_raw or {}).get(key) or []
-        norm_items = (rec.anon_json or {}).get(key) or []
-        for item_idx, src in enumerate(rec.item_order.get(section, [])):
+        raw_items = (record.anon_raw or {}).get(key) or []
+        norm_items = (record.anon_json or {}).get(key) or []
+        for item_idx, src in enumerate(record.item_order.get(section, [])):
             ctx_label = item_context(section, norm_items[src])
             for part in split_description(raw_items[src].get("description"), min_words):
                 if not part.kept:
@@ -125,18 +125,18 @@ def step_a07(rec: CvRecord, ctx: CvContext) -> CvRecord:
                     text=text,
                     text_raw=part.raw,
                     context_text=f"{ctx_label}: {text}" if ctx_label else text,
-                    has_negation=ctx.patterns.has_negation(text),
-                    is_coursework=ctx.patterns.is_coursework(text),
+                    has_negation=context.patterns.has_negation(text),
+                    is_coursework=context.patterns.is_coursework(text),
                 ))
-    rec.bullets = bullets
-    rec.meta.n_bullets = len(bullets)
+    record.bullets = bullets
+    record.meta.n_bullets = len(bullets)
     # cau cua summary (giu text_raw): ung vien phia CV cua B5 - "hieu biet ve X" hay nam o tom tat
-    summ = (rec.anon_raw or {}).get("summary")
+    summ = (record.anon_raw or {}).get("summary")
     sents = [p for p in split_description(summ if isinstance(summ, str) else None, min_words) if p.kept]
-    rec.summary_sentences = []
+    record.summary_sentences = []
     for k, p in enumerate(sents):
         text = normalize(p.raw)
-        rec.summary_sentences.append(SummarySentence(idx=k, text=text, text_raw=p.raw,
-                                                     has_negation=ctx.patterns.has_negation(text),
-                                                     is_coursework=ctx.patterns.is_coursework(text)))
-    return rec
+        record.summary_sentences.append(SummarySentence(idx=k, text=text, text_raw=p.raw,
+                                                     has_negation=context.patterns.has_negation(text),
+                                                     is_coursework=context.patterns.is_coursework(text)))
+    return record

@@ -11,21 +11,21 @@ from cvmatch.stage3_score_and_rank.step1_load_cv_facts import Bullet, CvFacts, E
 
 
 @pytest.fixture(scope="module")
-def ctx(kb_mini):
+def context(kb_mini):
     return CvContext.create(load_config(), kb_mini, hmac_key="test")
 
 
-def requirement(ctx, line, title="Backend Developer"):
-    rec = build_jd_record({"jd_id": "reader", "title": title, "requirements": [line]}, ctx)
-    heading, row = rec.criteria
+def requirement(context, line, title="Backend Developer"):
+    record = build_jd_record({"jd_id": "reader", "title": title, "requirements": [line]}, context)
+    heading, row = record.criteria
     assert heading.type == "title_level"
     assert row.required
     return heading, row
 
 
-def assess(ctx, heading, row, facts):
+def assess(context, heading, row, facts):
     criteria = [Criterion(c.criterion_id, c.type, c.required, fields=c.fields) for c in (heading, row)]
-    return hard_status(criteria, facts, cfg=ctx.cfg, snapshot=ctx.snapshot, ref_ym="2026-01")[row.criterion_id]
+    return hard_status(criteria, facts, settings=context.settings, snapshot=context.snapshot, reference_month="2026-01")[row.criterion_id]
 
 
 @pytest.mark.parametrize("line", [
@@ -51,15 +51,15 @@ def assess(ctx, heading, row, facts):
     ("Ph.D.", "Computer Science", "phd", "it", "met"),
     ("Doctor", "Computer Science", "phd", "it", "met"),
 ])
-def test_generated_education(ctx, line, label, major, level, group, status):
-    cv = build_cv_record({"education": [{"level": label, "major": major}]}, ctx)
+def test_generated_education(context, line, label, major, level, group, status):
+    cv = build_cv_record({"education": [{"level": label, "major": major}]}, context)
     edu, = cv.education
     assert (edu.level, edu.major_group) == (level, group)
-    heading, row = requirement(ctx, line)
+    heading, row = requirement(context, line)
     assert row.type == "education"
     assert (row.fields["level"], row.fields["majors"]) == ("bachelor", ["it"])
     for stored_level in (edu.level, label.lower()):
-        result = assess(ctx, heading, row, CvFacts(education=[Education(stored_level, edu.major_group)]))
+        result = assess(context, heading, row, CvFacts(education=[Education(stored_level, edu.major_group)]))
         assert (result.status, result.value["level"]) == (status, level)
 
 
@@ -85,11 +85,11 @@ def test_generated_education(ctx, line, label, major, level, group, status):
     ("TOGAF Enterprise Architecture Practitioner", "TOGAF Enterprise Architecture Practitioner",
      "togaf enterprise architecture practitioner"),
 ])
-def test_generated_certificate(ctx, template, title, certificate, canonical):
-    heading, row = requirement(ctx, template.format(title))
+def test_generated_certificate(context, template, title, certificate, canonical):
+    heading, row = requirement(context, template.format(title))
     assert row.type == "certification"
     assert row.fields["name"] == canonical
-    result = assess(ctx, heading, row, CvFacts(certificates=[certificate.lower()]))
+    result = assess(context, heading, row, CvFacts(certificates=[certificate.lower()]))
     assert (result.status, result.value["matched"]) == ("met", [canonical])
 
 
@@ -99,23 +99,23 @@ def test_generated_certificate(ctx, template, title, certificate, canonical):
     ("Tối thiểu 2 năm kinh nghiệm ở vai trò Kỹ sư Backend Junior.", "Kỹ sư Backend Junior", "Backend", 24),
     ("At least 4.5 years of experience in a Senior Data Engineer role.", "Senior Data Engineer", "Data", 54),
 ])
-def test_generated_role_years(ctx, line, role_title, group, months):
-    heading, row = requirement(ctx, line, title="QA Engineer")
-    target, _ = requirement(ctx, line, title=role_title)
+def test_generated_role_years(context, line, role_title, group, months):
+    heading, row = requirement(context, line, title="QA Engineer")
+    target, _ = requirement(context, line, title=role_title)
     assert row.type == "experience_relevant"
     assert row.fields == {"min_months": months, "max_months": None, "role_groups": [group]}
     assert row.fields["role_groups"] == [g["group"] for g in target.fields["target_groups"]]
     assert heading.fields["target_groups"][0]["group"] == "QA"
     facts = CvFacts(experiences=[Experience(0, "job", Period("2020-01", "2024-06"), role_group=group)])
-    result = assess(ctx, heading, row, facts)
+    result = assess(context, heading, row, facts)
     assert (result.status, result.value["months"]) == ("met", 54)
 
 
-def test_unclassified_role_years(ctx):
-    heading, row = requirement(ctx, "At least 2 years of experience in a Steward role.")
+def test_unclassified_role_years(context):
+    heading, row = requirement(context, "At least 2 years of experience in a Steward role.")
     assert row.type == "experience_relevant"
     assert row.fields["role_groups"] == []
-    assert assess(ctx, heading, row, CvFacts()).status == "unknown"
+    assert assess(context, heading, row, CvFacts()).status == "unknown"
 
 
 @pytest.mark.parametrize(("line", "lo", "hi"), [
@@ -124,17 +124,17 @@ def test_unclassified_role_years(ctx):
     ("2–3 years", 24, 36),
     ("from 6 months to 1 year", 6, 12),
 ])
-def test_duration_range(ctx, line, lo, hi):
-    rec = build_jd_record({"jd_id": "range", "title": "Backend Developer", "requirements": [line]}, ctx)
-    heading, row = rec.criteria
+def test_duration_range(context, line, lo, hi):
+    record = build_jd_record({"jd_id": "range", "title": "Backend Developer", "requirements": [line]}, context)
+    heading, row = record.criteria
     assert row.type == "experience_total"
     assert row.fields == {"min_months": lo, "max_months": hi}
-    assert (rec.meta.min_years, rec.meta.max_years) == (lo / 12, hi / 12)
-    assert assess(ctx, heading, row, CvFacts()).value["threshold"] == lo
+    assert (record.meta.min_years, record.meta.max_years) == (lo / 12, hi / 12)
+    assert assess(context, heading, row, CvFacts()).value["threshold"] == lo
 
 
-def test_months_without_experience_cue(ctx):
-    _, row = requirement(ctx, "Available to start in 2 months.")
+def test_months_without_experience_cue(context):
+    _, row = requirement(context, "Available to start in 2 months.")
     assert row.type == "responsibility"
 
 def test_gate_education_with_equivalent_only_verifies():
@@ -159,27 +159,27 @@ def _job(idx, start, end, *concepts, role="Backend"):
                       bullets=[Bullet(f"E{idx}-b1", concepts=list(concepts))])
 
 
-def test_years_with_or_is_one_criterion(ctx):
-    heading, row = requirement(ctx, "3+ years of experience in Kubernetes or Docker.", title="DevOps Engineer")
+def test_years_with_or_is_one_criterion(context):
+    heading, row = requirement(context, "3+ years of experience in Kubernetes or Docker.", title="DevOps Engineer")
     assert row.type == "skill_duration"
     assert set(row.fields["any_of"]) == {"S0019", "S0020"}
-    rec = build_jd_record({"jd_id": "or", "title": "DevOps Engineer",
-                           "requirements": ["3+ years of experience in Kubernetes or Docker."]}, ctx)
-    assert sum(c.type == "skill_duration" for c in rec.criteria) == 1
+    record = build_jd_record({"jd_id": "or", "title": "DevOps Engineer",
+                           "requirements": ["3+ years of experience in Kubernetes or Docker."]}, context)
+    assert sum(c.type == "skill_duration" for c in record.criteria) == 1
     facts = CvFacts(experiences=[_job(0, "2021-01", "2024-12", "S0019")])
-    assert assess(ctx, heading, row, facts).status == "met"
+    assert assess(context, heading, row, facts).status == "met"
 
 
-def test_skill_years_count_child_concept(ctx):
-    heading, row = requirement(ctx, "Tối thiểu 2 năm kinh nghiệm .NET.", title=".NET Developer")
+def test_skill_years_count_child_concept(context):
+    heading, row = requirement(context, "Tối thiểu 2 năm kinh nghiệm .NET.", title=".NET Developer")
     assert (row.type, row.fields["concept_id"]) == ("skill_duration", "S0017")
     facts = CvFacts(experiences=[_job(0, "2022-01", "2024-12", "S0018")])     # ASP.NET Core
-    result = assess(ctx, heading, row, facts)
+    result = assess(context, heading, row, facts)
     assert (result.status, result.value["months"]) == ("met", 36)
 
 
-def test_work_years_with_suffix_is_total(ctx):
-    _, row = requirement(ctx, "Có từ 2 năm kinh nghiệm làm việc trở lên.")
+def test_work_years_with_suffix_is_total(context):
+    _, row = requirement(context, "Có từ 2 năm kinh nghiệm làm việc trở lên.")
     assert (row.type, row.fields) == ("experience_total", {"min_months": 24, "max_months": None})
 
 
@@ -187,31 +187,31 @@ def test_work_years_with_suffix_is_total(ctx):
     "Không yêu cầu kinh nghiệm (có kinh nghiệm dưới 1 năm là 1 lợi thế)",
     "No prior experience required.",
 ])
-def test_no_experience_required(ctx, line):
-    rec = build_jd_record({"jd_id": "none", "title": "QA Intern", "requirements": [line]}, ctx)
-    assert [c.type for c in rec.criteria] == ["title_level"]
+def test_no_experience_required(context, line):
+    record = build_jd_record({"jd_id": "none", "title": "QA Intern", "requirements": [line]}, context)
+    assert [c.type for c in record.criteria] == ["title_level"]
 
 
-def test_upper_bound_years_is_not_minimum(ctx):
-    rec = build_jd_record({"jd_id": "upper", "title": "Backend Developer",
-                           "requirements": ["Ứng viên có kinh nghiệm dưới 1,5 năm cần có đồ án tốt."]}, ctx)
-    assert not any(c.type.endswith("_duration") or c.type.startswith("experience") for c in rec.criteria)
+def test_upper_bound_years_is_not_minimum(context):
+    record = build_jd_record({"jd_id": "upper", "title": "Backend Developer",
+                           "requirements": ["Ứng viên có kinh nghiệm dưới 1,5 năm cần có đồ án tốt."]}, context)
+    assert not any(c.type.endswith("_duration") or c.type.startswith("experience") for c in record.criteria)
 
 
-def test_discipline_years_are_role_years(ctx):
-    _, row = requirement(ctx, "Tối thiểu 2 năm kinh nghiệm microservices.", title="Backend Developer")
+def test_discipline_years_are_role_years(context):
+    _, row = requirement(context, "Tối thiểu 2 năm kinh nghiệm microservices.", title="Backend Developer")
     assert (row.type, row.fields["role_groups"], row.fields["min_months"]) == ("experience_relevant", ["Backend"], 24)
 
 
-def test_tool_years_stay_skill_years(ctx):
-    _, row = requirement(ctx, "Tối thiểu 2 năm kinh nghiệm làm việc với REST API.")
+def test_tool_years_stay_skill_years(context):
+    _, row = requirement(context, "Tối thiểu 2 năm kinh nghiệm làm việc với REST API.")
     assert (row.type, row.fields["concept_id"]) == ("skill_duration", "S0024")
 
 
-def test_equivalent_position_uses_jd_title_groups(ctx):
+def test_equivalent_position_uses_jd_title_groups(context):
     """'o vi tri tuong duong' / 'in a similar role' tro ve chuc danh JD -> role_groups = nhom nghe cua chuc danh."""
     for line in ("Tối thiểu 4 năm kinh nghiệm ở vị trí tương đương",
                  "At least 4 years of experience in a similar role"):
-        heading, row = requirement(ctx, line, title="Senior Backend Developer")
+        heading, row = requirement(context, line, title="Senior Backend Developer")
         assert row.type == "experience_relevant"
         assert row.fields["role_groups"] == [g["group"] for g in heading.fields["target_groups"]] != []

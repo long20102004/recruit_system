@@ -92,7 +92,7 @@ def _role_weight(exp, targets, rel):
     return max((rel(g, exp.role_group) for g in targets), default=0.0)
 
 
-def _duration(c, facts, role_rel, ref_ym, skill_rel=None, targets=()):
+def _duration(c, facts, role_rel, reference_month, skill_rel=None, targets=()):
     f = c.fields
     threshold = f["min_months"]
     # "N nam o vi tri tuong duong": dong yeu cau tro ve chuc danh JD ma khong ghi nhom nghe -> dung nhom nghe cua chuc
@@ -129,7 +129,7 @@ def _duration(c, facts, role_rel, ref_ym, skill_rel=None, targets=()):
             weights[e.idx] = weight
             span_ids.extend(b.span_id for b in bullets)
     result = weighted_months(facts.experiences, lambda e: e.period, lambda e: weights.get(e.idx, 0.0),
-                             ref_ym=ref_ym)
+                             reference_month=reference_month)
     status = "met" if result.months >= threshold else "unknown" if result.undated else "not_met"
     value = {"months": result.months, "threshold": threshold, "has_undated": bool(result.undated)}
     return CriterionStatus(c.criterion_id, status, value, _evidence(span_ids))
@@ -140,10 +140,10 @@ def _domain_lexicon(path):
     return TagLexicon.from_file(path, "domains")
 
 
-def _domain(c, facts, cfg):
+def _domain(c, facts, settings):
     """Mien khac hoac khong co mien deu chua xac nhan duoc mien JD."""
     target = c.fields["domain"]
-    lex = _domain_lexicon(cfg.config_dir / cfg.rerank.context.domains_file)
+    lex = _domain_lexicon(settings.config_dir / settings.rerank.context.domains_file)
     domains = {e.domain for e in facts.experiences if e.domain}
     matched = [target] if target in domains else sorted(d for d in domains if lex.is_adjacent(d, target))
     status = "met" if target in matched else "partial" if matched else "unknown"
@@ -153,7 +153,7 @@ def _domain(c, facts, cfg):
                            _evidence(span_ids))
 
 
-def _education(c, facts, targets, role_rel, ref_ym):
+def _education(c, facts, targets, role_rel, reference_month):
     f = c.fields
     level, majors = f.get("level"), f.get("majors") or ["any"]
     rank = _DEGREES.get(level, 0)
@@ -188,7 +188,7 @@ def _education(c, facts, targets, role_rel, ref_ym):
     threshold = f.get("equivalent_months")
     if threshold is not None and status != "met":
         result = weighted_months(facts.experiences, lambda e: e.period,
-                                 lambda e: _role_weight(e, targets, role_rel), ref_ym=ref_ym)
+                                 lambda e: _role_weight(e, targets, role_rel), reference_month=reference_month)
         value.update(months=result.months, threshold=threshold, has_undated=bool(result.undated))
         if result.months >= threshold:
             status = "met"
@@ -236,23 +236,23 @@ def _language(c, facts):
                                                     "text": best.text if best else None})
 
 
-def hard_status(criteria: list[Criterion], facts: CvFacts, *, cfg, snapshot, ref_ym: str,
+def hard_status(criteria: list[Criterion], facts: CvFacts, *, settings, snapshot, reference_month: str,
                 role_rel=None, skill_rel=None) -> dict[str, CriterionStatus]:
     """Cham cac tieu chi cung; bo qua trach nhiem va chuc danh/cap bac."""
-    role_rel = role_rel if role_rel is not None else RoleRelV2.from_config(snapshot, cfg.retrieve.role)
+    role_rel = role_rel if role_rel is not None else RoleRelV2.from_config(snapshot, settings.retrieve.role)
     skill_rel = skill_rel if skill_rel is not None else SkillRelations(snapshot)
     title_groups = {g["group"] for c in criteria if c.type == "title_level" for g in c.fields.get("target_groups", [])}
     targets = title_groups or {g for c in criteria if c.type == "experience_relevant" for g in c.fields["role_groups"]}
     out = {}
     for c in criteria:
         if c.type == "skill_group":
-            result = _skill_group(c, facts, skill_rel, cfg.rerank.gate.informative_min_bullets)
+            result = _skill_group(c, facts, skill_rel, settings.rerank.gate.informative_min_bullets)
         elif c.type in _DURATION:
-            result = _duration(c, facts, role_rel, ref_ym, skill_rel, sorted(title_groups))
+            result = _duration(c, facts, role_rel, reference_month, skill_rel, sorted(title_groups))
         elif c.type == "domain":
-            result = _domain(c, facts, cfg)
+            result = _domain(c, facts, settings)
         elif c.type == "education":
-            result = _education(c, facts, targets, role_rel, ref_ym)
+            result = _education(c, facts, targets, role_rel, reference_month)
         elif c.type == "certification":
             result = _cert(c, facts)
         elif c.type == "language":

@@ -117,13 +117,13 @@ def _uses(e, option, skill_rel) -> bool:
     return False
 
 
-def _skill_depth(c: Criterion, cv: CvFacts, skill_rel, ref_ym, window) -> float | None:
+def _skill_depth(c: Criterion, cv: CvFacts, skill_rel, reference_month, window) -> float | None:
     jobs = [e for e in cv.experiences if e.kind in _WORK
             and any(_uses(e, o, skill_rel) for o in c.fields.get("options", []))]
     if not jobs:
         return 0.0
-    full = weighted_months(jobs, lambda e: e.period, lambda e: 1.0, ref_ym=ref_ym)
-    recent = weighted_months(jobs, lambda e: e.period, lambda e: 1.0, ref_ym=ref_ym, window_months=window)
+    full = weighted_months(jobs, lambda e: e.period, lambda e: 1.0, reference_month=reference_month)
+    recent = weighted_months(jobs, lambda e: e.period, lambda e: 1.0, reference_month=reference_month, window_months=window)
     m = recent.months + 0.5 * (full.months - recent.months)
     if full.undated and m < window:
         return None
@@ -132,21 +132,21 @@ def _skill_depth(c: Criterion, cv: CvFacts, skill_rel, ref_ym, window) -> float 
 
 # --------------------------------------------------------------------------------------------- thoi gian dung nghe
 
-def _relevant_months(cv, rel, ref_ym, cap):
-    res = weighted_months(cv.experiences, lambda e: e.period, lambda e: rel.get(e.idx, 0.0), ref_ym=ref_ym)
+def _relevant_months(cv, rel, reference_month, cap):
+    res = weighted_months(cv.experiences, lambda e: e.period, lambda e: rel.get(e.idx, 0.0), reference_month=reference_month)
     if res.undated and res.months < cap:
         return None, res.months
     return min(res.months, cap) / cap, res.months
 
 
-def _recency(cv, rel, tau, ref_ym, never):
+def _recency(cv, rel, tau, reference_month, never):
     exact = [e.period for e in cv.experiences if rel.get(e.idx, 0.0) >= tau]
     if any(p.is_current for p in exact):
         return 0
     if any(p.end_ym is None for p in exact):
         return None
-    last = max((p.end_ym for p in exact if p.end_ym and p.end_ym <= ref_ym), default=None)
-    return months_since(last, ref_ym, never=never)
+    last = max((p.end_ym for p in exact if p.end_ym and p.end_ym <= reference_month), default=None)
+    return months_since(last, reference_month, never=never)
 
 
 def _level_fit(jd_level, cv_level):
@@ -176,12 +176,12 @@ def _jd_level(title, by_type, prep):
 
 # --------------------------------------------------------------------------------------------- BERTScore
 
-def _bert_features(put, jd, by_type, cv, bert_out, rel, cfg, bert_error):
-    rv = cfg.rerank
+def _bert_features(put, jd, by_type, cv, bert_out, rel, settings, bert_error):
+    rerank_settings = settings.rerank
     reason = "error" if bert_error else "insufficient"
     resp = by_type.get("responsibility", [])
     best = bert_out.best if bert_out else {}
-    weights = {c.criterion_id: 1.0 if c.required else rv.responsibility.preferred_weight for c in resp}
+    weights = {c.criterion_id: 1.0 if c.required else rerank_settings.responsibility.preferred_weight for c in resp}
     have = [c for c in resp if c.criterion_id in best]
     full = bool(have) and len(have) == len(resp)
     total = sum(weights.values())
@@ -191,7 +191,7 @@ def _bert_features(put, jd, by_type, cv, bert_out, rel, cfg, bert_error):
 
     jobs = span_jobs(cv.experiences)
     put("responsibility_in_role", sum(best[c.criterion_id]["R"] *
-                      evidence_role_weight(jobs.get(best[c.criterion_id]["span_id"]), rel, cfg) *
+                      evidence_role_weight(jobs.get(best[c.criterion_id]["span_id"]), rel, settings) *
                       weights[c.criterion_id]
                       for c in have) / total if full else None, applies=bool(resp), reason=reason)
     scored = [best[c.criterion_id]["R"] for c in jd if c.type in SCORED_TYPES and c.criterion_id in best]
@@ -203,10 +203,10 @@ def _bert_features(put, jd, by_type, cv, bert_out, rel, cfg, bert_error):
 
 
 def extract(jd: list[Criterion], cv: CvFacts, bert_out: CvScores | None, statuses: dict[str, CriterionStatus],
-            ref_ym: str, *, cfg, role_rel, skill_rel, dense_similarity: float | None = None,
+            reference_month: str, *, settings, role_rel, skill_rel, dense_similarity: float | None = None,
             bert_error: bool = False) -> FeatureRow:
     """Tinh feature tu tieu chi, du lieu CV va trang thai da cham cua mot cap."""
-    rv = cfg.rerank
+    rerank_settings = settings.rerank
     values: dict[str, float | None] = {}
     missing: dict[str, MissingReason] = {}
     by_type: dict[str, list[Criterion]] = {}
@@ -221,25 +221,25 @@ def extract(jd: list[Criterion], cv: CvFacts, bert_out: CvScores | None, statuse
     title = next(iter(by_type.get("title_level", [])), None)
     targets = role_targets(title, by_type.get("experience_relevant", []))
     rel_kb = dictionary_relevance(cv.experiences, targets, role_rel)
-    rel = job_relevance(cv.experiences, bert_out, targets, role_rel, cfg) if bert_out is not None else None
+    rel = job_relevance(cv.experiences, bert_out, targets, role_rel, settings) if bert_out is not None else None
     reason = "error" if bert_error else "insufficient"
 
-    _bert_features(put, jd, by_type, cv, bert_out, rel or {}, cfg, bert_error)
-    tl = rv.timeline
-    cap, never, tau = 60, tl.never_relevant_months, rv.relevance.tau_rel
+    _bert_features(put, jd, by_type, cv, bert_out, rel or {}, settings, bert_error)
+    tl = rerank_settings.timeline
+    cap, never, tau = 60, tl.never_relevant_months, rerank_settings.relevance.tau_rel
     if rel is not None and title is not None:
-        put("relevant_experience", _relevant_months(cv, rel, ref_ym, cap)[0])
-        put("months_since_relevant", _recency(cv, rel, tau, ref_ym, never))
+        put("relevant_experience", _relevant_months(cv, rel, reference_month, cap)[0])
+        put("months_since_relevant", _recency(cv, rel, tau, reference_month, never))
     else:
         put("relevant_experience", None, applies=title is not None, reason=reason)
         put("months_since_relevant", None, applies=title is not None, reason=reason)
-    c2d, kb_months = _relevant_months(cv, rel_kb, ref_ym, cap)
+    c2d, kb_months = _relevant_months(cv, rel_kb, reference_month, cap)
     put("relevant_experience_kb", c2d if targets else None, applies=bool(targets))
-    put("months_since_relevant_kb", _recency(cv, rel_kb, 1.0, ref_ym, never) if targets else None,
+    put("months_since_relevant_kb", _recency(cv, rel_kb, 1.0, reference_month, never) if targets else None,
         applies=bool(targets))
 
-    jd_level = _jd_level(title, by_type, cfg.prep)
-    years_level = _years_level(kb_months, cfg.prep.level_from_years)
+    jd_level = _jd_level(title, by_type, settings.prep)
+    years_level = _years_level(kb_months, settings.prep.level_from_years)
     title_level = cv.level_rank if cv.level_source in (None, "title") else None
     cv_level = min(max(title_level if title_level is not None else years_level, years_level), years_level + 1)
     put("level_fit", _level_fit(jd_level, cv_level), applies=jd_level is not None)
@@ -250,10 +250,10 @@ def extract(jd: list[Criterion], cv: CvFacts, bert_out: CvScores | None, statuse
     levels = [_group_level(c, cv, skill_rel) for c in required]
     put("required_skill_coverage", _mean(levels), applies=bool(required))
     put("preferred_skill_coverage", _mean([_group_level(c, cv, skill_rel) for c in preferred]), applies=bool(preferred))
-    core = _core_option(jd, required, getattr(skill_rel, "types", None), rv.features.core_tech_types)
+    core = _core_option(jd, required, getattr(skill_rel, "types", None), rerank_settings.features.core_tech_types)
     put("core_tech_evidence", _option_level(core, cv, skill_rel) if core else None, applies=core is not None)
     put("required_skill_depth",
-        _mean([_skill_depth(c, cv, skill_rel, ref_ym, tl.recency_window_months) for c in required]),
+        _mean([_skill_depth(c, cv, skill_rel, reference_month, tl.recency_window_months) for c in required]),
         applies=bool(required))
     put("document_similarity", dense_similarity)
 

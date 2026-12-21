@@ -36,8 +36,8 @@ def wait_for_db(url: str, *, timeout_s: float = 120.0, interval_s: float = 2.0) 
     last: Exception | None = None
     while time.monotonic() < deadline:
         try:
-            with connect(url) as conn:
-                conn.execute("SELECT 1").fetchone()
+            with connect(url) as db_connection:
+                db_connection.execute("SELECT 1").fetchone()
             return
         except Exception as e:  # noqa: BLE001 - Postgres chua len thi thu lai
             last = e
@@ -45,11 +45,11 @@ def wait_for_db(url: str, *, timeout_s: float = 120.0, interval_s: float = 2.0) 
     raise BootstrapError(f"khong ket noi duoc Postgres sau {timeout_s:.0f}s: {last}")
 
 
-def ensure_kb(url: str, cfg: AppConfig, kb_dir: str | Path | None) -> str:
+def ensure_kb(url: str, settings: AppConfig, kb_dir: str | Path | None) -> str:
     """Ban `cfg.ontology_version` chua co trong DB -> nap tu `kb_dir/<version>`. Tra ve version dang dung."""
-    version = cfg.ontology_version
-    with connect(url) as conn:
-        have = {r["ontology_version"] for r in list_versions(conn)}
+    version = settings.ontology_version
+    with connect(url) as db_connection:
+        have = {r["ontology_version"] for r in list_versions(db_connection)}
         if version is None:
             if not have:
                 raise BootstrapError("chua chon ontology_version (active.yaml / CVMATCH_ONTOLOGY_VERSION) va DB chua co KB")
@@ -61,15 +61,15 @@ def ensure_kb(url: str, cfg: AppConfig, kb_dir: str | Path | None) -> str:
         path = Path(kb_dir) / version
         if not (path / "manifest.json").exists():
             raise BootstrapError(f"khong thay snapshot {path} (mount ai-service/matching/kb-builder/out/snapshot vao CVMATCH_KB_DIR)")
-        got = import_snapshot(conn, path)
+        got = import_snapshot(db_connection, path)
     log_event("kb_imported", ontology_version=got, path=str(path))
     return got
 
 
-def bootstrap(url: str, cfg: AppConfig, *, kb_dir: str | Path | None = None, db_timeout_s: float = 120.0) -> dict:
+def bootstrap(url: str, settings: AppConfig, *, kb_dir: str | Path | None = None, db_timeout_s: float = 120.0) -> dict:
     check_secrets()
     wait_for_db(url, timeout_s=db_timeout_s)
     ran = migrate(url)
-    version = ensure_kb(url, cfg, kb_dir)
+    version = ensure_kb(url, settings, kb_dir)
     log_event("bootstrap_done", migrations=ran, ontology_version=version)
     return {"migrations": ran, "ontology_version": version}

@@ -23,18 +23,18 @@ V2_TABLES = ("cv_role_fit", "cv_skill_evidence", "cv_text_search", "cv_span_toke
 @pytest.fixture()
 def db(fresh_db_url):
     migrate(fresh_db_url)
-    with connect(fresh_db_url) as conn:
-        yield conn
+    with connect(fresh_db_url) as db_connection:
+        yield db_connection
 
 
 @pytest.fixture()
 def ingestor(db):
-    ctx = CvContext.create(load_config(), KBSnapshot.from_dir(FIX / "kb_mini"), hmac_key="k", ingest_ym="2026-11")
-    return CvIngestor(db, ctx, FakeEncoder(key="fake-bge-m3@5617a9f61b"))
+    context = CvContext.create(load_config(), KBSnapshot.from_dir(FIX / "kb_mini"), hmac_key="k", ingest_ym="2026-11")
+    return CvIngestor(db, context, FakeEncoder(key="fake-bge-m3@5617a9f61b"))
 
 
-def n(conn, table, cv_id):
-    return conn.execute(f"SELECT count(*) AS n FROM {table} WHERE cv_id = %s", (cv_id,)).fetchone()["n"]
+def n(db_connection, table, cv_id):
+    return db_connection.execute(f"SELECT count(*) AS n FROM {table} WHERE cv_id = %s", (cv_id,)).fetchone()["n"]
 
 
 def test_v2_rows_written_and_deleted(db, ingestor):

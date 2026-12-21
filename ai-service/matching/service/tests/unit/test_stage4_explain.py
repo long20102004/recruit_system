@@ -33,7 +33,7 @@ def offsets(text, tokens):
 @pytest.fixture
 def kafka(matcher):
     data = json.loads((FIXTURES / "kafka.json").read_text(encoding="utf-8"))
-    cfg = load_config()
+    settings = load_config()
     criteria = [Criterion(**r) for r in data["criteria"]]
     spans = {sid: SpanMeta(sid, text, False) for sid, text in data["spans"].items()}
     scores = CvScores(list(spans), np.array([[0.93, 0.31, 0.40], [0.56, 0.81, 0.42], [0.55, 0.43, 0.34]]),
@@ -48,11 +48,11 @@ def kafka(matcher):
 
     def blocks(texts, by_id):
         return {key: TokenBlock(key, np.empty((len(tokens), 0)), tokens,
-                                offsets(prepare_text(texts[key], cfg.bertscore, matcher).text, tokens))
+                                offsets(prepare_text(texts[key], settings.bertscore, matcher).text, tokens))
                 for key, tokens in by_id.items()}
 
     job = Experience(2, "job", Period(None, None, False), title_raw="Chuyên viên kiểm thử")
-    return dict(criteria=criteria, statuses=statuses, spans=spans, scores=scores, cfg=cfg, matcher=matcher,
+    return dict(criteria=criteria, statuses=statuses, spans=spans, scores=scores, settings=settings, matcher=matcher,
                 jobs=dict.fromkeys(spans, job), relevance={2: 0.25},
                 jd_tokens=blocks({c.criterion_id: c.text_raw for c in criteria}, data["jd_tokens"]),
                 cv_tokens=blocks(data["spans"], data["cv_tokens"]))
@@ -110,7 +110,7 @@ def test_candidate_sections_have_no_scores(kafka):
 
     kafka["relevance"][2] = 0.5
     assert build_candidate_analysis(**kafka)["sections"]["other_role"] == []
-    kafka["scores"].P[2, 2] = kafka["cfg"].rerank.bertscore.thresholds.tau_lo
+    kafka["scores"].P[2, 2] = kafka["settings"].rerank.bertscore.thresholds.tau_lo
     assert build_candidate_analysis(**kafka)["sections"]["off_topic"] == []
 
 
@@ -127,9 +127,9 @@ def test_hr_domain_uses_the_best_bert_span(kafka):
 
 
 def test_raw_offsets_and_boundaries(matcher):
-    cfg = load_config()
-    jd = prepare_text("Quản lý môi trường", cfg.bertscore, matcher)
-    cv = prepare_text("K8s cho 12 môi trường", cfg.bertscore, matcher)
+    settings = load_config()
+    jd = prepare_text("Quản lý môi trường", settings.bertscore, matcher)
+    cv = prepare_text("K8s cho 12 môi trường", settings.bertscore, matcher)
     assert cv.text == "Kubernetes cho N môi trường"
     marks, terms = highlight_alignment(jd, cv, offsets(jd.text, ["Quản", "lý", "môi", "trường"]),
                                       offsets(cv.text, ["Kuber", "netes", "N", "môi", "trường"]),
@@ -171,8 +171,8 @@ def test_explain_checks_and_quoting(kafka, builder, monkeypatch):
         def render(self, **context):
             return tpl(path).render(**context) + "\nNên tuyển 99"
 
-    ec = kafka["cfg"].explain
-    path = kafka["cfg"].config_dir / (ec.template_file if builder is build_hr_explanation
+    ec = kafka["settings"].explain
+    path = kafka["settings"].config_dir / (ec.template_file if builder is build_hr_explanation
                                      else ec.candidate_template_file)
     monkeypatch.setattr(common, "_template", lambda path: BadTemplate())
     with pytest.raises(ExplainCheckError, match="tu bi cam.*chu so khong do code dien"):
@@ -198,20 +198,20 @@ def test_explain_from_run_recovers_alignment_and_caches(fresh_db_url, kb_mini, m
     from cvmatch.stage3_score_and_rank.rank_candidates import rerank_cv_to_jds, rerank_jd_to_cvs
 
     migrate(fresh_db_url)
-    cfg = load_config(overrides={"rerank": {"ranker": {"model_rev": "dev-fixture"}}})
-    ctx = CvContext.create(cfg, kb_mini, hmac_key="test", ingest_ym="2025-10")
+    settings = load_config(overrides={"rerank": {"ranker": {"model_rev": "dev-fixture"}}})
+    context = CvContext.create(settings, kb_mini, hmac_key="test", ingest_ym="2025-10")
     encoder = FakeEncoder(key="fake-bge-m3@5617a9f61b")
     text = "Build Kafka streams for production systems."
     with connect(fresh_db_url) as db:
-        cv = CvIngestor(db, ctx, encoder).ingest_one({
+        cv = CvIngestor(db, context, encoder).ingest_one({
             "email": "explain@example.com", "experiences": [{
                 "title": "Backend Developer", "start": "2025-01", "end": "2025-05", "description": [text]}],
         })
-        jd = JdIngestor(db, ctx, encoder).ingest_one({
+        jd = JdIngestor(db, context, encoder).ingest_one({
             "jd_id": "m09-explain", "title": "Backend Developer", "responsibilities": [text],
         })
-        run = rerank_jd_to_cvs(db, cfg, kb_mini, jd.jd_id, cv_ids=[cv.cv_id], ref_ym="2025-10")
-        reverse = rerank_cv_to_jds(db, cfg, kb_mini, cv.cv_id, jd_ids=[jd.jd_id], ref_ym="2025-10")
+        run = rerank_jd_to_cvs(db, settings, kb_mini, jd.jd_id, cv_ids=[cv.cv_id], reference_month="2025-10")
+        reverse = rerank_cv_to_jds(db, settings, kb_mini, cv.cv_id, jd_ids=[jd.jd_id], reference_month="2025-10")
         cid = next(key for key in run.top[0].criteria if key.startswith("R"))
         span_id = db.execute("SELECT span_id FROM cv_bullet WHERE cv_id = %s", (cv.cv_id,)).fetchone()["span_id"]
         # The same text has aligned tokens. The fake encoder need not determine the state for this test.
@@ -220,17 +220,17 @@ def test_explain_from_run_recovers_alignment_and_caches(fresh_db_url, kb_mini, m
         db.execute("UPDATE rerank_result SET explanation_json = %s WHERE run_id = %s",
                    (Jsonb({"legacy": "preserved"}), run.run_id))
 
-        out = explain_from_run(db, run.run_id, cv.cv_id, cfg=cfg, matcher=matcher)
+        out = explain_from_run(db, run.run_id, cv.cv_id, settings=settings, matcher=matcher)
         resp = next(r for r in out["criteria"] if r["criterion_id"] == cid)
         assert resp["quote"] == text
         assert resp["highlight"]
-        assert explain_from_run(db, reverse.run_id, jd.jd_id, cfg=cfg, matcher=matcher)["audience"] == "candidate"
+        assert explain_from_run(db, reverse.run_id, jd.jd_id, settings=settings, matcher=matcher)["audience"] == "candidate"
 
         def fail(*args, **kwargs):
             pytest.fail("cache hit should not score tokens again")
 
         monkeypatch.setattr(bertscore_core, "score_top_k", fail)
-        assert explain_from_run(db, run.run_id, cv.cv_id, cfg=cfg, matcher=matcher) == out
+        assert explain_from_run(db, run.run_id, cv.cv_id, settings=settings, matcher=matcher) == out
         saved = db.execute("SELECT explanation_json FROM rerank_result WHERE run_id = %s",
                            (run.run_id,)).fetchone()["explanation_json"]
         assert saved == {"legacy": "preserved", "explain-2.3": out}

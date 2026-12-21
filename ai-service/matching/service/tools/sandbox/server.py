@@ -83,13 +83,13 @@ def sandbox_db_url(base_url: str, name: str, *, fresh: bool) -> str:
     params = conninfo_to_dict(base_url)
     if name == params.get("dbname"):
         raise SystemExit(f"--db-name '{name}' trung database chinh trong CVMATCH_DB_URL: chon ten khac")
-    with psycopg.connect(base_url, autocommit=True) as conn:
-        exists = conn.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone() is not None
+    with psycopg.connect(base_url, autocommit=True) as db_connection:
+        exists = db_connection.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone() is not None
         if exists and fresh:
-            conn.execute(f'DROP DATABASE "{name}" WITH (FORCE)')
+            db_connection.execute(f'DROP DATABASE "{name}" WITH (FORCE)')
             exists = False
         if not exists:
-            conn.execute(f'CREATE DATABASE "{name}"')
+            db_connection.execute(f'CREATE DATABASE "{name}"')
             print(f"[sandbox] da tao database {name}")
     params["dbname"] = name
     return make_conninfo(**params)
@@ -112,13 +112,13 @@ def build_services(args):
     if not (kb_dir / "manifest.json").is_file():
         raise SystemExit(f"Khong thay KB snapshot o {kb_dir}: truyen --kb-dir")
     version = read_snapshot_dir(kb_dir)[0]["ontology_version"]
-    with connect(url) as conn:
-        if version not in {r["ontology_version"] for r in list_versions(conn)}:
+    with connect(url) as db_connection:
+        if version not in {r["ontology_version"] for r in list_versions(db_connection)}:
             print(f"[sandbox] nap KB {version} ...")
-            import_snapshot(conn, kb_dir)
-    cfg, enc = config_and_encoder(fake=args.fake_encoder, overrides={"ontology_version": version})
+            import_snapshot(db_connection, kb_dir)
+    settings, enc = config_and_encoder(fake=args.fake_encoder, overrides={"ontology_version": version})
     print(f"[sandbox] khoi tao Services (encoder: {'FakeEncoder' if args.fake_encoder else 'bge-m3 that'}) ...")
-    svc = Services(cfg, url=url, encoder=enc, hmac_key="sandbox-local-key")
+    svc = Services(settings, url=url, encoder=enc, hmac_key="sandbox-local-key")
     return svc, url, kb_dir
 
 
@@ -140,10 +140,10 @@ def create_app(svc, info: dict):
 
     @app.get("/api/info")
     def api_info():
-        cfg = svc.cfg
-        return jsonable_encoder({**info, "versions": cfg.versions.model_dump(), "config_files": dict(cfg.files),
+        settings = svc.settings
+        return jsonable_encoder({**info, "versions": settings.versions.model_dump(), "config_files": dict(settings.files),
                                  "features_enabled": list(FEATURES_F),
-                                 "model_rev": cfg.rerank.ranker.model_rev, "bands": cfg.rerank.bands.model_dump(),
+                                 "model_rev": settings.rerank.ranker.model_rev, "bands": settings.rerank.bands.model_dump(),
                                  "encoder": svc.encoder.key(), "n_cv_in_db": svc.health()["n_cv"]})
 
     @app.get("/api/samples")
@@ -160,7 +160,7 @@ def create_app(svc, info: dict):
     @app.post("/api/run")
     def api_run(req: RunIn):
         try:
-            out = run_compare(svc, req.jd, [(c.label, c.data) for c in req.cvs], ref_ym=req.ref_ym)
+            out = run_compare(svc, req.jd, [(c.label, c.data) for c in req.cvs], reference_month=req.ref_ym)
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
         except Exception as e:  # noqa: BLE001 - cong cu local: tra nguyen loi de debug

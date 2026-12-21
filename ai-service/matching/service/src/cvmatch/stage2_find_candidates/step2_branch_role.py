@@ -11,23 +11,23 @@ Hang dong diem chia trung binh o RRF (fusion) qua khoa `tie`.
 import json
 
 
-def target_range(min_years, max_years, level_rank, cfg) -> tuple[float, float | None]:
+def target_range(min_years, max_years, level_rank, settings) -> tuple[float, float | None]:
     """[lo, hi] theo thang; hi None = khong gioi han tren."""
     if min_years is not None or max_years is not None:
         lo = float(min_years) * 12 if min_years is not None else 0.0
-        hi = float(max_years) * 12 if max_years is not None else lo + cfg.span_if_no_max
+        hi = float(max_years) * 12 if max_years is not None else lo + settings.span_if_no_max
         return lo, max(hi, lo)
-    if level_rank is not None and level_rank in cfg.level_months:
-        lo, hi = cfg.level_months[level_rank]
+    if level_rank is not None and level_rank in settings.level_months:
+        lo, hi = settings.level_months[level_rank]
         return float(lo), None if hi is None else float(hi)
-    return float(cfg.saturate_months), None
+    return float(settings.saturate_months), None
 
 
-def fit(months: float, lo: float, hi: float | None, cfg) -> float:
+def fit(months: float, lo: float, hi: float | None, settings) -> float:
     if lo > 0 and months < lo:
         return months / lo
     if hi is not None and months > hi:
-        return max(cfg.over_floor, 1 - (1 - cfg.over_floor) * (months - hi) / cfg.over_decay_months)
+        return max(settings.over_floor, 1 - (1 - settings.over_floor) * (months - hi) / settings.over_decay_months)
     return 1.0
 
 
@@ -70,8 +70,8 @@ def jd_to_cvs(cur, scope, limit, jd_key, min_conf, rng=None):
     targets = [g["group"] for g in groups if g["conf"] >= min_conf]
     if not targets:
         return [], "low_group_confidence" if groups else "no_target_groups"
-    cfg = rng if rng is not None else _default_range()
-    lo, hi = target_range(query["min_years"], query["max_years"], query["level_rank"], cfg)
+    settings = rng if rng is not None else _default_range()
+    lo, hi = target_range(query["min_years"], query["max_years"], query["level_rank"], settings)
     rows = _ranked(cur, scope, f"""
         , scored AS (
             SELECT e.item_id, {_score_sql('%(lo)s::real', '%(hi)s::real')} AS score, {_RATIO} AS ratio,
@@ -83,14 +83,14 @@ def jd_to_cvs(cur, scope, limit, jd_key, min_conf, rng=None):
         GROUP BY item_id
         ORDER BY score DESC, ratio DESC, last DESC NULLS LAST, item_id
         LIMIT %(limit)s
-        """, {"lo": lo, "hi": hi, "floor": cfg.over_floor, "decay": cfg.over_decay_months,
+        """, {"lo": lo, "hi": hi, "floor": settings.over_floor, "decay": settings.over_decay_months,
               "targets": targets, "limit": limit})
     return [_tie(r) for r in rows], None
 
 
 def cv_to_jds(cur, scope, limit, cv_id, min_conf, rng=None):
-    cfg = rng if rng is not None else _default_range()
-    levels = json.dumps([{"rank": k, "lo": v[0], "hi": v[1]} for k, v in cfg.level_months.items()])
+    settings = rng if rng is not None else _default_range()
+    levels = json.dumps([{"rank": k, "lo": v[0], "hi": v[1]} for k, v in settings.level_months.items()])
     rows = _ranked(cur, scope, f"""
         , ranges AS (
             SELECT e.item_id, e.version,
@@ -112,8 +112,8 @@ def cv_to_jds(cur, scope, limit, cv_id, min_conf, rng=None):
         GROUP BY item_id
         ORDER BY score DESC, ratio DESC, last DESC NULLS LAST, item_id
         LIMIT %(limit)s
-        """, {"sat": cfg.saturate_months, "span": cfg.span_if_no_max, "levels": levels,
-              "floor": cfg.over_floor, "decay": cfg.over_decay_months, "cv": cv_id, "min_conf": min_conf,
+        """, {"sat": settings.saturate_months, "span": settings.span_if_no_max, "levels": levels,
+              "floor": settings.over_floor, "decay": settings.over_decay_months, "cv": cv_id, "min_conf": min_conf,
               "limit": limit})
     return [_tie(r) for r in rows], None
 

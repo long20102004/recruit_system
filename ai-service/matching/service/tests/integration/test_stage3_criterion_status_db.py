@@ -19,8 +19,8 @@ pytestmark = pytest.mark.db
 
 def test_load_and_score_ingested_criteria(fresh_db_url, kb_mini):
     migrate(fresh_db_url)
-    cfg = load_config()
-    ctx = CvContext.create(cfg, kb_mini, hmac_key="test", ingest_ym="2025-10")
+    settings = load_config()
+    context = CvContext.create(settings, kb_mini, hmac_key="test", ingest_ym="2025-10")
     encoder = FakeEncoder(key="fake-bge-m3@5617a9f61b")
     cv = {
         "email": "facts@example.com",
@@ -58,13 +58,13 @@ def test_load_and_score_ingested_criteria(fresh_db_url, kb_mini):
         "responsibilities": ["Build event processing services for customers."],
     }
     with connect(fresh_db_url) as db:
-        imported = CvIngestor(db, ctx, encoder).ingest_one(cv)
+        imported = CvIngestor(db, context, encoder).ingest_one(cv)
         assert imported.status == "ok", imported
-        jd_out = JdIngestor(db, ctx, encoder).ingest_one(jd)
+        jd_out = JdIngestor(db, context, encoder).ingest_one(jd)
         assert jd_out.status == "ok", jd_out.detail
         criteria = load_criteria(db, jd_out.jd_id, jd_out.version)
         keys = [imported.cv_id, imported.cv_id, str(uuid4())]
-        loaded = load_cv_facts(db, keys, raw_terms=raw_terms_for(criteria), cfg=cfg)
+        loaded = load_cv_facts(db, keys, raw_terms=raw_terms_for(criteria), settings=settings)
 
     cv_id = str(imported.cv_id)
     assert list(loaded) == [cv_id]
@@ -72,7 +72,7 @@ def test_load_and_score_ingested_criteria(fresh_db_url, kb_mini):
     assert (facts.total_exp_months, facts.total_exp_dated) == (6, True)
     assert facts.experiences[0].bullets[0].span_id == "E0-b0"
     assert facts.experiences[1].bullets[0].span_id == "P0-b0"
-    statuses = hard_status(criteria, facts, cfg=cfg, snapshot=kb_mini, ref_ym="2025-10")
+    statuses = hard_status(criteria, facts, settings=settings, snapshot=kb_mini, reference_month="2025-10")
 
     def result(kind, **fields):
         (criterion,) = [c for c in criteria if c.type == kind and all(c.fields.get(k) == v for k, v in fields.items())]
@@ -91,7 +91,7 @@ def test_load_and_score_ingested_criteria(fresh_db_url, kb_mini):
     assert result("skill_duration", raw_term="windows server").evidence == [{"span_id": "E0-b1"}]
     assert result("context_duration").value["months"] == 6
     assert result("domain").status == "met"
-    assert result("education").value["threshold"] == cfg.rerank.education.equivalent_default_months
+    assert result("education").value["threshold"] == settings.rerank.education.equivalent_default_months
     assert result("education").status == "not_met"
     assert result("certification").status == "met"
     assert result("language").status == "partial"

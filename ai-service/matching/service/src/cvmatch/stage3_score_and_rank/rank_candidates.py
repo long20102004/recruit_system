@@ -56,49 +56,49 @@ class RerankResult:
     criteria: dict
 
 
-def rerank_jd_to_cvs(conn, cfg, snapshot, jd_id, *, cv_ids=None, mode="sourcing", K=None, N=None,
-                     include_cv_ids=None, exclude_cv_ids=None, hard_filters=None, ref_ym=None,
+def rerank_jd_to_cvs(db_connection, settings, snapshot, jd_id, *, cv_ids=None, mode="sourcing", K=None, N=None,
+                     include_cv_ids=None, exclude_cv_ids=None, hard_filters=None, reference_month=None,
                      persist=True, encoder=None, views=None, only_recommendable=False,
                      critical_criteria=(), bertscore_device=None) -> RerankResult:
     """Cham danh sach CV truyen vao hoac Top K tu retrieval v2."""
-    return _run(conn, cfg, snapshot, str(jd_id), cv_ids, mode, K, N, ref_ym, persist, encoder,
+    return _run(db_connection, settings, snapshot, str(jd_id), cv_ids, mode, K, N, reference_month, persist, encoder,
                 dict(mode=mode, include_cv_ids=include_cv_ids, exclude_cv_ids=exclude_cv_ids,
                      hard_filters=hard_filters, views=views, only_recommendable=only_recommendable),
                 critical_criteria, bertscore_device=bertscore_device)
 
 
-def rerank_cv_to_jds(conn, cfg, snapshot, cv_id, *, jd_ids=None, K=None, N=None,
-                     include_jd_ids=None, exclude_jd_ids=None, hard_filters=None, ref_ym=None,
+def rerank_cv_to_jds(db_connection, settings, snapshot, cv_id, *, jd_ids=None, K=None, N=None,
+                     include_jd_ids=None, exclude_jd_ids=None, hard_filters=None, reference_month=None,
                      persist=True, encoder=None, views=None, require_recommendable=True) -> RerankResult:
     """Cham danh sach JD truyen vao hoac Top K tu retrieval v2."""
-    return _run(conn, cfg, snapshot, str(cv_id), jd_ids, "cv_to_jd", K, N, ref_ym, persist, encoder,
+    return _run(db_connection, settings, snapshot, str(cv_id), jd_ids, "cv_to_jd", K, N, reference_month, persist, encoder,
                 dict(include_jd_ids=include_jd_ids, exclude_jd_ids=exclude_jd_ids, hard_filters=hard_filters, views=views,
                      require_recommendable=require_recommendable))
 
 
-def _token_rev(cfg, embed_model):
-    bs, rv = cfg.bertscore, cfg.rerank
-    return f"{embed_model}/L{bs.layer}/{rv.bertscore.max_tokens}/mask{int(bs.mask_numbers)}/alias{int(bs.canonicalize_aliases)}"
+def _token_rev(settings, embed_model):
+    bertscore_settings, rerank_settings = settings.bertscore, settings.rerank
+    return f"{embed_model}/L{bertscore_settings.layer}/{rerank_settings.bertscore.max_tokens}/mask{int(bertscore_settings.mask_numbers)}/alias{int(bertscore_settings.canonicalize_aliases)}"
 
 
-def prewarm_tokens(url: str, cfg, *, jd_ids=None, cv_ids=None, workers: int = 16) -> int:
+def prewarm_tokens(url: str, settings, *, jd_ids=None, cv_ids=None, workers: int = 16) -> int:
     """Nap san token vao `bertscore_core.TOKENS` bang nhieu ket noi; khong truyen id = moi JD dang mo va CV dang dung."""
     everything = jd_ids is None and cv_ids is None
-    with connect(url) as conn:
-        jobs = [("jd", r["jd_id"], r["version"], r["embed_model"]) for r in conn.execute(
+    with connect(url) as db_connection:
+        jobs = [("jd", r["jd_id"], r["version"], r["embed_model"]) for r in db_connection.execute(
             "SELECT jd_id, version, embed_model FROM jd WHERE is_latest AND ((%s AND status = 'open') OR jd_id = ANY(%s))",
             (everything, jd_ids or [])).fetchall()]
-        jobs += [("cv", r["cv_id"], None, r["embed_model"]) for r in conn.execute(
+        jobs += [("cv", r["cv_id"], None, r["embed_model"]) for r in db_connection.execute(
             "SELECT cv_id::text AS cv_id, embed_model FROM cv WHERE is_latest AND status = 'active'"
             " AND (%s OR cv_id = ANY(%s::uuid[]))", (everything, cv_ids or [])).fetchall()]
 
     def load(part):
         done = 0
-        with connect(url) as conn:
+        with connect(url) as db_connection:
             for kind, item, version, embed_model in part:
-                rev = _token_rev(cfg, embed_model)
-                blocks = (bertscore_core.load_jd_tokens_many(conn, {item: version}, rev) if kind == "jd"
-                          else bertscore_core.load_cv_tokens(conn, [item], rev))
+                rev = _token_rev(settings, embed_model)
+                blocks = (bertscore_core.load_jd_tokens_many(db_connection, {item: version}, rev) if kind == "jd"
+                          else bertscore_core.load_cv_tokens(db_connection, [item], rev))
                 done += bool(blocks.get(item))
         return done
 
@@ -107,16 +107,16 @@ def prewarm_tokens(url: str, cfg, *, jd_ids=None, cv_ids=None, workers: int = 16
         return sum(ex.map(load, parts))
 
 
-def _latest_jds(conn, ids):
-    return {r["jd_id"]: r for r in conn.execute(
+def _latest_jds(db_connection, ids):
+    return {r["jd_id"]: r for r in db_connection.execute(
         "SELECT jd_id, version, embed_model, ontology_version, pipeline_version"
         " FROM jd WHERE is_latest AND jd_id = ANY(%s)", (ids,))}
 
 
-def _cosines(conn, pairs):
+def _cosines(db_connection, pairs):
     if not pairs:
         return {}
-    return {r["item_id"]: r["similarity"] for r in conn.execute("""
+    return {r["item_id"]: r["similarity"] for r in db_connection.execute("""
         SELECT p.item_id,
                CASE WHEN l2_norm(c.dense) > 0 AND l2_norm(j.dense) > 0 AND c.embed_model = j.embed_model
                     THEN 1 - (c.dense <=> j.dense) END AS similarity
@@ -127,12 +127,12 @@ def _cosines(conn, pairs):
         """, tuple(map(list, zip(*pairs))))}
 
 
-def _bert(conn, cfg, snapshot, jds, pairs, criteria, encoder, repair_ids, timings, device=None):
+def _bert(db_connection, settings, snapshot, jds, pairs, criteria, encoder, repair_ids, timings, device=None):
     if not pairs:
         return {}, {}
-    rv = cfg.rerank
+    rerank_settings = settings.rerank
     start = perf_counter()
-    deadline = start + rv.bertscore.timeout_s
+    deadline = start + rerank_settings.bertscore.timeout_s
 
     def remaining():
         left = deadline - perf_counter()
@@ -146,41 +146,41 @@ def _bert(conn, cfg, snapshot, jds, pairs, criteria, encoder, repair_ids, timing
         scopes.setdefault(jd_id, []).append(cv_id)
     all_cv_ids = list(dict.fromkeys(cv for _, _, _, cv in pairs))
     try:
-        with conn.transaction():
-            previous = conn.execute("SHOW statement_timeout").fetchone()["statement_timeout"]
+        with db_connection.transaction():
+            previous = db_connection.execute("SHOW statement_timeout").fetchone()["statement_timeout"]
             by_model = {}
             for jd_id in scopes:
                 by_model.setdefault(jds[jd_id]["embed_model"], []).append(jd_id)
             for embed_model, jd_ids in by_model.items():      # moi ban encoder doc mot lan, khong doc tung JD
-                rev = _token_rev(cfg, embed_model)
-                conn.execute("SELECT set_config('statement_timeout', %s, true)",
+                rev = _token_rev(settings, embed_model)
+                db_connection.execute("SELECT set_config('statement_timeout', %s, true)",
                              (f"{max(1, int(remaining() * 1000))}ms",))
-                jd_tokens = bertscore_core.load_jd_tokens_many(conn, {j: jds[j]["version"] for j in jd_ids}, rev,
+                jd_tokens = bertscore_core.load_jd_tokens_many(db_connection, {j: jds[j]["version"] for j in jd_ids}, rev,
                                                                tick=remaining)
                 remaining()
-                ct = bertscore_core.load_cv_tokens(conn, all_cv_ids, rev, tick=remaining)
+                ct = bertscore_core.load_cv_tokens(db_connection, all_cv_ids, rev, tick=remaining)
                 wanted = dict.fromkeys(cv for j in jd_ids for cv in scopes[j])
                 missing = [cv for cv in wanted if cv in repair_ids and cv not in ct]
                 if missing:
                     remaining()
-                    _repair_tokens(conn, cfg, snapshot, embed_model, rev, encoder, missing, ct)
+                    _repair_tokens(db_connection, settings, snapshot, embed_model, rev, encoder, missing, ct)
                 for jd_id in jd_ids:
                     jobs[jd_id] = (jd_tokens[jd_id], bertscore_core.scored_ids(criteria[jd_id]),
                                    {cv: ct[cv] for cv in scopes[jd_id] if cv in ct})
                 remaining()
-            conn.execute("SELECT set_config('statement_timeout', %s, true)", (previous,))
+            db_connection.execute("SELECT set_config('statement_timeout', %s, true)", (previous,))
     finally:
         timings["token_read"] = perf_counter() - start
 
     start = perf_counter()
-    level_words = bertscore_core.title_level_words(cfg, snapshot)
+    level_words = bertscore_core.title_level_words(settings, snapshot)
     try:
         def score_jobs():
             out = {}
             for jd_id, (jt, crit_ids, ct) in jobs.items():
                 remaining()
                 out[jd_id] = bertscore_core.score_top_k(
-                    jt, crit_ids, ct, title_last_n=rv.timeline.title_last_n, device=device, level_words=level_words)
+                    jt, crit_ids, ct, title_last_n=rerank_settings.timeline.title_last_n, device=device, level_words=level_words)
             return out
 
         future = _BERT_WORKERS.submit(score_jobs)
@@ -191,45 +191,45 @@ def _bert(conn, cfg, snapshot, jds, pairs, criteria, encoder, repair_ids, timing
             future.cancel()
     finally:
         timings["bertscore"] = perf_counter() - start
-    return scores, {jd_id: _token_rev(cfg, jds[jd_id]["embed_model"]) for jd_id in scopes}
+    return scores, {jd_id: _token_rev(settings, jds[jd_id]["embed_model"]) for jd_id in scopes}
 
 
-def _repair_tokens(conn, cfg, snapshot, embed_model, rev, encoder, missing, tokens):
+def _repair_tokens(db_connection, settings, snapshot, embed_model, rev, encoder, missing, tokens):
     if encoder is None:
-        expected = cfg.models.embed.key
+        expected = settings.models.embed.key
         if embed_model not in (expected, f"fake-{expected}"):
             return
-        encoder = get_encoder(cfg, fake=embed_model != expected)
-    bs, rv = cfg.bertscore, cfg.rerank
-    if token_model_rev(encoder, bs.layer, rv.bertscore.max_tokens, mask_numbers=bs.mask_numbers,
-                       canonicalize=bs.canonicalize_aliases) == rev:
-        bertscore_core.ensure_cv_tokens(conn, missing, rev, encoder, cfg, SkillMatcher(snapshot))
-        tokens.update(bertscore_core.load_cv_tokens(conn, missing, rev))
+        encoder = get_encoder(settings, fake=embed_model != expected)
+    bertscore_settings, rerank_settings = settings.bertscore, settings.rerank
+    if token_model_rev(encoder, bertscore_settings.layer, rerank_settings.bertscore.max_tokens, mask_numbers=bertscore_settings.mask_numbers,
+                       canonicalize=bertscore_settings.canonicalize_aliases) == rev:
+        bertscore_core.ensure_cv_tokens(db_connection, missing, rev, encoder, settings, SkillMatcher(snapshot))
+        tokens.update(bertscore_core.load_cv_tokens(db_connection, missing, rev))
 
 
-def _run(conn, cfg, snapshot, query_id, item_ids, mode, K, N, ref_ym, persist, encoder, filters,
+def _run(db_connection, settings, snapshot, query_id, item_ids, mode, K, N, reference_month, persist, encoder, filters,
          critical_criteria=(), *, bertscore_device=None):
     t0 = perf_counter()
-    rv, retrieve = cfg.rerank, cfg.retrieve
+    rerank_settings, retrieve = settings.rerank, settings.retrieve
     if mode not in ("sourcing", "applicant", "cv_to_jd"):
         raise ValueError(f"mode khong hop le: {mode}")
     if (K is not None and K < 1) or (N is not None and N < 0):
         raise ValueError("can K > 0 va N >= 0")
     limit = K if K is not None else getattr(retrieve.modes, mode).K
-    n = (rv.reverse_N if mode == "cv_to_jd" else rv.N) if N is None else N
-    ref_ym = ref_ym or date.today().strftime("%Y-%m")
+    n = (rerank_settings.reverse_N if mode == "cv_to_jd" else rerank_settings.N) if N is None else N
+    reference_month = reference_month or date.today().strftime("%Y-%m")
     reverse = mode == "cv_to_jd"
     direction = "cv_to_jd" if reverse else "jd_to_cv"
     timings = dict.fromkeys(("retrieve", "token_read", "bertscore", "statuses", "features", "model"), 0.0)
-    owns_transaction = conn.info.transaction_status == TransactionStatus.IDLE
-    with conn.transaction():
+    owns_transaction = db_connection.info.transaction_status == TransactionStatus.IDLE
+    with db_connection.transaction():
         if owns_transaction:
-            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            db_connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
         start = perf_counter()
         retrieved = None
         if item_ids is None:
             fn = retrieve_cv_to_jds if reverse else retrieve_jd_to_cvs
-            retrieved = fn(conn, cfg, snapshot, query_id, K=K, persist=persist, **filters)
+            retrieved = fn(db_connection, settings, snapshot, query_id, K=K, persist=persist, **filters)
             item_ids = [c["item_id"] for c in retrieved.candidates]
             bypass_max = retrieve.modes.applicant.bypass_max
             if mode == "applicant" and bypass_max is not None and len(set(filters["include_cv_ids"])) <= bypass_max:
@@ -242,22 +242,22 @@ def _run(conn, cfg, snapshot, query_id, item_ids, mode, K, N, ref_ym, persist, e
         retrieval = {c["item_id"]: {**c, "config_hash": retrieved.config_hash}
                      for c in retrieved.candidates} if retrieved else {}
         start = perf_counter()
-        jds = _latest_jds(conn, item_ids if reverse else [query_id])
+        jds = _latest_jds(db_connection, item_ids if reverse else [query_id])
         pairs = [(i, i if reverse else query_id, jds[i if reverse else query_id]["version"], query_id if reverse else i)
                  for i in item_ids if (i if reverse else query_id) in jds]
         if len(pairs) != len(item_ids) or (not reverse and query_id not in jds):
             raise LookupError("khong tim thay JD moi nhat trong pool")
-        criteria = load_criteria_many(conn, {key: row["version"] for key, row in jds.items()})
+        criteria = load_criteria_many(db_connection, {key: row["version"] for key, row in jds.items()})
         critical_ids = set(critical_criteria)
         for rows in criteria.values():
             for criterion in rows:
                 criterion.critical |= criterion.criterion_id in critical_ids
         cv_ids = [query_id] if reverse else item_ids
         all_criteria = [c for rows in criteria.values() for c in rows]
-        facts = load_cv_facts(conn, cv_ids, raw_terms=raw_terms_for(all_criteria), cfg=cfg)
+        facts = load_cv_facts(db_connection, cv_ids, raw_terms=raw_terms_for(all_criteria), settings=settings)
         if len(facts) != len(cv_ids):
             raise LookupError("khong tim thay CV trong pool")
-        similarities = _cosines(conn, pairs)
+        similarities = _cosines(db_connection, pairs)
         timings["statuses"] = perf_counter() - start
 
         degraded = None
@@ -267,12 +267,12 @@ def _run(conn, cfg, snapshot, query_id, item_ids, mode, K, N, ref_ym, persist, e
             for e in f.experiences
         )} if persist else set()
         try:
-            bert, revs = _bert(conn, cfg, snapshot, jds, pairs, criteria, encoder, repair_ids, timings,
+            bert, revs = _bert(db_connection, settings, snapshot, jds, pairs, criteria, encoder, repair_ids, timings,
                                device=bertscore_device)
         except Exception:
             _LOG.warning("BERTScore v2 unavailable", exc_info=True)
             bert, revs = {}, {}
-            model, degraded = rv.ranker.fallback, "bertscore_unavailable"
+            model, degraded = rerank_settings.ranker.fallback, "bertscore_unavailable"
 
         start = perf_counter()
         role_rel = RoleRelV2.from_config(snapshot, retrieve.role)
@@ -280,13 +280,13 @@ def _run(conn, cfg, snapshot, query_id, item_ids, mode, K, N, ref_ym, persist, e
         statuses, spans = {}, {}
         for item, jd, _, cv in pairs:
             cs = criteria[jd]
-            st = hard_status(cs, facts[cv], cfg=cfg, snapshot=snapshot, ref_ym=ref_ym,
+            st = hard_status(cs, facts[cv], settings=settings, snapshot=snapshot, reference_month=reference_month,
                              role_rel=role_rel, skill_rel=skill_rel)
             if model == "F":
                 if cv not in spans:
                     spans[cv] = {b.span_id: SpanMeta(b.span_id, b.text_raw, b.has_negation)
                                  for e in facts[cv].experiences for b in e.bullets if b.span_id}
-                st.update(responsibility_status(cs, bert[jd].get(cv), spans[cv], cfg=cfg))
+                st.update(responsibility_status(cs, bert[jd].get(cv), spans[cv], settings=settings))
             for c in cs:
                 if c.criterion_id not in st:
                     st[c.criterion_id] = CriterionStatus(c.criterion_id, "unknown")
@@ -294,15 +294,15 @@ def _run(conn, cfg, snapshot, query_id, item_ids, mode, K, N, ref_ym, persist, e
         timings["statuses"] += perf_counter() - start
 
         start = perf_counter()
-        features = [extract(criteria[jd], facts[cv], bert.get(jd, {}).get(cv), statuses[item], ref_ym,
-                            cfg=cfg, role_rel=role_rel, skill_rel=skill_rel, dense_similarity=similarities[item],
+        features = [extract(criteria[jd], facts[cv], bert.get(jd, {}).get(cv), statuses[item], reference_month,
+                            settings=settings, role_rel=role_rel, skill_rel=skill_rel, dense_similarity=similarities[item],
                             bert_error=bool(degraded)) for item, jd, _, cv in pairs]
         timings["features"] = perf_counter() - start
         start = perf_counter()
-        ranker = Ranker.load(cfg.config_dir / rv.ranker.model_dir, model, rv.ranker.model_rev)
+        ranker = Ranker.load(settings.config_dir / rerank_settings.ranker.model_dir, model, rerank_settings.ranker.model_rev)
         predictions = ranker.predict(features)
         scored = order([score(item, p.raw_score, ranker.calibration, criteria[jd], statuses[item],
-                              high=rv.bands.high, mid=rv.bands.mid, gate=rv.gate)
+                              high=rerank_settings.bands.high, mid=rerank_settings.bands.mid, gate=rerank_settings.gate)
                         for (item, jd, _, _), p in zip(pairs, predictions)])
         by_item = {item: (jd, version, cv, f, p.contrib_top)
                    for (item, jd, version, cv), f, p in zip(pairs, features, predictions)}
@@ -316,35 +316,35 @@ def _run(conn, cfg, snapshot, query_id, item_ids, mode, K, N, ref_ym, persist, e
 
         run_id = str(uuid4()) if persist else None
         retrieve_id = retrieved.run_id if retrieved else str(uuid4()) if persist else None
-        out = RerankResult(run_id, retrieve_id, model, rv.ranker.model_rev, degraded, timings, results, results[:n], retrieved, criteria)
+        out = RerankResult(run_id, retrieve_id, model, rerank_settings.ranker.model_rev, degraded, timings, results, results[:n], retrieved, criteria)
         if persist:
-            config = {"mode": mode, "K": limit if retrieved else len(item_ids), "ref_ym": ref_ym,
-                      "rerank": rv.model_dump(mode="json"), "bertscore": cfg.bertscore.model_dump(mode="json"),
+            config = {"mode": mode, "K": limit if retrieved else len(item_ids), "ref_ym": reference_month,
+                      "rerank": rerank_settings.model_dump(mode="json"), "bertscore": settings.bertscore.model_dump(mode="json"),
                       "feature_schema": ranker.feature_schema, "token_revs": revs,
                       "critical_criteria": sorted(critical_ids)}
-            with transaction(conn) as cur:
+            with transaction(db_connection) as cur:
                 if retrieved is None:
-                    query = (conn.execute("SELECT version, embed_model, ontology_version, pipeline_version"
+                    query = (db_connection.execute("SELECT version, embed_model, ontology_version, pipeline_version"
                                           " FROM cv WHERE cv_id = %s", (query_id,)).fetchone() if reverse
                              else jds[query_id])
                     insert_rows(cur, "match_run",
                                 ("run_id", "direction", "query_id", "query_version", "config_json", "config_hash",
                                  "k", "n_pool", "ontology_version", "pipeline_version", "embed_model"),
                                 [(retrieve_id, direction, query_id, query["version"],
-                                  Jsonb({"mode": mode, "source": "given_ids"}), cfg.config_hash(), len(item_ids),
+                                  Jsonb({"mode": mode, "source": "given_ids"}), settings.config_hash(), len(item_ids),
                                   len(item_ids), query["ontology_version"], query["pipeline_version"],
                                   query["embed_model"])])
-                _persist(cur, cfg, out, direction, n, config)
+                _persist(cur, settings, out, direction, n, config)
     return out
 
 
-def _persist(cur, cfg, out, direction, n, config):
+def _persist(cur, settings, out, direction, n, config):
     run_id = out.run_id
     insert_rows(cur, "rerank_run",
                 ("run_id", "retrieve_run_id", "direction", "n", "config_json", "config_hash", "bertscore_config",
                  "rerank_config_version", "timings_json", "model_rev", "degraded"),
-                [(run_id, out.retrieve_run_id, direction, n, Jsonb(config), cfg.config_hash(),
-                  cfg.bertscore.key(), cfg.rerank.version, Jsonb(out.timings), out.model_rev, out.degraded)])
+                [(run_id, out.retrieve_run_id, direction, n, Jsonb(config), settings.config_hash(),
+                  settings.bertscore.key(), settings.rerank.version, Jsonb(out.timings), out.model_rev, out.degraded)])
     result_rows, feature_rows, criterion_rows = [], [], []
     for p in out.results:
         s = p.scored

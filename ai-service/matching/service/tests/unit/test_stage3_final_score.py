@@ -62,8 +62,8 @@ def test_isotonic_interpolation_endpoints_and_monotone():
 
 
 def test_ranker_schema_and_native_missing(tmp_path):
-    cfg = load_config()
-    source = cfg.config_dir / cfg.rerank.ranker.model_dir
+    settings = load_config()
+    source = settings.config_dir / settings.rerank.ranker.model_dir
     ranker = Ranker.load(source, "F", "dev-fixture")
     assert ranker.feature_schema == "rerank-12"
     row = FeatureRow(dict.fromkeys(FEATURES_F), dict.fromkeys(FEATURES_F, "insufficient"))
@@ -86,8 +86,8 @@ def test_ranker_schema_and_native_missing(tmp_path):
         Ranker.load(tmp_path, "F", "mismatch")
 
 def test_ranker_rejects_unknown_feature_schema(tmp_path):
-    cfg = load_config()
-    source = cfg.config_dir / cfg.rerank.ranker.model_dir
+    settings = load_config()
+    source = settings.config_dir / settings.rerank.ranker.model_dir
     model = (source / "lgbm-F-dev-fixture.txt").read_text(encoding="utf-8")
     iso = json.loads((source / "iso-F-dev-fixture.json").read_text(encoding="utf-8"))
     iso["feature_schema"] = "rerank-unknown"

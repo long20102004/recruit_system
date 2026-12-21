@@ -16,13 +16,13 @@ import random
 from pathlib import Path
 
 
-def export_sample(conn, out_path: str | Path, *, n_cv: int = 50, n_jd: int = 30, seed: int = 13,
+def export_sample(db_connection, out_path: str | Path, *, n_cv: int = 50, n_jd: int = 30, seed: int = 13,
                   names: dict[str, str] | None = None) -> dict:
     rng = random.Random(seed)
     names = names or {}
-    cv_ids = [str(r["cv_id"]) for r in conn.execute(
+    cv_ids = [str(r["cv_id"]) for r in db_connection.execute(
         "SELECT cv_id FROM cv WHERE status = 'active' AND is_latest ORDER BY cv_id")]
-    jd_keys = [(r["jd_id"], r["version"]) for r in conn.execute(
+    jd_keys = [(r["jd_id"], r["version"]) for r in db_connection.execute(
         "SELECT jd_id, version FROM jd WHERE is_latest ORDER BY jd_id")]
     cv_pick = sorted(rng.sample(cv_ids, min(n_cv, len(cv_ids))))
     jd_pick = sorted(rng.sample(jd_keys, min(n_jd, len(jd_keys))))
@@ -30,30 +30,30 @@ def export_sample(conn, out_path: str | Path, *, n_cv: int = 50, n_jd: int = 30,
     n = 0
     with Path(out_path).open("w", encoding="utf-8") as f:
         for cid in cv_pick:
-            cv = conn.execute("SELECT anon_json FROM cv WHERE cv_id = %s", (cid,)).fetchone()
-            meta = conn.execute("SELECT years_experience, role_group, level_rank FROM cv_meta WHERE cv_id = %s",
+            cv = db_connection.execute("SELECT anon_json FROM cv WHERE cv_id = %s", (cid,)).fetchone()
+            meta = db_connection.execute("SELECT years_experience, role_group, level_rank FROM cv_meta WHERE cv_id = %s",
                                 (cid,)).fetchone() or {}
-            skills = sorted(names.get(r["skill_id"], r["skill_id"]) for r in conn.execute(
+            skills = sorted(names.get(r["skill_id"], r["skill_id"]) for r in db_connection.execute(
                 "SELECT skill_id FROM cv_skill WHERE cv_id = %s", (cid,)))
-            rec = {"kind": "cv", "id": cid, "text": cv["anon_json"],
+            record = {"kind": "cv", "id": cid, "text": cv["anon_json"],
                    "system": {"skills": skills,
                               "years_experience": float(meta["years_experience"]) if meta.get("years_experience") is not None else None,
                               "role_group": meta.get("role_group"), "level_rank": meta.get("level_rank")},
                    "gold": {"skills": None, "years_experience": None, "role_group": None, "level_rank": None}}
-            f.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")
+            f.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
             n += 1
         for jid, ver in jd_pick:
-            jd = conn.execute("SELECT norm_json FROM jd WHERE jd_id = %s AND version = %s", (jid, ver)).fetchone()
-            meta = conn.execute("SELECT min_years, role_group, level_rank FROM jd_meta WHERE jd_id = %s AND version = %s",
+            jd = db_connection.execute("SELECT norm_json FROM jd WHERE jd_id = %s AND version = %s", (jid, ver)).fetchone()
+            meta = db_connection.execute("SELECT min_years, role_group, level_rank FROM jd_meta WHERE jd_id = %s AND version = %s",
                                 (jid, ver)).fetchone() or {}
-            skills = sorted(names.get(r["skill_id"], r["skill_id"]) for r in conn.execute(
+            skills = sorted(names.get(r["skill_id"], r["skill_id"]) for r in db_connection.execute(
                 "SELECT skill_id FROM jd_skill WHERE jd_id = %s AND version = %s AND required", (jid, ver)))
-            rec = {"kind": "jd", "id": f"{jid}@{ver}", "text": jd["norm_json"],
+            record = {"kind": "jd", "id": f"{jid}@{ver}", "text": jd["norm_json"],
                    "system": {"skills": skills,
                               "min_years": float(meta["min_years"]) if meta.get("min_years") is not None else None,
                               "role_group": meta.get("role_group"), "level_rank": meta.get("level_rank")},
                    "gold": {"skills": None, "min_years": None, "role_group": None, "level_rank": None}}
-            f.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")
+            f.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
             n += 1
     return {"n_cv": len(cv_pick), "n_jd": len(jd_pick), "rows": n}
 

@@ -48,12 +48,12 @@ def _fix_dates(cv: dict, flags: list[str], year_only: list[str]) -> None:
                     item[key] = ym
 
 
-def step_a01(raw_input: Any, ctx: CvContext) -> CvRecord:
+def step_a01(raw_input: Any, context: CvContext) -> CvRecord:
     """-> CvRecord voi cv_id, raw_json (da adapter + sua ngay), flags.
 
     Sai schema -> raise InvalidCV (caller ghi ingest_log, khong tao dong `cv`).
     """
-    adapted = (adapt_cv(copy.deepcopy(raw_input), null_end_current=ctx.cfg.prep.experience.null_end_current)
+    adapted = (adapt_cv(copy.deepcopy(raw_input), null_end_current=context.settings.prep.experience.null_end_current)
                if isinstance(raw_input, dict) else raw_input)
     validate_cv(adapted)  # chi kiem kieu; du lieu tiep tuc o dang dict de giu truong la
 
@@ -68,8 +68,8 @@ def step_a01(raw_input: Any, ctx: CvContext) -> CvRecord:
     if not cv["experiences"] and not cv["projects"] and not cv["skills"]:
         flags.append("low_content")
 
-    rec = CvRecord(cv_id=str(uuid.uuid4()), ingest_ym=ctx.ingest_ym, raw_json=cv, flags=flags,
+    record = CvRecord(cv_id=str(uuid.uuid4()), ingest_ym=context.ingest_ym, raw_json=cv, flags=flags,
                    date_year_only=year_only)
-    rec.ontology_version = ctx.snapshot.ontology_version
-    rec.pipeline_version = ctx.cfg.prep.version
-    return rec
+    record.ontology_version = context.snapshot.ontology_version
+    record.pipeline_version = context.settings.prep.version
+    return record

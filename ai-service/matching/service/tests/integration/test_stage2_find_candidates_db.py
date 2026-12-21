@@ -18,8 +18,8 @@ pytestmark = pytest.mark.db
 @pytest.fixture
 def corpus(fresh_db_url, kb_mini):
     migrate(fresh_db_url)
-    cfg = load_config(overrides={"models": {"embed": {"key": "fake-bge-m3@5617a9f61b"}}})
-    ctx = CvContext.create(cfg, kb_mini, hmac_key="test", ingest_ym="2026-11")
+    settings = load_config(overrides={"models": {"embed": {"key": "fake-bge-m3@5617a9f61b"}}})
+    context = CvContext.create(settings, kb_mini, hmac_key="test", ingest_ym="2026-11")
     encoder = FakeEncoder(key="fake-bge-m3@5617a9f61b")
 
     def cv(name, text, *, title="Systems Specialist", skills=(), location=None, start="2021-01"):
@@ -49,11 +49,11 @@ def corpus(fresh_db_url, kb_mini):
         {"jd_id": "raw-java", "title": "Systems Specialist", "skills": ["Java"], "status": "draft"},
     ]
     with connect(fresh_db_url) as db:
-        imported = CvIngestor(db, ctx, encoder).ingest_many(inputs)
+        imported = CvIngestor(db, context, encoder).ingest_many(inputs)
         assert [out.status for out in imported] == ["ok"] * len(inputs)
         ids = {name: str(out.cv_id) for (name, _), out in zip(inputs, imported)}
         for jd in jds:
-            outcome = JdIngestor(db, ctx, encoder).ingest_one(jd)
+            outcome = JdIngestor(db, context, encoder).ingest_one(jd)
             assert outcome.status == "ok", outcome.detail
         # Ky hieu co trong kb_mini. Gan option raw de kiem tra dung duong full-text.
         for before, after in (("S0013", "C++"), ("S0017", ".NET")):
@@ -68,12 +68,12 @@ def corpus(fresh_db_url, kb_mini):
             UPDATE jd_criterion SET fields = jsonb_set(fields, '{options}', '[{"raw_term": "Java"}]')
             WHERE jd_id = 'raw-java' AND type = 'skill_group'
             """)
-        yield db, cfg, ids
+        yield db, settings, ids
 
 
 def test_jd_branches_are_deterministic_and_persist(corpus, kb_mini):
-    db, cfg, ids = corpus
-    args = db, cfg, kb_mini, "backend"
+    db, settings, ids = corpus
+    args = db, settings, kb_mini, "backend"
     first = retrieve_jd_to_cvs(*args, views=["dense"])
     second = retrieve_jd_to_cvs(*args, persist=False, exclude_cv_ids=["not-a-uuid"])
     assert first.candidates == second.candidates
@@ -89,7 +89,7 @@ def test_jd_branches_are_deterministic_and_persist(corpus, kb_mini):
     assert by_id[ids["listed"]]["score_skill"] == pytest.approx(0.6 / 4)
     assert by_id[ids["negated"]]["rank_skill"] is None
     assert by_id[ids["js"]]["rank_skill"] is None
-    raw_java = retrieve_jd_to_cvs(db, cfg, kb_mini, "raw-java", persist=False)
+    raw_java = retrieve_jd_to_cvs(db, settings, kb_mini, "raw-java", persist=False)
     assert next(row for row in raw_java.candidates if row["item_id"] == ids["js"])["rank_skill"] is None
     assert db.execute("SELECT count(*) AS n FROM match_run").fetchone()["n"] == 1
     stored = db.execute("SELECT config_hash, config_json FROM match_run WHERE run_id = %s",
@@ -105,12 +105,12 @@ def test_jd_branches_are_deterministic_and_persist(corpus, kb_mini):
 
 
 def test_applicant_bypass_versions_and_missing_filters(corpus, kb_mini):
-    db, cfg, ids = corpus
+    db, settings, ids = corpus
     db.execute("UPDATE cv SET pipeline_version = 'older' WHERE cv_id = %s", (ids["js"],))
     db.execute("UPDATE cv SET is_latest = false WHERE cv_id = %s", (ids["negated"],))
     db.execute("UPDATE cv SET status = 'deleted' WHERE cv_id = %s", (ids["child"],))
     db.execute("UPDATE cv SET raw_json = raw_json || '{\"searchable\": false}' WHERE cv_id = %s", (ids["raw"],))
-    args = db, cfg, kb_mini, "backend"
+    args = db, settings, kb_mini, "backend"
     bypass = retrieve_jd_to_cvs(*args, mode="applicant", include_cv_ids=list(ids.values()), K=1,
                                 exclude_cv_ids=[ids["listed"]])
     assert [row["item_id"] for row in bypass.candidates] == sorted(
@@ -126,8 +126,8 @@ def test_applicant_bypass_versions_and_missing_filters(corpus, kb_mini):
 
 
 def test_reverse_and_parallel_semantic_backfill(corpus, kb_mini, fresh_db_url):
-    db, cfg, ids = corpus
-    args = db, cfg, kb_mini, ids["raw"]
+    db, settings, ids = corpus
+    args = db, settings, kb_mini, ids["raw"]
     assert not retrieve_cv_to_jds(*args, persist=False).candidates
     db.execute("UPDATE cv SET recommendable = true WHERE cv_id = %s", (ids["raw"],))
     reverse = retrieve_cv_to_jds(*args, hard_filters={"work_mode": "hybrid"})
@@ -143,15 +143,15 @@ def test_reverse_and_parallel_semantic_backfill(corpus, kb_mini, fresh_db_url):
 
         @contextmanager
         def connection(self):
-            with connect(fresh_db_url) as conn:
-                yield conn
+            with connect(fresh_db_url) as db_connection:
+                yield db_connection
 
-    settings = cfg.model_dump()
-    settings["retrieve"]["modes"]["sourcing"]["L"] = 1
-    settings["retrieve"]["semantic"]["exact_below"] = 0
-    cfg = type(cfg).model_validate(settings)
-    parallel = retrieve_jd_to_cvs(Pool(), cfg, kb_mini, "backend", K=6, persist=False)
-    sequential = retrieve_jd_to_cvs(db, cfg, kb_mini, "backend", K=6, persist=False)
+    raw_settings = settings.model_dump()
+    raw_settings["retrieve"]["modes"]["sourcing"]["L"] = 1
+    raw_settings["retrieve"]["semantic"]["exact_below"] = 0
+    settings = type(settings).model_validate(raw_settings)
+    parallel = retrieve_jd_to_cvs(Pool(), settings, kb_mini, "backend", K=6, persist=False)
+    sequential = retrieve_jd_to_cvs(db, settings, kb_mini, "backend", K=6, persist=False)
     assert parallel.candidates == sequential.candidates
     assert len(parallel.candidates) == 6
     assert parallel.branch_stats["sem"]["backfill"]
@@ -160,13 +160,13 @@ def test_reverse_and_parallel_semantic_backfill(corpus, kb_mini, fresh_db_url):
 
 def test_role_score_uses_target_range_both_directions(corpus, kb_mini):
     """M12 D-2: diem Role = rel x fit theo khoang muc tieu, giong nhau o hai chieu."""
-    db, cfg, ids = corpus
+    db, settings, ids = corpus
     # "role": Java Developer 2021-01..2023-12 = 36 thang Backend. JD khong nam / cap bac -> bao hoa 24 thang -> 1,0.
-    jd_side = {r["item_id"]: r for r in retrieve_jd_to_cvs(db, cfg, kb_mini, "backend", persist=False).candidates}
+    jd_side = {r["item_id"]: r for r in retrieve_jd_to_cvs(db, settings, kb_mini, "backend", persist=False).candidates}
     assert jd_side[ids["role"]]["score_role"] == pytest.approx(1.0)
     db.execute("UPDATE jd_meta SET min_years = 5 WHERE jd_id = 'backend'")   # [60, 96] -> 36 / 60
-    jd_side = {r["item_id"]: r for r in retrieve_jd_to_cvs(db, cfg, kb_mini, "backend", persist=False).candidates}
+    jd_side = {r["item_id"]: r for r in retrieve_jd_to_cvs(db, settings, kb_mini, "backend", persist=False).candidates}
     assert jd_side[ids["role"]]["score_role"] == pytest.approx(0.6)
     db.execute("UPDATE cv SET recommendable = true WHERE cv_id = %s", (ids["role"],))
-    cv_side = {r["item_id"]: r for r in retrieve_cv_to_jds(db, cfg, kb_mini, ids["role"], persist=False).candidates}
+    cv_side = {r["item_id"]: r for r in retrieve_cv_to_jds(db, settings, kb_mini, ids["role"], persist=False).candidates}
     assert cv_side["backend"]["score_role"] == pytest.approx(0.6)

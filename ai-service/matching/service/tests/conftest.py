@@ -31,16 +31,16 @@ def fresh_db_url():
     if not _db_reachable(base):
         pytest.skip(f"khong ket noi duoc Postgres ({base}); chay `docker compose up -d`")
     name = f"cvmatch_test_{uuid.uuid4().hex[:8]}"
-    with psycopg.connect(base, autocommit=True) as conn:
-        conn.execute(f'CREATE DATABASE "{name}"')
+    with psycopg.connect(base, autocommit=True) as db_connection:
+        db_connection.execute(f'CREATE DATABASE "{name}"')
     params = conninfo_to_dict(base)
     params["dbname"] = name
     url = make_conninfo(**params)
     try:
         yield url
     finally:
-        with psycopg.connect(base, autocommit=True) as conn:
-            conn.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+        with psycopg.connect(base, autocommit=True) as db_connection:
+            db_connection.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
 
 
 @pytest.fixture(autouse=True)

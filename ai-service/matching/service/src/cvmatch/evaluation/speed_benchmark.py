@@ -22,14 +22,14 @@ class BenchRow:
 
 def run_bench(svc, *, sizes: list[int], jd_id: str | None = None, seed: int = 0) -> list[BenchRow]:
     rng = random.Random(seed)
-    with svc.connect() as conn:
-        cvs = [str(r["cv_id"]) for r in conn.execute(
+    with svc.connect() as db_connection:
+        cvs = [str(r["cv_id"]) for r in db_connection.execute(
             "SELECT cv_id FROM cv WHERE is_latest AND status = 'active' AND ontology_version = %s"
             " AND pipeline_version = %s AND embed_model = %s ORDER BY cv_id",
-            (svc.cfg.ontology_version, svc.cfg.prep.version, svc.encoder.key()))]
-        jds = [r["jd_id"] for r in conn.execute(
+            (svc.settings.ontology_version, svc.settings.prep.version, svc.encoder.key()))]
+        jds = [r["jd_id"] for r in db_connection.execute(
             "SELECT DISTINCT jd_id FROM jd WHERE is_latest AND status = 'open' AND ontology_version = %s"
-            " AND pipeline_version = %s ORDER BY jd_id", (svc.cfg.ontology_version, svc.cfg.prep.version))]
+            " AND pipeline_version = %s ORDER BY jd_id", (svc.settings.ontology_version, svc.settings.prep.version))]
     if not cvs or not jds:
         raise RuntimeError("DB khong co CV / JD cua bo khoa phien ban dang dung (can reprocess?)")
     jd_id = jd_id or jds[0]
@@ -82,30 +82,30 @@ def run_m11(args):
     if not args.url or not args.data_dir or args.samples < 1 or args.fake_encoder:
         raise ValueError("--m11 requires --url, --data-dir, positive --samples and stored real vectors")
     torch.set_num_threads(args.threads or 4)
-    cfg = load_config(args.config_dir)
-    with connect(args.kb_url or DEFAULT_DB_URL) as conn:
-        snapshot = load_snapshot_db(conn, cfg.ontology_version)
+    settings = load_config(args.config_dir)
+    with connect(args.kb_url or DEFAULT_DB_URL) as db_connection:
+        snapshot = load_snapshot_db(db_connection, settings.ontology_version)
     split = json.loads((Path(args.data_dir) / "split.json").read_text(encoding="utf-8"))
     randomizer = random.Random(42)
-    with connect(args.url) as conn, benchmark_pool(args.url) as pool:
+    with connect(args.url) as db_connection, benchmark_pool(args.url) as pool:
         locked = test_jds(split)
-        jd_ids = [r["jd_id"] for r in conn.execute("""
+        jd_ids = [r["jd_id"] for r in db_connection.execute("""
             SELECT jd_id FROM jd WHERE is_latest AND coalesce(raw_json->>'source_id', jd_id) = ANY(%s)
             ORDER BY jd_id
         """, (list(locked),))]
         if len(jd_ids) != len(locked) or args.samples > len(jd_ids):
             raise ValueError("Missing locked JDs or --samples exceeds the test set size")
         jd_ids = randomizer.sample(jd_ids, args.samples)
-        cvs = [r["cv_id"] for r in conn.execute("""
+        cvs = [r["cv_id"] for r in db_connection.execute("""
             SELECT cv_id::text FROM cv WHERE is_latest AND raw_json->>'source_id' IS NOT NULL ORDER BY cv_id
         """)]
-        storage = conn.execute("""
+        storage = db_connection.execute("""
             SELECT pg_total_relation_size('cv_span_tokens') AS bytes,
                    count(*) AS blocks, count(DISTINCT cv_id) AS cvs, max(c.relpersistence::text) AS persistence
             FROM cv_span_tokens
             CROSS JOIN pg_class c WHERE c.oid='cv_span_tokens'::regclass
         """).fetchone()
-        count = conn.execute("SELECT count(*) AS n FROM cv WHERE is_latest AND status='active'").fetchone()["n"]
+        count = db_connection.execute("SELECT count(*) AS n FROM cv WHERE is_latest AND status='active'").fetchone()["n"]
         if count != 300_000:
             raise ValueError(f"--m11 expects 300,000 active CVs, found {count:,}")
         if storage["cvs"] < count * .9:
@@ -113,7 +113,7 @@ def run_m11(args):
 
         def retrieval(backend, jd):
             start = time.perf_counter()
-            result = retrieve_jd_to_cvs(backend, cfg, snapshot, jd, K=200, persist=False)
+            result = retrieve_jd_to_cvs(backend, settings, snapshot, jd, K=200, persist=False)
             if result.n_pool != count or len(result.candidates) != 200:
                 raise ValueError(f"Incomplete retrieval for {jd}: {result.n_pool}/{len(result.candidates)}")
             return (time.perf_counter() - start,
@@ -122,11 +122,11 @@ def run_m11(args):
 
         for jd in jd_ids[:3]:
             retrieval(pool, jd)
-            retrieval(conn, jd)
+            retrieval(db_connection, jd)
         retrieved = {"song song": [], "tuần tự": []}
         for jd in jd_ids:
             retrieved["song song"].append(retrieval(pool, jd))
-            retrieved["tuần tự"].append(retrieval(conn, jd))
+            retrieved["tuần tự"].append(retrieval(db_connection, jd))
         print(f"Retrieval p95 parallel {p95([r[0] for r in retrieved['song song']]):.3f}s", flush=True)
 
         # Use full synthetic-dataset records for realistic CV facts, inside the
@@ -134,17 +134,17 @@ def run_m11(args):
         pools = [randomizer.sample(cvs, 200) for _ in jd_ids]
         runs = {}
         for device in ("cpu", "cuda") if torch.cuda.is_available() else ("cpu",):
-            rerank_jd_to_cvs(conn, cfg, snapshot, jd_ids[0], cv_ids=pools[0], N=30, persist=False,
-                             ref_ym="2026-12", bertscore_device=device)
+            rerank_jd_to_cvs(db_connection, settings, snapshot, jd_ids[0], cv_ids=pools[0], N=30, persist=False,
+                             reference_month="2026-12", bertscore_device=device)
             runs[device] = []
             for jd, cv_ids in zip(jd_ids, pools):
-                result = rerank_jd_to_cvs(conn, cfg, snapshot, jd, cv_ids=cv_ids, N=30, persist=False,
-                                          ref_ym="2026-12", bertscore_device=device)
+                result = rerank_jd_to_cvs(db_connection, settings, snapshot, jd, cv_ids=cv_ids, N=30, persist=False,
+                                          reference_month="2026-12", bertscore_device=device)
                 if result.degraded or len(result.results) != 200:
                     raise ValueError(f"Incomplete {device} rerank for {jd}: {result.degraded}")
                 runs[device].append(result.timings)
             print(f"Rerank p95 {device} {p95([r['total'] for r in runs[device]]):.3f}s", flush=True)
-        updates = m11_update(conn, pool, cfg, snapshot, jd_ids[0])
+        updates = m11_update(db_connection, pool, settings, snapshot, jd_ids[0])
 
     out = Path(args.out)
     raw = out.with_name(f"{out.stem}.samples.json")
@@ -156,7 +156,7 @@ def run_m11(args):
         f"Đo {len(jd_ids)} JD test khoá, seed 42, K = 200, một truy vấn tại một thời điểm. "
         f"PyTorch {torch.get_num_threads()} luồng, OMP_NUM_THREADS={os.getenv('OMP_NUM_THREADS', 'mặc định')}. "
         f"GPU {torch.cuda.get_device_name() if torch.cuda.is_available() else 'không khả dụng'}.",
-        f"Config hash `{cfg.config_hash()}`. Số liệu thô trong `{raw.name}`.", "",
+        f"Config hash `{settings.config_hash()}`. Số liệu thô trong `{raw.name}`.", "",
         "Kho benchmark riêng sao theo phân bố Role, Skill và từ khoá của 1.200 CV gốc. "
         "Các vector tài liệu sao có nhiễu Gaussian theo seed và vẫn dùng HNSW m=16, ef_construction=200. "
         "Token tổng hợp là ma trận fp16 ngẫu nhiên chuẩn L2, nén zstd, lấy số span và số token theo mẫu gốc. "
@@ -219,18 +219,18 @@ def benchmark_pool(url):
 
         @contextmanager
         def connection(self):
-            conn = available.pop()
+            db_connection = available.pop()
             try:
-                yield conn
+                yield db_connection
             finally:
-                available.append(conn)
+                available.append(db_connection)
 
     with ExitStack() as stack:
         available = [stack.enter_context(connect(url)) for _ in range(Pool.max_size)]
         yield Pool()
 
 
-def m11_update(conn, pool, cfg, snapshot, jd_id):
+def m11_update(db_connection, pool, settings, snapshot, jd_id):
     from uuid import uuid4
 
     import numpy as np
@@ -245,22 +245,22 @@ def m11_update(conn, pool, cfg, snapshot, jd_id):
     from cvmatch.stage3_score_and_rank.rank_candidates import _token_rev
     from cvmatch.stage2_find_candidates.find_candidates import retrieve_jd_to_cvs
 
-    ctx = CvContext.create(cfg, snapshot, hmac_key=uuid4().hex, ingest_ym="2026-12")
+    context = CvContext.create(settings, snapshot, hmac_key=uuid4().hex, ingest_ym="2026-12")
     raw, _ = make_cv(0, random.Random(42), role="java", level_idx=3)
     raw["email"] = f"m11-{uuid4().hex}@example.com"
     rng = np.random.default_rng(42)
-    key = cfg.models.embed.key
+    key = settings.models.embed.key
     candidate_ids = []
     updates = []
     try:
         for version in range(1, 12):
-            record = build_cv_record({**raw, "summary": f"Kinh nghiệm phát triển phiên bản {version}."}, ctx)
+            record = build_cv_record({**raw, "summary": f"Kinh nghiệm phát triển phiên bản {version}."}, context)
             record.version = version
             record.unknown_skills = []
             record.vectors = {"embed_model": key, "doc_dense": rng.normal(size=1024).astype(np.float16)}
-            record.token_model_rev = _token_rev(cfg, key)
+            record.token_model_rev = _token_rev(settings, key)
             record.span_tokens = []
-            for span_id, text in span_texts(record, cfg):
+            for span_id, text in span_texts(record, settings):
                 words = text.split()
                 matrix = rng.normal(size=(len(words), 1024)).astype(np.float32)
                 matrix /= np.linalg.norm(matrix, axis=1, keepdims=True)
@@ -269,15 +269,15 @@ def m11_update(conn, pool, cfg, snapshot, jd_id):
                                                     emb=blob))
             candidate_ids.append(record.cv_id)
             start = time.perf_counter()
-            write_cv(conn, record)
+            write_cv(db_connection, record)
             duration = time.perf_counter() - start
             if version > 1:
-                result = retrieve_jd_to_cvs(pool, cfg, snapshot, jd_id, K=2, include_cv_ids=candidate_ids[-2:],
+                result = retrieve_jd_to_cvs(pool, settings, snapshot, jd_id, K=2, include_cv_ids=candidate_ids[-2:],
                                             persist=False)
                 updates.append({"seconds": duration, "visible": result.n_pool == 1
                                 and [c["item_id"] for c in result.candidates] == [record.cv_id]})
     finally:
-        with conn.transaction():
-            conn.execute("DELETE FROM cv WHERE cv_id=ANY(%s::uuid[])", (candidate_ids,))
-            conn.execute("DELETE FROM ingest_log WHERE entity='cv' AND entity_id=ANY(%s)", (candidate_ids,))
+        with db_connection.transaction():
+            db_connection.execute("DELETE FROM cv WHERE cv_id=ANY(%s::uuid[])", (candidate_ids,))
+            db_connection.execute("DELETE FROM ingest_log WHERE entity='cv' AND entity_id=ANY(%s)", (candidate_ids,))
     return updates

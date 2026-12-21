@@ -20,14 +20,14 @@ FIX = Path(__file__).resolve().parents[1] / "fixtures" / "jd_criteria"
 
 def test_ingest_jd_v2_tables(fresh_db_url, kb_mini):
     migrate(fresh_db_url)
-    cfg = load_config()
-    ctx = CvContext.create(cfg, kb_mini, hmac_key="test")
+    settings = load_config()
+    context = CvContext.create(settings, kb_mini, hmac_key="test")
     enc = FakeEncoder(key="fake-bge-m3@5617a9f61b")
     raw = json.loads((FIX / "jd_crit_02_payment_backend.json").read_text(encoding="utf-8"))
     raw.pop("skills")   # M12 D-1: chi JD khong co `skills` moi doan nhom OR tu cau yeu cau
-    expected = build_jd_record(raw, ctx)
+    expected = build_jd_record(raw, context)
     with connect(fresh_db_url) as db:
-        outcome = JdIngestor(db, ctx, enc).ingest_one(raw)
+        outcome = JdIngestor(db, context, enc).ingest_one(raw)
         assert outcome.status == "ok", outcome.detail
         key = (outcome.jd_id, outcome.version)
         query = db.execute("SELECT target_groups, query_text FROM jd_query WHERE jd_id = %s AND version = %s",
@@ -53,5 +53,5 @@ def test_ingest_jd_v2_tables(fresh_db_url, kb_mini):
             assert unpack(t["n_tokens"], t["tokens_json"], t["emb"]).emb.shape == (t["n_tokens"], 1024)
 
         vec = db.execute("SELECT dense FROM jd_vector WHERE jd_id = %s AND version = %s", key).fetchone()
-        q = enc.encode([expected.query_text_v2], max_tokens=cfg.retrieve.semantic.max_tokens)
+        q = enc.encode([expected.query_text_v2], max_tokens=settings.retrieve.semantic.max_tokens)
         np.testing.assert_array_equal(vec["dense"].to_numpy(), q.dense[0].astype(np.float16))

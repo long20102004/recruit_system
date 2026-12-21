@@ -5,19 +5,19 @@ from cvmatch.shared.settings import load_config
 
 
 def test_default_config_loads_with_design_values():
-    cfg = load_config()
+    settings = load_config()
     # 11 muc 1.1
-    assert cfg.prep.ev.in_description == 1.0
-    assert cfg.prep.ev.in_technologies == 0.8
-    assert cfg.prep.ev.listed_only == 0.6
-    assert (cfg.prep.w_imp.core, cfg.prep.w_imp.medium, cfg.prep.w_imp.minor) == (1.0, 0.7, 0.4)
-    assert cfg.prep.bullet.min_words == 4
-    assert cfg.retrieve.version == "retrieve-2.1"
-    assert cfg.retrieve.modes.sourcing.K == 200
-    assert cfg.retrieve.modes.applicant.bypass_max == 300
-    assert cfg.retrieve.fusion.k == 60
-    assert cfg.rerank.version == "rr-4.0"
-    assert cfg.rerank.ranker.model_rev == "6.0"
+    assert settings.prep.ev.in_description == 1.0
+    assert settings.prep.ev.in_technologies == 0.8
+    assert settings.prep.ev.listed_only == 0.6
+    assert (settings.prep.w_imp.core, settings.prep.w_imp.medium, settings.prep.w_imp.minor) == (1.0, 0.7, 0.4)
+    assert settings.prep.bullet.min_words == 4
+    assert settings.retrieve.version == "retrieve-2.1"
+    assert settings.retrieve.modes.sourcing.K == 200
+    assert settings.retrieve.modes.applicant.bypass_max == 300
+    assert settings.retrieve.fusion.k == 60
+    assert settings.rerank.version == "rr-4.0"
+    assert settings.rerank.ranker.model_rev == "6.0"
 
 
 def test_legacy_config_keys_rejected():
@@ -26,8 +26,8 @@ def test_legacy_config_keys_rejected():
 
 
 def test_bertscore_config_key():
-    cfg = load_config()
-    key = cfg.bertscore.key()
+    settings = load_config()
+    key = settings.bertscore.key()
     # mau thiet ke 00 muc 3.4 + co doi alias, dau vao, kieu so
     assert key == "bge-m3@5617a9f61b/L24/noidf/norescale/2048/mask1/alias1/text_raw/fp32"
     assert key.startswith("bge-m3@5617a9f61b/L24/noidf/norescale/2048/mask1")
@@ -54,6 +54,6 @@ def test_device_env_override(monkeypatch):
 
 
 def test_pattern_files_exist():
-    cfg = load_config()
+    settings = load_config()
     for name in ("negation", "coursework", "generic_resp", "injection", "locations"):
-        assert cfg.pattern_path(name).is_file(), name
+        assert settings.pattern_path(name).is_file(), name

@@ -72,15 +72,15 @@ def parse_years(text: str, *, bare: bool = False) -> tuple[float | None, float |
     return (span[0], span[1]) if span else (None, None)
 
 
-def classify(text_norm: str, ctx: PrepContext) -> str:
+def classify(text_norm: str, context: PrepContext) -> str:
     if _YEARS_KIND_RE.search(text_norm) or _RANGE_RE.search(text_norm):
         return "years"
     if _DEGREE_RE.search(text_norm):
         return "degree"
     if _LANG_RE.search(text_norm):
         return "language"
-    matches = ctx.matcher.find(text_norm)
-    tech = [mt for mt in matches if ctx.snapshot.skills[mt.skill_id].type == "technology"]
+    matches = context.matcher.find(text_norm)
+    tech = [mt for mt in matches if context.snapshot.skills[mt.skill_id].type == "technology"]
     if tech:
         rest = text_norm
         for mt in sorted(tech, key=lambda x: x.start, reverse=True):
@@ -90,8 +90,8 @@ def classify(text_norm: str, ctx: PrepContext) -> str:
     return "text"
 
 
-def _level_alias(text, ctx: PrepContext, *, word: bool = False) -> int | None:
-    aliases = ctx.cfg.prep.level_aliases
+def _level_alias(text, context: PrepContext, *, word: bool = False) -> int | None:
+    aliases = context.settings.prep.level_aliases
     folded = normalize(str(text or "")).strip()
     if not word:
         return aliases.get(folded)
@@ -101,18 +101,18 @@ def _level_alias(text, ctx: PrepContext, *, word: bool = False) -> int | None:
     return None
 
 
-def step_b05(rec: JdRecord, ctx: PrepContext) -> JdRecord:
-    raw, norm = rec.raw_json, rec.norm_json or {}
+def step_b05(record: JdRecord, context: PrepContext) -> JdRecord:
+    raw, norm = record.raw_json, record.norm_json or {}
     items = []
     for line in raw.get("requirements") or []:
         text_raw = to_raw(line, keep_newlines=False)
         if not text_raw:
             continue
         text = normalize(text_raw)
-        items.append(RequirementItem(idx=len(items), text=text, text_raw=text_raw, kind=classify(text, ctx)))
-    rec.requirement_items = items
+        items.append(RequirementItem(idx=len(items), text=text, text_raw=text_raw, kind=classify(text, context)))
+    record.requirement_items = items
 
-    meta = rec.meta
+    meta = record.meta
     meta.location = norm.get("location") if raw.get("location") else None
     meta.work_mode = norm.get("work_mode") or None
     meta.min_years, meta.max_years = raw.get("min_years"), raw.get("max_years")
@@ -125,15 +125,15 @@ def step_b05(rec: JdRecord, ctx: PrepContext) -> JdRecord:
                 meta.min_years = lo
             if meta.max_years is None and hi is not None:
                 meta.max_years = hi
-    level, role, _ = ctx.lookup.parse_title(raw.get("title"))
+    level, role, _ = context.lookup.parse_title(raw.get("title"))
     # M12 D-2: cap bac gui rieng truoc, chuc danh sau; alias ngoai KB (prep.level_aliases) cho ca hai
-    explicit = _level_alias(raw.get("level"), ctx) if raw.get("level") else None
+    explicit = _level_alias(raw.get("level"), context) if raw.get("level") else None
     if raw.get("level") and explicit is None:
-        explicit, _ = ctx.lookup.split_title(raw["level"])
+        explicit, _ = context.lookup.split_title(raw["level"])
     if explicit is not None:
         level = explicit
     elif level is None:
-        level = _level_alias(raw.get("title"), ctx, word=True)
+        level = _level_alias(raw.get("title"), context, word=True)
     meta.level_rank = level
     meta.role_group = raw.get("role_group") or role
 
@@ -144,8 +144,8 @@ def step_b05(rec: JdRecord, ctx: PrepContext) -> JdRecord:
         degree_lines = [it.text for it in items if it.kind == "degree"]
         if degree_lines:
             meta.edu_required = "it_related" if any(_IT_MAJOR_RE.search(t) for t in degree_lines) else "any_degree"
-    _credentials(rec, ctx, [it.text_raw for it in items])
-    return rec
+    _credentials(record, context, [it.text_raw for it in items])
+    return record
 
 
 def _as_lines(v) -> list[str]:
@@ -154,24 +154,24 @@ def _as_lines(v) -> list[str]:
     return [str(x) for x in v] if isinstance(v, list) else [str(v)]
 
 
-def _credentials(rec: JdRecord, ctx: PrepContext, lines: list[str]) -> None:
+def _credentials(record: JdRecord, context: PrepContext, lines: list[str]) -> None:
     """S09: truong uu tien, GPA toi thieu, ngoai ngu. Truong rieng cua JD duoc uu tien hon dong yeu cau."""
-    raw, meta = rec.raw_json, rec.meta
-    if ctx.schools is not None:
+    raw, meta = record.raw_json, record.meta
+    if context.schools is not None:
         # Phia JD khong mo rong truong sang nhom: "Bách khoa Hà Nội" chi la hust. Dong yeu cau tu do chi doc khi co tu
         # ngu canh truong hoc ("Kinh nghiệm lĩnh vực bưu chính viễn thông" khong phai "ưu tiên PTIT").
         explicit = _as_lines(raw.get("school_required"))
         tags: list[str] = []
         for line in explicit or [x for x in lines if school_context(x)]:
-            if line.strip() in ctx.schools.names:          # gui thang ma truong / nhom, vd "hust"
+            if line.strip() in context.schools.names:          # gui thang ma truong / nhom, vd "hust"
                 tags.append(line.strip())
-            tags += ctx.schools.tags(line, expand_groups=False)
+            tags += context.schools.tags(line, expand_groups=False)
         meta.school_tags = list(dict.fromkeys(tags)) or None
         g = raw.get("gpa_min")
         gpa = parse_gpa(g) if g not in (None, "") else next(
             (x for x in (gpa_requirement(line) for line in lines) if x), None)
         meta.gpa_min, meta.gpa_min_scale = gpa if gpa else (None, None)
-    if ctx.language_tests is not None:
+    if context.language_tests is not None:
         req = language_requirements(_as_lines(raw.get("language_required")) or
-                                    [line for line in lines if ctx.language_tests.scores(line)], ctx.language_tests)
+                                    [line for line in lines if context.language_tests.scores(line)], context.language_tests)
         meta.lang_req = req or None

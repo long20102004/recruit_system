@@ -25,19 +25,19 @@ CV_TABLES = ("cv", "cv_meta", "cv_experience", "cv_education", "cv_skill", "cv_b
 @pytest.fixture()
 def db(fresh_db_url):
     migrate(fresh_db_url)
-    with connect(fresh_db_url) as conn:
-        yield conn
+    with connect(fresh_db_url) as db_connection:
+        yield db_connection
 
 
 @pytest.fixture()
 def ingestor(db):
-    ctx = CvContext.create(load_config(), KBSnapshot.from_dir(FIX / "kb_mini"),
+    context = CvContext.create(load_config(), KBSnapshot.from_dir(FIX / "kb_mini"),
                            hmac_key="k", ingest_ym="2026-11")
-    return CvIngestor(db, ctx, FakeEncoder(key="fake-bge-m3@5617a9f61b"))
+    return CvIngestor(db, context, FakeEncoder(key="fake-bge-m3@5617a9f61b"))
 
 
-def counts(conn):
-    return {t: conn.execute(f"SELECT count(*) AS n FROM {t}").fetchone()["n"] for t in CV_TABLES}
+def counts(db_connection):
+    return {t: db_connection.execute(f"SELECT count(*) AS n FROM {t}").fetchone()["n"] for t in CV_TABLES}
 
 
 def test_ingest_sample_fills_all_tables(db, ingestor):
@@ -178,8 +178,8 @@ def test_cli_ingest_dir(fresh_db_url, tmp_path, monkeypatch):
     rc = main(["ingest", "cv", str(tmp_path), "--kb-dir", str(FIX / "kb_mini"), "--fake-encoder",
                "--url", fresh_db_url, "--ingest-ym", "2026-11"])
     assert rc == 1  # co mot file invalid
-    with connect(fresh_db_url) as conn:
-        st = sorted(r["status"] for r in conn.execute("SELECT status FROM ingest_log"))
+    with connect(fresh_db_url) as db_connection:
+        st = sorted(r["status"] for r in db_connection.execute("SELECT status FROM ingest_log"))
     assert st == ["invalid", "ok"]
 
 
@@ -188,10 +188,10 @@ def _built(ingestor, raw):
     from cvmatch.stage1_prepare_documents.cv.step09_embed import embed_records
     from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
 
-    ingestor.ctx.dedup = None
-    rec = build_cv_record(raw, ingestor.ctx)
-    embed_records([rec], FE(), cfg=ingestor.ctx.cfg, matcher=ingestor.ctx.matcher)
-    return rec
+    ingestor.context.dedup = None
+    record = build_cv_record(raw, ingestor.context)
+    embed_records([record], FE(), settings=ingestor.context.settings, matcher=ingestor.context.matcher)
+    return record
 
 
 def test_write_cvs_batch_is_atomic(db, ingestor):
@@ -227,7 +227,7 @@ def test_unknown_skill_counted_across_batch(db, ingestor):
 def test_committed_visible_to_other_connection_before_close(fresh_db_url):
     """Hoi quy: A11 phai COMMIT that (khong phai savepoint trong giao dich ngam do SELECT mo)."""
     migrate(fresh_db_url)
-    ctx = CvContext.create(load_config(), KBSnapshot.from_dir(FIX / "kb_mini"), hmac_key="k", ingest_ym="2026-11")
+    context = CvContext.create(load_config(), KBSnapshot.from_dir(FIX / "kb_mini"), hmac_key="k", ingest_ym="2026-11")
     seen = []
 
     def check(ev):
@@ -236,8 +236,8 @@ def test_committed_visible_to_other_connection_before_close(fresh_db_url):
 
     events.on("cv_committed", check)
     try:
-        with connect(fresh_db_url) as conn:
-            CvIngestor(conn, ctx, FakeEncoder()).ingest_many([("a", copy.deepcopy(SAMPLE))])
+        with connect(fresh_db_url) as db_connection:
+            CvIngestor(db_connection, context, FakeEncoder()).ingest_many([("a", copy.deepcopy(SAMPLE))])
             assert seen == [1]
     finally:
         events.off("cv_committed", check)

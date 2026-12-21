@@ -99,7 +99,7 @@ class KBSnapshot:
         dist = {(r["group_a"], r["group_b"], r["method"]): float(r["m"]) for r in rows["role_distance"]}
         majors = {normalize(r["major_alias"]): r["group"] for r in rows["major_group"]}
         amb = {normalize(r["alias"]): tuple(r.get("candidates") or ()) for r in rows["ambiguous_aliases"]}
-        snap = cls(
+        kb_snapshot = cls(
             ontology_version=manifest["ontology_version"],
             skills=skills,
             title_map=title_map,
@@ -109,8 +109,8 @@ class KBSnapshot:
             ambiguous=amb,
             manifest=manifest,
         )
-        snap.alias_map()  # kiem alias trung ngay khi nap (03: "dung, khong nap KB do")
-        return snap
+        kb_snapshot.alias_map()  # kiem alias trung ngay khi nap (03: "dung, khong nap KB do")
+        return kb_snapshot
 
 
 def _read_jsonl(path: Path) -> list[dict]:

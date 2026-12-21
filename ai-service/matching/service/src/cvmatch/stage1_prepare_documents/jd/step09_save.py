@@ -18,47 +18,47 @@ HINTS = {
 }
 
 
-def compute_warnings(rec: JdRecord, ctx: PrepContext) -> list[dict]:
-    w = _warnings(rec, ctx)
+def compute_warnings(record: JdRecord, context: PrepContext) -> list[dict]:
+    w = _warnings(record, context)
     for x in w:
         x.setdefault("hint", HINTS.get(x["code"]))
     return w
 
 
-def _warnings(rec: JdRecord, ctx: PrepContext) -> list[dict]:
+def _warnings(record: JdRecord, context: PrepContext) -> list[dict]:
     w = []
-    if not any(s.required for s in rec.skills_found):
+    if not any(s.required for s in record.skills_found):
         w.append({"code": "no_required_skill",
                   "message": "JD không có kỹ năng bắt buộc nào gắn được mã: góc nhìn kỹ năng sẽ không dùng được"})
-    if not any(not r.is_generic for r in rec.responsibilities):
+    if not any(not r.is_generic for r in record.responsibilities):
         w.append({"code": "no_responsibility",
                   "message": "JD không có trách nhiệm cụ thể (hoặc toàn bộ là chung chung)"})
-    n_words = len((rec.query_text or "").split())
-    if n_words < ctx.cfg.prep.jd.min_query_words:
+    n_words = len((record.query_text or "").split())
+    if n_words < context.settings.prep.jd.min_query_words:
         w.append({"code": "short_query", "message": f"Văn bản truy vấn chỉ {n_words} từ: chất lượng match thấp"})
-    if rec.n_skill_items:
-        ratio = len(rec.unknown_skills) / rec.n_skill_items
-        if ratio > ctx.cfg.prep.unknown_skill.warn_ratio:
+    if record.n_skill_items:
+        ratio = len(record.unknown_skills) / record.n_skill_items
+        if ratio > context.settings.prep.unknown_skill.warn_ratio:
             w.append({"code": "many_unmapped_skills",
                       "message": f"{ratio:.0%} kỹ năng không gắn được mã: KB có thể thiếu kỹ năng của mảng này"})
     return w
 
 
-def write_jd(conn: psycopg.Connection, rec: JdRecord, *, duration_ms: int | None = None) -> None:
-    v = rec.vectors
+def write_jd(db_connection: psycopg.Connection, record: JdRecord, *, duration_ms: int | None = None) -> None:
+    v = record.vectors
     if v is None:
         raise ValueError("JdRecord chua co vector (B7)")
-    key = (rec.jd_id, rec.version)
-    with transaction(conn) as cur:
+    key = (record.jd_id, record.version)
+    with transaction(db_connection) as cur:
         cur.execute("UPDATE jd SET is_latest = false, updated_at = now() WHERE jd_id = %s AND is_latest",
-                    (rec.jd_id,))
+                    (record.jd_id,))
         cur.execute(
             "INSERT INTO jd(jd_id, version, is_latest, status, raw_json, norm_json, query_text, warnings,"
             " ontology_version, pipeline_version, embed_model)"
             " VALUES (%s, %s, true, %s, %s, %s, %s, %s, %s, %s, %s)",
-            (*key, rec.status, jsonb(rec.raw_json), jsonb(rec.norm_json), rec.query_text,
-             jsonb(rec.warnings), rec.ontology_version, rec.pipeline_version, v["embed_model"]))
-        m = rec.meta
+            (*key, record.status, jsonb(record.raw_json), jsonb(record.norm_json), record.query_text,
+             jsonb(record.warnings), record.ontology_version, record.pipeline_version, v["embed_model"]))
+        m = record.meta
         cur.execute(
             "INSERT INTO jd_meta(jd_id, version, location, work_mode, min_years, max_years, level_rank,"
             " role_group, edu_required, school_tags, gpa_min, gpa_min_scale, lang_req)"
@@ -67,34 +67,34 @@ def write_jd(conn: psycopg.Connection, rec: JdRecord, *, duration_ms: int | None
              m.edu_required, m.school_tags, m.gpa_min, m.gpa_min_scale,
              jsonb(m.lang_req) if m.lang_req is not None else None))
         insert_rows(cur, "jd_requirement_item", ("jd_id", "version", "idx", "text", "text_raw", "kind"),
-                    [(*key, r.idx, r.text, r.text_raw, r.kind) for r in rec.requirement_items])
+                    [(*key, r.idx, r.text, r.text_raw, r.kind) for r in record.requirement_items])
         insert_rows(cur, "jd_skill",
                     ("jd_id", "version", "skill_id", "required", "w_imp", "group_id", "source", "raw_text"),
                     [(*key, s.skill_id, s.required, s.w_imp, s.group_id, s.source, s.raw_text)
-                     for s in rec.skills_found])
+                     for s in record.skills_found])
         insert_rows(cur, "jd_responsibility",
                     ("jd_id", "version", "idx", "text", "text_raw", "context_text", "is_generic"),
                     [(*key, r.idx, r.text, r.text_raw, r.context_text, r.is_generic)
-                     for r in rec.responsibilities], chunk=200)
+                     for r in record.responsibilities], chunk=200)
         cur.execute("INSERT INTO jd_vector(jd_id, version, dense, embed_model) VALUES (%s, %s, %s, %s)",
                     (*key, halfvec(v["dense"]), v["embed_model"]))
-        _write_v2(cur, rec)
-        upsert_unknown_skills(cur, rec.unknown_skills, "jd")
-        log_ingest(cur, "jd", rec.jd_id, "ok", version=rec.version,
-                   flags=[w["code"] for w in rec.warnings], duration_ms=duration_ms)
+        _write_v2(cur, record)
+        upsert_unknown_skills(cur, record.unknown_skills, "jd")
+        log_ingest(cur, "jd", record.jd_id, "ok", version=record.version,
+                   flags=[w["code"] for w in record.warnings], duration_ms=duration_ms)
 
 
-def _write_v2(cur, rec: JdRecord) -> None:
-    key = (rec.jd_id, rec.version)
+def _write_v2(cur, record: JdRecord) -> None:
+    key = (record.jd_id, record.version)
     insert_rows(cur, "jd_query", ("jd_id", "version", "target_groups", "query_text"),
-                [(*key, jsonb(rec.target_groups), rec.query_text_v2)])
+                [(*key, jsonb(record.target_groups), record.query_text_v2)])
     insert_rows(cur, "jd_criterion", ("jd_id", "version", "criterion_id", "type", "required", "critical",
                                      "group_no", "text_raw", "object_concepts", "fields"),
                 [(*key, c.criterion_id, c.type, c.required, c.critical, c.group_no,
-                  c.text_raw, c.object_concepts, jsonb(c.fields)) for c in rec.criteria])
+                  c.text_raw, c.object_concepts, jsonb(c.fields)) for c in record.criteria])
     insert_rows(cur, "jd_skill_requirement", ("concept_id", "jd_id", "version", "group_no", "required"),
-                [(s.concept_id, *key, s.group_no, s.required) for s in rec.skill_requirements])
+                [(s.concept_id, *key, s.group_no, s.required) for s in record.skill_requirements])
     insert_rows(cur, "jd_criterion_tokens", ("jd_id", "version", "criterion_id", "part", "model_rev",
                                             "n_tokens", "tokens_json", "emb"),
-                [(*key, t.criterion_id, t.part, rec.token_model_rev, t.n_tokens, t.tokens_json,
-                  t.emb) for t in rec.criterion_tokens], chunk=200)
+                [(*key, t.criterion_id, t.part, record.token_model_rev, t.n_tokens, t.tokens_json,
+                  t.emb) for t in record.criterion_tokens], chunk=200)

@@ -10,13 +10,13 @@ _CANDIDATE_VALUE_KEYS = {"studying", "expected_end_ym", "role_group", "kind", "t
 
 
 def build_candidate_analysis(criteria: list[Criterion], statuses: dict[str, CriterionStatus],
-                             spans: dict[str, SpanMeta], *, cfg, scores: CvScores | None = None,
+                             spans: dict[str, SpanMeta], *, settings, scores: CvScores | None = None,
                              jd_tokens=None, cv_tokens=None,
                              matcher=None, degraded=False, band=None, jobs=None, relevance=None) -> dict:
     """Use CvScores.P columns for unrelated spans and expose only qualitative facts."""
-    rows = criterion_rows(cfg, criteria, statuses, spans, scores=scores, jd_tokens=jd_tokens, cv_tokens=cv_tokens,
+    rows = criterion_rows(settings, criteria, statuses, spans, scores=scores, jd_tokens=jd_tokens, cv_tokens=cv_tokens,
                           matcher=matcher, degraded=degraded)
-    thresholds = cfg.rerank.bertscore.thresholds
+    thresholds = settings.rerank.bertscore.thresholds
     for row in rows:
         # ung vien khong thay so lieu mo hinh; chi giu su kien doc tu CV de viet ghi chu (dang hoc, nhom nghe)
         row["value"] = {k: v for k, v in row["value"].items() if k in _CANDIDATE_VALUE_KEYS}
@@ -30,7 +30,7 @@ def build_candidate_analysis(criteria: list[Criterion], statuses: dict[str, Crit
             if row["type"] != "responsibility" or row["status"] not in {"met", "partial"}:
                 continue
             job = jobs.get(row["span_id"])
-            if job is not None and evidence_role_weight(job, relevance, cfg) < 0.5:
+            if job is not None and evidence_role_weight(job, relevance, settings) < 0.5:
                 other_role.append({"criterion_id": row["criterion_id"], "text": row["text"],
                                    "span_id": row["span_id"], "quote": row["quote"], "job_title": job.title_raw})
     sections = dict(
@@ -41,6 +41,6 @@ def build_candidate_analysis(criteria: list[Criterion], statuses: dict[str, Crit
         uncovered=[r for r in rows if r["status"] == "partial" and r["uncovered_jd_terms"]],
         off_topic=off_topic, other_role=other_role)
     if band is not None:
-        sections["band_label"] = getattr(cfg.explain.band_labels, band)
-    return render(cfg, audience="candidate", sections=sections, rows=rows,
+        sections["band_label"] = getattr(settings.explain.band_labels, band)
+    return render(settings, audience="candidate", sections=sections, rows=rows,
                   contributions={"pos": [], "neg": []}, spans=spans, matcher=matcher)

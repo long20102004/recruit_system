@@ -90,7 +90,7 @@ class _SemanticPlan:
         return self.cursor.execute(query, params)
 
 
-def _semantic(cur, scope, dense, cfg, n_pool, *, ann):
+def _semantic(cur, scope, dense, settings, n_pool, *, ann):
     if dense is None:
         raise ValueError('Test JD is missing a nonzero dense vector')
     traced = _SemanticPlan(cur, ann)
@@ -100,16 +100,16 @@ def _semantic(cur, scope, dense, cfg, n_pool, *, ann):
         if ann:
             cur.execute('SET LOCAL enable_seqscan = off')
         rows, _ = branch_semantic.search(traced, scope, ANN_DEPTH, dense,
-                                        cfg.model_copy(update={'exact_below': threshold}),
+                                        settings.model_copy(update={'exact_below': threshold}),
                                         reverse=False, n_pool=n_pool)
     if not traced.verified:
         raise ValueError('Semantic scan did not execute')
     return rows
 
 
-def _inventory(conn, jd_sources, cv_sources):
+def _inventory(db_connection, jd_sources, cv_sources):
     original, edits = {}, set()
-    for row in conn.execute("""
+    for row in db_connection.execute("""
         SELECT cv_id, raw_json->>'source_id' AS source_id
         FROM cv WHERE is_latest AND status = 'active'
     """):
@@ -121,7 +121,7 @@ def _inventory(conn, jd_sources, cv_sources):
     if len(original) != len(cv_sources) or set(original.values()) != set(cv_sources):
         raise ValueError('Active original CVs disagree with the dataset inventory')
     jds = {}
-    for row in conn.execute("""
+    for row in db_connection.execute("""
         SELECT j.jd_id, j.version, coalesce(j.raw_json->>'source_id', j.jd_id) AS source_id,
                j.ontology_version, j.pipeline_version, j.embed_model,
                CASE WHEN l2_norm(v.dense) > 0 THEN v.dense::text END AS dense
@@ -186,18 +186,18 @@ def _case_signals(cur, scope, jd_key, symbols, sources, min_confidence, skills):
 
 
 def collect(jd_sources, cv_sources, url=TRAIN_DB, kb_url=DEFAULT_DB_URL, config_dir=None, *, compare_ann=False):
-    cfg = load_config(config_dir)
+    settings = load_config(config_dir)
     with connect(kb_url) as kb_conn:
-        snapshot = load_snapshot_db(kb_conn, cfg.ontology_version)
-    symbols = LexiconsV2.from_config(cfg).symbols
-    config = cfg.retrieve
+        snapshot = load_snapshot_db(kb_conn, settings.ontology_version)
+    symbols = LexiconsV2.from_config(settings).symbols
+    config = settings.retrieve
     depth = config.modes.sourcing.L
     if depth < max(POOL_DEPTH, *CUTS):
         raise ValueError('Sourcing branch depth is smaller than an evaluation cutoff')
     rankings, overlaps, signals = {}, {}, {}
-    with connect(url) as conn, conn.transaction():
-        conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
-        cvs, edits, jds = _inventory(conn, jd_sources, cv_sources)
+    with connect(url) as db_connection, db_connection.transaction():
+        db_connection.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+        cvs, edits, jds = _inventory(db_connection, jd_sources, cv_sources)
         sources = {str(key): value for key, value in cvs.items()}
 
         def source_ids(rows):
@@ -207,10 +207,10 @@ def collect(jd_sources, cv_sources, url=TRAIN_DB, kb_url=DEFAULT_DB_URL, config_
             jd = jds[source]
             jd_key = (jd['jd_id'], jd['version'])
             scope = eligible_cv(tuple(jd[key] for key in VERSION_KEYS), 'sourcing', None, edits, {}, False)
-            production = retrieve_jd_to_cvs(conn, cfg, snapshot, jd['jd_id'], exclude_cv_ids=edits, persist=False)
+            production = retrieve_jd_to_cvs(db_connection, settings, snapshot, jd['jd_id'], exclude_cv_ids=edits, persist=False)
             if production.n_pool != len(cvs):
                 raise ValueError(f'{source}: eligible corpus {production.n_pool}, expected {len(cvs)}')
-            with conn.cursor() as cur:
+            with db_connection.cursor() as cur:
                 role, _ = branch_role.jd_to_cvs(cur, scope, depth, jd_key, config.role.min_group_confidence,
                                                 rng=config.role.target_range)
                 skill, _ = branch_skill.jd_to_cvs(cur, scope, depth, jd_key, snapshot, symbols,
@@ -225,8 +225,8 @@ def collect(jd_sources, cv_sources, url=TRAIN_DB, kb_url=DEFAULT_DB_URL, config_
                     overlaps[source] = len(set(exact) & set(ann)) / ANN_DEPTH
                     signals[source] = _case_signals(cur, scope, jd_key, symbols, sources,
                                                     config.role.min_group_confidence, snapshot.skills)
-        metadata = {'corpus': len(cvs), 'excluded_edits': len(edits), 'config_hash': cfg.config_hash(),
-                    'ontology': snapshot.ontology_version, 'embedding': cfg.models.embed.key,
+        metadata = {'corpus': len(cvs), 'excluded_edits': len(edits), 'config_hash': settings.config_hash(),
+                    'ontology': snapshot.ontology_version, 'embedding': settings.models.embed.key,
                     'branch_depth': depth, 'rrf_depth': config.modes.sourcing.K}
     return rankings, overlaps, metadata, signals
 

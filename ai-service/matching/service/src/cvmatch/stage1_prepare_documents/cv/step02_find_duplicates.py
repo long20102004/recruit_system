@@ -51,20 +51,20 @@ def candidate_key(email: str | None, phone: str | int | None, key: bytes) -> str
     return f"hmac:{mac}"
 
 
-def step_a02(rec: CvRecord, raw_input: Any, ctx: CvContext) -> CvRecord:
-    rec.content_hash = content_hash(raw_input)
-    rec.candidate_key = candidate_key(rec.raw_json.get("email"), rec.raw_json.get("phone"), ctx.hmac_key)
-    if rec.candidate_key is None:
-        rec.add_flag("no_identity")
+def step_a02(record: CvRecord, raw_input: Any, context: CvContext) -> CvRecord:
+    record.content_hash = content_hash(raw_input)
+    record.candidate_key = candidate_key(record.raw_json.get("email"), record.raw_json.get("phone"), context.hmac_key)
+    if record.candidate_key is None:
+        record.add_flag("no_identity")
 
-    if ctx.dedup is not None:
-        existing = ctx.dedup.find_by_hash(rec.content_hash)
+    if context.dedup is not None:
+        existing = context.dedup.find_by_hash(record.content_hash)
         if existing is not None:
-            raise DuplicateCV(existing, rec.content_hash)
-        if rec.candidate_key is not None:
-            prev = ctx.dedup.latest_version(rec.candidate_key)
+            raise DuplicateCV(existing, record.content_hash)
+        if record.candidate_key is not None:
+            prev = context.dedup.latest_version(record.candidate_key)
             if prev is not None:
-                rec.replaces_cv_id, prev_version = prev
-                rec.version = prev_version + 1
-    rec.is_latest = True
-    return rec
+                record.replaces_cv_id, prev_version = prev
+                record.version = prev_version + 1
+    record.is_latest = True
+    return record

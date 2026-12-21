@@ -50,8 +50,8 @@ class Patterns:
         self.injection = injection
 
     @classmethod
-    def from_config(cls, cfg) -> "Patterns":
-        return cls(**{n: PatternList(read_pattern_file(cfg.pattern_path(n)))
+    def from_config(cls, settings) -> "Patterns":
+        return cls(**{n: PatternList(read_pattern_file(settings.pattern_path(n)))
                       for n in ("negation", "coursework", "generic_resp", "injection")})
 
     def has_negation(self, text: str) -> bool:

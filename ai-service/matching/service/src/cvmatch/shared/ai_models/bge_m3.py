@@ -75,15 +75,15 @@ class BgeM3:
         return enc, out, offs
 
     def _run_with_oom_retry(self, fn, texts, batch_size):
-        bs = batch_size
+        bertscore_settings = batch_size
         while True:
             try:
-                return fn(texts, bs)
+                return fn(texts, bertscore_settings)
             except self.torch.cuda.OutOfMemoryError:
-                if bs == 1:
+                if bertscore_settings == 1:
                     raise
-                bs = max(1, bs // 2)
-                log.warning("GPU het bo nho, giam batch xuong %d", bs)
+                bertscore_settings = max(1, bertscore_settings // 2)
+                log.warning("GPU het bo nho, giam batch xuong %d", bertscore_settings)
                 self.torch.cuda.empty_cache()
 
     # ----------------------------------------------------------------- dense + sparse
@@ -131,18 +131,18 @@ class BgeM3:
                max_tokens: int | None = None) -> EncodeResult:
         """`max_tokens`: cat van ban o so token nay (giu phan dau) thay vi chia doan + trung binh (matching v2:
         vector tai lieu cat o 2.048 token, kinh nghiem gan nhat luon duoc giu)."""
-        bs = batch_size or self.batch_size
+        bertscore_settings = batch_size or self.batch_size
         if max_tokens is not None:
             with _LOCK:
                 return self._run_with_oom_retry(lambda t, b: self._encode_raw(t, b, max_tokens),
-                                                [t or "" for t in texts], bs)
+                                                [t or "" for t in texts], bertscore_settings)
         pieces, owner = [], []
         for i, t in enumerate(texts):
             for c in self._chunks(t or ""):
                 pieces.append(c)
                 owner.append(i)
         with _LOCK:
-            raw = self._run_with_oom_retry(self._encode_raw, pieces, bs)
+            raw = self._run_with_oom_retry(self._encode_raw, pieces, bertscore_settings)
         if len(pieces) == len(texts):
             return raw
         dense = np.zeros((len(texts), self.dim), dtype=np.float32)
@@ -175,10 +175,10 @@ class BgeM3:
 
     def token_embeddings(self, texts: list[str], layer: int = 24, max_len: int = 2048,
                          batch_size: int | None = None) -> list[TokenEmb]:
-        bs = batch_size or self.batch_size
+        bertscore_settings = batch_size or self.batch_size
         with _LOCK:
             return self._run_with_oom_retry(
-                lambda t, b: self._tokens_raw(t, b, layer, max_len), texts, bs)
+                lambda t, b: self._tokens_raw(t, b, layer, max_len), texts, bertscore_settings)
 
 
 @lru_cache(maxsize=4)

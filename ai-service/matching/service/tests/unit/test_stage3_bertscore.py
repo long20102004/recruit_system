@@ -21,17 +21,17 @@ def block(key, text):
 
 
 @pytest.fixture(scope="module")
-def cfg():
+def settings():
     return load_config()
 
 
-def test_matches_v1_engine(cfg):
+def test_matches_v1_engine(settings):
     jd = ["Vận hành pipeline Kafka trên production", "Thiết kế schema dữ liệu cho luồng sự kiện"]
     cv = ["Trực và xử lý sự cố cụm Kafka production", "Viết test cho API thanh toán", "Thiết kế schema sự kiện"]
     jd_b = {f"R0{i}": block(f"R0{i}", t) for i, t in enumerate(jd)}
     cvs = {"cvA": {f"E0-b{j}": block(f"E0-b{j}", t) for j, t in enumerate(cv)}}
     sc = score_top_k(jd_b, list(jd_b), cvs)["cvA"]
-    ref = ReferenceBertScorer(ENC, cfg.bertscore)
+    ref = ReferenceBertScorer(ENC, settings.bertscore)
     embs_j = ENC.token_embeddings(jd)
     embs_c = ENC.token_embeddings(cv)
     R, P = ref.score_embs(embs_j, embs_c, precision=True)
@@ -121,31 +121,31 @@ def _scores(r: float, span: str = "s") -> CvScores:
 R2 = [Criterion("R2", "responsibility", True, text_raw="Vận hành Kafka production")]
 
 
-def test_status_uses_only_recall_not_verbs(cfg):
+def test_status_uses_only_recall_not_verbs(settings):
     """rr-4.0: cung R thi cung trang thai, bat ke dong tu / muc so huu cua cau bang chung."""
     a = SpanMeta("s", "Trực và xử lý sự cố cụm Kafka production", False)
     b = SpanMeta("s", "Hỗ trợ kiểm thử pipeline Kafka trước khi release", False)
-    sa = responsibility_status(R2, _scores(0.91), {"s": a}, cfg=cfg)["R2"]
-    sb = responsibility_status(R2, _scores(0.91), {"s": b}, cfg=cfg)["R2"]
+    sa = responsibility_status(R2, _scores(0.91), {"s": a}, settings=settings)["R2"]
+    sb = responsibility_status(R2, _scores(0.91), {"s": b}, settings=settings)["R2"]
     assert sa.status == sb.status == "met"
     assert set(sa.value) == {"R", "P", "F1"} and sa.evidence[0]["span_id"] == "s"
 
 
-def test_thresholds_and_negation(cfg):
-    th = cfg.rerank.responsibility.status_thresholds
+def test_thresholds_and_negation(settings):
+    th = settings.rerank.responsibility.status_thresholds
     assert (th.partial, th.met) == (0.71, 0.775)                   # chon tren E-dev (F02)
     sp = SpanMeta("s", "Vận hành Kafka", False)
     neg = SpanMeta("s", "Chưa từng vận hành Kafka", True)
-    st = lambda r, s: responsibility_status(R2, _scores(r), {"s": s}, cfg=cfg)["R2"].status  # noqa: E731
+    st = lambda r, s: responsibility_status(R2, _scores(r), {"s": s}, settings=settings)["R2"].status  # noqa: E731
     assert st(th.met, sp) == "met"
     assert st(th.met - 1e-6, sp) == "partial"
     assert st(th.partial, sp) == "partial"
     assert st(th.partial - 1e-6, sp) == "unknown"
     assert st(th.partial, neg) == "not_met"
     assert st(th.partial - 1e-6, neg) == "unknown"
-    unknown = responsibility_status(R2, _scores(th.partial - 0.01), {"s": sp}, cfg=cfg)["R2"]
+    unknown = responsibility_status(R2, _scores(th.partial - 0.01), {"s": sp}, settings=settings)["R2"]
     assert unknown.evidence == []                                    # unknown: khong trich dan
-    assert responsibility_status(R2, None, {}, cfg=cfg)["R2"].status == "unknown"
+    assert responsibility_status(R2, None, {}, settings=settings)["R2"].status == "unknown"
 
 
 def test_gate():
@@ -158,11 +158,11 @@ def test_gate():
     assert gated(cs, st) == (False, ["R01"])
 
 
-def test_soft_gate_for_required_hard_criteria(cfg):
+def test_soft_gate_for_required_hard_criteria(settings):
     """M15 cach B mem: yeu cau cung bat buoc not_met -> chan mem (band <= mid); thieu <= 12 thang -> xac minh."""
     from cvmatch.stage3_score_and_rank.step6_final_score import Isotonic, score
 
-    gate = cfg.rerank.gate
+    gate = settings.rerank.gate
     cs = [Criterion("E01", "education", True), Criterion("C01", "experience_total", True),
           Criterion("L01", "language", False)]
     st = {"E01": CriterionStatus("E01", "not_met"),
@@ -181,11 +181,11 @@ def test_soft_gate_for_required_hard_criteria(cfg):
     assert score("cv", 0.92, iso, cs, st, gate=gate).band == "high"
 
 
-def test_critical_skill_not_found_blocks_sparse_only_verifies(cfg):
+def test_critical_skill_not_found_blocks_sparse_only_verifies(settings):
     """Ky nang critical: CV du thong tin ma khong thay -> chan mem; CV so sai -> chi xac minh; khong critical -> nhu cu."""
     from cvmatch.stage3_score_and_rank.step6_final_score import Isotonic, score
 
-    gate = cfg.rerank.gate
+    gate = settings.rerank.gate
     iso = Isotonic((0.0, 1.0), (0.0, 1.0))
     crit = [Criterion("S01", "skill_group", True, critical=True)]
     found = {"S01": CriterionStatus("S01", "unknown", {"level": 0.0, "reason": "not_found"})}
@@ -201,7 +201,7 @@ def test_critical_skill_not_found_blocks_sparse_only_verifies(cfg):
     assert score("cv", 0.9, iso, crit, found, gate=off).gated is False
 
 
-def test_skill_unknown_reason_and_equivalent_position(cfg, kb_mini):
+def test_skill_unknown_reason_and_equivalent_position(settings, kb_mini):
     """reason not_found / sparse; 'N nam o vi tri tuong duong' (role_groups rong) dung nhom nghe cua chuc danh JD."""
     from cvmatch.shared.work_timeline import Period
     from cvmatch.stage3_score_and_rank.step3_criterion_status import hard_status
@@ -219,12 +219,12 @@ def test_skill_unknown_reason_and_equivalent_position(cfg, kb_mini):
                       fields={"min_months": 48, "max_months": None, "role_groups": []}),
             Criterion("XR02", "experience_relevant", True, text_raw="At least 2 years of experience in a Steward role.",
                       fields={"min_months": 24, "max_months": None, "role_groups": []})]
-    st = hard_status(crit, cv(3, group), cfg=cfg, snapshot=kb_mini, ref_ym="2026-12")
+    st = hard_status(crit, cv(3, group), settings=settings, snapshot=kb_mini, reference_month="2026-12")
     assert st["S01"].status == "unknown" and st["S01"].value["reason"] == "not_found"
-    assert hard_status(crit, cv(1, group), cfg=cfg, snapshot=kb_mini, ref_ym="2026-12")["S01"].value["reason"] == "sparse"
+    assert hard_status(crit, cv(1, group), settings=settings, snapshot=kb_mini, reference_month="2026-12")["S01"].value["reason"] == "sparse"
     assert st["XR01"].status == "not_met" and st["XR01"].value["months"] == 47     # truoc day: unknown, months 0
     assert st["XR02"].status == "unknown"            # vai tro ghi rieng nhung chua phan loai -> khong doan
-    long = hard_status(crit, cv(3, group, "2020-01"), cfg=cfg, snapshot=kb_mini, ref_ym="2026-12")
+    long = hard_status(crit, cv(3, group, "2020-01"), settings=settings, snapshot=kb_mini, reference_month="2026-12")
     assert long["XR01"].status == "met"
 
 

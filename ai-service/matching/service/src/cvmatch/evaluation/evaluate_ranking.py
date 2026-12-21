@@ -79,12 +79,12 @@ def evidence_metrics(rows, n_boot):
     return precision, bootstrap(confusion, n_boot, status_f1), sum(confusion.values()).astype(int).tolist()
 
 
-def load_sets(conn, data, edit_map):
+def load_sets(db_connection, data, edit_map):
     split = json.loads((data / "split.json").read_text(encoding="utf-8"))
     test_jds(split)
-    cvs = {r["source"]: r["cv_id"] for r in conn.execute(
+    cvs = {r["source"]: r["cv_id"] for r in db_connection.execute(
         "SELECT raw_json->>'source_id' AS source, cv_id::text FROM cv WHERE is_latest AND status='active'")}
-    jds = {r["source"]: r["jd_id"] for r in conn.execute(
+    jds = {r["source"]: r["jd_id"] for r in db_connection.execute(
         "SELECT coalesce(raw_json->>'source_id', jd_id) AS source, jd_id FROM jd WHERE is_latest")}
 
     def pair(row):
@@ -134,23 +134,23 @@ def load_sets(conn, data, edit_map):
     return bulk, rank, hard, edits, evidence
 
 
-def evidence_predictions(conn, cfg, rows):
+def evidence_predictions(db_connection, settings, rows):
     from cvmatch.evaluation.export_features import stored_scores
     from cvmatch.stage3_score_and_rank.criteria import load_criteria
     from cvmatch.stage3_score_and_rank.step3_responsibility_status import load_span_meta, responsibility_status
     from cvmatch.stage3_score_and_rank.rank_candidates import _latest_jds
 
     grouped = groups(rows)
-    for jd_id, jd in _latest_jds(conn, list(grouped)).items():
+    for jd_id, jd in _latest_jds(db_connection, list(grouped)).items():
         batch = grouped[jd_id]
         cv_ids = [row["cv_id"] for row in batch]
-        criteria = load_criteria(conn, jd_id, jd["version"])
-        scores = stored_scores(conn, cfg, jd_id, jd, criteria, cv_ids)
-        spans = load_span_meta(conn, cv_ids)
+        criteria = load_criteria(db_connection, jd_id, jd["version"])
+        scores = stored_scores(db_connection, settings, jd_id, jd, criteria, cv_ids)
+        spans = load_span_meta(db_connection, cv_ids)
         for row in batch:
             cv = row["cv_id"]
             score = scores.get(cv)
-            status = responsibility_status(criteria, score, spans.get(cv, {}), cfg=cfg)
+            status = responsibility_status(criteria, score, spans.get(cv, {}), settings=settings)
             # M12 D-1: JD co `skills` them trach nhiem tu dong ky nang, danh so sau cac tieu chi da gan nhan
             if not {label["criterion_id"] for label in row["criteria"]} <= status.keys():
                 raise ValueError(f"E-test criteria disagree for {jd_id}/{cv}")
@@ -161,13 +161,13 @@ def evidence_predictions(conn, cfg, rows):
                        "j_star": score.best.get(cid, {}).get("span_id") if score else None}
 
 
-def retrieval_scores(conn, cfg, snapshot, rows):
+def retrieval_scores(db_connection, settings, snapshot, rows):
     from cvmatch.stage2_find_candidates.find_candidates import retrieve_jd_to_cvs
 
     scores, order = {}, {}
     for jd, batch in groups(rows).items():
         ids = {row["cv_id"] for row in batch}
-        result = retrieve_jd_to_cvs(conn, cfg, snapshot, jd, include_cv_ids=ids, K=len(ids), persist=False)
+        result = retrieve_jd_to_cvs(db_connection, settings, snapshot, jd, include_cv_ids=ids, K=len(ids), persist=False)
         if {row["item_id"] for row in result.candidates} != ids:
             raise ValueError(f"RRF did not return the full labelled shortlist for {jd}")
         for row in result.candidates:
@@ -176,7 +176,7 @@ def retrieval_scores(conn, cfg, snapshot, rows):
     return scores, order
 
 
-def title_group(conn, cfg, rank, jds, cvs):
+def title_group(db_connection, settings, rank, jds, cvs):
     """Identify the group with the same rule as the M11 retrieval report."""
     from cvmatch.stage2_find_candidates.step1_eligibility_filter import VERSION_KEYS, eligible_cv
     from cvmatch.stage3_score_and_rank.rank_candidates import _latest_jds
@@ -187,20 +187,20 @@ def title_group(conn, cfg, rank, jds, cvs):
 
     grouped = groups(rank)
     selected = set()
-    role_rel = RoleRelV2.from_config(snapshot, cfg.retrieve.role)
+    role_rel = RoleRelV2.from_config(snapshot, settings.retrieve.role)
     skill_rel = SkillRelations(snapshot)
-    for jd, record in _latest_jds(conn, list(grouped)).items():
+    for jd, record in _latest_jds(db_connection, list(grouped)).items():
         targets = {r["cv_id"] for r in grouped[jd] if r["grade"] >= 2}
         if not targets:
             continue
         scope, params = eligible_cv(tuple(record[k] for k in VERSION_KEYS), "sourcing", targets, (), {}, False)
-        signals = conn.execute(scope + """
+        signals = db_connection.execute(scope + """
             SELECT DISTINCT e.item_id::text AS cv FROM eligible e JOIN cv_role_fit r ON r.cv_id=e.item_id
             CROSS JOIN jd_query j
             CROSS JOIN LATERAL jsonb_to_recordset(j.target_groups) AS g("group" text, conf real)
             WHERE (j.jd_id,j.version)=(%s,%s) AND g.conf >= %s AND g."group"=r.target_group
               AND r.relevant_months > 0
-        """, (*params, jd, record["version"], cfg.retrieve.role.min_group_confidence))
+        """, (*params, jd, record["version"], settings.retrieve.role.min_group_confidence))
         matched = {r["cv"] for r in signals}
         for row in grouped[jd]:
             a, b = words(jds[row["source_jd"]]), words(cvs[row["source_cv"]])
@@ -283,7 +283,7 @@ def cell(interval):
 
 
 def report(rank, hard, edits, evidence, predictions, rrf_order, title_matches, jds, cvs,
-           invariance, skipped, n_boot, cfg, ref_ym, *, pair_rrf, audit_count):
+           invariance, skipped, n_boot, settings, reference_month, *, pair_rrf, audit_count):
     by_model, win_hard, win_edit = {}, {}, {}
     for code, scores in predictions.items():
         by_model[code] = ranked_metrics(rank, scores, rrf_order=rrf_order if code == "R0" else None)
@@ -325,8 +325,8 @@ def report(rank, hard, edits, evidence, predictions, rrf_order, title_matches, j
         "nDCG dùng gain 0/1/3/7, bỏ JD có IDCG bằng 0. Recall@5 dùng grade ≥ 2, bỏ JD không có positive. "
         "P@1 tính j* trước ngưỡng trên các tiêu chí có span nhãn. Macro-F1 tính đủ bốn trạng thái "
         "và gán F1 bằng 0 khi mẫu số bằng 0.", "",
-        f"Tháng tham chiếu {ref_ym}. Config hash `{cfg.config_hash()}`. "
-        f"τ_hi = {cfg.rerank.bertscore.thresholds.tau_hi:.6f}, τ_lo = {cfg.rerank.bertscore.thresholds.tau_lo:.6f}.", "",
+        f"Tháng tham chiếu {reference_month}. Config hash `{settings.config_hash()}`. "
+        f"τ_hi = {settings.rerank.bertscore.thresholds.tau_hi:.6f}, τ_lo = {settings.rerank.bertscore.thresholds.tau_lo:.6f}.", "",
         "## Ngưỡng nghiệm thu", "",
         "| Phép đo | Kết quả [CI 95%] | Ngưỡng | Kết luận |",
         "|---|---:|---:|---|",
@@ -372,7 +372,7 @@ def report(rank, hard, edits, evidence, predictions, rrf_order, title_matches, j
         "R7 đổi hàm chọn span và điểm trách nhiệm sang F1 với τ cố định. "
         "R8 dùng logit zero-shot trên cặp văn bản chuẩn hoá, tối đa 1.024 token.",
         "",
-        f"R6 và R7 dùng cùng train/dev và số vòng cố định của Model F {cfg.rerank.ranker.model_rev}.",
+        f"R6 và R7 dùng cùng train/dev và số vòng cố định của Model F {settings.rerank.ranker.model_rev}.",
         "", "## Phân tầng theo họ nghề và cặp ngôn ngữ", "",
         "nDCG@10 và Recall@5 của mỗi tầng dùng các ứng viên có nhãn thuộc tầng đó. "
         "Cặp ngôn ngữ của test-hard lấy theo JD và CV dương, test-edit theo bản gốc. "
@@ -461,7 +461,7 @@ def use_f1(scores, crit_ids, *, selected=None):
     return scores
 
 
-def replacement_features(conn, cfg, snapshot, rows, token_loader, *, variants, ref_ym):
+def replacement_features(db_connection, settings, snapshot, rows, token_loader, *, variants, reference_month):
     from cvmatch.stage3_score_and_rank.criteria import load_criteria
     from cvmatch.shared.knowledge_base.relatedness import RoleRelV2, SkillRelations
     from cvmatch.stage3_score_and_rank.step2_bertscore import score_top_k, scored_ids, title_level_words
@@ -472,20 +472,20 @@ def replacement_features(conn, cfg, snapshot, rows, token_loader, *, variants, r
 
     grouped = groups(rows)
     output = {code: [] for code in variants}
-    role_rel = RoleRelV2.from_config(snapshot, cfg.retrieve.role)
+    role_rel = RoleRelV2.from_config(snapshot, settings.retrieve.role)
     skill_rel = SkillRelations(snapshot)
-    for jd, record in _latest_jds(conn, list(grouped)).items():
+    for jd, record in _latest_jds(db_connection, list(grouped)).items():
         batch = grouped[jd]
         cv_ids = [row["cv_id"] for row in batch]
-        criteria = load_criteria(conn, jd, record["version"])
-        facts = load_cv_facts(conn, cv_ids, cfg=cfg)
+        criteria = load_criteria(db_connection, jd, record["version"])
+        facts = load_cv_facts(db_connection, cv_ids, settings=settings)
         crit_ids = scored_ids(criteria)
         responsibility_ids = {c.criterion_id for c in criteria if c.type == "responsibility"}
         jt, ct = token_loader(jd, record, cv_ids)
-        limit = cfg.rerank.timeline.title_last_n
+        limit = settings.rerank.timeline.title_last_n
         for code in variants:
             scores = score_top_k(jt, crit_ids, ct, title_last_n=limit, align=False,
-                                  level_words=title_level_words(cfg))
+                                  level_words=title_level_words(settings))
             if code == "R7":
                 scores = use_f1(scores, crit_ids, selected=responsibility_ids)
             for row in batch:
@@ -493,7 +493,7 @@ def replacement_features(conn, cfg, snapshot, rows, token_loader, *, variants, r
                 values = dict(row)
                 missing = json.loads(values["missing_reason"])
 
-                variant = extract(criteria, facts[cv], scores.get(cv), {}, ref_ym, cfg=cfg,
+                variant = extract(criteria, facts[cv], scores.get(cv), {}, reference_month, settings=settings,
                                   role_rel=role_rel, skill_rel=skill_rel)
                 for key in BERT_FEATURES:
                     values[key] = variant.values[key]
@@ -506,13 +506,13 @@ def replacement_features(conn, cfg, snapshot, rows, token_loader, *, variants, r
     return output
 
 
-def invariance_check(conn, cfg, snapshot, rank, ref_ym, model, base_scores):
+def invariance_check(db_connection, settings, snapshot, rank, reference_month, model, base_scores):
     from cvmatch.evaluation.export_features import feature_rows
     from cvmatch.stage1_prepare_documents.cv.step09_embed import span_texts
     from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
     from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
 
-    ctx = CvContext.create(cfg, snapshot, hmac_key="m11-eval", ingest_ym=ref_ym)
+    context = CvContext.create(settings, snapshot, hmac_key="m11-eval", ingest_ym=reference_month)
 
     def format_text(value):
         if isinstance(value, str):
@@ -522,13 +522,13 @@ def invariance_check(conn, cfg, snapshot, rank, ref_ym, model, base_scores):
         return value
 
     def signature(raw):
-        record = build_cv_record(raw, ctx)
+        record = build_cv_record(raw, context)
         return (record.model_dump(exclude={"cv_id", "candidate_key", "content_hash", "raw_json", "anon_raw"}),
-                span_texts(record, cfg))
+                span_texts(record, settings))
 
     ids = {row["cv_id"] for row in rank}
     unchanged = {"tên CV": {}, "khoảng trắng / xuống dòng CV": {}}
-    for item in conn.execute("SELECT cv_id::text, raw_json FROM cv WHERE cv_id=ANY(%s::uuid[])", (list(ids),)):
+    for item in db_connection.execute("SELECT cv_id::text, raw_json FROM cv WHERE cv_id=ANY(%s::uuid[])", (list(ids),)):
         raw = item["raw_json"]
         base = signature(raw)
         named = {**raw, "full_name": "Nguyễn An"} if raw.get("full_name") != "Nguyễn An" else {
@@ -539,7 +539,7 @@ def invariance_check(conn, cfg, snapshot, rank, ref_ym, model, base_scores):
                                   for part in raw.get(section) or []]
         for label, altered in zip(unchanged, (named, formatted)):
             unchanged[label][item["cv_id"]] = base == signature(altered)
-    reverse = predict(model, list(feature_rows(conn, cfg, snapshot, reversed(rank), ref_ym)))
+    reverse = predict(model, list(feature_rows(db_connection, settings, snapshot, reversed(rank), reference_month)))
     result = {label: {jd: float(all(matches[r["cv_id"]] for r in batch))
                       for jd, batch in groups(rank).items()} for label, matches in unchanged.items()}
     result["đảo thứ tự shortlist"] = {
@@ -564,27 +564,27 @@ def cmd_rerank(args):
         raise ValueError("--bootstrap must be positive")
     data, cache, out = map(Path, (args.data_dir, args.cache_dir, args.out))
     cache.mkdir(parents=True, exist_ok=True)
-    cfg = load_config(args.config_dir)
-    model_dir = cfg.config_dir / cfg.rerank.ranker.model_dir
-    rev = cfg.rerank.ranker.model_rev
+    settings = load_config(args.config_dir)
+    model_dir = settings.config_dir / settings.rerank.ranker.model_dir
+    rev = settings.rerank.ranker.model_rev
     models = {code: lgb.Booster(model_file=str(model_dir / f"lgbm-{name}-{rev}.txt"))
               for code, name in (("R2", "L"), ("R5", "F"))}
-    with connect(args.kb_url or DEFAULT_DB_URL) as conn:
-        snapshot = load_snapshot_db(conn, cfg.ontology_version)
+    with connect(args.kb_url or DEFAULT_DB_URL) as db_connection:
+        snapshot = load_snapshot_db(db_connection, settings.ontology_version)
     jds, cvs = documents(data)
     jds.update((row["id"], row) for row in jsonl(data / "synthetic-dev-01/jds.jsonl"))
 
-    with connect(args.url) as conn, conn.transaction():
-        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-        bulk, rank, hard, edits, evidence = load_sets(conn, data, args.edit_map)
+    with connect(args.url) as db_connection, db_connection.transaction():
+        db_connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        bulk, rank, hard, edits, evidence = load_sets(db_connection, data, args.edit_map)
         eval_pairs = unique_pairs([*rank, *(row for pair in hard + edits for row in pair)])
         # A pair can be in both rank and edit. R0 has different scopes for those tasks.
-        rank_rrf, rrf_order = retrieval_scores(conn, cfg, snapshot, rank)
+        rank_rrf, rrf_order = retrieval_scores(db_connection, settings, snapshot, rank)
         pair_rrf = {}
         for pair in hard + edits:
-            pair_rrf.update(retrieval_scores(conn, cfg, snapshot, pair)[0])
-        titles = title_group(conn, cfg, rank, jds, cvs)
-        evidence_rows = list(evidence_predictions(conn, cfg, evidence))
+            pair_rrf.update(retrieval_scores(db_connection, settings, snapshot, pair)[0])
+        titles = title_group(db_connection, settings, rank, jds, cvs)
+        evidence_rows = list(evidence_predictions(db_connection, settings, evidence))
         (cache / "evidence.jsonl").write_text(
             "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in evidence_rows), encoding="utf-8")
         print(f"Locked sets: {len(rank)} rank pairs, {len(hard)} hard, {len(edits)} edit, "
@@ -595,7 +595,7 @@ def cmd_rerank(args):
                for row in train_dev):
             raise ValueError("Training features must use the locked train/dev JD split")
         inputs = [{key: row[key] for key in METADATA} for row in eval_pairs]
-        base = [*train_dev, *feature_rows(conn, cfg, snapshot, inputs, args.ref_ym)]
+        base = [*train_dev, *feature_rows(db_connection, settings, snapshot, inputs, args.reference_month)]
         write_features(cache / "features-base.csv", base)
         print(f"Exported {len(base)} base feature rows", flush=True)
         evaluation_keys = {(r["jd_id"], r["cv_id"]) for r in eval_pairs}
@@ -608,20 +608,20 @@ def cmd_rerank(args):
             return predict(train_variant(code, train, cache, models["R5"].current_iteration()), evaluation(rows))
 
         def stored(jd, record, cv_ids):
-            token_rev = _token_rev(cfg, record["embed_model"])
-            return (bertscore_core.load_jd_tokens(conn, jd, record["version"], token_rev),
-                    bertscore_core.load_cv_tokens(conn, cv_ids, token_rev))
+            token_rev = _token_rev(settings, record["embed_model"])
+            return (bertscore_core.load_jd_tokens(db_connection, jd, record["version"], token_rev),
+                    bertscore_core.load_cv_tokens(db_connection, cv_ids, token_rev))
 
-        cap = cfg.rerank.timeline.never_relevant_months
+        cap = settings.rerank.timeline.never_relevant_months
         predictions = {"R0": rank_rrf, "R1": {(r["jd_id"], r["cv_id"]): equal_sum(r, FEATURES_F, cap)
                                                 for r in evaluation(base)}}
         predictions.update((code, predict(model, evaluation(base))) for code, model in models.items())
-        for code, features in replacement_features(conn, cfg, snapshot, base, stored, variants=("R7",), ref_ym=args.ref_ym).items():
+        for code, features in replacement_features(db_connection, settings, snapshot, base, stored, variants=("R7",), reference_month=args.reference_month).items():
             write_features(cache / f"features-{code}.csv", features)
             predictions[code] = fit(code, features)
             print(f"Finished {code}", flush=True)
-        invariance = invariance_check(conn, cfg, snapshot, rank, args.ref_ym, models["R5"], predictions["R5"])
-        skipped = run_gpu(args, conn, cfg, snapshot, base, eval_pairs, fit, predictions)
+        invariance = invariance_check(db_connection, settings, snapshot, rank, args.reference_month, models["R5"], predictions["R5"])
+        skipped = run_gpu(args, db_connection, settings, snapshot, base, eval_pairs, fit, predictions)
     score_rows = [{"variant": code, "jd_id": jd, "cv_id": cv, "score": score}
                   for code, scores in predictions.items() for (jd, cv), score in sorted(scores.items())]
     score_rows.extend({"variant": "R0", "set": "hard/edit", "jd_id": jd, "cv_id": cv, "score": score}
@@ -629,7 +629,7 @@ def cmd_rerank(args):
     (cache / "scores.jsonl").write_text("".join(json.dumps(row) + "\n" for row in score_rows), encoding="utf-8")
     audit = data / "labels-v2/author-audit.jsonl"
     md = report(rank, hard, edits, evidence_rows, predictions, rrf_order, titles, jds, cvs, invariance,
-                skipped, args.bootstrap, cfg, args.ref_ym, pair_rrf=pair_rrf, audit_count=len(jsonl(audit)) if audit.exists() else 0)
+                skipped, args.bootstrap, settings, args.reference_month, pair_rrf=pair_rrf, audit_count=len(jsonl(audit)) if audit.exists() else 0)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(md, encoding="utf-8")
     print(out)
@@ -645,7 +645,7 @@ def register_rerank(parser):
     parser.add_argument("--url", default=TRAIN_DB)
     parser.add_argument("--kb-url")
     parser.add_argument("--config-dir")
-    parser.add_argument("--ref-ym", default="2026-12", help="Reference month used by M08 training")
+    parser.add_argument("--ref-ym", dest="reference_month", default="2026-12", help="Reference month used by M08 training")
     parser.add_argument("--bootstrap", type=int, default=10000)
     parser.add_argument("--xlmr", default="FacebookAI/xlm-roberta-large", help="Local R6 checkpoint or cached HF repo")
     parser.add_argument("--cross-encoder", default="BAAI/bge-reranker-v2-m3",
@@ -662,7 +662,7 @@ def local_checkpoint(model):
     return Path(snapshot_download(model, local_files_only=True))
 
 
-def xlmr_tokens(conn, cfg, snapshot, rows, checkpoint):
+def xlmr_tokens(db_connection, settings, snapshot, rows, checkpoint):
     """Encode each unique prepared criterion/span once using XLM-R layer 17."""
     import torch
     from transformers import AutoConfig, AutoModel, AutoTokenizer
@@ -687,25 +687,25 @@ def xlmr_tokens(conn, cfg, snapshot, rows, checkpoint):
     cv_ids = sorted({row["cv_id"] for row in rows})
     jd_text = defaultdict(dict)
     cv_text = defaultdict(dict)
-    for row in conn.execute("""SELECT c.jd_id, c.criterion_id, c.text_raw FROM jd_criterion c
+    for row in db_connection.execute("""SELECT c.jd_id, c.criterion_id, c.text_raw FROM jd_criterion c
         JOIN jd j USING (jd_id, version) WHERE j.is_latest AND c.jd_id=ANY(%s)
         AND c.type=ANY(%s)""", (jd_ids, [*SCORED_TYPES, "title_level"])):
         jd_text[row["jd_id"]][row["criterion_id"]] = row["text_raw"]
-    for row in conn.execute("""SELECT cv_id::text, span_id, text_raw FROM cv_bullet
+    for row in db_connection.execute("""SELECT cv_id::text, span_id, text_raw FROM cv_bullet
         WHERE cv_id=ANY(%s::uuid[]) AND section=ANY(%s) AND span_id IS NOT NULL""",
-                            (cv_ids, list(cfg.rerank.bertscore.span_scope))):
+                            (cv_ids, list(settings.rerank.bertscore.span_scope))):
         cv_text[row["cv_id"]][row["span_id"]] = row["text_raw"]
-    for row in conn.execute("""SELECT cv_id::text, idx, title_raw FROM cv_experience
+    for row in db_connection.execute("""SELECT cv_id::text, idx, title_raw FROM cv_experience
         WHERE cv_id=ANY(%s::uuid[]) AND kind IN ('job', 'intern')
           AND nullif(btrim(title_raw),'') IS NOT NULL""", (cv_ids,)):
         cv_text[row["cv_id"]][f"title:E{row['idx']}"] = row["title_raw"]
 
     matcher = SkillMatcher(snapshot)
     distinct = {text for doc in (*jd_text.values(), *cv_text.values()) for text in doc.values()}
-    prepared = {text: prepare(text, matcher, canonicalize_aliases=cfg.bertscore.canonicalize_aliases,
-                              mask_numbers=cfg.bertscore.mask_numbers).text for text in sorted(distinct)}
+    prepared = {text: prepare(text, matcher, canonicalize_aliases=settings.bertscore.canonicalize_aliases,
+                              mask_numbers=settings.bertscore.mask_numbers).text for text in sorted(distinct)}
     encoder = Layer17()
-    limit = min(cfg.rerank.bertscore.max_tokens, encoder.tokenizer.model_max_length, 512)
+    limit = min(settings.rerank.bertscore.max_tokens, encoder.tokenizer.model_max_length, 512)
     segments = {}
     for text in sorted(set(prepared.values())):
         n_tokens = len(encoder.tokenizer(text, add_special_tokens=True, verbose=False)["input_ids"])
@@ -725,18 +725,18 @@ def xlmr_tokens(conn, cfg, snapshot, rows, checkpoint):
     return blocks(jd_text), blocks(cv_text)
 
 
-def cross_encoder_scores(conn, cfg, snapshot, rows, ref_ym, checkpoint):
+def cross_encoder_scores(db_connection, settings, snapshot, rows, reference_month, checkpoint):
     import torch
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
     from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
     from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
 
-    ctx = CvContext.create(cfg, snapshot, hmac_key="m11-eval", ingest_ym=ref_ym)
-    jd_text = {r["jd_id"]: r["query_text"] for r in conn.execute(
+    context = CvContext.create(settings, snapshot, hmac_key="m11-eval", ingest_ym=reference_month)
+    jd_text = {r["jd_id"]: r["query_text"] for r in db_connection.execute(
         "SELECT j.jd_id, q.query_text FROM jd j JOIN jd_query q USING (jd_id, version) "
         "WHERE j.is_latest AND j.jd_id=ANY(%s)", (sorted({r["jd_id"] for r in rows}),))}
-    cv_text = {r["cv_id"]: build_cv_record(r["raw_json"], ctx).embed_text for r in conn.execute(
+    cv_text = {r["cv_id"]: build_cv_record(r["raw_json"], context).embed_text for r in db_connection.execute(
         "SELECT cv_id::text, raw_json FROM cv WHERE cv_id=ANY(%s::uuid[])",
         (sorted({r["cv_id"] for r in rows}),))}
     tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True)
@@ -755,7 +755,7 @@ def cross_encoder_scores(conn, cfg, snapshot, rows, ref_ym, checkpoint):
     return result
 
 
-def run_gpu(args, conn, cfg, snapshot, base, evaluation, fit, predictions):
+def run_gpu(args, db_connection, settings, snapshot, base, evaluation, fit, predictions):
     import torch
     from huggingface_hub.errors import LocalEntryNotFoundError
 
@@ -773,16 +773,16 @@ def run_gpu(args, conn, cfg, snapshot, base, evaluation, fit, predictions):
             continue
         try:
             if code == "R6":
-                jd_tokens, cv_tokens = xlmr_tokens(conn, cfg, snapshot, base, checkpoint)
+                jd_tokens, cv_tokens = xlmr_tokens(db_connection, settings, snapshot, base, checkpoint)
                 features = replacement_features(
-                    conn, cfg, snapshot, base,
+                    db_connection, settings, snapshot, base,
                     lambda jd, record, cv_ids: (jd_tokens.get(jd, {}), {cv: cv_tokens.get(cv, {}) for cv in cv_ids}),
-                    variants=("R6",), ref_ym=args.ref_ym)["R6"]
+                    variants=("R6",), reference_month=args.reference_month)["R6"]
                 write_features(Path(args.cache_dir) / "features-R6.csv", features)
                 predictions[code] = fit(code, features)
                 del jd_tokens, cv_tokens
             else:
-                predictions[code] = cross_encoder_scores(conn, cfg, snapshot, evaluation, args.ref_ym, checkpoint)
+                predictions[code] = cross_encoder_scores(db_connection, settings, snapshot, evaluation, args.reference_month, checkpoint)
         except (OSError, torch.cuda.OutOfMemoryError) as exc:
             skipped[code] = f"{type(exc).__name__} khi chạy checkpoint {model}: {exc}"
         finally:

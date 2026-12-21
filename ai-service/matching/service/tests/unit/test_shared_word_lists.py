@@ -7,17 +7,17 @@ from cvmatch.shared.text_tools.word_lists import LexiconsV2
 
 
 @pytest.fixture(scope="module")
-def cfg():
+def settings():
     return load_config()
 
 
 @pytest.fixture(scope="module")
-def lex(cfg):
-    return LexiconsV2.from_config(cfg)
+def lex(settings):
+    return LexiconsV2.from_config(settings)
 
 
-def test_v2_config_loaded(cfg):
-    r, rr = cfg.retrieve, cfg.rerank
+def test_v2_config_loaded(settings):
+    r, rr = settings.retrieve, settings.rerank
     assert r.version == "retrieve-2.1" and rr.version == "rr-4.0"
     assert (r.modes.sourcing.K, r.modes.sourcing.L) == (200, 200)
     assert r.modes.applicant.bypass_max == 300

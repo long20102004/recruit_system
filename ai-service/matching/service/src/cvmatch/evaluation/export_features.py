@@ -42,20 +42,20 @@ def read_pairs(path):
     return rows
 
 
-def stored_scores(conn, cfg, jd_id, jd, criteria, cv_ids, snapshot=None):
+def stored_scores(db_connection, settings, jd_id, jd, criteria, cv_ids, snapshot=None):
     """Cham token luu san, khong lay ung vien va khong tao token moi."""
     from cvmatch.stage3_score_and_rank import step2_bertscore as bertscore_core
     from cvmatch.stage3_score_and_rank.rank_candidates import _token_rev
 
-    rev = _token_rev(cfg, jd["embed_model"])
-    jd_tokens = bertscore_core.load_jd_tokens(conn, jd_id, jd["version"], rev)
-    cv_tokens = bertscore_core.load_cv_tokens(conn, cv_ids, rev)
+    rev = _token_rev(settings, jd["embed_model"])
+    jd_tokens = bertscore_core.load_jd_tokens(db_connection, jd_id, jd["version"], rev)
+    cv_tokens = bertscore_core.load_cv_tokens(db_connection, cv_ids, rev)
     return bertscore_core.score_top_k(jd_tokens, bertscore_core.scored_ids(criteria), cv_tokens,
-                                     title_last_n=cfg.rerank.timeline.title_last_n, align=False,
-                                     level_words=bertscore_core.title_level_words(cfg, snapshot))
+                                     title_last_n=settings.rerank.timeline.title_last_n, align=False,
+                                     level_words=bertscore_core.title_level_words(settings, snapshot))
 
 
-def feature_rows(conn, cfg, snapshot, pairs, ref_ym):
+def feature_rows(db_connection, settings, snapshot, pairs, reference_month):
     """Dung cung loi tinh trang thai va feature nhu rerank v2."""
     from cvmatch.shared.knowledge_base.relatedness import RoleRelV2, SkillRelations
     from cvmatch.stage3_score_and_rank.criteria import load_criteria
@@ -68,27 +68,27 @@ def feature_rows(conn, cfg, snapshot, pairs, ref_ym):
     groups = defaultdict(list)
     for pair in pairs:
         groups[pair["jd_id"]].append(pair)
-    jds = _latest_jds(conn, list(groups))
+    jds = _latest_jds(db_connection, list(groups))
     if groups.keys() != jds.keys():
         raise LookupError(f"JD khong ton tai: {groups.keys() - jds.keys()}")
-    role_rel = RoleRelV2.from_config(snapshot, cfg.retrieve.role)
+    role_rel = RoleRelV2.from_config(snapshot, settings.retrieve.role)
     skill_rel = SkillRelations(snapshot)
     for jd_id, rows in groups.items():
         jd = jds[jd_id]
         cv_ids = [r["cv_id"] for r in rows]
-        criteria = load_criteria(conn, jd_id, jd["version"])
-        facts = load_cv_facts(conn, cv_ids, raw_terms=raw_terms_for(criteria), cfg=cfg)
+        criteria = load_criteria(db_connection, jd_id, jd["version"])
+        facts = load_cv_facts(db_connection, cv_ids, raw_terms=raw_terms_for(criteria), settings=settings)
         if set(facts) != set(cv_ids):
             raise LookupError(f"CV khong ton tai trong JD {jd_id}: {set(cv_ids) - facts.keys()}")
-        scores = stored_scores(conn, cfg, jd_id, jd, criteria, cv_ids, snapshot)
-        spans = load_span_meta(conn, cv_ids)
-        sims = _cosines(conn, [(cv, jd_id, jd["version"], cv) for cv in cv_ids])
+        scores = stored_scores(db_connection, settings, jd_id, jd, criteria, cv_ids, snapshot)
+        spans = load_span_meta(db_connection, cv_ids)
+        sims = _cosines(db_connection, [(cv, jd_id, jd["version"], cv) for cv in cv_ids])
         for row in rows:
             cv = row["cv_id"]
-            status = hard_status(criteria, facts[cv], cfg=cfg, snapshot=snapshot, ref_ym=ref_ym,
+            status = hard_status(criteria, facts[cv], settings=settings, snapshot=snapshot, reference_month=reference_month,
                                  role_rel=role_rel, skill_rel=skill_rel)
-            status.update(responsibility_status(criteria, scores.get(cv), spans.get(cv, {}), cfg=cfg))
-            feature = extract(criteria, facts[cv], scores.get(cv), status, ref_ym, cfg=cfg, role_rel=role_rel,
+            status.update(responsibility_status(criteria, scores.get(cv), spans.get(cv, {}), settings=settings))
+            feature = extract(criteria, facts[cv], scores.get(cv), status, reference_month, settings=settings, role_rel=role_rel,
                               skill_rel=skill_rel, dense_similarity=sims[cv])
             yield {**row, **feature.values,
                    "missing_reason": json.dumps(feature.missing_reason, sort_keys=True, separators=(",", ":"))}
@@ -119,13 +119,13 @@ def cmd_export_features(args):
     from cvmatch.shared.database import DEFAULT_DB_URL, connect
     from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
 
-    cfg = load_config(args.config_dir)
+    settings = load_config(args.config_dir)
     pairs = read_pairs(args.pairs)
-    with connect(args.kb_url or DEFAULT_DB_URL) as conn:
-        snapshot = load_snapshot_db(conn, cfg.ontology_version)
-    with connect(args.url) as conn, conn.transaction():
-        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-        rows = list(feature_rows(conn, cfg, snapshot, pairs, args.ref_ym or date.today().strftime("%Y-%m")))
+    with connect(args.kb_url or DEFAULT_DB_URL) as db_connection:
+        snapshot = load_snapshot_db(db_connection, settings.ontology_version)
+    with connect(args.url) as db_connection, db_connection.transaction():
+        db_connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        rows = list(feature_rows(db_connection, settings, snapshot, pairs, args.reference_month or date.today().strftime("%Y-%m")))
     write_features(args.out, rows)
     print(f"{len(rows)} cap -> {args.out}")
     return 0

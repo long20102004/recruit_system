@@ -35,20 +35,20 @@ JD_MIN = {"jd_id": "J2", "title": "Dev", "skills": ["Java", "SQL"]}
 
 
 @pytest.fixture(scope="module")
-def cfg():
+def settings():
     return load_config()
 
 
-def _report(cfg, cvs, jds):
+def _report(settings, cvs, jds):
     from cvmatch.evaluation.module1_coverage import load_coverage_config
 
     return run_coverage([(f"cv{i}", c) for i, c in enumerate(cvs)], [(f"jd{i}", j) for i, j in enumerate(jds)],
-                        cov_cfg=load_coverage_config(cfg.config_dir), min_words=cfg.prep.bullet.min_words,
-                        no_diac_threshold=cfg.prep.no_diacritics.threshold,
+                        cov_cfg=load_coverage_config(settings.config_dir), min_words=settings.prep.bullet.min_words,
+                        no_diac_threshold=settings.prep.no_diacritics.threshold,
                         current_features=list(COVERAGE_FEATURES))
 
 
-def test_cv_stats_rows(cfg):
+def test_cv_stats_rows(settings):
     f = cv_stats(FULL, min_words=4, no_diac_threshold=0.05)
     assert f.has == {"cv_exp_dated": True, "cv_has_bullet": True, "cv_edu_major_end": True, "cv_item_kind": True,
                      "cv_has_technologies": True, "cv_date_unparsed": False, "cv_no_diacritics": False}
@@ -61,8 +61,8 @@ def test_cv_stats_rows(cfg):
     assert not cv_stats(BAD, min_words=4, no_diac_threshold=0.05).valid
 
 
-def test_rates_and_feature_decisions(cfg):
-    rep = _report(cfg, [FULL, PARTIAL, EMPTY, BAD], [JD_FULL, JD_MIN])
+def test_rates_and_feature_decisions(settings):
+    rep = _report(settings, [FULL, PARTIAL, EMPTY, BAD], [JD_FULL, JD_MIN])
     assert (rep.n_cv, rep.n_cv_files, rep.n_jd) == (3, 4, 2)
     assert rep.rates["cv_exp_dated"] == pytest.approx(2 / 3)
     assert rep.rates["cv_has_bullet"] == pytest.approx(1 / 3)
@@ -78,14 +78,14 @@ def test_rates_and_feature_decisions(cfg):
     assert "Feature dưới ngưỡng: responsibility_coverage, responsibility_in_role, criteria_coverage, relevant_experience, months_since_relevant, required_skill_depth" in md and "66.7%" in md
 
 
-def test_all_full_keeps_features(cfg):
-    rep = _report(cfg, [FULL] * 3, [JD_FULL])
+def test_all_full_keeps_features(settings):
+    rep = _report(settings, [FULL] * 3, [JD_FULL])
     assert rep.suggested_features() == list(COVERAGE_FEATURES)
     assert rep.bullets_per_cv == 4 and rep.bullet_len_p50 is not None
 
 
-def test_no_jd_keeps_jd_dependent(cfg):
-    rep = _report(cfg, [FULL], [])
+def test_no_jd_keeps_jd_dependent(settings):
+    rep = _report(settings, [FULL], [])
     assert rep.rates["jd_responsibilities"] is None
     assert rep.feature_on("responsibility_coverage") == (True, [])  # dong phia CV dat, dong JD chua co du lieu -> khong tat
 
@@ -97,8 +97,8 @@ def test_date_shapes():
     assert jd_stats({"jd_id": 1, "title": "x"}).valid is False
 
 
-def test_fixture_dirs(cfg, tmp_path):
-    rep = coverage_from_dirs(FIX / "cv", FIX / "jd", cfg)
+def test_fixture_dirs(settings, tmp_path):
+    rep = coverage_from_dirs(FIX / "cv", FIX / "jd", settings)
     assert rep.n_cv == 1 and rep.n_jd == 1 and rep.rates["cv_has_bullet"] == 1.0
     (tmp_path / "bad.json").write_text("{not json", encoding="utf-8")
-    assert coverage_from_dirs(tmp_path, None, cfg).invalid[0][1].startswith("JSON lỗi")
+    assert coverage_from_dirs(tmp_path, None, settings).invalid[0][1].startswith("JSON lỗi")

@@ -24,13 +24,13 @@ def tests_():
 
 
 @pytest.fixture(scope="module")
-def cfg():
+def settings():
     return load_config()
 
 
 @pytest.fixture(scope="module")
-def ctx(cfg, kb_mini):
-    return CvContext.create(cfg, kb_mini, hmac_key="k", ingest_ym="2026-11")
+def context(settings, kb_mini):
+    return CvContext.create(settings, kb_mini, hmac_key="k", ingest_ym="2026-11")
 
 
 # --------------------------------------------------------------------------- truong
@@ -140,22 +140,22 @@ def _cv(school="Đại học Bách khoa Hà Nội", gpa="3.2/4", note="IELTS 6.0
             "languages": [{"language": "Tiếng Anh", "note": note}] if note else [], "skills": ["Java"]}
 
 
-def test_cv_ingest_keeps_tags_not_school_name(ctx):
-    rec = build_cv_record(_cv(), ctx)
-    e = rec.education[0]
+def test_cv_ingest_keeps_tags_not_school_name(context):
+    record = build_cv_record(_cv(), context)
+    e = record.education[0]
     assert e.school_tags == ["hust", "bach_khoa"] and (e.gpa, e.gpa_scale) == (0.8, 4.0)
-    assert [(x.lang, x.test, x.text) for x in rec.languages] == [("en", "ielts", "IELTS 6.0")]
-    assert "school" not in rec.anon_json["education"][0] and "gpa" not in rec.anon_json["education"][0]
-    no_school = build_cv_record(_cv(school=None, gpa=None, note=None), ctx)
+    assert [(x.lang, x.test, x.text) for x in record.languages] == [("en", "ielts", "IELTS 6.0")]
+    assert "school" not in record.anon_json["education"][0] and "gpa" not in record.anon_json["education"][0]
+    no_school = build_cv_record(_cv(school=None, gpa=None, note=None), context)
     assert no_school.education[0].school_tags is None and no_school.education[0].gpa is None
     assert no_school.languages == []
 
 
-def test_cv_ingest_old_prep_reads_nothing(cfg, kb_mini):
+def test_cv_ingest_old_prep_reads_nothing(settings, kb_mini):
     old = CvContext.create(load_config(overrides={"prep": {"patterns": {"schools": None, "language_tests": None}}}),
                            kb_mini, hmac_key="k", ingest_ym="2026-11")
-    rec = build_cv_record(_cv(), old)
-    assert rec.education[0].school_tags is None and rec.languages == []
+    record = build_cv_record(_cv(), old)
+    assert record.education[0].school_tags is None and record.languages == []
 
 
 def _jd(reqs, **kw):
@@ -164,30 +164,30 @@ def _jd(reqs, **kw):
             "requirements": reqs, **kw}
 
 
-def test_jd_reads_requirements(ctx):
+def test_jd_reads_requirements(context):
     m = build_jd_record(_jd(["Ưu tiên ứng viên tốt nghiệp các trường Bách Khoa", "GPA từ 3.0/4 trở lên",
-                             "Tiếng Anh: TOEIC 550 trở lên"]), ctx).meta
+                             "Tiếng Anh: TOEIC 550 trở lên"]), context).meta
     assert m.school_tags == ["bach_khoa"] and (m.gpa_min, m.gpa_min_scale) == (0.75, 4.0)
     assert m.lang_req == [{"lang": "en", "cefr": 3.0, "text": "TOEIC 550"}]
-    none = build_jd_record(_jd(["Có 2 năm kinh nghiệm Java"]), ctx).meta
+    none = build_jd_record(_jd(["Có 2 năm kinh nghiệm Java"]), context).meta
     assert none.school_tags is None and none.gpa_min is None and none.lang_req is None
 
 
-def test_jd_explicit_fields_win(ctx):
+def test_jd_explicit_fields_win(context):
     m = build_jd_record(_jd(["Ưu tiên Bách khoa"], school_required=["hust", "Đại học FPT"], gpa_min="7/10",
-                            language_required="IELTS 6.5"), ctx).meta
+                            language_required="IELTS 6.5"), context).meta
     assert m.school_tags == ["hust", "fpt"] and m.gpa_min == 0.625
     assert m.lang_req[0]["text"] == "IELTS 6.5"
 
 
-def test_jd_school_needs_context_and_grade_requirement(ctx):
+def test_jd_school_needs_context_and_grade_requirement(context):
     m = build_jd_record(_jd(["Có kinh nghiệm trong lĩnh vực bưu chính viễn thông",
-                             "Tốt nghiệp loại Khá trở lên"]), ctx).meta
+                             "Tốt nghiệp loại Khá trở lên"]), context).meta
     assert m.school_tags is None and (m.gpa_min, m.gpa_min_scale) == (0.625, 0.0)
 
 
-def test_cv_grade_from_education_text(ctx):
+def test_cv_grade_from_education_text(context):
     cv = _cv(gpa=None)
     cv["education"][0]["description"] = "Tốt nghiệp loại Giỏi"
-    e = build_cv_record(cv, ctx).education[0]
+    e = build_cv_record(cv, context).education[0]
     assert (e.gpa, e.gpa_scale) == (0.8, 0.0)

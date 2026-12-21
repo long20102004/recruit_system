@@ -92,8 +92,8 @@ def _stabilize(value, uuid_names: dict[str, str]):
 @pytest.fixture()
 def api_client(fresh_db_url):
     migrate(fresh_db_url)
-    with connect(fresh_db_url) as conn:
-        kb_version = import_snapshot(conn, FIXTURES / "kb_mini")
+    with connect(fresh_db_url) as db_connection:
+        kb_version = import_snapshot(db_connection, FIXTURES / "kb_mini")
     settings, encoder = config_and_encoder(fake=True, overrides={"ontology_version": kb_version})
     with Services(settings, url=fresh_db_url, encoder=encoder, hmac_key="snapshot-key") as services:
         with TestClient(create_app(services)) as client:

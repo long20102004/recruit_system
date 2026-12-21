@@ -18,8 +18,8 @@ def _load_snapshot(args):
     from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
 
     version = getattr(args, "kb_version", None) or load_config(args.config_dir).ontology_version
-    with connect(args.url) as conn:
-        return load_snapshot_db(conn, version)  # None -> ban nap gan nhat
+    with connect(args.url) as db_connection:
+        return load_snapshot_db(db_connection, version)  # None -> ban nap gan nhat
 
 
 def _iter_json(path: Path):
@@ -39,12 +39,12 @@ def cmd_ingest_cv(args: argparse.Namespace) -> int:
     from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
     from cvmatch.stage1_prepare_documents.cv.cv_import_service import CvIngestor
 
-    cfg = load_config(args.config_dir)
-    ctx = CvContext.create(cfg, _load_snapshot(args), ingest_ym=args.ingest_ym)
-    encoder = get_encoder(cfg, fake=True if args.fake_encoder else None)
+    settings = load_config(args.config_dir)
+    context = CvContext.create(settings, _load_snapshot(args), ingest_ym=args.ingest_ym)
+    encoder = get_encoder(settings, fake=True if args.fake_encoder else None)
     items = list(_iter_json(Path(args.path)))
-    with connect(args.url) as conn:
-        outcomes = CvIngestor(conn, ctx, encoder, batch_size=args.batch).ingest_many(items)
+    with connect(args.url) as db_connection:
+        outcomes = CvIngestor(db_connection, context, encoder, batch_size=args.batch).ingest_many(items)
     for o in outcomes:
         if o.status != "ok" or args.verbose:
             print(f"{o.status:9s} {o.source} {o.cv_id or ''} {o.detail or ''}")
@@ -56,8 +56,8 @@ def cmd_delete_cv(args: argparse.Namespace) -> int:
     from cvmatch.shared.database import connect
     from cvmatch.stage1_prepare_documents.cv.cv_import_service import delete_cv
 
-    with connect(args.url) as conn:
-        ok = delete_cv(conn, args.cv_id)
+    with connect(args.url) as db_connection:
+        ok = delete_cv(db_connection, args.cv_id)
     print("da xoa" if ok else "khong tim thay CV")
     return 0 if ok else 1
 
@@ -69,11 +69,11 @@ def cmd_ingest_jd(args: argparse.Namespace) -> int:
     from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
     from cvmatch.stage1_prepare_documents.jd.jd_pipeline import JdIngestor
 
-    cfg = load_config(args.config_dir)
-    ctx = CvContext.create(cfg, _load_snapshot(args), hmac_key="unused-for-jd")
-    encoder = get_encoder(cfg, fake=True if args.fake_encoder else None)
-    with connect(args.url) as conn:
-        outcomes = JdIngestor(conn, ctx, encoder).ingest_many(list(_iter_json(Path(args.path))))
+    settings = load_config(args.config_dir)
+    context = CvContext.create(settings, _load_snapshot(args), hmac_key="unused-for-jd")
+    encoder = get_encoder(settings, fake=True if args.fake_encoder else None)
+    with connect(args.url) as db_connection:
+        outcomes = JdIngestor(db_connection, context, encoder).ingest_many(list(_iter_json(Path(args.path))))
     for o in outcomes:
         warn = ", ".join(w["code"] for w in o.warnings)
         print(f"{o.status:9s} {o.source} {o.jd_id or ''} v{o.version or ''} {warn} {o.detail or ''}")
@@ -85,8 +85,8 @@ def cmd_jd_status(args: argparse.Namespace) -> int:
     from cvmatch.shared.database import connect
     from cvmatch.stage1_prepare_documents.jd.jd_pipeline import set_jd_status
 
-    with connect(args.url) as conn:
-        v = set_jd_status(conn, args.jd_id, args.status)
+    with connect(args.url) as db_connection:
+        v = set_jd_status(db_connection, args.jd_id, args.status)
     print(f"{args.jd_id} v{v} -> {args.status}" if v else "khong tim thay JD")
     return 0 if v else 1
 
@@ -98,15 +98,15 @@ def cmd_reprocess(args: argparse.Namespace) -> int:
     from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
     from cvmatch.stage1_prepare_documents.reprocess_all import reprocess_cvs, reprocess_jds
 
-    cfg, enc = config_and_encoder(args.config_dir, fake=True if args.fake_encoder else None)
-    enc = enc or get_encoder(cfg, fake=False)
-    snap = _load_snapshot(args)
-    ctx = CvContext.create(cfg, snap)
-    with connect(args.url) as conn:
+    settings, enc = config_and_encoder(args.config_dir, fake=True if args.fake_encoder else None)
+    enc = enc or get_encoder(settings, fake=False)
+    kb_snapshot = _load_snapshot(args)
+    context = CvContext.create(settings, kb_snapshot)
+    with connect(args.url) as db_connection:
         if args.entity == "cv":
-            rep = reprocess_cvs(conn, ctx, enc, from_step=args.from_step, batch_size=args.batch, limit=args.limit)
+            rep = reprocess_cvs(db_connection, context, enc, from_step=args.from_step, batch_size=args.batch, limit=args.limit)
         else:
-            rep = reprocess_jds(conn, ctx, enc, limit=args.limit)
+            rep = reprocess_jds(db_connection, context, enc, limit=args.limit)
     print(f"reprocess {rep.entity} --from {rep.from_step or '-'} -> bo khoa {rep.keys}")
     print(f"  ung vien {rep.n_candidates} · xong {rep.n_done} · loi {rep.n_failed} · {rep.duration_s}s")
     if rep.entity == "cv":

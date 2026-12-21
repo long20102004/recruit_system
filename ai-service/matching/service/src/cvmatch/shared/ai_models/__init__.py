@@ -10,12 +10,12 @@ from cvmatch.shared.ai_models.fake_encoder import FakeEncoder
 __all__ = ["EncodeResult", "Encoder", "TokenEmb", "FakeEncoder", "get_encoder", "l2_normalize"]
 
 
-def get_encoder(cfg=None, *, fake: bool | None = None) -> Encoder:
-    if cfg is None:
+def get_encoder(settings=None, *, fake: bool | None = None) -> Encoder:
+    if settings is None:
         from cvmatch.shared.settings import get_config
 
-        cfg = get_config()
-    e = cfg.models.embed
+        settings = get_config()
+    e = settings.models.embed
     if fake is None:
         fake = os.environ.get("CVMATCH_FAKE_ENCODER", "0") == "1"
     if fake:

@@ -61,13 +61,13 @@ def _fmt(x) -> str:
 
 def inspect_run(state: dict, run_id: str, *, show_all: bool = False) -> str:
     d = Demo(state)
-    with connect(state["db_url"]) as conn:
-        run = conn.execute(
+    with connect(state["db_url"]) as db_connection:
+        run = db_connection.execute(
             "SELECT r.direction, r.n, m.query_id, m.query_version FROM rerank_run r"
             " JOIN match_run m ON m.run_id = r.retrieve_run_id WHERE r.run_id = %s", (run_id,)).fetchone()
         if run is None:
             return f"khong co rerank run {run_id}"
-        rows = conn.execute(
+        rows = db_connection.execute(
             "SELECT item_id, features_json, rank, score, gated, facts_json FROM rerank_feature"
             " JOIN rerank_result USING (run_id, item_id) WHERE run_id = %s ORDER BY rank", (run_id,)).fetchall()
     N = run["n"]

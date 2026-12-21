@@ -38,47 +38,47 @@ CV = {
 
 
 @pytest.fixture(scope="module")
-def ctx(kb_mini):
+def context(kb_mini):
     return CvContext.create(load_config(), kb_mini, hmac_key="k", ingest_ym="2026-12")
 
 
 @pytest.fixture(scope="module")
-def rec(ctx):
-    return build_cv_record(copy.deepcopy(CV), ctx)
+def record(context):
+    return build_cv_record(copy.deepcopy(CV), context)
 
 
-def _bullet(rec, start):
-    return next(b for b in rec.bullets if b.text_raw.startswith(start))
+def _bullet(record, start):
+    return next(b for b in record.bullets if b.text_raw.startswith(start))
 
 
-def test_span_labels(rec):
-    b = _bullet(rec, "Trực và xử lý")
+def test_span_labels(record):
+    b = _bullet(record, "Trực và xử lý")
     assert b.span_id == "E0-b0" and not hasattr(b, "action") and not hasattr(b, "ownership")
     assert "S0021" in b.concepts                                   # Kafka
-    b = _bullet(rec, "Hỗ trợ kiểm thử")
+    b = _bullet(record, "Hỗ trợ kiểm thử")
     assert b.span_id == "E0-b1"
-    assert _bullet(rec, "Chưa từng").has_negation
-    assert _bullet(rec, "Lập trình website").span_id == "P0-b0"
+    assert _bullet(record, "Chưa từng").has_negation
+    assert _bullet(record, "Lập trình website").span_id == "P0-b0"
 
 
-def test_experience_tags(rec):
-    e0, e1 = rec.experiences[0], rec.experiences[1]
+def test_experience_tags(record):
+    e0, e1 = record.experiences[0], record.experiences[1]
     assert "production" in e0.env_tags and e0.domain == "fintech"
     assert "outsourcing" in e1.env_tags
-    proj = next(e for e in rec.experiences if e.section == "project")
+    proj = next(e for e in record.experiences if e.section == "project")
     assert "personal" in proj.env_tags
 
 
-def test_skill_evidence(rec):
-    ev = {x.concept_id: x for x in rec.skill_evidence}
+def test_skill_evidence(record):
+    ev = {x.concept_id: x for x in record.skill_evidence}
     assert ev["S0021"].level == 1.0 and ev["S0021"].span_id == "E0-b0" and ev["S0021"].last_ym == "2026-12"
     assert ev["S0002"].level == 1.0                                # Spring Boot trong gach
     assert ev["S0019"].level == 0.6 and ev["S0019"].section == "skills"   # Docker chi liet ke
     assert "S0020" not in ev                                       # Kubernetes chi o gach / tom tat phu dinh
 
 
-def test_role_fit(rec):
-    rf = {x.target_group: x for x in rec.role_fit}
+def test_role_fit(record):
+    rf = {x.target_group: x for x in record.role_fit}
     # Backend: 2024-01..2026-11 = 35 thang (thang nap chua tron) + muc thieu ngay 6 thang; Fullstack ke Backend (0,6)
     assert rf["Backend"].relevant_months == pytest.approx(35 + 36 * 0.6 + 6)
     assert rf["Backend"].has_undated and rf["Backend"].last_relevant_ym == "2026-11"
@@ -87,18 +87,18 @@ def test_role_fit(rec):
     # M12 D-2: thang lien quan khong trong so va tong thang di lam trong cua so (ti le pha hoa)
     assert rf["Backend"].raw_months == rf["Fullstack"].raw_months == 35 + 36 + 6
     assert rf["Backend"].work_months == 35 + 36 + 6
-    assert rec.meta.total_exp_months == 71 and rec.meta.total_exp_dated is False
+    assert record.meta.total_exp_months == 71 and record.meta.total_exp_dated is False
 
 
 def test_timeline_overlap_counts_once():
     items = [Period("2025-01", "2025-06"), Period("2025-04", "2025-09")]
-    res = weighted_months(items, lambda p: p, lambda p: 1.0, ref_ym="2026-12")
+    res = weighted_months(items, lambda p: p, lambda p: 1.0, reference_month="2026-12")
     assert res.months == 9 and res.last_full_ym == "2025-09"
 
 
 def test_timeline_window_and_weights():
     items = [(Period("2010-01", "2026-11"), 0.6), (Period("2026-01", "2026-06"), 1.0)]
-    res = weighted_months(items, lambda x: x[0], lambda x: x[1], ref_ym="2026-12", window_months=120)
+    res = weighted_months(items, lambda x: x[0], lambda x: x[1], reference_month="2026-12", window_months=120)
     assert res.months == pytest.approx(114 * 0.6 + 6 * 1.0)
 
 
@@ -108,22 +108,22 @@ def test_role_rel_adjacency(kb_mini):
     assert rel("DevOps", "Security") == 0.6 and rel("Backend", "DevOps") == 0.0     # m = 0,4 < 0,5
 
 
-def test_text_search_symbols(rec):
-    work, skills = rec.text_search
+def test_text_search_symbols(record):
+    work, skills = record.text_search
     assert "kafka" in work and "spring boot" in work
     assert "cplusplus" in skills and "c++" not in skills
 
 
-def test_embed_text_layout(rec):
-    t = rec.embed_text
+def test_embed_text_layout(record):
+    t = record.embed_text
     assert t.splitlines()[0] == "Senior Backend Engineer (2024-01 – hiện tại)"
     assert t.index("Fullstack Developer") < t.index("Dự án: Website cá nhân") < t.index("Kỹ năng:")
     assert "Trần" not in t and "b@example.com" not in t and "Kubernetes" not in t.split("Kỹ năng:")[1]
 
 
-def test_span_tokens_written(rec, ctx):
-    r = copy.deepcopy(rec)
-    embed_records([r], FakeEncoder(), cfg=ctx.cfg, matcher=ctx.matcher)
+def test_span_tokens_written(record, context):
+    r = copy.deepcopy(record)
+    embed_records([r], FakeEncoder(), settings=context.settings, matcher=context.matcher)
     keys = {t.span_key for t in r.span_tokens}
     assert {b.span_id for b in r.bullets} <= keys
     assert {"title:E0", "title:E1", "title:E2"} <= keys
@@ -185,8 +185,8 @@ def test_adapter_dev01():
     assert (b["start"], b["end"], b["description"]) == ("2022-01", "2023-12", "Built reporting endpoints.")
 
 
-def test_dataset_cv_builds(ctx):
-    r = build_cv_record(copy.deepcopy(BULK), ctx)
+def test_dataset_cv_builds(context):
+    r = build_cv_record(copy.deepcopy(BULK), context)
     assert r.raw_json["source_id"] == "bulk03-cv-x-01"
     assert [b.span_id for b in r.bullets] == ["E0-b0", "E0-b1", "P0-b0"]
     assert _bullet(r, "Vận hành cụm Kafka").span_id == "E0-b0"

@@ -45,12 +45,12 @@ class Fp16Result:
         return "\n".join(out) + "\n"
 
 
-def _report(cfg, dtype: str, snapshot) -> GoldenReport:
+def _report(settings, dtype: str, snapshot) -> GoldenReport:
     from cvmatch.shared.ai_models.bge_m3 import load_bge_m3
 
-    e = cfg.models.embed
+    e = settings.models.embed
     enc = load_bge_m3(e.model, e.revision, e.device, dtype, e.batch_size, e.max_len, e.key)
-    bcfg = cfg.bertscore.model_copy(update={"dtype": dtype})
+    bcfg = settings.bertscore.model_copy(update={"dtype": dtype})
     rep = run_golden(ReferenceBertScorer(enc, bcfg, SkillMatcher(snapshot)), bare=False)
     del enc
     load_bge_m3.cache_clear()
@@ -64,9 +64,9 @@ def _report(cfg, dtype: str, snapshot) -> GoldenReport:
     return rep
 
 
-def check_fp16(cfg, snapshot, *, threshold: float = 0.001) -> Fp16Result:
-    a = _report(cfg, "fp32", snapshot)
-    b = _report(cfg, "fp16", snapshot)
+def check_fp16(settings, snapshot, *, threshold: float = 0.001) -> Fp16Result:
+    a = _report(settings, "fp32", snapshot)
+    b = _report(settings, "fp16", snapshot)
     worst, where = 0.0, "-"
     for ra, rb in zip(a.results, b.results):
         for sp in SPLITS:

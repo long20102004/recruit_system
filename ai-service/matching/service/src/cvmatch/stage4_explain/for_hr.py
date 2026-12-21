@@ -29,12 +29,12 @@ def _sources(feature, rows):
 
 
 def build_hr_explanation(criteria: list[Criterion], statuses: dict[str, CriterionStatus],
-                         spans: dict[str, SpanMeta], *, cfg, contrib_top: Contributions | None = None,
+                         spans: dict[str, SpanMeta], *, settings, contrib_top: Contributions | None = None,
                          scores=None, jd_tokens=None,
                          cv_tokens=None, matcher=None, score=None, band=None, cap_applied=False, features=None,
                          degraded=False, jobs=None, relevance=None) -> dict:
     """Build an HR payload. Token blocks describe the prepared JD and CV text."""
-    rows = criterion_rows(cfg, criteria, statuses, spans, scores=scores, jd_tokens=jd_tokens, cv_tokens=cv_tokens,
+    rows = criterion_rows(settings, criteria, statuses, spans, scores=scores, jd_tokens=jd_tokens, cv_tokens=cv_tokens,
                           matcher=matcher, degraded=degraded, hr=True, jobs=jobs, relevance=relevance)
     contributions = {"pos": [], "neg": []}
     if contrib_top is not None:
@@ -47,7 +47,7 @@ def build_hr_explanation(criteria: list[Criterion], statuses: dict[str, Criterio
                                             "criterion_ids": [r["criterion_id"] for r in sources]})
     a1 = (features or {}).get("required_skill_coverage")
     sections = dict(legacy_sections(rows, hr=True), score=score, scale=100, band=band, cap_applied=cap_applied,
-                    band_label=getattr(cfg.explain.band_labels, band) if band else None,
+                    band_label=getattr(settings.explain.band_labels, band) if band else None,
                     a1_pct=round(100 * a1) if a1 is not None else None)
-    return render(cfg, audience="hr", sections=sections, rows=rows, contributions=contributions,
+    return render(settings, audience="hr", sections=sections, rows=rows, contributions=contributions,
                   spans=spans, matcher=matcher)

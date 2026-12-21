@@ -53,10 +53,10 @@ def log_ingest(cur: psycopg.Cursor, entity: str, entity_id: str | None, status: 
     )
 
 
-def log_ingest_now(conn: psycopg.Connection, *args, **kwargs) -> None:
+def log_ingest_now(db_connection: psycopg.Connection, *args, **kwargs) -> None:
     """Ghi ingest_log trong giao dich RIENG (CV dung som o A1/A2, hoac loi sau khi rollback)."""
-    with conn.transaction():
-        with conn.cursor() as cur:
+    with db_connection.transaction():
+        with db_connection.cursor() as cur:
             log_ingest(cur, *args, **kwargs)
 
 

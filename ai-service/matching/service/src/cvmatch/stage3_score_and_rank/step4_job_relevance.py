@@ -24,16 +24,16 @@ def span_jobs(experiences):
     return {b.span_id: e for e in experiences for b in e.bullets if b.span_id}
 
 
-def evidence_role_weight(experience, relevance, cfg):
+def evidence_role_weight(experience, relevance, settings):
     if experience is None:
-        return cfg.rerank.b_role.other
+        return settings.rerank.b_role.other
     if experience.kind in _WORK:
         return relevance.get(experience.idx, 0.0)
-    return cfg.rerank.b_role.project
+    return settings.rerank.b_role.project
 
 
-def job_relevance(experiences, bert_out, targets, role_rel, cfg) -> dict[int, float]:
-    b, h = cfg.rerank.relevance.baseline_f1, cfg.rerank.relevance.full_f1
+def job_relevance(experiences, bert_out, targets, role_rel, settings) -> dict[int, float]:
+    b, h = settings.rerank.relevance.baseline_f1, settings.rerank.relevance.full_f1
     by_title = bert_out.job_title_f1 if bert_out is not None else {}
     out = {}
     for e in experiences:

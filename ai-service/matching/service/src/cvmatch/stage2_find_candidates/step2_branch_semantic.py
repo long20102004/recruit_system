@@ -3,7 +3,7 @@
 from psycopg import sql
 
 
-def search(cur, scope, limit, dense, cfg, *, reverse, n_pool):
+def search(cur, scope, limit, dense, settings, *, reverse, n_pool):
     if dense is None:
         return [], "no_query_vector"
     cte, params = scope
@@ -16,7 +16,7 @@ def search(cur, scope, limit, dense, cfg, *, reverse, n_pool):
         item_id = "v.cv_id"
         where = "AND (SELECT true FROM eligible e WHERE e.item_id = v.cv_id)"
 
-    if reverse or n_pool <= cfg.exact_below:
+    if reverse or n_pool <= settings.exact_below:
         if not reverse:
             source = "eligible e JOIN cv_vector v ON v.cv_id = e.item_id"
             where = ""
@@ -41,8 +41,8 @@ def search(cur, scope, limit, dense, cfg, *, reverse, n_pool):
             ORDER BY distance + 0, item_id LIMIT %s
             """
         with cur.connection.transaction(force_rollback=True):
-            cur.execute(sql.SQL("SET LOCAL hnsw.ef_search = {}").format(sql.Literal(cfg.hnsw.ef_search)))
-            cur.execute(sql.SQL("SET LOCAL hnsw.iterative_scan = {}").format(sql.Literal(cfg.hnsw.iterative_scan)))
+            cur.execute(sql.SQL("SET LOCAL hnsw.ef_search = {}").format(sql.Literal(settings.hnsw.ef_search)))
+            cur.execute(sql.SQL("SET LOCAL hnsw.iterative_scan = {}").format(sql.Literal(settings.hnsw.iterative_scan)))
             rows = cur.execute(query, (*params, dense, limit, limit)).fetchall()
         return rows, None
     return cur.execute(query, (*params, dense, limit)).fetchall(), None

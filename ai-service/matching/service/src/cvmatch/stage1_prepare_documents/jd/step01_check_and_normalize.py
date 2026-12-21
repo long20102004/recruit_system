@@ -20,7 +20,7 @@ def skill_name(s: Any) -> str:
     return s.get("name", "") if isinstance(s, dict) else str(s)
 
 
-def step_b01(raw: Any, ctx: PrepContext, versions: JdVersionLookup | None) -> JdRecord:
+def step_b01(raw: Any, context: PrepContext, versions: JdVersionLookup | None) -> JdRecord:
     adapted = adapt_jd(copy.deepcopy(raw))
     jd_in = validate_jd(adapted)  # InvalidJD
     data = dict(adapted)  # JSON goc (sau adapter); chi dua truong danh sach ve mang
@@ -39,18 +39,18 @@ def step_b01(raw: Any, ctx: PrepContext, versions: JdVersionLookup | None) -> Jd
             if prev[1] == data:
                 raise UnchangedJD(jd_id, prev[0])
             version = prev[0] + 1
-    rec = JdRecord(jd_id=jd_id, version=version, status=status, raw_json=data)
-    rec.ontology_version = ctx.snapshot.ontology_version
-    rec.pipeline_version = ctx.cfg.prep.version
-    return rec
+    record = JdRecord(jd_id=jd_id, version=version, status=status, raw_json=data)
+    record.ontology_version = context.snapshot.ontology_version
+    record.pipeline_version = context.settings.prep.version
+    return record
 
 
-def step_b02(rec: JdRecord, ctx: PrepContext) -> JdRecord:
-    norm = _map_strings(copy.deepcopy(rec.raw_json), normalize)
-    if rec.raw_json.get("location"):
-        norm["location"] = ctx.locations(rec.raw_json["location"]) or norm["location"]
-    rec.norm_json = norm
-    return rec
+def step_b02(record: JdRecord, context: PrepContext) -> JdRecord:
+    norm = _map_strings(copy.deepcopy(record.raw_json), normalize)
+    if record.raw_json.get("location"):
+        norm["location"] = context.locations(record.raw_json["location"]) or norm["location"]
+    record.norm_json = norm
+    return record
 
 
 def query_parts(norm: dict) -> dict[str, str]:
@@ -63,7 +63,7 @@ def query_parts(norm: dict) -> dict[str, str]:
     }
 
 
-def step_b03(rec: JdRecord, ctx: PrepContext) -> JdRecord:
-    parts = query_parts(rec.norm_json or {})
-    rec.query_text = "\n".join(f"{lab}: {parts[lab]}" for lab in QUERY_LABELS if parts[lab])
-    return rec
+def step_b03(record: JdRecord, context: PrepContext) -> JdRecord:
+    parts = query_parts(record.norm_json or {})
+    record.query_text = "\n".join(f"{lab}: {parts[lab]}" for lab in QUERY_LABELS if parts[lab])
+    return record

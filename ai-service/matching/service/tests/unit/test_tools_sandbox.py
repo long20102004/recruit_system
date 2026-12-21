@@ -48,8 +48,8 @@ def test_run_endpoint_reads_json_body(monkeypatch):
 
     seen = {}
 
-    def fake_run(svc, jd, cvs, *, ref_ym=None):
-        seen.update(jd=jd, cvs=cvs, ref_ym=ref_ym)
+    def fake_run(svc, jd, cvs, *, reference_month=None):
+        seen.update(jd=jd, cvs=cvs, reference_month=reference_month)
         if not jd:
             raise ValueError("JD rong")
         return {"columns": []}
@@ -59,7 +59,7 @@ def test_run_endpoint_reads_json_body(monkeypatch):
     r = c.post("/api/run", json={"jd": {"title": "Dev"}, "cvs": [{"label": "A", "data": {"skills": []}}],
                                  "ref_ym": "2026-11"})
     assert r.status_code == 200, r.text
-    assert seen == {"jd": {"title": "Dev"}, "cvs": [("A", {"skills": []})], "ref_ym": "2026-11"}
+    assert seen == {"jd": {"title": "Dev"}, "cvs": [("A", {"skills": []})], "reference_month": "2026-11"}
     assert c.post("/api/run", json={"jd": {}, "cvs": [{"label": "A", "data": {}}]}).status_code == 400
     assert c.post("/api/run", json={"jd": {}, "cvs": []}).status_code == 422
     assert c.get("/").status_code == 200 and c.get("/static/app.js").status_code == 200

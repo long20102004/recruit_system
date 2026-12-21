@@ -17,13 +17,13 @@ FIX = Path(__file__).resolve().parents[1] / "fixtures"
 def test_bootstrap_idempotent(fresh_db_url, tmp_path, monkeypatch):
     monkeypatch.setenv("CVMATCH_HMAC_KEY", "k")
     shutil.copytree(FIX / "kb_mini", tmp_path / "kb-mini-test")
-    cfg = load_config(overrides={"ontology_version": "kb-mini-test"})
-    first = bootstrap(fresh_db_url, cfg, kb_dir=tmp_path, db_timeout_s=10)
+    settings = load_config(overrides={"ontology_version": "kb-mini-test"})
+    first = bootstrap(fresh_db_url, settings, kb_dir=tmp_path, db_timeout_s=10)
     assert first["ontology_version"] == "kb-mini-test" and first["migrations"]
-    again = bootstrap(fresh_db_url, cfg, kb_dir=tmp_path, db_timeout_s=10)
+    again = bootstrap(fresh_db_url, settings, kb_dir=tmp_path, db_timeout_s=10)
     assert again == {"migrations": [], "ontology_version": "kb-mini-test"}
-    with connect(fresh_db_url) as conn:
-        assert [r["ontology_version"] for r in list_versions(conn)] == ["kb-mini-test"]
+    with connect(fresh_db_url) as db_connection:
+        assert [r["ontology_version"] for r in list_versions(db_connection)] == ["kb-mini-test"]
 
     missing = load_config(overrides={"ontology_version": "kb-khong-co"})
     with pytest.raises(BootstrapError, match="khong thay snapshot"):

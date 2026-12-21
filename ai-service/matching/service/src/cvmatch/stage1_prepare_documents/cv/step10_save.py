@@ -40,11 +40,11 @@ _SKILL_COLS = ("cv_id", "skill_id", "ev", "source_field", "evidence_snippet", "b
 _LOG_COLS = ("entity", "entity_id", "version", "status", "flags", "detail", "duration_ms")
 
 
-def write_cv(conn: psycopg.Connection, rec: CvRecord, *, duration_ms: int | None = None) -> dict:
-    return write_cvs(conn, [rec], durations=[duration_ms])[rec.cv_id]
+def write_cv(db_connection: psycopg.Connection, record: CvRecord, *, duration_ms: int | None = None) -> dict:
+    return write_cvs(db_connection, [record], durations=[duration_ms])[record.cv_id]
 
 
-def write_cvs(conn: psycopg.Connection, recs: list[CvRecord],
+def write_cvs(db_connection: psycopg.Connection, recs: list[CvRecord],
               durations: list[int | None] | None = None) -> dict[str, dict]:
     """Ghi mot lo CV trong MOT giao dich. Tra ve {cv_id: {(section, item_idx, pos): bullet_id}}.
     Loi bat ky -> rollback ca lo, raise."""
@@ -61,7 +61,7 @@ def write_cvs(conn: psycopg.Connection, recs: list[CvRecord],
         if r.candidate_key:
             top_version[r.candidate_key] = max(r.version, top_version.get(r.candidate_key, 0))
 
-    with transaction(conn) as cur:
+    with transaction(db_connection) as cur:
         # 1) cv
         keys = sorted(top_version)
         if keys:   # is_latest theo TUNG bo khoa phien ban: ban song song (reprocess) cua cau hinh khac giu nguyen

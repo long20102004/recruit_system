@@ -25,10 +25,10 @@ def _load(d: Path) -> list[dict]:
 @pytest.fixture()
 def client(fresh_db_url):
     migrate(fresh_db_url)
-    with connect(fresh_db_url) as conn:
-        version = import_snapshot(conn, FIX / "kb_mini")
-    cfg, enc = config_and_encoder(fake=True, overrides={"ontology_version": version})
-    with Services(cfg, url=fresh_db_url, encoder=enc, hmac_key="k") as svc:
+    with connect(fresh_db_url) as db_connection:
+        version = import_snapshot(db_connection, FIX / "kb_mini")
+    settings, enc = config_and_encoder(fake=True, overrides={"ontology_version": version})
+    with Services(settings, url=fresh_db_url, encoder=enc, hmac_key="k") as svc:
         with TestClient(create_app(svc)) as c:
             yield c, svc, fresh_db_url
 
@@ -85,9 +85,9 @@ def test_ingest_match_explain(client):
     assert c.get(f"/match/{body['run_id']}/cv/{top}/explain").json()["cache_key"] == e.json()["cache_key"]
 
     # khoa phien ban + config_json day du o match_run / rerank_run
-    with connect(url) as conn:
-        mr = conn.execute("SELECT * FROM match_run WHERE run_id = %s", (body["retrieve_run_id"],)).fetchone()
-        rr = conn.execute("SELECT * FROM rerank_run WHERE run_id = %s", (body["run_id"],)).fetchone()
+    with connect(url) as db_connection:
+        mr = db_connection.execute("SELECT * FROM match_run WHERE run_id = %s", (body["retrieve_run_id"],)).fetchone()
+        rr = db_connection.execute("SELECT * FROM rerank_run WHERE run_id = %s", (body["run_id"],)).fetchone()
     v = h["versions"]
     assert (mr["ontology_version"], mr["pipeline_version"], mr["embed_model"]) == (
         v["ontology_version"], v["pipeline_version"], v["embed_model"])
@@ -122,7 +122,7 @@ def test_ingest_match_explain(client):
 
 def test_run_e2e(fresh_db_url, tmp_path):
     s = run_e2e(E2E / "cv", E2E / "jd", url=fresh_db_url, kb_dir=FIX / "kb_mini", fake=True, out_dir=tmp_path,
-                ref_ym="2026-11", hmac_key="k")
+                reference_month="2026-11", hmac_key="k")
     assert s["cv_status"] == {"ok": 34} and [j["status"] for j in s["jd_status"]] == ["ok"] * 3
     assert len(s["runs"]) == 3 and all(r["status"] == "ok" for r in s["runs"])
     for r in s["runs"]:
@@ -141,7 +141,7 @@ def test_run_e2e(fresh_db_url, tmp_path):
 
     # chay lai cung DB: CV duplicate, JD unchanged, van ra ket qua
     s2 = run_e2e(E2E / "cv", E2E / "jd" / "e2e-java.json", url=fresh_db_url, kb_dir=FIX / "kb_mini", fake=True,
-                 out_dir=tmp_path / "2", ref_ym="2026-11", hmac_key="k")
+                 out_dir=tmp_path / "2", reference_month="2026-11", hmac_key="k")
     assert s2["cv_status"] == {"duplicate": 34} and s2["jd_status"][0]["status"] == "unchanged"
     assert s2["runs"][0]["status"] == "ok"
 
@@ -173,10 +173,10 @@ def test_include_filters(client):
 
 def test_service_token(fresh_db_url):
     migrate(fresh_db_url)
-    with connect(fresh_db_url) as conn:
-        version = import_snapshot(conn, FIX / "kb_mini")
-    cfg, enc = config_and_encoder(fake=True, overrides={"ontology_version": version})
-    with Services(cfg, url=fresh_db_url, encoder=enc, hmac_key="k") as svc:
+    with connect(fresh_db_url) as db_connection:
+        version = import_snapshot(db_connection, FIX / "kb_mini")
+    settings, enc = config_and_encoder(fake=True, overrides={"ontology_version": version})
+    with Services(settings, url=fresh_db_url, encoder=enc, hmac_key="k") as svc:
         with TestClient(create_app(svc, token="s3cret")) as c:
             assert c.get("/health").status_code == 200                       # mo
             assert c.post("/jd/X/status").status_code == 401

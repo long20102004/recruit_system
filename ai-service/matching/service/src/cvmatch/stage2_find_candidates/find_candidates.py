@@ -66,8 +66,8 @@ def _measure(cur, branch, scope, limit):
                   "ms": (perf_counter() - start) * 1000}
 
 
-def _from_snapshot(conn, snapshot_id, branch, scope, limit):
-    with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+def _from_snapshot(db_connection, snapshot_id, branch, scope, limit):
+    with db_connection.transaction(), db_connection.cursor(row_factory=dict_row) as cur:
         cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
         cur.execute(sql.SQL("SET TRANSACTION SNAPSHOT {}").format(sql.Literal(snapshot_id)))
         return _measure(cur, branch, scope, limit)
@@ -80,16 +80,16 @@ def _branches(cur, workers, branches, scope, limit):
     snapshot_id = cur.execute("SELECT pg_export_snapshot() AS id").fetchone()["id"]
     with ThreadPoolExecutor(max_workers=2) as executor:
         role, skill = [
-            executor.submit(_from_snapshot, conn, snapshot_id, branches[name], scope, limit)
-            for conn, name in zip(workers, ("role", "skill"))
+            executor.submit(_from_snapshot, db_connection, snapshot_id, branches[name], scope, limit)
+            for db_connection, name in zip(workers, ("role", "skill"))
         ]
         sem = _measure(cur, branches["sem"], scope, limit)
         return {"role": role.result(), "skill": skill.result(), "sem": sem}
 
 
-def _persist(cur, cfg, result, mode, query_id, query_version, versions, limit, n_pool):
+def _persist(cur, settings, result, mode, query_id, query_version, versions, limit, n_pool):
     direction = "cv_to_jd" if mode == "cv_to_jd" else "jd_to_cv"
-    config_json = {**cfg.to_json_dict(), "mode": mode, "branch_stats": result.branch_stats}
+    config_json = {**settings.to_json_dict(), "mode": mode, "branch_stats": result.branch_stats}
     insert_rows(cur, "match_run",
                 ("run_id", "direction", "query_id", "query_version", "config_json", "config_hash",
                  "k", "n_pool", "warnings", *VERSION_KEYS),
@@ -101,17 +101,17 @@ def _persist(cur, cfg, result, mode, query_id, query_version, versions, limit, n
                 [(result.run_id, *(row[col] for col in columns)) for row in result.candidates])
 
 
-def _run(conn_or_pool, cfg, snapshot, query_id, mode, prepare, *, K, bypass, persist, views):
-    config = cfg.retrieve
+def _run(conn_or_pool, settings, snapshot, query_id, mode, prepare, *, K, bypass, persist, views):
+    config = settings.retrieve
     size = getattr(config.modes, mode)
     limit = size.K if K is None else K
     if limit < 1:
         raise ValueError("K phai lon hon 0")
 
     warnings = [{"code": "views_ignored"}] if views is not None else []
-    with _connections(conn_or_pool, bypass) as (conn, *workers):
-        owns_transaction = conn.info.transaction_status == TransactionStatus.IDLE
-        with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
+    with _connections(conn_or_pool, bypass) as (db_connection, *workers):
+        owns_transaction = db_connection.info.transaction_status == TransactionStatus.IDLE
+        with db_connection.transaction(), db_connection.cursor(row_factory=dict_row) as cur:
             if owns_transaction:
                 cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
             query, scope, role, skill, blocked, unknown = prepare(cur, config)
@@ -119,7 +119,7 @@ def _run(conn_or_pool, cfg, snapshot, query_id, mode, prepare, *, K, bypass, per
                 key = "jd_ids" if mode == "cv_to_jd" else "cv_ids"
                 warnings.append({"code": "include_unknown", key: sorted(unknown)})
             versions = tuple(query[key] for key in VERSION_KEYS)
-            if versions != (snapshot.ontology_version, cfg.prep.version, cfg.models.embed.key):
+            if versions != (snapshot.ontology_version, settings.prep.version, settings.models.embed.key):
                 raise QueryNotReady("ban ghi truy van khac bo phien ban dang dung")
             cte, params = scope
             n_pool = 0 if blocked else cur.execute(
@@ -133,7 +133,7 @@ def _run(conn_or_pool, cfg, snapshot, query_id, mode, prepare, *, K, bypass, per
                 candidates = []
                 stats = {b: {"rows": 0, "skipped": True, "reason": reason, "ms": 0.0} for b in BRANCHES}
             else:
-                sem = partial(branch_semantic.search, dense=query["dense"], cfg=config.semantic,
+                sem = partial(branch_semantic.search, dense=query["dense"], settings=config.semantic,
                               reverse=mode == "cv_to_jd", n_pool=n_pool)
                 measured = _branches(cur, workers, {"role": role, "skill": skill, "sem": sem}, scope, size.L)
                 rows = {b: data[0] for b, data in measured.items()}
@@ -155,10 +155,10 @@ def _run(conn_or_pool, cfg, snapshot, query_id, mode, prepare, *, K, bypass, per
             if len(candidates) < min(n_pool, limit):
                 warnings.append({"code": "insufficient_branch_coverage"})
 
-            result = RetrieveResultV2(candidates, stats, cfg.config_hash(), warnings,
+            result = RetrieveResultV2(candidates, stats, settings.config_hash(), warnings,
                                       str(uuid4()) if persist else None, n_pool, query["version"])
             if persist:
-                _persist(cur, cfg, result, mode, query_id, query["version"], versions,
+                _persist(cur, settings, result, mode, query_id, query["version"], versions,
                          len(candidates) if bypass else limit, n_pool)
             return result
 

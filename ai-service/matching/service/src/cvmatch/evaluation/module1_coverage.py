@@ -329,9 +329,9 @@ def run_coverage(cv_items: list[tuple[str, Any]], jd_items: list[tuple[str, Any]
         invalid=invalid, current_features=list(current_features))
 
 
-def coverage_from_dirs(cv_dir: str | Path | None, jd_dir: str | Path | None, cfg, *, tokenizer=None,
+def coverage_from_dirs(cv_dir: str | Path | None, jd_dir: str | Path | None, settings, *, tokenizer=None,
                        len_unit: str = "từ") -> CoverageReport:
     return run_coverage(list(_iter_json(cv_dir)), list(_iter_json(jd_dir)),
-                        cov_cfg=load_coverage_config(cfg.config_dir), min_words=cfg.prep.bullet.min_words,
-                        no_diac_threshold=cfg.prep.no_diacritics.threshold,
+                        cov_cfg=load_coverage_config(settings.config_dir), min_words=settings.prep.bullet.min_words,
+                        no_diac_threshold=settings.prep.no_diacritics.threshold,
                         current_features=list(COVERAGE_FEATURES), tokenizer=tokenizer, len_unit=len_unit)

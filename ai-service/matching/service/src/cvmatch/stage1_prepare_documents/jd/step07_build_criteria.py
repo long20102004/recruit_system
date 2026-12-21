@@ -100,11 +100,11 @@ def _noise(path: Path | None) -> PatternList:
     return PatternList(read_pattern_file(path) if path else [])
 
 
-def _clean_lines(rec: JdRecord, source: str, ctx: PrepContext):
+def _clean_lines(record: JdRecord, source: str, context: PrepContext):
     required = source != "preferred"
     skip = False
-    noise = _noise(ctx.cfg.pattern_path("jd_noise"))
-    for idx, entry in enumerate(rec.raw_json.get(source) or []):
+    noise = _noise(context.settings.pattern_path("jd_noise"))
+    for idx, entry in enumerate(record.raw_json.get(source) or []):
         for line in to_raw(entry).splitlines():
             raw = _strip_marker(line)
             folded = _fold(raw).strip(" :")
@@ -118,17 +118,17 @@ def _clean_lines(rec: JdRecord, source: str, ctx: PrepContext):
                 skip = False
                 required = source != "preferred" and not preferred_header
                 continue
-            generic = ctx.patterns.generic_resp.search(_fold(raw))
+            generic = context.patterns.generic_resp.search(_fold(raw))
             # Doan van mo ta (se tach cau o step_criteria): loc nhieu theo tung cau, khong bo ca doan vi mot cau
-            limit = ctx.cfg.prep.jd.split_min_words
+            limit = context.settings.prep.jd.split_min_words
             paragraph = source == "responsibilities" and limit is not None and n_words(raw) > limit
             if not raw or skip or (raw in noise and not paragraph) or (generic and generic == folded.rstrip(".!")):
                 continue
             yield idx, raw, required and not _PREF_RE.search(folded)
 
 
-def _parts(raw: str, ctx: PrepContext) -> list[str]:
-    action = ctx.v2.lex.action
+def _parts(raw: str, context: PrepContext) -> list[str]:
+    action = context.v2.lex.action
     # Kiem tra cue o dau ve; classify co the nhan dong tu nam sau chu ngu.
     def starts(text: str) -> bool:
         head = _ACTIVITY_LEAD.sub("", _PREF_PREFIX.sub("", _fold(text)))
@@ -151,8 +151,8 @@ def _parts(raw: str, ctx: PrepContext) -> list[str]:
     return [raw[:end].strip(), *reversed(parts)]
 
 
-def _title_group(title: str, ctx: PrepContext) -> tuple[str | None, float]:
-    lookup = ctx.lookup
+def _title_group(title: str, context: PrepContext) -> tuple[str | None, float]:
+    lookup = context.lookup
     if group := lookup.parse_title(title)[1]:
         return group, 1.0
     spaced = re.sub(r"(?<=\w)[_‐‑–—-](?=\w)", " ", title)
@@ -167,33 +167,33 @@ def _title_group(title: str, ctx: PrepContext) -> tuple[str | None, float]:
     return (groups.pop(), 0.8) if len(groups) == 1 else (None, 0.0)
 
 
-def _target_groups(title: str, lines: list[str], ctx: PrepContext) -> list[dict]:
+def _target_groups(title: str, lines: list[str], context: PrepContext) -> list[dict]:
     """Uu tien alias chuc danh, chi them nhom phu khi chiem da so trach nhiem."""
-    group, title_conf = _title_group(title, ctx)
+    group, title_conf = _title_group(title, context)
     body = [normalize(line) for line in lines]
-    body_keyword, body_conf = role_by_keywords(" ".join(body), ctx)
+    body_keyword, body_conf = role_by_keywords(" ".join(body), context)
     if group:
         out = [{"group": group, "conf": title_conf}]
         # M12 D-2: chuc danh lai ("ML Platform Engineer" -> alias DevOps, tu khoa AI/ML) -> them nhom tu khoa
-        title_keyword, _ = role_by_keywords(normalize(title), ctx)
+        title_keyword, _ = role_by_keywords(normalize(title), context)
         if title_keyword and title_keyword != group:
             out.append({"group": title_keyword, "conf": 0.8})
             return out
         if body_keyword and body_keyword != group and body_conf >= 0.5:
-            votes = sum(role_by_keywords(line, ctx)[0] == body_keyword for line in body)
+            votes = sum(role_by_keywords(line, context)[0] == body_keyword for line in body)
             if votes >= 2 and votes * 2 > len(body):
                 out.append({"group": body_keyword, "conf": body_conf})
         return out
 
     title_text = normalize(title)
     # M12 D-2: tu khoa trong chinh chuc danh manh hon than JD; than JD khac nhom -> nhom phu (JD lai)
-    title_keyword, title_conf = role_by_keywords(title_text, ctx)
+    title_keyword, title_conf = role_by_keywords(title_text, context)
     if title_keyword:
         out = [{"group": title_keyword, "conf": title_conf}]
         if body_keyword and body_keyword != title_keyword and body_conf >= 0.5:
             out.append({"group": body_keyword, "conf": body_conf})
         return out
-    keyword, conf = role_by_keywords(" ".join([title_text, *body]), ctx)
+    keyword, conf = role_by_keywords(" ".join([title_text, *body]), context)
     if keyword and conf >= 0.5:
         return [{"group": keyword, "conf": conf}]
     if body_keyword and body_conf >= 0.5:
@@ -201,11 +201,11 @@ def _target_groups(title: str, lines: list[str], ctx: PrepContext) -> list[dict]
     return []
 
 
-def _skill_options(raw: str, ctx: PrepContext, *, explicit: bool):
+def _skill_options(raw: str, context: PrepContext, *, explicit: bool):
     """Dung offset cua SkillMatcher va nhom OR cu, ke ca lua chon nam ngoai KB."""
     norm = normalize(raw)
-    matches = ctx.matcher.match_list_item(norm) if explicit else ctx.matcher.find(norm)
-    tech = ctx.v2.lex.symbols
+    matches = context.matcher.match_list_item(norm) if explicit else context.matcher.find(norm)
+    tech = context.v2.lex.symbols
     # Bao ve dau / noi tai ten cong nghe (CI/CD, TCP/IP); dau / con lai la OR.
     protected = [m.span() for m in tech._re.finditer(norm)] + [(m.start, m.end) for m in matches]
     bounds = [(m.start(), m.end()) for m in _SKILL_SEPARATOR.finditer(norm)
@@ -219,7 +219,7 @@ def _skill_options(raw: str, ctx: PrepContext, *, explicit: bool):
         if chunk and (explicit or _RAW_SKILL.fullmatch(chunk)):
             pos = raw.find(chunk, begin, end)
             if pos >= 0 and not any(pos < m.end and m.start < pos + len(chunk) for m in matches):
-                exact = ctx.matcher.match_list_item(chunk)
+                exact = context.matcher.match_list_item(chunk)
                 term = exact[0].skill_id if exact else f"raw:{tech.apply(chunk)}"
                 candidates.append(Match(term, pos, pos + len(chunk), normalize(chunk)))
         begin = next_begin
@@ -230,12 +230,12 @@ def _skill_options(raw: str, ctx: PrepContext, *, explicit: bool):
         ]
 
 
-def _education(folded: str, ctx: PrepContext) -> dict | None:
+def _education(folded: str, context: PrepContext) -> dict | None:
     level = degree_level(folded)
     if not level and not _EDU.search(folded):
         return None
     majors = [name for name, rx in (("it", IT_MAJOR), ("related", _RELATED)) if rx.search(folded)]
-    equiv = ctx.cfg.rerank.education.equivalent_default_months if _EQUIVALENT.search(folded) else None
+    equiv = context.settings.rerank.education.equivalent_default_months if _EQUIVALENT.search(folded) else None
     return {"level": level, "majors": majors or ["any"], "equivalent_months": equiv}
 
 
@@ -253,34 +253,34 @@ def _certification(folded: str) -> dict | None:
     return {"name": names[0], "equivalents": list(dict.fromkeys(n for n in names[1:] if n != names[0]))} if names else None
 
 
-def _duration(rec: JdRecord, raw: str, folded: str, ctx: PrepContext, domains: list[str], tail: str, months: dict):
-    envs = ctx.v2.lex.env.find(raw)
-    concepts = ctx.matcher.find_ids(normalize(raw))
-    role = ctx.lookup.parse_title(raw)[1]
+def _duration(record: JdRecord, raw: str, folded: str, context: PrepContext, domains: list[str], tail: str, months: dict):
+    envs = context.v2.lex.env.find(raw)
+    concepts = context.matcher.find_ids(normalize(raw))
+    role = context.lookup.parse_title(raw)[1]
     # Bo cum gioi thieu / boi canh de nhan ten ky nang nam ngoai KB.
     is_or = bool(_OR.search(tail))
     uses_tool = bool(_USES_TOOL.match(tail))
     tail =_TAIL_SUFFIX.sub("", _TENURE_INTRO.sub("", tail)).strip()
     candidate = _CONTEXT_SUFFIX.split(tail, maxsplit=1)[0]
-    role = role or next((g for g in ctx.v2.role_rel.groups
+    role = role or next((g for g in context.v2.role_rel.groups
                          if re.search(rf"(?<!\w){re.escape(normalize(g))}(?!\w)", candidate)), None)
     if not role and not concepts:
-        keyword, _ = role_by_keywords(candidate, ctx)
+        keyword, _ = role_by_keywords(candidate, context)
         role = keyword if keyword and (candidate == normalize(keyword) or _ROLE_CUE.search(folded)) else None
     raw_term = None
     if not concepts and not role and not domains and candidate and _RAW_SKILL.fullmatch(candidate):
-        if not (ctx.v2.lex.env.find(candidate) or _ROLE_CUE.search(candidate) or _GERUND.match(candidate)):
-            exact = ctx.matcher.match_list_item(candidate)
+        if not (context.v2.lex.env.find(candidate) or _ROLE_CUE.search(candidate) or _GERUND.match(candidate)):
+            exact = context.matcher.match_list_item(candidate)
             concepts = [m.skill_id for m in exact]
             if not concepts:
-                raw_term = ctx.v2.lex.symbols.apply(candidate)
+                raw_term = context.v2.lex.symbols.apply(candidate)
     if (concepts and not envs and not uses_tool
-            and all(ctx.snapshot.skills[sid].type == "concept" for sid in concepts)):
+            and all(context.snapshot.skills[sid].type == "concept" for sid in concepts)):
         # "3 nam Data Analytics", "3 nam phat trien Embedded Firmware", "2,5 nam kiem thu phan mem": concept linh vuc,
         # khong phai cong nghe -> nam theo nghe (dem theo nhom vai tro), khong dem cau nhac dung chu (R-real)
-        keyword, _ = role_by_keywords(candidate, ctx)
+        keyword, _ = role_by_keywords(candidate, context)
         # nhom cua chinh JD truoc: "kiem thu phan mem ... mobile" o JD QA la nam QA, khong phai Mobile
-        groups = [g["group"] for g in rec.target_groups] or [x for x in (role, keyword) if x][:1]
+        groups = [g["group"] for g in record.target_groups] or [x for x in (role, keyword) if x][:1]
         if groups:
             return [("experience_relevant", dict(role_groups=groups, **months))]
     if len(concepts) > 1 and is_or:
@@ -294,13 +294,13 @@ def _duration(rec: JdRecord, raw: str, folded: str, ctx: PrepContext, domains: l
     if concepts or raw_term:
         return [("skill_duration", dict(**skill, **months)) for skill in skills]
     if role or tail or _ROLE_CUE.search(folded):
-        groups = [role] if role else [g["group"] for g in rec.target_groups]
+        groups = [role] if role else [g["group"] for g in record.target_groups]
         if groups:
             return [("experience_relevant", dict(role_groups=groups, **months))]
     return [("experience_total", months)]
 
 
-def _structured(rec: JdRecord, raw: str, ctx: PrepContext):
+def _structured(record: JdRecord, raw: str, context: PrepContext):
     norm = normalize(raw)
     folded = strip_diacritics(norm)
     span = parse_year_span(norm, bare=True)
@@ -313,35 +313,35 @@ def _structured(rec: JdRecord, raw: str, ctx: PrepContext):
         if role := _ROLE_TENURE.fullmatch(tail):
             title = role[1] or role[2]
             # "o vi tri tuong duong" / "in a similar role": tro ve chuc danh cua chinh JD
-            source = rec.target_groups if refers_to_jd_role(title) else _target_groups(title, [], ctx)
+            source = record.target_groups if refers_to_jd_role(title) else _target_groups(title, [], context)
             groups = [g["group"] for g in source]
             return [("experience_relevant", dict(role_groups=groups, **months))]
-    lang = language_requirements([raw], ctx.language_tests) if ctx.language_tests else []
+    lang = language_requirements([raw], context.language_tests) if context.language_tests else []
     if lang:
         return [("language", {k: row[k] for k in ("lang", "cefr", "text")}) for row in lang]
     if fields := _certification(folded):
         return [("certification", fields)]
-    if fields := _education(folded, ctx):
+    if fields := _education(folded, context):
         return [("education", fields)]
-    domains = ctx.v2.lex.domains.find(raw)
+    domains = context.v2.lex.domains.find(raw)
     if domains and not re.search(r"\b(?:linh vuc|domain|industry)\b", folded):
         intro = _DOMAIN_DIRECT.search(folded)
         tail = folded[intro.end():].strip(" .") if intro else ""
         has_context = re.search(r"\b(?:du an|san pham|cong ty|projects?|products?|company|sector|or|hoac)\b|/", tail)
         if not tail or (len(tail.split()) > 3 and not has_context):
             domains = []
-    duration = _duration(rec, raw, folded, ctx, domains, strip_diacritics(tail), months) if span else []
+    duration = _duration(record, raw, folded, context, domains, strip_diacritics(tail), months) if span else []
     return [*duration, *(("domain", {"domain": d}) for d in domains)]
 
 
-def step_criteria(rec: JdRecord, ctx: PrepContext) -> JdRecord:
+def step_criteria(record: JdRecord, context: PrepContext) -> JdRecord:
     """Dien cac tieu chi, posting ky nang va van ban truy van v2."""
     counts = Counter()
     seen = set()
     skill_seen = set()
     criteria = []
     postings = []
-    lex = ctx.v2.lex
+    lex = context.v2.lex
 
     def add(kind: str, raw: str, required: bool, fields: dict, concepts=None):
         if kind != "responsibility":
@@ -356,9 +356,9 @@ def step_criteria(rec: JdRecord, ctx: PrepContext) -> JdRecord:
         if kind not in ("title_level", "experience_total"):
             cid += f"{counts[kind]:02d}"
         criteria.append(JdCriterion(
-            jd_id=rec.jd_id, version=rec.version, criterion_id=cid, type=kind, required=required,
+            jd_id=record.jd_id, version=record.version, criterion_id=cid, type=kind, required=required,
             text_raw=raw, group_no=group_no, fields=fields,
-            object_concepts=ctx.matcher.find_ids(normalize(raw)) if concepts is None else concepts,
+            object_concepts=context.matcher.find_ids(normalize(raw)) if concepts is None else concepts,
         ))
         if group_no is not None:
             postings.extend(JdSkillRequirement(concept_id=o["concept_id"], group_no=group_no, required=required)
@@ -369,7 +369,7 @@ def step_criteria(rec: JdRecord, ctx: PrepContext) -> JdRecord:
         co la dong ky nang theo duong doan tu van ban hay khong."""
         start = len(criteria)
         terms, added = [], False
-        for text, opts in _skill_options(raw, ctx, explicit=source == "skills"):
+        for text, opts in _skill_options(raw, context, explicit=source == "skills"):
             terms.append(text)
             pool = skill_seen if seen is None else seen
             options = [o for o in opts if next(iter(o.items())) not in pool]
@@ -377,7 +377,7 @@ def step_criteria(rec: JdRecord, ctx: PrepContext) -> JdRecord:
                 pool.update(next(iter(o.items())) for o in options)
                 added = True
                 if seen is None:
-                    concepts = list(dict.fromkeys([*ctx.matcher.find_ids(normalize(text)),
+                    concepts = list(dict.fromkeys([*context.matcher.find_ids(normalize(text)),
                                                    *(o["concept_id"] for o in opts if "concept_id" in o)]))
                     add("skill_group", text, required, {"options": options, "source": source}, concepts=concepts)
         if len(criteria) > start or added:
@@ -392,26 +392,26 @@ def step_criteria(rec: JdRecord, ctx: PrepContext) -> JdRecord:
         return not _SKILL_SEPARATOR.sub(" ", remainder).strip(" \t.,;:()")
 
     def responsibility(raw: str, required: bool, source: str, idx: int):
-        for part, text in enumerate(_parts(raw, ctx)):
+        for part, text in enumerate(_parts(raw, context)):
             add("responsibility", text, required, {"source": source, "line": idx, "part": part})
 
-    lines = {src: list(_clean_lines(rec, src, ctx)) for src in ("responsibilities", "requirements", "preferred")}
-    title = to_raw(rec.raw_json["title"], keep_newlines=False)
-    rec.target_groups = _target_groups(title, [r for _, r, _ in lines["responsibilities"]], ctx)
-    add("title_level", title, True, {"title": title, "level": rec.meta.level_rank, "target_groups": rec.target_groups})
+    lines = {src: list(_clean_lines(record, src, context)) for src in ("responsibilities", "requirements", "preferred")}
+    title = to_raw(record.raw_json["title"], keep_newlines=False)
+    record.target_groups = _target_groups(title, [r for _, r, _ in lines["responsibilities"]], context)
+    add("title_level", title, True, {"title": title, "level": record.meta.level_rank, "target_groups": record.target_groups})
     query = {"title": [title], "level": [], "responsibilities": [], "required": [], "preferred": []}
-    if level := to_raw(rec.raw_json.get("level"), keep_newlines=False):
+    if level := to_raw(record.raw_json.get("level"), keep_newlines=False):
         query["level"].append(level)
-    elif rec.meta.level_rank is not None:
-        query["level"].append(str(rec.meta.level_rank))
+    elif record.meta.level_rank is not None:
+        query["level"].append(str(record.meta.level_rank))
 
     # M12 D-1: JD co `skills` (recruiter nhap) -> nhom ky nang chi lay tu `skills`; dong yeu cau van sinh tieu chi
     # so nam, bang cap, ngoai ngu, trach nhiem nhung khong sinh `skill_group`.
     has_skills = False
     deferred, shadow_seen = [], set()
-    for skill in rec.raw_json.get("skills") or []:
+    for skill in record.raw_json.get("skills") or []:
         raw = to_raw(skill_name(skill), keep_newlines=False)
-        if raw and not ctx.patterns.is_generic_resp(raw):
+        if raw and not context.patterns.is_generic_resp(raw):
             required = JdSkillIn.model_validate(skill).required if isinstance(skill, dict) else True
             query["required" if required else "preferred"].append(raw)
             has_skills = skills(raw, required, "skills") or has_skills
@@ -421,18 +421,18 @@ def step_criteria(rec: JdRecord, ctx: PrepContext) -> JdRecord:
             label = ("responsibilities" if source == "responsibilities" else "required") if required else "preferred"
             query[label].append(raw)
             if source == "responsibilities":
-                limit = ctx.cfg.prep.jd.split_min_words
+                limit = context.settings.prep.jd.split_min_words
                 sentences = _split_sentences(raw) if limit is not None and n_words(raw) > limit else [raw]
-                noise = _noise(ctx.cfg.pattern_path("jd_noise"))
+                noise = _noise(context.settings.pattern_path("jd_noise"))
                 for sentence in sentences:
                     if sentence in noise:
                         continue
-                    if n_words(sentence) >= ctx.cfg.prep.bullet.min_words and not ctx.patterns.is_generic_resp(sentence):
+                    if n_words(sentence) >= context.settings.prep.bullet.min_words and not context.patterns.is_generic_resp(sentence):
                         responsibility(sentence, required, source, idx)
                 continue
             if _NO_TENURE.search(_fold(raw)):
                 continue     # "Khong yeu cau kinh nghiem": khong sinh tieu chi nao
-            if structured := _structured(rec, raw, ctx):
+            if structured := _structured(record, raw, context):
                 for kind, fields in structured:
                     if kind == "experience_total" and counts[kind]:
                         continue
@@ -455,17 +455,17 @@ def step_criteria(rec: JdRecord, ctx: PrepContext) -> JdRecord:
     for raw, required, fields in deferred:
         add("responsibility", raw, required, fields)
 
-    for raw in _as_list(rec.raw_json.get("language_required")):
-        if ctx.language_tests and isinstance(raw, str):
-            for fields in language_requirements([raw], ctx.language_tests):
+    for raw in _as_list(record.raw_json.get("language_required")):
+        if context.language_tests and isinstance(raw, str):
+            for fields in language_requirements([raw], context.language_tests):
                 add("language", to_raw(raw, keep_newlines=False), True,
                     {k: fields[k] for k in ("lang", "cefr", "text")})
     # `description` (doan "Mo ta cong viec" cua HireLens, van tu do): chi them vao van ban truy hoi, KHONG sinh tieu chi
     # (khac `summary` cua dataset: co tinh khong dua vao truy hoi). Van tu do co
     # cau gioi thieu / doi ngu / phuc loi, khong tach chac chan thanh yeu cau duoc; yeu cau lay tu cac o co cau truc.
-    if description := to_raw(rec.raw_json.get("description") or "", keep_newlines=False).strip():
+    if description := to_raw(record.raw_json.get("description") or "", keep_newlines=False).strip():
         query["description"] = [description]
-    rec.criteria = criteria
-    rec.skill_requirements = postings
-    rec.query_text_v2 = "\n".join(f"{label}: {' · '.join(dict.fromkeys(values))}" for label, values in query.items())
-    return rec
+    record.criteria = criteria
+    record.skill_requirements = postings
+    record.query_text_v2 = "\n".join(f"{label}: {' · '.join(dict.fromkeys(values))}" for label, values in query.items())
+    return record

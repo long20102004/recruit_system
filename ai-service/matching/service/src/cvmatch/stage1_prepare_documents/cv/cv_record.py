@@ -235,11 +235,11 @@ class InMemoryDedup:
     def latest_version(self, candidate_key: str) -> tuple[str, int] | None:
         return self.by_key.get(candidate_key)
 
-    def add(self, rec: CvRecord) -> None:
-        if rec.content_hash:
-            self.by_hash[rec.content_hash] = rec.cv_id
-        if rec.candidate_key:
-            self.by_key[rec.candidate_key] = (rec.cv_id, rec.version)
+    def add(self, record: CvRecord) -> None:
+        if record.content_hash:
+            self.by_hash[record.content_hash] = record.cv_id
+        if record.candidate_key:
+            self.by_key[record.candidate_key] = (record.cv_id, record.version)
 
 
 # --------------------------------------------------------------------------- ngu canh
@@ -247,7 +247,7 @@ class InMemoryDedup:
 
 @dataclass
 class CvContext:
-    cfg: AppConfig
+    settings: AppConfig
     snapshot: KBSnapshot
     matcher: SkillMatcher
     lookup: TitleLookup
@@ -266,7 +266,7 @@ class CvContext:
     @classmethod
     def create(
         cls,
-        cfg: AppConfig,
+        settings: AppConfig,
         snapshot: KBSnapshot,
         *,
         hmac_key: str | bytes | None = None,
@@ -278,24 +278,24 @@ class CvContext:
         if not key:
             raise ValueError("thieu khoa HMAC cho candidate_key (CVMATCH_HMAC_KEY), xem A2")
         matcher = SkillMatcher(snapshot)
-        protected = set(cfg.prep.protected_tokens) | matcher.protected_tokens()
-        with Path(cfg.pattern_path("role_keywords")).open(encoding="utf-8") as f:
+        protected = set(settings.prep.protected_tokens) | matcher.protected_tokens()
+        with Path(settings.pattern_path("role_keywords")).open(encoding="utf-8") as f:
             rk = {g: [normalize(k) for k in kws] for g, kws in (yaml.safe_load(f) or {}).items()}
         return cls(
-            cfg=cfg,
+            settings=settings,
             snapshot=snapshot,
             matcher=matcher,
-            lookup=TitleLookup(snapshot, fallback=cfg.prep.role_title_fallback),
-            patterns=Patterns.from_config(cfg),
-            segmenter=segmenter or make_segmenter(cfg.prep.segmenter, protected),
-            locations=LocationNormalizer.from_file(cfg.pattern_path("locations")),
+            lookup=TitleLookup(snapshot, fallback=settings.prep.role_title_fallback),
+            patterns=Patterns.from_config(settings),
+            segmenter=segmenter or make_segmenter(settings.prep.segmenter, protected),
+            locations=LocationNormalizer.from_file(settings.pattern_path("locations")),
             role_keywords=rk,
             hmac_key=key.encode("utf-8") if isinstance(key, str) else key,
             ingest_ym=ingest_ym or date.today().strftime("%Y-%m"),
             dedup=dedup,
-            schools=SchoolCatalog.from_file(p) if (p := cfg.pattern_path("schools")) else None,
-            language_tests=LanguageTests.from_file(p) if (p := cfg.pattern_path("language_tests")) else None,
-            v2=_v2_context(cfg, snapshot),
+            schools=SchoolCatalog.from_file(p) if (p := settings.pattern_path("schools")) else None,
+            language_tests=LanguageTests.from_file(p) if (p := settings.pattern_path("language_tests")) else None,
+            v2=_v2_context(settings, snapshot),
         )
 
 
@@ -307,8 +307,8 @@ class MatchingV2Context:
     role_rel: Any       # core.kb.rel.RoleRelV2
 
 
-def _v2_context(cfg: AppConfig, snapshot: KBSnapshot) -> MatchingV2Context:
+def _v2_context(settings: AppConfig, snapshot: KBSnapshot) -> MatchingV2Context:
     from cvmatch.shared.knowledge_base.relatedness import RoleRelV2
     from cvmatch.shared.text_tools.word_lists import LexiconsV2
 
-    return MatchingV2Context(lex=LexiconsV2.from_config(cfg), role_rel=RoleRelV2.from_config(snapshot, cfg.retrieve.role))
+    return MatchingV2Context(lex=LexiconsV2.from_config(settings), role_rel=RoleRelV2.from_config(snapshot, settings.retrieve.role))

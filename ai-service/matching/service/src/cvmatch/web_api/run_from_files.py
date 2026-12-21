@@ -24,8 +24,8 @@ def create_database(base_url: str, name: str) -> str:
     import psycopg
     from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
-    with psycopg.connect(base_url, autocommit=True) as conn:
-        conn.execute(f'CREATE DATABASE "{name}"')
+    with psycopg.connect(base_url, autocommit=True) as db_connection:
+        db_connection.execute(f'CREATE DATABASE "{name}"')
     params = conninfo_to_dict(base_url)
     params["dbname"] = name
     return make_conninfo(**params)
@@ -57,7 +57,7 @@ def _memory() -> dict:
 
 def run_e2e(cv_dir: str | Path, jd_path: str | Path, *, url: str | None = None, config_dir=None,
             kb_dir: str | Path | None = None, fake: bool = False, out_dir: str | Path = "research/reports/e2e",
-            n_explain: int = 5, n_retrieve_top: int = 30, ref_ym: str | None = None, hmac_key: str | None = None,
+            n_explain: int = 5, n_retrieve_top: int = 30, reference_month: str | None = None, hmac_key: str | None = None,
             N: int | None = None, K: int | None = None) -> dict:
     url = url or db_url()
     run_dir = Path(out_dir) / datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -74,17 +74,17 @@ def run_e2e(cv_dir: str | Path, jd_path: str | Path, *, url: str | None = None, 
         overrides: dict = {}
         if kb_dir is not None:                                                    # 2. KB snapshot
             version = read_snapshot_dir(kb_dir)[0]["ontology_version"]
-            with connect(url) as conn, Timer() as t:
-                have = {r["ontology_version"] for r in list_versions(conn)}
+            with connect(url) as db_connection, Timer() as t:
+                have = {r["ontology_version"] for r in list_versions(db_connection)}
                 if version not in have:
-                    import_snapshot(conn, kb_dir)
+                    import_snapshot(db_connection, kb_dir)
             timings["kb_import_s"] = t.s
             log_event("e2e_kb", ontology_version=version, imported=version not in have, duration_s=t.s)
             overrides["ontology_version"] = version
-        cfg, enc = config_and_encoder(config_dir, fake=fake, overrides=overrides)
+        settings, enc = config_and_encoder(config_dir, fake=fake, overrides=overrides)
 
         key = hmac_key or os.environ.get("CVMATCH_HMAC_KEY") or "e2e-local-key"
-        with Services(cfg, url=url, encoder=enc, hmac_key=key) as svc:
+        with Services(settings, url=url, encoder=enc, hmac_key=key) as svc:
             timings.update({f"services.{k}": v for k, v in svc.timings.items()})
             cv_items = _json_files(Path(cv_dir))                                  # 3. nap CV, JD
             with Timer() as t:
@@ -103,7 +103,7 @@ def run_e2e(cv_dir: str | Path, jd_path: str | Path, *, url: str | None = None, 
                 if o.status not in ("ok", "unchanged"):
                     runs.append({"jd_id": o.jd_id, "status": o.status, "detail": o.detail})
                     continue
-                m = svc.match_jd(o.jd_id, K=K, N=N, ref_ym=ref_ym, n_retrieve_top=n_retrieve_top)
+                m = svc.match_jd(o.jd_id, K=K, N=N, reference_month=reference_month, n_retrieve_top=n_retrieve_top)
                 with Timer() as t:
                     expl = [svc.explain(m.run_id, it["cv_id"]) for it in m.items[:n_explain]]
                 m.timings["explain_top_s"] = t.s
@@ -120,7 +120,7 @@ def run_e2e(cv_dir: str | Path, jd_path: str | Path, *, url: str | None = None, 
                                      for e in expl],
                 })
             mem = _memory()
-            versions = svc.cfg.versions.model_dump()
+            versions = svc.settings.versions.model_dump()
             sources = {o.cv_id: Path(o.source).name for o in cv_out if o.cv_id}   # duplicate: cv_id ban da co
         summary = {"url_db": _mask(url), "versions": versions, "fake_encoder": fake, "timings": timings,
                    "memory": mem, "cv_status": cv_status, "cv_problems": bad,
