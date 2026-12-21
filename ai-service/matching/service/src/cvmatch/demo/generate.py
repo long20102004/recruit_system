@@ -17,7 +17,7 @@ import json
 import random
 from pathlib import Path
 
-from cvmatch.core.text.normalize import strip_diacritics
+from cvmatch.shared.text_tools.normalize import strip_diacritics
 from cvmatch.demo.pools import (COMPANIES, COURSEWORK, FIRST, LAST, LEVEL_WEIGHTS, LEVELS, LOCATION_WEIGHTS,
                                 LOCATIONS, MAJORS_IT, MAJORS_OTHER, MAJORS_RELATED, MIDDLE, NEGATION, ROLE_WEIGHTS,
                                 ROLES, SCHOOLS, SOFT)

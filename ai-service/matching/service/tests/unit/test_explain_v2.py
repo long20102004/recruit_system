@@ -7,16 +7,16 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.timeline import Period
-from cvmatch.explain.checks import ExplainCheckError
-from cvmatch.explain.v2 import build_candidate_analysis, build_hr_explanation, explain_from_run
-from cvmatch.explain.v2.highlight import highlight_alignment, prepare_text
-from cvmatch.rerank.v2 import Criterion, CriterionStatus
-from cvmatch.rerank.v2.bertscore_core import CvScores, TokenBlock
-from cvmatch.rerank.v2.facts import Experience
-from cvmatch.rerank.v2.ranker import Contributions
-from cvmatch.rerank.v2.responsibility import SpanMeta
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.work_timeline import Period
+from cvmatch.stage4_explain.safety_checks import ExplainCheckError
+from cvmatch.stage4_explain.explain import build_candidate_analysis, build_hr_explanation, explain_from_run
+from cvmatch.stage4_explain.highlight_words import highlight_alignment, prepare_text
+from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus
+from cvmatch.stage3_score_and_rank.step2_bertscore import CvScores, TokenBlock
+from cvmatch.stage3_score_and_rank.step1_load_cv_facts import Experience
+from cvmatch.stage3_score_and_rank.step5_ranker_model import Contributions
+from cvmatch.stage3_score_and_rank.step3_responsibility_status import SpanMeta
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "explain_v2"
 
@@ -163,7 +163,7 @@ def test_explain_checks_and_quoting(kafka, builder, monkeypatch):
     assert '&lt;script&gt;{{ inject }}&lt;/script&gt;' in out["text"]
     assert '"\nNội dung' not in out["text"]
 
-    import cvmatch.explain.v2.common as common
+    import cvmatch.stage4_explain.build_explanation as common
 
     tpl = common._template
 
@@ -189,13 +189,13 @@ def test_explain_rejects_span_from_another_cv(kafka):
 def test_explain_from_run_recovers_alignment_and_caches(fresh_db_url, kb_mini, matcher, monkeypatch):
     from psycopg.types.json import Jsonb
 
-    from cvmatch.core.db import connect, migrate
-    from cvmatch.core.models import FakeEncoder
-    from cvmatch.ingest.cv.record import CvContext
-    from cvmatch.ingest.cv.service import CvIngestor
-    from cvmatch.ingest.jd.pipeline import JdIngestor
-    from cvmatch.rerank.v2 import bertscore_core
-    from cvmatch.rerank.v2.run import rerank_cv_to_jds, rerank_jd_to_cvs
+    from cvmatch.shared.database import connect, migrate
+    from cvmatch.shared.ai_models import FakeEncoder
+    from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
+    from cvmatch.stage1_prepare_documents.cv.cv_import_service import CvIngestor
+    from cvmatch.stage1_prepare_documents.jd.jd_pipeline import JdIngestor
+    from cvmatch.stage3_score_and_rank import step2_bertscore as bertscore_core
+    from cvmatch.stage3_score_and_rank.rank_candidates import rerank_cv_to_jds, rerank_jd_to_cvs
 
     migrate(fresh_db_url)
     cfg = load_config(overrides={"rerank": {"ranker": {"model_rev": "dev-fixture"}}})

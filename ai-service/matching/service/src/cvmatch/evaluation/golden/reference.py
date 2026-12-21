@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import numpy as np
 
-from cvmatch.core.config import BertScoreConfig
-from cvmatch.core.kb.matcher import SkillMatcher
-from cvmatch.core.models.base import Encoder, TokenEmb
-from cvmatch.rerank.bertscore.prepare import Prepared, prepare
+from cvmatch.shared.settings import BertScoreConfig
+from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
+from cvmatch.shared.ai_models.encoder_interface import Encoder, TokenEmb
+from cvmatch.shared.bertscore.prepare_text import Prepared, prepare
 
 class ReferenceBertScorer:
     def __init__(self, encoder: Encoder, cfg: BertScoreConfig, matcher: SkillMatcher | None = None):

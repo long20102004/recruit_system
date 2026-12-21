@@ -5,13 +5,13 @@ import json
 
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.text.normalize import strip_diacritics
-from cvmatch.ingest.cv.anonymize import scrub_text, _name_regex
-from cvmatch.ingest.cv.bullets import split_description
-from cvmatch.ingest.cv.pipeline import build_cv_record
-from cvmatch.ingest.cv.record import CvContext, DuplicateCV, InMemoryDedup
-from cvmatch.ingest.cv.schema import InvalidCV
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.text_tools.normalize import strip_diacritics
+from cvmatch.stage1_prepare_documents.cv.step03_anonymize import scrub_text, _name_regex
+from cvmatch.stage1_prepare_documents.cv.step07_split_bullets import split_description
+from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
+from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext, DuplicateCV, InMemoryDedup
+from cvmatch.stage1_prepare_documents.cv.cv_input_schema import InvalidCV
 
 from pathlib import Path
 

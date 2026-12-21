@@ -6,13 +6,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.rerank.v2.bertscore_core import SCORED_TYPES
-from cvmatch.core.db import connect, migrate
-from cvmatch.core.models import FakeEncoder
-from cvmatch.core.tokens import unpack
-from cvmatch.ingest.cv.record import CvContext
-from cvmatch.ingest.jd.pipeline import JdIngestor, build_jd_record
+from cvmatch.shared.settings import load_config
+from cvmatch.stage3_score_and_rank.step2_bertscore import SCORED_TYPES
+from cvmatch.shared.database import connect, migrate
+from cvmatch.shared.ai_models import FakeEncoder
+from cvmatch.shared.bertscore.stored_tokens import unpack
+from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
+from cvmatch.stage1_prepare_documents.jd.jd_pipeline import JdIngestor, build_jd_record
 
 pytestmark = pytest.mark.db
 FIX = Path(__file__).resolve().parents[1] / "fixtures" / "jd_criteria"

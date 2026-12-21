@@ -3,14 +3,14 @@
 import numpy as np
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.models import FakeEncoder
-from cvmatch.core.models.base import TokenEmb
-from cvmatch.core.tokens import pack, unpack
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.ai_models import FakeEncoder
+from cvmatch.shared.ai_models.encoder_interface import TokenEmb
+from cvmatch.shared.bertscore.stored_tokens import pack, unpack
 from cvmatch.evaluation.golden.reference import ReferenceBertScorer
-from cvmatch.rerank.v2 import Criterion, CriterionStatus, gated
-from cvmatch.rerank.v2.bertscore_core import CvScores, TokenBlock, _merge, criteria_f1, score_top_k
-from cvmatch.rerank.v2.responsibility import SpanMeta, responsibility_status
+from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus, gated
+from cvmatch.stage3_score_and_rank.step2_bertscore import CvScores, TokenBlock, _merge, criteria_f1, score_top_k
+from cvmatch.stage3_score_and_rank.step3_responsibility_status import SpanMeta, responsibility_status
 
 ENC = FakeEncoder()
 
@@ -160,7 +160,7 @@ def test_gate():
 
 def test_soft_gate_for_required_hard_criteria(cfg):
     """M15 cach B mem: yeu cau cung bat buoc not_met -> chan mem (band <= mid); thieu <= 12 thang -> xac minh."""
-    from cvmatch.rerank.v2.scoring import Isotonic, score
+    from cvmatch.stage3_score_and_rank.step6_final_score import Isotonic, score
 
     gate = cfg.rerank.gate
     cs = [Criterion("E01", "education", True), Criterion("C01", "experience_total", True),
@@ -183,7 +183,7 @@ def test_soft_gate_for_required_hard_criteria(cfg):
 
 def test_critical_skill_not_found_blocks_sparse_only_verifies(cfg):
     """Ky nang critical: CV du thong tin ma khong thay -> chan mem; CV so sai -> chi xac minh; khong critical -> nhu cu."""
-    from cvmatch.rerank.v2.scoring import Isotonic, score
+    from cvmatch.stage3_score_and_rank.step6_final_score import Isotonic, score
 
     gate = cfg.rerank.gate
     iso = Isotonic((0.0, 1.0), (0.0, 1.0))
@@ -203,9 +203,9 @@ def test_critical_skill_not_found_blocks_sparse_only_verifies(cfg):
 
 def test_skill_unknown_reason_and_equivalent_position(cfg, kb_mini):
     """reason not_found / sparse; 'N nam o vi tri tuong duong' (role_groups rong) dung nhom nghe cua chuc danh JD."""
-    from cvmatch.core.timeline import Period
-    from cvmatch.rerank.v2.criteria_status import hard_status
-    from cvmatch.rerank.v2.facts import Bullet, CvFacts, Experience
+    from cvmatch.shared.work_timeline import Period
+    from cvmatch.stage3_score_and_rank.step3_criterion_status import hard_status
+    from cvmatch.stage3_score_and_rank.step1_load_cv_facts import Bullet, CvFacts, Experience
 
     def cv(n_bullets, group="Backend", start="2023-01"):
         bullets = [Bullet(f"E0-b{i}", f"Viết API số {i}") for i in range(n_bullets)]
@@ -230,7 +230,7 @@ def test_skill_unknown_reason_and_equivalent_position(cfg, kb_mini):
 
 def test_title_level_words_are_dropped():
     """title_drop_level: bo token tu cap bac truoc khi so chuc danh (Senior QA khong con khop Senior Java nho chu Senior)."""
-    from cvmatch.rerank.v2.bertscore_core import level_phrases, without_phrases
+    from cvmatch.stage3_score_and_rank.step2_bertscore import level_phrases, without_phrases
 
     toks = ["▁Senior", "▁Java", "▁Develop", "er"]
     blk = TokenBlock("T", np.eye(4, 8, dtype=np.float32), toks, [(0, 6), (7, 11), (12, 19), (19, 21)])
@@ -244,7 +244,7 @@ def test_title_level_words_are_dropped():
 
 
 def test_core_tech_types_skip_concepts():
-    from cvmatch.rerank.v2.features import _core_option
+    from cvmatch.stage3_score_and_rank.step4_features import _core_option
 
     t = Criterion("T", "title_level", True, object_concepts=["EN"])
     s1 = Criterion("S01", "skill_group", True, object_concepts=["EN"], fields={"options": [{"concept_id": "EN"}]})

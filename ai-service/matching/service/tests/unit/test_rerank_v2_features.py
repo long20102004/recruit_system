@@ -3,15 +3,15 @@
 import numpy as np
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.kb.rel import RoleRelV2, SkillRelations
-from cvmatch.core.timeline import Period
-from cvmatch.rerank.v2 import Criterion, CriterionStatus
-from cvmatch.rerank.v2.bertscore_core import CvScores
-from cvmatch.rerank.v2.criteria_status import hard_status
-from cvmatch.rerank.v2.facts import Bullet, CvFacts, Education, Experience, Language, SkillEvidence
-from cvmatch.rerank.v2.features import extract
-from cvmatch.rerank.v2.schema import ALL_FEATURES, FEATURES_F, FEATURES_L, MONOTONE_F, MONOTONE_L
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.knowledge_base.relatedness import RoleRelV2, SkillRelations
+from cvmatch.shared.work_timeline import Period
+from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus
+from cvmatch.stage3_score_and_rank.step2_bertscore import CvScores
+from cvmatch.stage3_score_and_rank.step3_criterion_status import hard_status
+from cvmatch.stage3_score_and_rank.step1_load_cv_facts import Bullet, CvFacts, Education, Experience, Language, SkillEvidence
+from cvmatch.stage3_score_and_rank.step4_features import extract
+from cvmatch.stage3_score_and_rank.feature_list import ALL_FEATURES, FEATURES_F, FEATURES_L, MONOTONE_F, MONOTONE_L
 
 
 def criterion(cid, kind, required=True, **fields):

@@ -16,9 +16,9 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
-from cvmatch.api.services import Services
-from cvmatch.ingest.cv.adapter import unwrap_envelope
-from cvmatch.rerank.v2.schema import FEATURES_F
+from cvmatch.web_api.matching_service import Services
+from cvmatch.stage1_prepare_documents.cv.step01_unwrap_input import unwrap_envelope
+from cvmatch.stage3_score_and_rank.feature_list import FEATURES_F
 
 
 def prepare_cv(raw: Any, tag: str, i: int) -> dict:

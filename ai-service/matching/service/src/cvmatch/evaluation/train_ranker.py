@@ -10,10 +10,10 @@ import lightgbm as lgb
 import numpy as np
 from scipy.optimize import isotonic_regression
 
-from cvmatch.core.config import load_config
+from cvmatch.shared.settings import load_config
 from cvmatch.evaluation.export_features import METADATA, SPLITS
 from cvmatch.evaluation.metrics import ndcg_at_k
-from cvmatch.rerank.v2.schema import ALL_FEATURES, FEATURES, FEATURE_SCHEMA, MONOTONE
+from cvmatch.stage3_score_and_rank.feature_list import ALL_FEATURES, FEATURES, FEATURE_SCHEMA, MONOTONE
 
 PARAMS = {
     "objective": "lambdarank", "metric": "ndcg", "eval_at": [10], "label_gain": [0, 1, 3, 7],

@@ -4,12 +4,12 @@ from math import log2
 import numpy as np
 import pytest
 
-from cvmatch.evaluation.cli import register
-from cvmatch.evaluation.rerank_eval import (
+from cvmatch.evaluation.commands import register
+from cvmatch.evaluation.evaluate_ranking import (
     bootstrap, compare_pairs, delta, equal_sum, evidence_metrics,
     pair_credit, ranked_metrics, ratio, use_f1,
 )
-from cvmatch.rerank.v2.bertscore_core import CvScores
+from cvmatch.stage3_score_and_rank.step2_bertscore import CvScores
 
 
 def test_rerank_cli_defaults():

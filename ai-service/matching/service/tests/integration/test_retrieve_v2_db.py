@@ -4,13 +4,13 @@ from contextlib import contextmanager
 
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.db import connect, migrate
-from cvmatch.core.models import FakeEncoder
-from cvmatch.ingest.cv.record import CvContext
-from cvmatch.ingest.cv.service import CvIngestor
-from cvmatch.ingest.jd.pipeline import JdIngestor
-from cvmatch.retrieve.v2 import retrieve_cv_to_jds, retrieve_jd_to_cvs
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.database import connect, migrate
+from cvmatch.shared.ai_models import FakeEncoder
+from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
+from cvmatch.stage1_prepare_documents.cv.cv_import_service import CvIngestor
+from cvmatch.stage1_prepare_documents.jd.jd_pipeline import JdIngestor
+from cvmatch.stage2_find_candidates.find_candidates import retrieve_cv_to_jds, retrieve_jd_to_cvs
 
 pytestmark = pytest.mark.db
 

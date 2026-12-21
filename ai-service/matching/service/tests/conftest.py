@@ -25,7 +25,7 @@ def fresh_db_url():
     import psycopg
     from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
-    from cvmatch.core.db import db_url
+    from cvmatch.shared.database import db_url
 
     base = db_url()
     if not _db_reachable(base):
@@ -61,20 +61,20 @@ FIXTURES = _Path(__file__).resolve().parent / "fixtures"
 
 @pytest.fixture(scope="session")
 def kb_mini():
-    from cvmatch.core.kb.snapshot import KBSnapshot
+    from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
 
     return KBSnapshot.from_dir(FIXTURES / "kb_mini")
 
 
 @pytest.fixture(scope="session")
 def matcher(kb_mini):
-    from cvmatch.core.kb.matcher import SkillMatcher
+    from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
 
     return SkillMatcher(kb_mini)
 
 
 @pytest.fixture(scope="session")
 def lookup(kb_mini):
-    from cvmatch.core.kb.lookup import TitleLookup
+    from cvmatch.shared.knowledge_base.title_lookup import TitleLookup
 
     return TitleLookup(kb_mini)

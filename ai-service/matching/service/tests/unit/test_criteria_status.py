@@ -2,12 +2,12 @@
 
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.text.credentials import LanguageTests
-from cvmatch.core.timeline import Period
-from cvmatch.rerank.v2 import Criterion
-from cvmatch.rerank.v2.criteria_status import hard_status, skill_and_status
-from cvmatch.rerank.v2.facts import Bullet, CvFacts, Education, Experience, Language, SkillEvidence
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.text_tools.education_and_languages import LanguageTests
+from cvmatch.shared.work_timeline import Period
+from cvmatch.stage3_score_and_rank.criteria import Criterion
+from cvmatch.stage3_score_and_rank.step3_criterion_status import hard_status, skill_and_status
+from cvmatch.stage3_score_and_rank.step1_load_cv_facts import Bullet, CvFacts, Education, Experience, Language, SkillEvidence
 
 
 @pytest.fixture

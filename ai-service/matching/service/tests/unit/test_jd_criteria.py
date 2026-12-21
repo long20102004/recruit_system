@@ -9,12 +9,12 @@ import numpy as np
 import pytest
 import yaml
 
-from cvmatch.core.config import load_config
-from cvmatch.core.models import FakeEncoder
-from cvmatch.core.text.normalize import normalize
-from cvmatch.ingest.cv.record import CvContext
-from cvmatch.ingest.jd.embed import _f1, embed_jd_records
-from cvmatch.ingest.jd.pipeline import build_jd_record
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.ai_models import FakeEncoder
+from cvmatch.shared.text_tools.normalize import normalize
+from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
+from cvmatch.stage1_prepare_documents.jd.step08_embed import _f1, embed_jd_records
+from cvmatch.stage1_prepare_documents.jd.jd_pipeline import build_jd_record
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures" / "jd_criteria"
 PREFIXES = {

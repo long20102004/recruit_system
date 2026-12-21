@@ -6,12 +6,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from cvmatch.api.app import create_app
-from cvmatch.api.e2e import run_e2e
-from cvmatch.api.services import Services, config_and_encoder
-from cvmatch.core.db import connect, migrate
-from cvmatch.core.kb.store import import_snapshot
-from cvmatch.rerank.v2.schema import ALL_FEATURES
+from cvmatch.web_api.app import create_app
+from cvmatch.web_api.run_from_files import run_e2e
+from cvmatch.web_api.matching_service import Services, config_and_encoder
+from cvmatch.shared.database import connect, migrate
+from cvmatch.shared.knowledge_base.database_store import import_snapshot
+from cvmatch.stage3_score_and_rank.feature_list import ALL_FEATURES
 
 pytestmark = pytest.mark.db
 FIX = Path(__file__).resolve().parents[1] / "fixtures"

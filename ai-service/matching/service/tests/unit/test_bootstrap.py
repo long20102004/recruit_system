@@ -2,7 +2,7 @@
 
 import pytest
 
-from cvmatch.api.bootstrap import BootstrapError, check_secrets
+from cvmatch.web_api.startup import BootstrapError, check_secrets
 
 
 @pytest.mark.parametrize("key", ["", "change-me"])
@@ -21,7 +21,7 @@ def test_dev_allows_placeholder_but_not_empty(monkeypatch):
 
 
 def test_ontology_env_override(monkeypatch):
-    from cvmatch.core.config import load_config
+    from cvmatch.shared.settings import load_config
 
     monkeypatch.setenv("CVMATCH_ONTOLOGY_VERSION", "kb-test-1")
     assert load_config().ontology_version == "kb-test-1"

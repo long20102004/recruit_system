@@ -7,13 +7,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.db import connect, migrate
-from cvmatch.core.kb.snapshot import KBSnapshot
-from cvmatch.core.models import FakeEncoder
-from cvmatch.core import events
-from cvmatch.ingest.cv.record import CvContext
-from cvmatch.ingest.cv.service import CvIngestor, delete_cv
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.database import connect, migrate
+from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
+from cvmatch.shared.ai_models import FakeEncoder
+from cvmatch.shared import after_commit_events as events
+from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
+from cvmatch.stage1_prepare_documents.cv.cv_import_service import CvIngestor, delete_cv
 
 pytestmark = pytest.mark.db
 FIX = Path(__file__).resolve().parents[1] / "fixtures"
@@ -115,7 +115,7 @@ def test_invalid_logged_without_cv_row(db, ingestor):
 
 
 def _patch_halfvec(monkeypatch, fail_when):
-    import cvmatch.ingest.cv.write as a11
+    import cvmatch.stage1_prepare_documents.cv.step10_save as a11
 
     real = a11.halfvec
     calls = {"n": 0}
@@ -169,7 +169,7 @@ def test_delete_removes_personal_content(db, ingestor):
 
 
 def test_cli_ingest_dir(fresh_db_url, tmp_path, monkeypatch):
-    from cvmatch.cli import main
+    from cvmatch.command_line import main
 
     migrate(fresh_db_url)
     (tmp_path / "a.json").write_text(json.dumps(SAMPLE, ensure_ascii=False), encoding="utf-8")
@@ -184,9 +184,9 @@ def test_cli_ingest_dir(fresh_db_url, tmp_path, monkeypatch):
 
 
 def _built(ingestor, raw):
-    from cvmatch.core.models import FakeEncoder as FE
-    from cvmatch.ingest.cv.embed import embed_records
-    from cvmatch.ingest.cv.pipeline import build_cv_record
+    from cvmatch.shared.ai_models import FakeEncoder as FE
+    from cvmatch.stage1_prepare_documents.cv.step09_embed import embed_records
+    from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
 
     ingestor.ctx.dedup = None
     rec = build_cv_record(raw, ingestor.ctx)
@@ -195,7 +195,7 @@ def _built(ingestor, raw):
 
 
 def test_write_cvs_batch_is_atomic(db, ingestor):
-    from cvmatch.ingest.cv.write import write_cvs
+    from cvmatch.stage1_prepare_documents.cv.step10_save import write_cvs
 
     good = _built(ingestor, copy.deepcopy(SAMPLE))
     other = copy.deepcopy(SAMPLE)

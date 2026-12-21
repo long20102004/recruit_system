@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.db import connect, migrate
-from cvmatch.core.kb.snapshot import KBSnapshot
-from cvmatch.core.models import FakeEncoder
-from cvmatch.core.tokens import unpack
-from cvmatch.ingest.cv.record import CvContext
-from cvmatch.ingest.cv.service import CvIngestor, delete_cv
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.database import connect, migrate
+from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
+from cvmatch.shared.ai_models import FakeEncoder
+from cvmatch.shared.bertscore.stored_tokens import unpack
+from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
+from cvmatch.stage1_prepare_documents.cv.cv_import_service import CvIngestor, delete_cv
 
 pytestmark = pytest.mark.db
 FIX = Path(__file__).resolve().parents[1] / "fixtures"

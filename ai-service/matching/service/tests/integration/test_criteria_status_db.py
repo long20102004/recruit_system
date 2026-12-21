@@ -4,15 +4,15 @@ from uuid import uuid4
 
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.db import connect, migrate
-from cvmatch.core.models import FakeEncoder
-from cvmatch.ingest.cv.record import CvContext
-from cvmatch.ingest.cv.service import CvIngestor
-from cvmatch.ingest.jd.pipeline import JdIngestor
-from cvmatch.rerank.v2 import load_criteria
-from cvmatch.rerank.v2.criteria_status import hard_status
-from cvmatch.rerank.v2.facts import load_cv_facts, raw_terms_for
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.database import connect, migrate
+from cvmatch.shared.ai_models import FakeEncoder
+from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
+from cvmatch.stage1_prepare_documents.cv.cv_import_service import CvIngestor
+from cvmatch.stage1_prepare_documents.jd.jd_pipeline import JdIngestor
+from cvmatch.stage3_score_and_rank.criteria import load_criteria
+from cvmatch.stage3_score_and_rank.step3_criterion_status import hard_status
+from cvmatch.stage3_score_and_rank.step1_load_cv_facts import load_cv_facts, raw_terms_for
 
 pytestmark = pytest.mark.db
 

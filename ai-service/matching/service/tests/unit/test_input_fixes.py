@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.kb.snapshot import KBSnapshot
-from cvmatch.ingest.cv.adapter import adapt_cv
-from cvmatch.ingest.cv.pipeline import build_cv_record
-from cvmatch.ingest.cv.record import CvContext
-from cvmatch.ingest.jd.pipeline import build_jd_record
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
+from cvmatch.stage1_prepare_documents.cv.step01_unwrap_input import adapt_cv
+from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
+from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
+from cvmatch.stage1_prepare_documents.jd.jd_pipeline import build_jd_record
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures"
 KB = Path(__file__).resolve().parents[3] / "kb-builder" / "out" / "snapshot" / "kb-2026-11-24"

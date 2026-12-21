@@ -1,7 +1,7 @@
 import numpy as np
 
-from cvmatch.core.config import load_config
-from cvmatch.core.models import FakeEncoder, get_encoder
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.ai_models import FakeEncoder, get_encoder
 
 
 def test_fake_encode_shape_norm_deterministic():

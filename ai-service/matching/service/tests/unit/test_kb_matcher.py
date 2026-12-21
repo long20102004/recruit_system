@@ -2,8 +2,8 @@ import time
 
 import pytest
 
-from cvmatch.core.kb.snapshot import KBSnapshot
-from cvmatch.core.text.normalize import normalize
+from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
+from cvmatch.shared.text_tools.normalize import normalize
 
 
 def ids(matcher, text):

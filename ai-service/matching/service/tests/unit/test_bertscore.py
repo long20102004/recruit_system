@@ -1,10 +1,10 @@
 import numpy as np
 
-from cvmatch.core.config import load_config
-from cvmatch.core.models import FakeEncoder
-from cvmatch.rerank.bertscore.align import align_words
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.ai_models import FakeEncoder
+from cvmatch.shared.bertscore.align_words import align_words
 from cvmatch.evaluation.golden.reference import ReferenceBertScorer
-from cvmatch.rerank.bertscore.prepare import prepare
+from cvmatch.shared.bertscore.prepare_text import prepare
 
 
 def test_prepare_alias_and_numbers(matcher):

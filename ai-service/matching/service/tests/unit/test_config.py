@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from cvmatch.core.config import load_config
+from cvmatch.shared.settings import load_config
 
 
 def test_default_config_loads_with_design_values():

@@ -1,7 +1,7 @@
-﻿import pytest
+import pytest
 
-from cvmatch.cli import build_parser
-from cvmatch.evaluation.retrieval_eval import (
+from cvmatch.command_line import build_parser
+from cvmatch.evaluation.evaluate_retrieval import (
     _hard_cases, _has_hnsw, cut_metrics, pool_pairs, pooled_labels, render_report, test_jds as locked_jds,
     unique_positives,
 )

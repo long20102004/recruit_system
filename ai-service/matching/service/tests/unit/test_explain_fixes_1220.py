@@ -4,16 +4,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.text.credentials import school_level
-from cvmatch.ingest.cv.bullets import _split_sentences
-from cvmatch.ingest.cv.record import CvContext
-from cvmatch.ingest.jd.pipeline import build_jd_record
-from cvmatch.explain.v2.common import title_status
-from cvmatch.explain.v2.highlight import _content
-from cvmatch.rerank.v2 import Criterion
-from cvmatch.rerank.v2.criteria_status import _education
-from cvmatch.rerank.v2.facts import Bullet, CvFacts, Education, Experience
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.text_tools.education_and_languages import school_level
+from cvmatch.stage1_prepare_documents.cv.step07_split_bullets import _split_sentences
+from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
+from cvmatch.stage1_prepare_documents.jd.jd_pipeline import build_jd_record
+from cvmatch.stage4_explain.build_explanation import title_status
+from cvmatch.stage4_explain.highlight_words import _content
+from cvmatch.stage3_score_and_rank.criteria import Criterion
+from cvmatch.stage3_score_and_rank.step3_criterion_status import _education
+from cvmatch.stage3_score_and_rank.step1_load_cv_facts import Bullet, CvFacts, Education, Experience
 
 DESC = ("Chúng tôi tìm Fresher Java Backend Developer làm việc toàn thời gian theo hình thức hybrid tại TP. "
         "Hồ Chí Minh để phát triển các dịch vụ backend cho nền tảng thương mại điện tử. Bạn sẽ xây dựng REST "

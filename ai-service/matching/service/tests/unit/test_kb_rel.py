@@ -1,4 +1,4 @@
-from cvmatch.core.kb.rel import RoleDistance, SkillRelations
+from cvmatch.shared.knowledge_base.relatedness import RoleDistance, SkillRelations
 
 JAVA, SPRING_BOOT, PYTHON, POSTGRES, MYSQL = "S0001", "S0002", "S0009", "S0015", "S0016"
 REACT, VUE, KAFKA, RABBIT = "S0006", "S0032", "S0021", "S0022"

@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.kb.snapshot import KBSnapshot
-from cvmatch.ingest.cv.adapter import KG_FIELDS, adapt_cv
-from cvmatch.ingest.cv.pipeline import build_cv_record
-from cvmatch.ingest.cv.record import CvContext
-from cvmatch.ingest.cv.schema import validate_cv
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
+from cvmatch.stage1_prepare_documents.cv.step01_unwrap_input import KG_FIELDS, adapt_cv
+from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
+from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
+from cvmatch.stage1_prepare_documents.cv.cv_input_schema import validate_cv
 
 M1 = Path(__file__).resolve().parents[1] / "fixtures" / "module1"
 KB = Path(__file__).resolve().parents[3] / "kb-builder" / "out" / "snapshot" / "kb-2026-11-24"
@@ -114,8 +114,8 @@ def test_envelope_is_unwrapped():
 
 
 def test_envelope_without_cv_is_invalid():
-    from cvmatch.ingest.cv.adapter import unwrap_envelope
-    from cvmatch.ingest.cv.schema import InvalidCV
+    from cvmatch.stage1_prepare_documents.cv.step01_unwrap_input import unwrap_envelope
+    from cvmatch.stage1_prepare_documents.cv.cv_input_schema import InvalidCV
     assert unwrap_envelope({"message": "Parse failed", "code": 500, "data": None}) is None
     with pytest.raises(InvalidCV):
         validate_cv(adapt_cv({"message": "Parse failed", "code": 500, "data": None}))

@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.core.db import connect, migrate
-from cvmatch.core.kb.snapshot import KBSnapshot
-from cvmatch.core.kb.store import SnapshotError, import_snapshot, load_snapshot_db
+from cvmatch.shared.database import connect, migrate
+from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
+from cvmatch.shared.knowledge_base.database_store import SnapshotError, import_snapshot, load_snapshot_db
 
 pytestmark = pytest.mark.db
 KB_MINI = Path(__file__).resolve().parents[1] / "fixtures" / "kb_mini"

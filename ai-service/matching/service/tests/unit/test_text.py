@@ -2,13 +2,13 @@ import unicodedata
 
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.text.diacritics import diacritic_ratio, is_vietnamese, no_diacritics
-from cvmatch.core.text.normalize import (
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.text_tools.vietnamese_diacritics import diacritic_ratio, is_vietnamese, no_diacritics
+from cvmatch.shared.text_tools.normalize import (
     is_present, normalize, normalize_location, parse_ym, strip_diacritics, to_raw,
 )
-from cvmatch.core.text.patterns import Patterns
-from cvmatch.core.text.segment import PyViSegmenter, WhitespaceSegmenter
+from cvmatch.shared.text_tools.pattern_lists import Patterns
+from cvmatch.shared.text_tools.word_segmentation import PyViSegmenter, WhitespaceSegmenter
 
 # ------------------------------------------------------------------ normalize
 

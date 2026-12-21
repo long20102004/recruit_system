@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.api.services import Services, config_and_encoder
-from cvmatch.core.db import connect, migrate
-from cvmatch.core.kb.store import import_snapshot
-from cvmatch.evaluation.invariance import TRANSFORMS, run_invariance
+from cvmatch.web_api.matching_service import Services, config_and_encoder
+from cvmatch.shared.database import connect, migrate
+from cvmatch.shared.knowledge_base.database_store import import_snapshot
+from cvmatch.evaluation.fairness_invariance import TRANSFORMS, run_invariance
 from cvmatch.evaluation.labels import load_graded, write_graded
-from cvmatch.evaluation.prep_quality import export_sample, score_sample
+from cvmatch.evaluation.preprocessing_quality import export_sample, score_sample
 
 pytestmark = pytest.mark.db
 FIX = Path(__file__).resolve().parents[1] / "fixtures"

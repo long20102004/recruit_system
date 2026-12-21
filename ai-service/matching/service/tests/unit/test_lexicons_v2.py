@@ -2,8 +2,8 @@
 
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.text.lexicons import LexiconsV2
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.text_tools.word_lists import LexiconsV2
 
 
 @pytest.fixture(scope="module")

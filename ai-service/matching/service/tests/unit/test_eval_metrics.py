@@ -5,7 +5,7 @@ import math
 import pytest
 
 from cvmatch.evaluation import metrics as M
-from cvmatch.evaluation.bootstrap import paired_bootstrap
+from cvmatch.evaluation.confidence_interval import paired_bootstrap
 from cvmatch.evaluation.labels import _resolve, cohen_kappa, split_dev_test
 from cvmatch.evaluation.labels.pooling import pool_items
 

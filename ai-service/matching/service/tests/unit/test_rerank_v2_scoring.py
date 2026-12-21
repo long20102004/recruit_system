@@ -6,12 +6,12 @@ from shutil import copyfile
 import numpy as np
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.rerank.v2 import Criterion, CriterionStatus
-from cvmatch.rerank.v2.features import FeatureRow
-from cvmatch.rerank.v2.ranker import Ranker
-from cvmatch.rerank.v2.schema import FEATURES_F
-from cvmatch.rerank.v2.scoring import Isotonic, order, score
+from cvmatch.shared.settings import load_config
+from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus
+from cvmatch.stage3_score_and_rank.step4_features import FeatureRow
+from cvmatch.stage3_score_and_rank.step5_ranker_model import Ranker
+from cvmatch.stage3_score_and_rank.feature_list import FEATURES_F
+from cvmatch.stage3_score_and_rank.step6_final_score import Isotonic, order, score
 
 
 @pytest.mark.parametrize(("p", "band"), [(0.39, "low"), (0.4, "mid"), (0.69, "mid"), (0.7, "high")])

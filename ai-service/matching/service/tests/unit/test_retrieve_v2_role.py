@@ -2,8 +2,8 @@
 
 import pytest
 
-from cvmatch.core.config import RoleTargetRange
-from cvmatch.retrieve.v2.branch_role import fit, target_range
+from cvmatch.shared.settings import RoleTargetRange
+from cvmatch.stage2_find_candidates.step2_branch_role import fit, target_range
 
 CFG = RoleTargetRange()
 

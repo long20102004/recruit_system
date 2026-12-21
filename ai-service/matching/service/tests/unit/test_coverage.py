@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.evaluation.coverage import COVERAGE_FEATURES, coverage_from_dirs, cv_stats, date_shape, jd_stats, run_coverage
+from cvmatch.shared.settings import load_config
+from cvmatch.evaluation.module1_coverage import COVERAGE_FEATURES, coverage_from_dirs, cv_stats, date_shape, jd_stats, run_coverage
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures"
 
@@ -40,7 +40,7 @@ def cfg():
 
 
 def _report(cfg, cvs, jds):
-    from cvmatch.evaluation.coverage import load_coverage_config
+    from cvmatch.evaluation.module1_coverage import load_coverage_config
 
     return run_coverage([(f"cv{i}", c) for i, c in enumerate(cvs)], [(f"jd{i}", j) for i, j in enumerate(jds)],
                         cov_cfg=load_coverage_config(cfg.config_dir), min_words=cfg.prep.bullet.min_words,

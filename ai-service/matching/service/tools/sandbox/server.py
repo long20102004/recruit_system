@@ -96,10 +96,10 @@ def sandbox_db_url(base_url: str, name: str, *, fresh: bool) -> str:
 
 
 def build_services(args):
-    from cvmatch.api.services import Services, config_and_encoder
-    from cvmatch.core.config import load_config
-    from cvmatch.core.db import connect, db_url, migrate
-    from cvmatch.core.kb.store import import_snapshot, list_versions, read_snapshot_dir
+    from cvmatch.web_api.matching_service import Services, config_and_encoder
+    from cvmatch.shared.settings import load_config
+    from cvmatch.shared.database import connect, db_url, migrate
+    from cvmatch.shared.knowledge_base.database_store import import_snapshot, list_versions, read_snapshot_dir
 
     url = sandbox_db_url(args.base_url or db_url(), args.db_name, fresh=args.fresh)
     migrate(url)
@@ -128,7 +128,7 @@ def create_app(svc, info: dict):
     from fastapi.responses import FileResponse
     from fastapi.staticfiles import StaticFiles
 
-    from cvmatch.rerank.v2.schema import FEATURES_F
+    from cvmatch.stage3_score_and_rank.feature_list import FEATURES_F
     from sandbox.compare import run_compare
 
     app = FastAPI(title="cvmatch sandbox (local)", docs_url="/docs")

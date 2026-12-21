@@ -11,7 +11,7 @@ from __future__ import annotations
 import gc
 from dataclasses import dataclass
 
-from cvmatch.core.kb.matcher import SkillMatcher
+from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
 from cvmatch.evaluation.golden.runner import SPLITS, GoldenReport, run_golden
 from cvmatch.evaluation.golden.reference import ReferenceBertScorer
 
@@ -46,7 +46,7 @@ class Fp16Result:
 
 
 def _report(cfg, dtype: str, snapshot) -> GoldenReport:
-    from cvmatch.core.models.bge_m3 import load_bge_m3
+    from cvmatch.shared.ai_models.bge_m3 import load_bge_m3
 
     e = cfg.models.embed
     enc = load_bge_m3(e.model, e.revision, e.device, dtype, e.batch_size, e.max_len, e.key)

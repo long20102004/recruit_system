@@ -7,16 +7,16 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.db import connect, migrate
-from cvmatch.core.kb.snapshot import KBSnapshot
-from cvmatch.core.kb.store import import_snapshot
-from cvmatch.core.models import FakeEncoder
-from cvmatch.ingest.cv.record import CvContext
-from cvmatch.ingest.cv.service import CvIngestor, delete_cv
-from cvmatch.ingest.jd.pipeline import JdIngestor
-from cvmatch.ingest.reprocess import reprocess_cvs, reprocess_jds
-from cvmatch.retrieve.v2 import QueryNotReady, retrieve_jd_to_cvs
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.database import connect, migrate
+from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
+from cvmatch.shared.knowledge_base.database_store import import_snapshot
+from cvmatch.shared.ai_models import FakeEncoder
+from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
+from cvmatch.stage1_prepare_documents.cv.cv_import_service import CvIngestor, delete_cv
+from cvmatch.stage1_prepare_documents.jd.jd_pipeline import JdIngestor
+from cvmatch.stage1_prepare_documents.reprocess_all import reprocess_cvs, reprocess_jds
+from cvmatch.stage2_find_candidates.find_candidates import QueryNotReady, retrieve_jd_to_cvs
 
 pytestmark = pytest.mark.db
 FIX = Path(__file__).resolve().parents[1] / "fixtures"

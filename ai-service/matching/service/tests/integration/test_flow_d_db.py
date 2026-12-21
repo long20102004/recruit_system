@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from cvmatch.api.app import create_app
-from cvmatch.api.services import Services, config_and_encoder
-from cvmatch.core.db import connect, migrate
-from cvmatch.core.kb.store import import_snapshot
+from cvmatch.web_api.app import create_app
+from cvmatch.web_api.matching_service import Services, config_and_encoder
+from cvmatch.shared.database import connect, migrate
+from cvmatch.shared.knowledge_base.database_store import import_snapshot
 
 pytestmark = pytest.mark.db
 FIX = Path(__file__).resolve().parents[1] / "fixtures"
@@ -60,7 +60,7 @@ def test_reverse_ranking_rrf_and_explain(svc):
 
 def test_closed_jd_dropped(svc, monkeypatch):
     cv = _cv_of(svc, "cv_00_java")
-    import cvmatch.api.services as S
+    import cvmatch.web_api.matching_service as S
 
     real = S.rerank_cv_to_jds
 

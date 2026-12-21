@@ -6,15 +6,15 @@ import copy
 import numpy as np
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.kb.rel import RoleRelV2
-from cvmatch.core.models import FakeEncoder
-from cvmatch.core.timeline import Period, weighted_months
-from cvmatch.core.tokens import encode_texts, pack, unpack
-from cvmatch.ingest.cv.adapter import adapt_cv
-from cvmatch.ingest.cv.embed import embed_records
-from cvmatch.ingest.cv.pipeline import build_cv_record
-from cvmatch.ingest.cv.record import CvContext
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.knowledge_base.relatedness import RoleRelV2
+from cvmatch.shared.ai_models import FakeEncoder
+from cvmatch.shared.work_timeline import Period, weighted_months
+from cvmatch.shared.bertscore.stored_tokens import encode_texts, pack, unpack
+from cvmatch.stage1_prepare_documents.cv.step01_unwrap_input import adapt_cv
+from cvmatch.stage1_prepare_documents.cv.step09_embed import embed_records
+from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
+from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
 
 CV = {
     "full_name": "Trần Thị B",

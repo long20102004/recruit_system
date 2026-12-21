@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 from uuid import UUID
 
-from cvmatch.rerank.v2.schema import ALL_FEATURES
+from cvmatch.stage3_score_and_rank.feature_list import ALL_FEATURES
 
 METADATA = ("jd_id", "cv_id", "grade", "label_source", "split")
 COLUMNS = (*METADATA, *ALL_FEATURES, "missing_reason")
@@ -44,8 +44,8 @@ def read_pairs(path):
 
 def stored_scores(conn, cfg, jd_id, jd, criteria, cv_ids, snapshot=None):
     """Cham token luu san, khong lay ung vien va khong tao token moi."""
-    from cvmatch.rerank.v2 import bertscore_core
-    from cvmatch.rerank.v2.run import _token_rev
+    from cvmatch.stage3_score_and_rank import step2_bertscore as bertscore_core
+    from cvmatch.stage3_score_and_rank.rank_candidates import _token_rev
 
     rev = _token_rev(cfg, jd["embed_model"])
     jd_tokens = bertscore_core.load_jd_tokens(conn, jd_id, jd["version"], rev)
@@ -57,13 +57,13 @@ def stored_scores(conn, cfg, jd_id, jd, criteria, cv_ids, snapshot=None):
 
 def feature_rows(conn, cfg, snapshot, pairs, ref_ym):
     """Dung cung loi tinh trang thai va feature nhu rerank v2."""
-    from cvmatch.core.kb.rel import RoleRelV2, SkillRelations
-    from cvmatch.rerank.v2 import load_criteria
-    from cvmatch.rerank.v2.criteria_status import hard_status
-    from cvmatch.rerank.v2.facts import load_cv_facts, raw_terms_for
-    from cvmatch.rerank.v2.features import extract
-    from cvmatch.rerank.v2.responsibility import load_span_meta, responsibility_status
-    from cvmatch.rerank.v2.run import _cosines, _latest_jds
+    from cvmatch.shared.knowledge_base.relatedness import RoleRelV2, SkillRelations
+    from cvmatch.stage3_score_and_rank.criteria import load_criteria
+    from cvmatch.stage3_score_and_rank.step3_criterion_status import hard_status
+    from cvmatch.stage3_score_and_rank.step1_load_cv_facts import load_cv_facts, raw_terms_for
+    from cvmatch.stage3_score_and_rank.step4_features import extract
+    from cvmatch.stage3_score_and_rank.step3_responsibility_status import load_span_meta, responsibility_status
+    from cvmatch.stage3_score_and_rank.rank_candidates import _cosines, _latest_jds
 
     groups = defaultdict(list)
     for pair in pairs:
@@ -115,9 +115,9 @@ def write_features(path, rows):
 
 
 def cmd_export_features(args):
-    from cvmatch.core.config import load_config
-    from cvmatch.core.db import DEFAULT_DB_URL, connect
-    from cvmatch.core.kb.store import load_snapshot_db
+    from cvmatch.shared.settings import load_config
+    from cvmatch.shared.database import DEFAULT_DB_URL, connect
+    from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
 
     cfg = load_config(args.config_dir)
     pairs = read_pairs(args.pairs)

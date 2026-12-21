@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.ingest.cv.record import CvContext
-from cvmatch.ingest.jd.requirements import parse_years
-from cvmatch.ingest.jd.pipeline import build_jd_record
-from cvmatch.ingest.jd.record import UnchangedJD
-from cvmatch.ingest.jd.schema import InvalidJD
+from cvmatch.shared.settings import load_config
+from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
+from cvmatch.stage1_prepare_documents.jd.step05_read_requirements import parse_years
+from cvmatch.stage1_prepare_documents.jd.jd_pipeline import build_jd_record
+from cvmatch.stage1_prepare_documents.jd.jd_record import UnchangedJD
+from cvmatch.stage1_prepare_documents.jd.jd_input_schema import InvalidJD
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures"
 SAMPLE = json.loads((FIX / "jd" / "jd_sample.json").read_text(encoding="utf-8"))

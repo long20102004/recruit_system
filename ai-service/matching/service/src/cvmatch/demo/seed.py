@@ -14,7 +14,7 @@ import json
 import time
 from pathlib import Path
 
-from cvmatch.core.db import connect, db_url, migrate
+from cvmatch.shared.database import connect, db_url, migrate
 
 DEFAULT_DIR = Path(__file__).resolve().parents[3] / "data" / "demo"
 # ai-service/matching = thu muc cha dau tien co kb-builder (trong container khong co -> duong dan tuong doi, chi dung khi chay demo)
@@ -53,7 +53,7 @@ def load_state(path: str | Path | None = None) -> dict:
 
 
 def services_from_state(state: dict):
-    from cvmatch.api.services import Services, config_and_encoder
+    from cvmatch.web_api.matching_service import Services, config_and_encoder
 
     cfg, enc = config_and_encoder(state.get("config_dir"), fake=state["fake_encoder"],
                                   overrides={"ontology_version": state["kb_version"]})
@@ -67,7 +67,7 @@ def _files(d: Path) -> list[tuple[str, dict]]:
 def seed(*, data_dir: str | Path = DEFAULT_DIR, base_url: str | None = None, db_name: str = "cvmatch_demo",
          kb_dir: str | Path = DEFAULT_KB, n_cv: int = 300, fake: bool = False, reset: bool = False,
          regenerate: bool = False, batch: int = 32, data_seed: int = 2026, log=print) -> dict:
-    from cvmatch.core.kb.store import import_snapshot, list_versions, read_snapshot_dir
+    from cvmatch.shared.knowledge_base.database_store import import_snapshot, list_versions, read_snapshot_dir
     from cvmatch.demo.generate import generate
 
     data_dir = Path(data_dir)
@@ -87,7 +87,7 @@ def seed(*, data_dir: str | Path = DEFAULT_DIR, base_url: str | None = None, db_
             log(f"nap KB {kb_version}")
     state = {"db_name": db_name, "db_url": url, "kb_version": kb_version, "kb_dir": str(kb_dir), "fake_encoder": fake,
              "hmac_key": DEMO_HMAC, "data_dir": str(data_dir), "cv": {}, "cv_updates": {}, "jd": {}, "timings": {}}
-    from cvmatch.api.services import Services, config_and_encoder
+    from cvmatch.web_api.matching_service import Services, config_and_encoder
 
     cfg, enc = config_and_encoder(fake=fake, overrides={"ontology_version": kb_version})
     with Services(cfg, url=url, encoder=enc, hmac_key=DEMO_HMAC) as svc:

@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.api.rwlock import RWLock
-from cvmatch.api.services import Services, config_and_encoder
-from cvmatch.core.db import connect, migrate
-from cvmatch.core.kb.store import import_snapshot
+from cvmatch.web_api.read_write_lock import RWLock
+from cvmatch.web_api.matching_service import Services, config_and_encoder
+from cvmatch.shared.database import connect, migrate
+from cvmatch.shared.knowledge_base.database_store import import_snapshot
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures"
 E2E = FIX / "e2e"
@@ -113,7 +113,7 @@ def test_bank_search_keeps_top_n(fresh_db_url):
 def test_recommendable_flag_filter_and_min_score(fresh_db_url):
     from fastapi.testclient import TestClient
 
-    from cvmatch.api.app import create_app
+    from cvmatch.web_api.app import create_app
 
     with _svc(fresh_db_url) as svc, TestClient(create_app(svc)) as c:
         cvs = _load(E2E / "cv")

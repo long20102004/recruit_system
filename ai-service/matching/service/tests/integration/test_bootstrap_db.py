@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.api.bootstrap import BootstrapError, bootstrap
-from cvmatch.core.config import load_config
-from cvmatch.core.db import connect
-from cvmatch.core.kb.store import list_versions
+from cvmatch.web_api.startup import BootstrapError, bootstrap
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.database import connect
+from cvmatch.shared.knowledge_base.database_store import list_versions
 
 pytestmark = pytest.mark.db
 FIX = Path(__file__).resolve().parents[1] / "fixtures"

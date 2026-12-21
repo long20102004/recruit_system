@@ -1,13 +1,13 @@
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.timeline import Period
-from cvmatch.ingest.cv.pipeline import build_cv_record
-from cvmatch.ingest.cv.record import CvContext
-from cvmatch.ingest.jd.pipeline import build_jd_record
-from cvmatch.rerank.v2 import Criterion
-from cvmatch.rerank.v2.criteria_status import hard_status
-from cvmatch.rerank.v2.facts import Bullet, CvFacts, Education, Experience
+from cvmatch.shared.settings import load_config
+from cvmatch.shared.work_timeline import Period
+from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
+from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
+from cvmatch.stage1_prepare_documents.jd.jd_pipeline import build_jd_record
+from cvmatch.stage3_score_and_rank.criteria import Criterion
+from cvmatch.stage3_score_and_rank.step3_criterion_status import hard_status
+from cvmatch.stage3_score_and_rank.step1_load_cv_facts import Bullet, CvFacts, Education, Experience
 
 
 @pytest.fixture(scope="module")
@@ -140,7 +140,7 @@ def test_months_without_experience_cue(ctx):
 def test_gate_education_with_equivalent_only_verifies():
     from types import SimpleNamespace
 
-    from cvmatch.rerank.v2 import Criterion, CriterionStatus, gated
+    from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus, gated
 
     gate = SimpleNamespace(hard_types=["education", "language"], duration_tolerance_months=12)
     eq = Criterion("E1", "education", True, fields={"level": "bachelor", "equivalent_months": 36})

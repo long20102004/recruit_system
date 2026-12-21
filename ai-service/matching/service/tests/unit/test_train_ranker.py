@@ -3,9 +3,9 @@
 import numpy as np
 
 from cvmatch.evaluation.train_ranker import fit_isotonic, train_ranker
-from cvmatch.rerank.v2.features import FeatureRow
-from cvmatch.rerank.v2.ranker import Ranker
-from cvmatch.rerank.v2.schema import ALL_FEATURES, FEATURES
+from cvmatch.stage3_score_and_rank.step4_features import FeatureRow
+from cvmatch.stage3_score_and_rank.step5_ranker_model import Ranker
+from cvmatch.stage3_score_and_rank.feature_list import ALL_FEATURES, FEATURES
 
 
 def test_train_both_models_and_reload(tmp_path):

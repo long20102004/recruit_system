@@ -2,8 +2,8 @@
 
 import pytest
 
-from cvmatch.retrieve.v2.branch_skill import coverage
-from cvmatch.retrieve.v2.fusion import fuse, fuse_with_backfill
+from cvmatch.stage2_find_candidates.step2_branch_skills import coverage
+from cvmatch.stage2_find_candidates.step3_merge_branches import fuse, fuse_with_backfill
 
 
 def _rows(*ids, score=None):

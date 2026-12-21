@@ -2,13 +2,13 @@
 
 import pytest
 
-from cvmatch.core.config import DEFAULT_CONFIG_DIR, load_config
-from cvmatch.core.text.credentials import (
+from cvmatch.shared.settings import DEFAULT_CONFIG_DIR, load_config
+from cvmatch.shared.text_tools.education_and_languages import (
     LanguageTests, SchoolCatalog, cv_language_scores, format_gpa, gpa_requirement, language_requirements, parse_gpa,
 )
-from cvmatch.ingest.cv.pipeline import build_cv_record
-from cvmatch.ingest.cv.record import CvContext
-from cvmatch.ingest.jd.pipeline import build_jd_record
+from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
+from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
+from cvmatch.stage1_prepare_documents.jd.jd_pipeline import build_jd_record
 
 PAT = DEFAULT_CONFIG_DIR / "patterns"
 

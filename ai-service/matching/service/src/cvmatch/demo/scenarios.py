@@ -111,7 +111,7 @@ def health(r: Runner) -> str:
 @scenario
 def match_all_open_jds(r: Runner) -> str:
     """Moi JD mo: top 20 hop le; top 10 phan lon cung nhom (hoac nhom lien quan) voi JD."""
-    from cvmatch.core.config import load_config
+    from cvmatch.shared.settings import load_config
 
     bands = load_config(r.state.get("config_dir")).rerank.bands
     precs = {}

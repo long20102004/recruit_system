@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.api.services import Services, config_and_encoder
-from cvmatch.core.db import connect, migrate
-from cvmatch.core.kb.store import import_snapshot
+from cvmatch.web_api.matching_service import Services, config_and_encoder
+from cvmatch.shared.database import connect, migrate
+from cvmatch.shared.knowledge_base.database_store import import_snapshot
 
 SERVICE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SERVICE / "tools"))

@@ -7,7 +7,7 @@ from uuid import UUID
 import pytest
 
 from cvmatch.evaluation.export_features import COLUMNS, read_pairs, write_features
-from cvmatch.rerank.v2.schema import FEATURES_F
+from cvmatch.stage3_score_and_rank.feature_list import FEATURES_F
 
 
 def test_pairs_and_csv_preserve_insufficient(tmp_path):

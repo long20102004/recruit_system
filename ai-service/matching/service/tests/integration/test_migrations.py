@@ -1,6 +1,6 @@
 import pytest
 
-from cvmatch.core.db import connect, list_tables, migrate
+from cvmatch.shared.database import connect, list_tables, migrate
 
 pytestmark = pytest.mark.db
 
@@ -53,7 +53,7 @@ def test_halfvec_roundtrip(fresh_db_url):
 
 
 def test_transaction_rolls_back_everything(fresh_db_url):
-    from cvmatch.core.db import transaction
+    from cvmatch.shared.database import transaction
 
     migrate(fresh_db_url)
     with connect(fresh_db_url) as conn:

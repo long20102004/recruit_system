@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from cvmatch.core.db import connect
+from cvmatch.shared.database import connect
 
 RELATED = {"Backend": {"Backend", "Fullstack"}, "Frontend": {"Frontend", "Fullstack"},
            "Fullstack": {"Fullstack", "Backend", "Frontend"}, "Data": {"Data", "AI/ML"}, "AI/ML": {"AI/ML", "Data"},
@@ -115,7 +115,7 @@ def inspect_run(state: dict, run_id: str, *, show_all: bool = False) -> str:
                 m = d.cv_by_id[r["item_id"]]
                 out.append(f"  - hạng {r['rank']} · điểm {r['score']} · {m['file']} ·"
                            f" {LEVEL.get(m['level'])} · {m['years']} năm · cờ {', '.join(r['facts_json'].get('flags', [])) or '-'}")
-    out += ["", "Xem JSON gốc một CV: `python -m cvmatch.cli demo show <cv_id hoặc tên file>`."]
+    out += ["", "Xem JSON gốc một CV: `python -m cvmatch.command_line demo show <cv_id hoặc tên file>`."]
     return "\n".join(out) + "\n"
 
 
