@@ -1,12 +1,12 @@
-"""A6. Trich metadata (thiet ke 04 A6). Thieu du lieu -> None, khong doan.
+"""Bước 6 của luồng CV: đọc thông tin tổng quát. Thiếu dữ liệu thì để None, không đoán.
 
-- `years_experience`: hop cac khoang thoi gian cua muc `job` (gop chong lan, quy uoc dem thang o
-  `core/timeutil.py`); KHONG lay con so tu ghi trong summary. Thuc tap tinh rieng `intern_months`.
-  Muc thieu `start` (hoac thieu `end` ma khong dang lam) -> khong tinh, co `years_uncertain`.
-- `role_group` tung muc: tra `role_title_map` theo chuc danh (`rule`) -> khong ra thi dem tu khoa
-  theo nhom trong cac gach cua muc (`keyword`, nhan nhom dau neu >= ratio x nhom thu hai) -> None.
-- `level_rank`: tu cap bac trong chuc danh gan nhat (`title`); khong co thi suy tu so nam
-  (`inferred`, bang `prep.level_from_years`).
+- Số năm kinh nghiệm: hợp các khoảng thời gian của việc làm chính thức (phần chồng nhau tính một lần, cách đếm tháng
+  ở `shared/months.py`); KHÔNG lấy con số ứng viên tự ghi trong phần giới thiệu. Thực tập tính riêng `intern_months`.
+  Mục thiếu ngày -> không tính, gắn cờ `years_uncertain`.
+- Nhóm nghề từng mục: tra bảng chức danh của KB (`rule`) -> không ra thì đếm từ khoá của từng nhóm nghề trong mô tả
+  (`keyword`: nhận nhóm đứng đầu nếu số từ khoá >= `role_keyword_ratio` lần nhóm thứ hai) -> vẫn không ra thì None.
+- Cấp bậc: từ cấp bậc trong chức danh gần nhất (`title`); không có thì suy từ số năm (`inferred`).
+- Học vấn (bậc, ngành, trường, GPA) và ngoại ngữ.
 """
 
 from __future__ import annotations
@@ -20,27 +20,34 @@ from cvmatch.shared.text_tools.education_and_languages import cv_language_scores
     school_level
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext, CvRecord, EducationRow, ExperienceRow, LanguageRow
 
-def months_between(a: str, b: str) -> int:
-    return ym_to_index(b) - ym_to_index(a)
+def months_between(start: str, end: str) -> int:
+    return ym_to_index(end) - ym_to_index(start)
 
 
 _STUDYING_RE = re.compile(r"đang học|dang hoc|studying|sinh viên năm|in progress|expected")
 
 
-def _keyword_res(context: CvContext) -> dict[str, re.Pattern]:
+def _keyword_patterns(context: CvContext) -> dict[str, re.Pattern]:
+    """Mỗi nhóm nghề một regex khớp mọi từ khoá của nhóm (tạo một lần, lưu trong context để dùng lại cho cả lô)."""
     cache = context.extra.get("_role_kw_re")
     if cache is None:
         cache = {
-            g: re.compile(r"(?<![\w.#+])(?:" + "|".join(re.escape(k) for k in sorted(kws, key=len, reverse=True))
-                          + r")(?![\w+#])")
-            for g, kws in context.role_keywords.items() if kws
+            group: re.compile(r"(?<![\w.#+])(?:" + "|".join(re.escape(k) for k in sorted(keywords, key=len,
+                                                                                         reverse=True))
+                              + r")(?![\w+#])")
+            for group, keywords in context.role_keywords.items() if keywords
         }
         context.extra["_role_kw_re"] = cache
     return cache
 
 
 def role_by_keywords(text: str, context: CvContext) -> tuple[str | None, float | None]:
-    counts = sorted(((len(r.findall(text)), g) for g, r in _keyword_res(context).items()), reverse=True)
+    """Đoán nhóm nghề bằng cách đếm từ khoá. -> (nhóm, độ tin) hoặc (None, None) nếu không rõ ràng.
+
+    Vd mô tả có 6 từ khoá Backend, 2 từ khoá Frontend, tỉ lệ yêu cầu 2,0 -> 6 >= 2 x 2 -> Backend, độ tin 6/8 = 0,75.
+    """
+    counts = sorted(((len(pattern.findall(text)), group) for group, pattern in _keyword_patterns(context).items()),
+                    reverse=True)
     if not counts or counts[0][0] == 0:
         return None, None
     top, second = counts[0][0], (counts[1][0] if len(counts) > 1 else 0)
@@ -50,6 +57,7 @@ def role_by_keywords(text: str, context: CvContext) -> tuple[str | None, float |
 
 
 def _exp_kind(section: str, item: dict, title_level: int | None) -> str:
+    """Loại mục: job (việc làm), intern (thực tập), project_team (dự án nhóm), project_personal (dự án cá nhân)."""
     kind = normalize(str(item.get("kind") or ""))
     if section == "experience":
         if "intern" in kind or "thực tập" in kind or title_level == 0:
@@ -59,11 +67,12 @@ def _exp_kind(section: str, item: dict, title_level: int | None) -> str:
         return "project_team"
     if "personal" in kind or "cá nhân" in kind:
         return "project_personal"
-    ts = item.get("team_size")
-    return "project_team" if isinstance(ts, int) and ts > 1 else "project_personal"
+    team_size = item.get("team_size")
+    return "project_team" if isinstance(team_size, int) and team_size > 1 else "project_personal"
 
 
 def _dates_quality(record: CvRecord, key: str, src: int, item: dict) -> str:
+    """ok: đủ ngày · partial: thiếu ngày kết thúc hoặc chỉ ghi năm · missing: không có ngày bắt đầu."""
     if not item.get("start"):
         return "missing"
     if not item.get("end") and not item.get("is_current"):
@@ -74,6 +83,7 @@ def _dates_quality(record: CvRecord, key: str, src: int, item: dict) -> str:
 
 
 def _infer_level(years: float | None, table: list[tuple[float, int]]) -> int | None:
+    """Cấp bậc theo số năm: lấy dòng cuối cùng trong bảng có số năm tối thiểu <= `years`."""
     if years is None:
         return None
     level = None
@@ -95,25 +105,25 @@ def extract_cv_profile(record: CvRecord, context: CvContext) -> CvRecord:
             item = items[src]
             title = item.get("title") if section == "experience" else (item.get("role") or item.get("name"))
             level, role, _ = context.lookup.parse_title(title) if title else (None, None, "")
-            conf, role_src = (1.0, "rule") if role else (None, None)
-            if role is None:
-                desc = " ".join(normalize(p.raw) for p in
-                                split_description(cv_raw[key][src].get("description"), min_words))
-                role, conf = role_by_keywords(desc, context)
+            confidence, role_src = (1.0, "rule") if role else (None, None)
+            if role is None:      # chức danh không tra được -> đoán bằng từ khoá trong mô tả
+                description = " ".join(normalize(p.raw) for p in
+                                       split_description(cv_raw[key][src].get("description"), min_words))
+                role, confidence = role_by_keywords(description, context)
                 role_src = "keyword" if role else None
             is_current = bool(item.get("is_current"))
             span = month_span(item.get("start"), item.get("end"), is_current=is_current)
             rows.append(ExperienceRow(
                 idx=idx, src_index=src, section=section,
                 kind=_exp_kind(section, item, level if section == "experience" else None),
-                title_raw=title, role_group=role, role_group_conf=conf, role_group_src=role_src,
+                title_raw=title, role_group=role, role_group_conf=confidence, role_group_src=role_src,
                 start_ym=item.get("start"), end_ym=item.get("end"), is_current=is_current,
                 months=len(span) if span is not None else None,
                 dates_quality=_dates_quality(record, key, src, item),
             ))
     record.experiences = rows
 
-    # ---- so nam kinh nghiem (chi muc job), thuc tap tinh rieng
+    # ---- số năm kinh nghiệm (chỉ việc làm chính thức), thực tập tính riêng
     jobs = [r for r in rows if r.kind == "job"]
     interns = [r for r in rows if r.kind == "intern"]
     spans = {id(r): month_span(r.start_ym, r.end_ym, is_current=r.is_current) for r in jobs + interns}
@@ -129,7 +139,7 @@ def extract_cv_profile(record: CvRecord, context: CvContext) -> CvRecord:
     record.meta.years_experience = years
     record.meta.intern_months = count_months(spans[id(r)] for r in interns)
 
-    # ---- nhom vai tro + cap bac tu chuc danh gan nhat
+    # ---- nhóm nghề + cấp bậc từ chức danh gần nhất
     recent = next((r for r in rows if r.section == "experience"), None)
     if recent is not None:
         record.meta.role_group = recent.role_group
@@ -141,39 +151,40 @@ def extract_cv_profile(record: CvRecord, context: CvContext) -> CvRecord:
         if inferred is not None:
             record.meta.level_rank, record.meta.level_source = inferred, "inferred"
 
-    # ---- hoc van. Ten truong / GPA bi A3 bo khoi anon_json -> doc tu raw_json (cung thu tu muc), chi luu THE truong
-    #      (ma trong schools.yaml) va GPA da quy doi (S09, prep-1.3).
+    # ---- học vấn. Tên trường / GPA đã bị bước ẩn danh bỏ khỏi anon_json -> đọc từ raw_json (cùng thứ tự mục), chỉ
+    #      lưu THẺ trường (mã trong schools.yaml) và GPA đã quy đổi, không lưu tên trường.
     edu_items = cv.get("education") or []
     raw_edu = (record.raw_json or {}).get("education") or []
-    order = sorted(range(len(edu_items)), key=lambda i: edu_items[i].get("end") or "", reverse=True)
+    order = sorted(range(len(edu_items)), key=lambda i: edu_items[i].get("end") or "", reverse=True)  # mới -> cũ
     edu_rows: list[EducationRow] = []
     for idx, src in enumerate(order):
-        e = edu_items[src]
-        end = e.get("end")
-        status_text = " ".join(str(e.get(k) or "") for k in ("status", "end_raw"))
+        item = edu_items[src]
+        end = item.get("end")
+        status_text = " ".join(str(item.get(k) or "") for k in ("status", "end_raw"))
         expected = end
         if _STUDYING_RE.search(status_text) or (end and end > record.ingest_ym):
             status = "studying"
         elif end:
             status = "graduated"
-        elif (ec := context.settings.prep.education) and (start := e.get("start")) and                 months_between(start, record.ingest_ym) <= 12 * ec.max_study_years:
-            # V-07: Module 1 khong co truong "dang hoc"; nam bat dau gan, chua co nam ket thuc -> dang hoc
-            status, expected = "studying", add_months(start, 12 * ec.default_duration_years)
+        elif (education_settings := context.settings.prep.education) and (start := item.get("start")) and \
+                months_between(start, record.ingest_ym) <= 12 * education_settings.max_study_years:
+            # CV không có trường "đang học"; năm bắt đầu còn gần mà chưa có năm kết thúc -> đang học
+            status, expected = "studying", add_months(start, 12 * education_settings.default_duration_years)
             record.add_flag("edu_end_inferred")
         else:
             status = "unknown"
-        major = e.get("major")
+        major = item.get("major")
         raw = raw_edu[src] if src < len(raw_edu) and isinstance(raw_edu[src], dict) else {}
         school_tags, gpa = None, None
         if context.schools is not None:
             school = raw.get("school")
             school_tags = context.schools.tags(school) if school and str(school).strip() else None
-            # khong co o GPA -> xep loai trong cac o chu khac cua muc hoc van ("Tốt nghiệp loại Giỏi")
+            # không có ô GPA -> tìm xếp loại trong các ô chữ khác của mục học vấn ("Tốt nghiệp loại Giỏi")
             gpa = parse_gpa(raw.get("gpa")) or gpa_from_text(" ".join(
                 str(v) for k, v in raw.items() if k not in ("school", "major", "gpa") and isinstance(v, str)))
         edu_rows.append(EducationRow(
-            # CV khong ghi bac hoc -> suy tu ten truong ("Học viện ...", "... University")
-            idx=idx, level=degree_level(e.get("level")) or e.get("level") or school_level(raw.get("school")),
+            # CV không ghi bậc học -> suy từ tên trường ("Học viện ...", "... University")
+            idx=idx, level=degree_level(item.get("level")) or item.get("level") or school_level(raw.get("school")),
             major_raw=major,
             major_group=education_major_group(major, context.lookup) if major else None,
             status=status, end_year=int(end[:4]) if end else None,
