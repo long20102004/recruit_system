@@ -57,7 +57,7 @@ def stored_scores(db_connection, settings, jd_id, jd, criteria, cv_ids, snapshot
 
 def feature_rows(db_connection, settings, snapshot, pairs, reference_month):
     """Dung cung loi tinh trang thai va feature nhu rerank v2."""
-    from cvmatch.shared.knowledge_base.relatedness import RoleRelV2, SkillRelations
+    from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness, SkillRelations
     from cvmatch.stage3_score_and_rank.criteria import load_criteria
     from cvmatch.stage3_score_and_rank.step3_criterion_status import hard_status
     from cvmatch.stage3_score_and_rank.step1_load_cv_facts import load_cv_facts, raw_terms_for
@@ -71,7 +71,7 @@ def feature_rows(db_connection, settings, snapshot, pairs, reference_month):
     jds = _latest_jds(db_connection, list(groups))
     if groups.keys() != jds.keys():
         raise LookupError(f"JD khong ton tai: {groups.keys() - jds.keys()}")
-    role_rel = RoleRelV2.from_config(snapshot, settings.retrieve.role)
+    role_rel = RoleGroupRelatedness.from_config(snapshot, settings.retrieve.role)
     skill_rel = SkillRelations(snapshot)
     for jd_id, rows in groups.items():
         jd = jds[jd_id]

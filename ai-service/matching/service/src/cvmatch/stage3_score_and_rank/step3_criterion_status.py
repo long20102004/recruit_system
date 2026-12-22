@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from cvmatch.shared.knowledge_base.relatedness import RoleRelV2, SkillRelations
+from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness, SkillRelations
 from cvmatch.shared.text_tools.education_and_languages import certificate_name, degree_level
 from cvmatch.shared.text_tools.word_lists import TagLexicon
 from cvmatch.shared.text_tools.pattern_lists import refers_to_jd_role
@@ -239,7 +239,7 @@ def _language(c, facts):
 def hard_status(criteria: list[Criterion], facts: CvFacts, *, settings, snapshot, reference_month: str,
                 role_rel=None, skill_rel=None) -> dict[str, CriterionStatus]:
     """Cham cac tieu chi cung; bo qua trach nhiem va chuc danh/cap bac."""
-    role_rel = role_rel if role_rel is not None else RoleRelV2.from_config(snapshot, settings.retrieve.role)
+    role_rel = role_rel if role_rel is not None else RoleGroupRelatedness.from_config(snapshot, settings.retrieve.role)
     skill_rel = skill_rel if skill_rel is not None else SkillRelations(snapshot)
     title_groups = {g["group"] for c in criteria if c.type == "title_level" for g in c.fields.get("target_groups", [])}
     targets = title_groups or {g for c in criteria if c.type == "experience_relevant" for g in c.fields["role_groups"]}

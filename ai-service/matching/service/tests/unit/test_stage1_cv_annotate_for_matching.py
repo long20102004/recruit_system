@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from cvmatch.shared.settings import load_settings
-from cvmatch.shared.knowledge_base.relatedness import RoleRelV2
+from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness
 from cvmatch.shared.ai_models import FakeEncoder
 from cvmatch.shared.work_timeline import Period, weighted_months
 from cvmatch.shared.bertscore.stored_tokens import encode_token_matrices, pack_tokens, unpack_tokens
@@ -103,7 +103,7 @@ def test_timeline_window_and_weights():
 
 
 def test_role_rel_adjacency(kb_mini):
-    rel = RoleRelV2(kb_mini)
+    rel = RoleGroupRelatedness(kb_mini)
     assert rel("Backend", "Backend") == 1.0 and rel("Backend", "Fullstack") == 0.6
     assert rel("DevOps", "Security") == 0.6 and rel("Backend", "DevOps") == 0.0     # m = 0,4 < 0,5
 

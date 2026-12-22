@@ -1,7 +1,7 @@
-"""Tra chuc danh -> nhom vai tro, tu cap bac -> level_rank, nganh -> nhom (thiet ke 04 A6, 05 B5).
+"""Tra chức danh -> nhóm nghề, từ cấp bậc -> số cấp, tên ngành học -> nhóm ngành.
 
-"Senior Java Developer" = chuc danh "java developer" + tu bo nghia "senior" (KB muc 1): A6/B5 do
-hai thu doc lap.
+"Senior Java Developer" = chức danh gốc "java developer" + từ cấp bậc "senior": hai phần được tra riêng.
+    parse_title("Senior Java Developer") -> (3, "Backend", "java developer")
 """
 
 from __future__ import annotations
@@ -11,18 +11,22 @@ import re
 from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
 from cvmatch.shared.text_tools.normalize import normalize, strip_diacritics
 
+# phần trong ngoặc tròn / vuông, vd "Developer (Remote)"
 _PAREN_RE = re.compile(r"\([^)]*\)|\[[^\]]*\]")
+# ký tự thừa ở hai đầu chức danh sau khi bỏ từ cấp bậc
 _EDGE = " \t-–—|/,;:.()[]"
 
 
 def _alias_regex(aliases) -> re.Pattern | None:
+    """Regex khớp trọn từ một trong các tên; tên dài đứng trước để được ưu tiên."""
     forms = sorted({a for a in aliases if a}, key=len, reverse=True)
     if not forms:
         return None
     return re.compile(r"(?<!\w)(" + "|".join(re.escape(a) for a in forms) + r")(?!\w)")
 
 
-# V-02: "Java Intern" bo cap bac con "java" - khong co trong role_title_map (map theo chuc danh day du)
+# "Java Intern" bỏ từ cấp bậc còn "java", không có trong bảng chức danh (bảng ghi chức danh đầy đủ)
+# -> thử thêm đuôi "java developer", "java engineer".
 FALLBACK_SUFFIXES = ("developer", "engineer")
 
 
@@ -32,71 +36,72 @@ class TitleLookup:
         self.level_map = dict(snapshot.level_map)
         self.title_map = dict(snapshot.title_map)
         self.major_map = dict(snapshot.major_map)
-        # cho phep khop ca dang khong dau cua alias (CV go khong dau)
-        for m in (self.level_map, self.title_map, self.major_map):
-            for a, v in list(m.items()):
-                m.setdefault(strip_diacritics(a), v)
+        # cho phép khớp cả dạng không dấu của tên (CV gõ không dấu)
+        for table in (self.level_map, self.title_map, self.major_map):
+            for alias, value in list(table.items()):
+                table.setdefault(strip_diacritics(alias), value)
         self._level_re = _alias_regex(self.level_map)
         self._title_re = _alias_regex(self.title_map)
         self._major_re = _alias_regex(self.major_map)
 
-    # ----------------------------------------------------------------- cap bac
+    # ----------------------------------------------------------------- cấp bậc
 
     def split_title(self, title: str | None) -> tuple[int | None, str]:
-        """-> (level_rank | None, chuc danh goc da bo tu cap bac).
+        """-> (số cấp hoặc None, chức danh gốc đã bỏ từ cấp bậc).
 
-        Nhieu tu cap bac (vd "Senior/Lead") -> lay cap cao nhat.
+        Nhiều từ cấp bậc (vd "Senior/Lead") -> lấy cấp cao nhất.
         """
-        t = normalize(title)
-        if not t:
+        text = normalize(title)
+        if not text:
             return None, ""
         ranks: list[int] = []
         if self._level_re is not None:
-            ranks = [self.level_map[m.group(1)] for m in self._level_re.finditer(t)]
-            t = self._level_re.sub(" ", t)
-        base = re.sub(r"\s+", " ", t).strip(_EDGE)
+            ranks = [self.level_map[m.group(1)] for m in self._level_re.finditer(text)]
+            text = self._level_re.sub(" ", text)
+        base = re.sub(r"\s+", " ", text).strip(_EDGE)
         base = re.sub(r"\(\s*\)", "", base).strip(_EDGE)
         return (max(ranks) if ranks else None), base
 
-    # ----------------------------------------------------------------- nhom vai tro
+    # ----------------------------------------------------------------- nhóm nghề
 
     def role_group_of(self, base_title: str | None) -> str | None:
-        """Chuc danh (da bo cap bac) -> nhom vai tro qua `role_title_map`; khong ra -> None.
+        """Chức danh (đã bỏ cấp bậc) -> nhóm nghề; không tra được -> None.
 
-        Thu: nguyen chuoi -> bo phan trong ngoac -> alias dai nhat nam trong chuoi.
+        Thử lần lượt: nguyên chuỗi -> bỏ phần trong ngoặc -> tên dài nhất nằm trong chuỗi -> thêm đuôi developer.
         """
-        t = normalize(base_title).strip(_EDGE)
-        if not t:
+        text = normalize(base_title).strip(_EDGE)
+        if not text:
             return None
-        for cand in (t, _PAREN_RE.sub(" ", t).strip(_EDGE)):
-            cand = re.sub(r"\s+", " ", cand)
-            if cand in self.title_map:
-                return self.title_map[cand]
+        for candidate in (text, _PAREN_RE.sub(" ", text).strip(_EDGE)):
+            candidate = re.sub(r"\s+", " ", candidate)
+            if candidate in self.title_map:
+                return self.title_map[candidate]
         if self._title_re is not None:
-            m = self._title_re.search(t)
-            if m:
-                return self.title_map[m.group(1)]
-        if self.fallback and len(t.split()) <= 3:      # chuc danh ngan con lai sau khi bo cap bac (vd "java")
-            for suf in FALLBACK_SUFFIXES:
-                if (cand := f"{t} {suf}") in self.title_map:
-                    return self.title_map[cand]
+            match = self._title_re.search(text)
+            if match:
+                return self.title_map[match.group(1)]
+        if self.fallback and len(text.split()) <= 3:   # chức danh ngắn còn lại sau khi bỏ cấp bậc (vd "java")
+            for suffix in FALLBACK_SUFFIXES:
+                if (candidate := f"{text} {suffix}") in self.title_map:
+                    return self.title_map[candidate]
         return None
 
     def parse_title(self, title: str | None) -> tuple[int | None, str | None, str]:
-        """-> (level_rank, role_group, base_title)."""
+        """-> (số cấp, nhóm nghề, chức danh gốc)."""
         level, base = self.split_title(title)
         return level, self.role_group_of(base), base
 
-    # ----------------------------------------------------------------- nganh hoc
+    # ----------------------------------------------------------------- ngành học
 
     def major_group_of(self, major: str | None) -> str | None:
-        t = normalize(major).strip(_EDGE)
-        if not t:
+        """Tên ngành -> "it" | "related" | "other"; không tra được -> None."""
+        text = normalize(major).strip(_EDGE)
+        if not text:
             return None
-        if t in self.major_map:
-            return self.major_map[t]
+        if text in self.major_map:
+            return self.major_map[text]
         if self._major_re is not None:
-            m = self._major_re.search(t)
-            if m:
-                return self.major_map[m.group(1)]
+            match = self._major_re.search(text)
+            if match:
+                return self.major_map[match.group(1)]
         return None

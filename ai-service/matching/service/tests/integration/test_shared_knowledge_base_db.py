@@ -27,7 +27,7 @@ def test_reimport_rules(fresh_db_url, tmp_path):
     migrate(fresh_db_url)
     with connect(fresh_db_url) as db_connection:
         import_snapshot(db_connection, KB_MINI)
-        with pytest.raises(SnapshotError, match="da duoc nap"):
+        with pytest.raises(SnapshotError, match="đã được nạp"):
             import_snapshot(db_connection, KB_MINI)
         dev = tmp_path / "dev"
         shutil.copytree(KB_MINI, dev)

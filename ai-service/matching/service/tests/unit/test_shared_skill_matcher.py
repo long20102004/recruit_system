@@ -66,7 +66,7 @@ def test_duplicate_alias_rejected():
         ],
         "role_title_map": [], "role_distance": [], "major_group": [], "ambiguous_aliases": [],
     }
-    with pytest.raises(ValueError, match="hai ky nang"):
+    with pytest.raises(ValueError, match="hai kỹ năng"):
         KBSnapshot.from_rows({"ontology_version": "t"}, rows)
 
 

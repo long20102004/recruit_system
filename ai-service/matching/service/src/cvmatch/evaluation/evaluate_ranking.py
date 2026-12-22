@@ -187,7 +187,7 @@ def title_group(db_connection, settings, rank, jds, cvs):
 
     grouped = groups(rank)
     selected = set()
-    role_rel = RoleRelV2.from_config(snapshot, settings.retrieve.role)
+    role_rel = RoleGroupRelatedness.from_config(snapshot, settings.retrieve.role)
     skill_rel = SkillRelations(snapshot)
     for jd, record in _latest_jds(db_connection, list(grouped)).items():
         targets = {r["cv_id"] for r in grouped[jd] if r["grade"] >= 2}
@@ -463,7 +463,7 @@ def use_f1(scores, crit_ids, *, selected=None):
 
 def replacement_features(db_connection, settings, snapshot, rows, token_loader, *, variants, reference_month):
     from cvmatch.stage3_score_and_rank.criteria import load_criteria
-    from cvmatch.shared.knowledge_base.relatedness import RoleRelV2, SkillRelations
+    from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness, SkillRelations
     from cvmatch.stage3_score_and_rank.step2_bertscore import score_top_k, scored_ids, title_level_words
     from cvmatch.stage3_score_and_rank.step1_load_cv_facts import load_cv_facts
     from cvmatch.stage3_score_and_rank.step4_features import extract
@@ -472,7 +472,7 @@ def replacement_features(db_connection, settings, snapshot, rows, token_loader, 
 
     grouped = groups(rows)
     output = {code: [] for code in variants}
-    role_rel = RoleRelV2.from_config(snapshot, settings.retrieve.role)
+    role_rel = RoleGroupRelatedness.from_config(snapshot, settings.retrieve.role)
     skill_rel = SkillRelations(snapshot)
     for jd, record in _latest_jds(db_connection, list(grouped)).items():
         batch = grouped[jd]

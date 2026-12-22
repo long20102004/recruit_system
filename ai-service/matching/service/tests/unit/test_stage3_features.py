@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from cvmatch.shared.settings import load_settings
-from cvmatch.shared.knowledge_base.relatedness import RoleRelV2, SkillRelations
+from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness, SkillRelations
 from cvmatch.shared.work_timeline import Period
 from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus
 from cvmatch.stage3_score_and_rank.step2_bertscore import CvScores
@@ -26,7 +26,7 @@ def title(level=3):
 def compute(kb_mini):
     settings = load_settings(overrides={"rerank": {"bertscore": {
         "thresholds": {"tau_hi": 0.86, "tau_lo": 0.78}}}})
-    roles = RoleRelV2.from_config(kb_mini, settings.retrieve.role)
+    roles = RoleGroupRelatedness.from_config(kb_mini, settings.retrieve.role)
     skills = SkillRelations(kb_mini)
 
     def run(criteria, facts, *, bert=None, overrides=None, **features):

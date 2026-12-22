@@ -7,7 +7,7 @@ from psycopg.types.json import Jsonb
 
 from cvmatch.shared.settings import RerankSettings, load_settings
 from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
-from cvmatch.shared.knowledge_base.relatedness import RoleRelV2
+from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness
 from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
 from cvmatch.stage4_explain.for_candidate import build_candidate_analysis
 from cvmatch.stage4_explain.build_explanation import VERSION, title_status
@@ -86,7 +86,7 @@ def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=N
         experiences = load_cv_facts(db_connection, [cv_id], settings=settings)[cv_id].experiences
         title = next((c for c in criteria if c.type == "title_level"), None)
         targets = role_targets(title, (c for c in criteria if c.type == "experience_relevant"))
-        role_rel = RoleRelV2.from_config(matcher.snapshot, settings.retrieve.role)
+        role_rel = RoleGroupRelatedness.from_config(matcher.snapshot, settings.retrieve.role)
         jobs = span_jobs(experiences)
         relevance = job_relevance(experiences, scores, targets, role_rel, settings)
     if title is None:
@@ -96,7 +96,7 @@ def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=N
     if title is not None and (stored is None or (stored.status == "unknown" and not stored.value)):
         if experiences is None:
             experiences = load_cv_facts(db_connection, [cv_id], settings=settings)[cv_id].experiences
-        derived = title_status(title, experiences, RoleRelV2.from_config(matcher.snapshot, settings.retrieve.role))
+        derived = title_status(title, experiences, RoleGroupRelatedness.from_config(matcher.snapshot, settings.retrieve.role))
         if derived is not None and all(ev["span_id"] in spans for ev in derived.evidence):
             statuses[title.criterion_id] = derived
     inputs = dict(settings=settings, scores=scores, jd_tokens=jd_tokens, cv_tokens=cv_tokens, matcher=matcher,

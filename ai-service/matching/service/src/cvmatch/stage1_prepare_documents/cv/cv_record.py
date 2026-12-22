@@ -308,7 +308,7 @@ class MatchingV2Context:
 
 
 def _v2_context(settings: Settings, snapshot: KBSnapshot) -> MatchingV2Context:
-    from cvmatch.shared.knowledge_base.relatedness import RoleRelV2
+    from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness
     from cvmatch.shared.text_tools.word_lists import LexiconsV2
 
-    return MatchingV2Context(lex=LexiconsV2.from_config(settings), role_rel=RoleRelV2.from_config(snapshot, settings.retrieve.role))
+    return MatchingV2Context(lex=LexiconsV2.from_config(settings), role_rel=RoleGroupRelatedness.from_config(snapshot, settings.retrieve.role))

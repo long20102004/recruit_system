@@ -12,7 +12,7 @@ from psycopg.types.json import Jsonb
 
 from cvmatch.shared.database import connect, insert_rows, transaction
 from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
-from cvmatch.shared.knowledge_base.relatedness import RoleRelV2, SkillRelations
+from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness, SkillRelations
 from cvmatch.shared.ai_models import get_encoder
 from cvmatch.shared.bertscore.stored_tokens import token_matrix_version
 from cvmatch.stage3_score_and_rank.criteria import CriterionStatus, load_criteria_many
@@ -275,7 +275,7 @@ def _run(db_connection, settings, snapshot, query_id, item_ids, mode, K, N, refe
             model, degraded = rerank_settings.ranker.fallback, "bertscore_unavailable"
 
         start = perf_counter()
-        role_rel = RoleRelV2.from_config(snapshot, retrieve.role)
+        role_rel = RoleGroupRelatedness.from_config(snapshot, retrieve.role)
         skill_rel = SkillRelations(snapshot)
         statuses, spans = {}, {}
         for item, jd, _, cv in pairs:
