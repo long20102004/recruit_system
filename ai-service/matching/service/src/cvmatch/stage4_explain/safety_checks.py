@@ -1,12 +1,11 @@
-"""EX4: kiem tra loi giai thich bang code (thiet ke 08 muc 4, 6).
+"""Kiểm tra lời giải thích bằng code trước khi trả về:
 
-1. Moi `evidence_id` duoc trich thuoc dung CV nay.
-2. Moi ten cong nghe (tu dien KB) trong van ban thuoc {ky nang JD} ∪ {ky nang CV}
-   (bo qua phan trich nguyen van trong ngoac kep: do la chuoi that cua JD/CV).
-3. Khong co tu nhay cam / loi khuyen tuyen-loai.
-4. Co cau gioi han khi `cap_applied`.
-5. Ngoai cho trong do code dien, khong co chu so nao (kiem tren ban render da che du lieu).
-Voi mau xac dinh, loi kiem = bug -> raise `ExplainCheckError`.
+1. Mọi câu bằng chứng được trích đều thuộc đúng CV này (không trích nhầm CV khác).
+2. Mọi tên công nghệ nhắc trong lời giải thích đều có trong JD hoặc CV (bỏ qua phần trích nguyên văn trong ngoặc kép).
+3. Không có từ nhạy cảm / lời khuyên tuyển - loại (danh sách ở config/patterns/explain_forbidden.txt).
+4. Có câu "Điểm bị giới hạn" khi CV bị cổng yêu cầu bắt buộc chặn.
+5. Ngoài các chỗ code tự điền số liệu, không có chữ số nào (kiểm trên bản render đã che dữ liệu).
+Mẫu là cố định nên kiểm không qua nghĩa là có lỗi lập trình -> ném `ExplainCheckError`.
 """
 
 from __future__ import annotations
@@ -29,6 +28,7 @@ class ExplainCheckError(Exception):
 
 
 def load_forbidden(path: str | Path) -> list[str]:
+    """Danh sách từ cấm (chữ thường), bỏ dòng trống và dòng chú thích."""
     out = []
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         line = line.strip()
@@ -40,6 +40,7 @@ def load_forbidden(path: str | Path) -> list[str]:
 def find_problems(text: str, masked: str, *, cited_evidence: list[str], cv_evidence: set[str],
                   cap_applied: bool, forbidden: list[str], matcher: SkillMatcher | None = None,
                   allowed_skills: set[str] | None = None) -> list[str]:
+    """Danh sách lỗi tìm thấy (rỗng = đạt). `text`: bản đầy đủ; `masked`: bản đã che các chỗ code điền."""
     problems = []
     bad = [e for e in cited_evidence if e not in cv_evidence]
     if bad:

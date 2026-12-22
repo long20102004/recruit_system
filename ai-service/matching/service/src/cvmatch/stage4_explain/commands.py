@@ -1,4 +1,4 @@
-"""Hien thi giai thich cua mot cap da cham."""
+"""Lệnh `cvmatch explain <run_id> <item_id>`: in lời giải thích của một cặp đã chấm."""
 
 import json
 

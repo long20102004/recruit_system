@@ -1,4 +1,8 @@
-"""Lazily explain one saved rerank v2 pair."""
+"""Bước 4: đọc kết quả đã chấm của một cặp và dựng lời giải thích khi được hỏi (không dựng sẵn cho mọi cặp).
+
+Lời giải thích được lưu đệm trong cột `explanation_json`. Khoá đệm gồm phiên bản mẫu, thời điểm CV được sửa, phiên bản
+KB và mã băm cấu hình: một trong các thứ đó đổi thì dựng lại.
+"""
 
 import hashlib
 from uuid import UUID
@@ -22,7 +26,7 @@ from cvmatch.stage2_find_candidates.find_candidates import QueryNotFound
 
 
 def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=None, force=False, direction=None) -> dict:
-    """Load saved states, recover token details, and cache the rendered payload."""
+    """Lời giải thích của cặp `item_id` trong lượt chấm `run_id` (đọc đệm nếu còn đúng; `force=True` dựng lại)."""
     settings = settings or load_settings()
     try:
         run_id = str(UUID(str(run_id)))
@@ -52,11 +56,12 @@ def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=N
         return cached
     if matcher is None:
         matcher = SkillMatcher(load_snapshot_db(db_connection, row["ontology_version"]))
-    if row["model"] is None:
+    if row["model"] is None:      # kết quả cũ, lưu trước khi có định dạng hiện tại
         return _explain_saved_result(row, settings, matcher, jd_id, key)
 
     version = facts["jd_version"]
 
+    # dùng đúng cấu hình rerank / BERTScore của lượt chấm (cấu hình hiện tại có thể đã đổi)
     settings = settings.model_copy(update={
         "rerank": RerankSettings.model_validate(saved["rerank"]),
         "bertscore": type(settings.bertscore).model_validate(saved["bertscore"]),
@@ -73,6 +78,7 @@ def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=N
     jobs, relevance = {}, None
     title, experiences = None, None
     degraded = row["model"] == "L"
+    # Tính lại BERTScore cho riêng cặp này để có chi tiết từng token (phần tô màu), vì bước 3 không lưu chi tiết đó
     if rev and not degraded:
         jd_tokens = step2_bertscore.load_jd_tokens(db_connection, jd_id, version, rev)
         cv_tokens = step2_bertscore.load_cv_tokens(db_connection, [cv_id], rev).get(cv_id, {})
@@ -92,7 +98,8 @@ def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=N
     if title is None:
         title = next((c for c in criteria if c.type == "title_level"), None)
     stored = statuses.get(title.criterion_id) if title is not None else None
-    # rerank luu dong chuc danh la unknown (chi dung title_match): suy trang thai tu nhom nghe cong viec / du an
+    # Bước 3 lưu dòng chức danh là "không rõ" (chỉ dùng title_match làm feature): suy trạng thái từ nhóm nghề của các
+    # công việc / dự án để lời giải thích có câu về chức danh
     if title is not None and (stored is None or (stored.status == "unknown" and not stored.value)):
         if experiences is None:
             experiences = load_cv_facts(db_connection, [cv_id], settings=settings)[cv_id].experiences
@@ -121,7 +128,7 @@ def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=N
 
 
 def _explain_saved_result(row, settings, matcher, jd_id, key):
-    """Doc diem va ky nang da luu cua run truoc khi chuyen v2."""
+    """Giải thích kết quả cũ (định dạng trước đây): chỉ có điểm và danh sách kỹ năng đã có / thiếu."""
     facts = row["facts_json"]
     skills = facts.get("skill_facts", {})
     names = matcher.snapshot.skills

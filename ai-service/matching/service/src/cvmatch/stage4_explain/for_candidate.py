@@ -1,4 +1,10 @@
-"""Build candidate feedback without exposing model scores."""
+"""Bước 4: lời giải thích cho ỨNG VIÊN: không hiện điểm hay số liệu của model, chỉ nói CV đã thể hiện / chưa thể hiện
+điều gì và gợi ý bổ sung.
+
+Thêm hai mục riêng:
+- off_topic: câu CV không liên quan tới JD (Precision BERTScore thấp hơn tau_lo với mọi tiêu chí);
+- other_role: trách nhiệm đạt nhưng bằng chứng nằm ở công việc khác nghề (gợi ý ứng viên làm rõ).
+"""
 
 from cvmatch.stage4_explain.build_explanation import criterion_rows, legacy_sections, render
 from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus
@@ -6,6 +12,7 @@ from cvmatch.stage3_score_and_rank.step2_bertscore import CvScores
 from cvmatch.stage3_score_and_rank.step4_job_relevance import evidence_role_weight
 from cvmatch.stage3_score_and_rank.step3_responsibility_status import SpanMeta
 
+# số liệu được giữ lại cho ứng viên (dữ kiện đọc từ CV, không phải điểm của model)
 _CANDIDATE_VALUE_KEYS = {"studying", "expected_end_ym", "role_group", "kind", "title"}
 
 
@@ -13,12 +20,12 @@ def build_candidate_analysis(criteria: list[Criterion], statuses: dict[str, Crit
                              spans: dict[str, SpanMeta], *, settings, scores: CvScores | None = None,
                              jd_tokens=None, cv_tokens=None,
                              matcher=None, degraded=False, band=None, jobs=None, relevance=None) -> dict:
-    """Use CvScores.P columns for unrelated spans and expose only qualitative facts."""
+    """Payload lời giải thích cho ứng viên."""
     rows = criterion_rows(settings, criteria, statuses, spans, scores=scores, jd_tokens=jd_tokens, cv_tokens=cv_tokens,
                           matcher=matcher, degraded=degraded)
     thresholds = settings.rerank.bertscore.thresholds
     for row in rows:
-        # ung vien khong thay so lieu mo hinh; chi giu su kien doc tu CV de viet ghi chu (dang hoc, nhom nghe)
+        # ứng viên không thấy số liệu của model; chỉ giữ dữ kiện đọc từ CV để viết ghi chú (đang học, nhóm nghề)
         row["value"] = {k: v for k, v in row["value"].items() if k in _CANDIDATE_VALUE_KEYS}
     off_topic, other_role = [], []
     if not degraded and scores is not None and scores.P.size:

@@ -1,4 +1,8 @@
-"""Build criterion records and render validated deterministic explanations."""
+"""Bước 4: dựng các dòng tiêu chí của lời giải thích và render mẫu Jinja2.
+
+Mỗi dòng tiêu chí: chữ tiêu chí, trạng thái, số liệu, câu CV làm bằng chứng (kèm vị trí chữ được tô màu và các từ của
+JD chưa thấy trong CV). Sau khi render, kết quả qua `safety_checks` rồi mới trả về.
+"""
 
 from copy import deepcopy
 
@@ -10,17 +14,17 @@ from jinja2 import Environment, StrictUndefined
 from cvmatch.stage4_explain.highlight_words import highlight_alignment, prepare_text
 from cvmatch.stage3_score_and_rank.criteria import CriterionStatus
 
-VERSION = "explain-2.3"
+VERSION = "explain-2.3"      # đổi khi đổi cách dựng / mẫu: lời giải thích đã lưu đệm sẽ được dựng lại
 
-# Nhom nghe bao trum nhom khac: Fullstack lam ca Backend lan Frontend.
+# Nhóm nghề bao trùm nhóm khác: Fullstack làm cả Backend lẫn Frontend.
 _COVERS = {"Fullstack": {"Backend", "Frontend"}}
 
 
 def title_status(criterion, experiences, role_rel) -> CriterionStatus | None:
-    """Trang thai dong chuc danh JD cho phan giai thich (rerank khong cham dong nay, chi dung title_match).
+    """Trạng thái dòng chức danh JD cho lời giải thích (bước 3 không chấm dòng này, chỉ dùng title_match).
 
-    So nhom nghe cua cong viec / du an trong CV voi nhom nghe JD: cung nhom (hoac nhom bao trum, vd Fullstack voi
-    Backend) -> met; nhom ke can -> partial; khong co cong viec / du an nao co nhom nghe -> khong ket luan (None).
+    So nhóm nghề của công việc / dự án trong CV với nhóm nghề JD: cùng nhóm (hoặc nhóm bao trùm, vd Fullstack với
+    Backend) -> đạt; nhóm kề cận -> một phần; không công việc / dự án nào có nhóm nghề -> không kết luận (None).
     """
     targets = [g["group"] for g in criterion.fields.get("target_groups", [])]
     if not targets:
@@ -49,7 +53,12 @@ def title_status(criterion, experiences, role_rel) -> CriterionStatus | None:
 
 def criterion_rows(settings, criteria, statuses, spans, *, scores=None, jd_tokens=None, cv_tokens=None,
                    matcher=None, degraded=False, hr=False, jobs=None, relevance=None):
-    """Use persisted evidence first, with the winning alignment as a fallback."""
+    """Các dòng tiêu chí của lời giải thích.
+
+    Bằng chứng: ưu tiên bằng chứng đã lưu ở bước 3; tô màu dùng bảng ghép token (token JD -> token CV giống nhất) của
+    câu bằng chứng. Kiểm luôn: câu trích phải thuộc CV và khớp đúng chữ đã lưu, sai thì ném ExplainCheckError.
+    `degraded`: chế độ dự phòng (không có BERTScore) -> bỏ các dòng trách nhiệm và chức danh.
+    """
     jd_tokens, cv_tokens = jd_tokens or {}, cv_tokens or {}
     limits = settings.rerank.bertscore.highlight
     rows = []
@@ -60,7 +69,7 @@ def criterion_rows(settings, criteria, statuses, spans, *, scores=None, jd_token
         best = scores.best.get(c.criterion_id, {}) if scores is not None else {}
         value = deepcopy(st.value)
         items = st.evidence
-        if hr and c.type == "domain" and best.get("span_id") in spans:
+        if hr and c.type == "domain" and best.get("span_id") in spans:   # miền nghiệp vụ: trích câu khớp nhất
             items = [best]
             value["R"] = round(best["R"], 4)
         evidence = []
@@ -75,6 +84,7 @@ def criterion_rows(settings, criteria, statuses, spans, *, scores=None, jd_token
                 raise checks.ExplainCheckError([f"trich dan khong khop bang chung: {span_id}"])
             ev = {"span_id": span_id, "quote": quote, "highlight": deepcopy(item.get("highlight", [])),
                   "uncovered_jd_terms": list(item.get("uncovered_jd_terms", []))}
+            # HR: kèm công việc chứa câu bằng chứng và mức liên quan của công việc đó
             if hr and c.type == "responsibility" and jobs and (job := jobs.get(span_id)) is not None:
                 rel = (relevance or {}).get(job.idx)
                 ev["job"] = {"idx": job.idx, "title": job.title_raw,
@@ -101,7 +111,7 @@ def criterion_rows(settings, criteria, statuses, spans, *, scores=None, jd_token
 
 
 def legacy_sections(rows, *, hr=False):
-    """Keep the v1 section names and project met criteria and gaps into them."""
+    """Các mục theo tên cũ (skills, resp, req) mà mẫu và backend đang dùng: tiêu chí đạt làm ví dụ, chưa đạt làm "thiếu"."""
     skills = [r for r in rows if r["type"] == "skill_group" and r["required"]]
     skill_section = {"met": [r["text"] for r in skills if r["status"] == "met"],
                      "partial": [{"required": r["text"], "found": r["quote"], "relation": None}
@@ -137,16 +147,18 @@ def _template(path: Path):
 
 
 def render(settings, *, audience, sections, rows, contributions, spans, matcher=None):
+    """Render mẫu cho `audience` ("hr" hoặc "candidate"), kiểm an toàn, trả về payload của API."""
     ec = settings.explain
     path = ec.template_file if audience == "hr" else ec.candidate_template_file
     tpl = _template(settings.config_dir / path)
     context = dict(sections=sections, criteria=rows, contributions=contributions)
     text = tpl.render(**context, masked=False).strip() + "\n"
+    # bản "che": mọi chỗ code điền dữ liệu được thay bằng ký hiệu, để kiểm phần chữ cố định của mẫu
     masked = tpl.render(**context, masked=True).strip()
     cited = [ev["span_id"] for row in rows for ev in row["evidence"]]
     cited += [row["span_id"] for row in sections.get("off_topic", [])]
     allowed = None
-    if matcher is not None:
+    if matcher is not None:       # kỹ năng được phép nhắc = kỹ năng có trong JD hoặc CV
         source = [r["text"] for r in rows] + [s.text_raw for s in spans.values()]
         source += [ev["job"]["title"] for row in rows for ev in row["evidence"]
                    if ev.get("job") and ev["job"]["title"]]
