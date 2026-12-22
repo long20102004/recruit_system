@@ -20,7 +20,7 @@ def skill_name(s: Any) -> str:
     return s.get("name", "") if isinstance(s, dict) else str(s)
 
 
-def step_b01(raw: Any, context: PrepContext, versions: JdVersionLookup | None) -> JdRecord:
+def check_jd_input(raw: Any, context: PrepContext, versions: JdVersionLookup | None) -> JdRecord:
     adapted = adapt_jd(copy.deepcopy(raw))
     jd_in = validate_jd(adapted)  # InvalidJD
     data = dict(adapted)  # JSON goc (sau adapter); chi dua truong danh sach ve mang
@@ -45,7 +45,7 @@ def step_b01(raw: Any, context: PrepContext, versions: JdVersionLookup | None) -
     return record
 
 
-def step_b02(record: JdRecord, context: PrepContext) -> JdRecord:
+def normalize_jd(record: JdRecord, context: PrepContext) -> JdRecord:
     norm = _map_strings(copy.deepcopy(record.raw_json), normalize)
     if record.raw_json.get("location"):
         norm["location"] = context.locations(record.raw_json["location"]) or norm["location"]
@@ -63,7 +63,7 @@ def query_parts(norm: dict) -> dict[str, str]:
     }
 
 
-def step_b03(record: JdRecord, context: PrepContext) -> JdRecord:
+def build_jd_query_text(record: JdRecord, context: PrepContext) -> JdRecord:
     parts = query_parts(record.norm_json or {})
     record.query_text = "\n".join(f"{lab}: {parts[lab]}" for lab in QUERY_LABELS if parts[lab])
     return record

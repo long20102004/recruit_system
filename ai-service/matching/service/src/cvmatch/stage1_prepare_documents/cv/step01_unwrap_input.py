@@ -1,24 +1,23 @@
-"""Doi ten truong tu schema THAT cua CV JSON sang schema noi bo (thiet ke 04, cau hoi Q-1).
+"""Bước 1 (phần đầu): đổi tên trường của CV JSON từ nhiều nguồn về một bộ tên chuẩn dùng trong module.
 
-Ten truong trong thiet ke la gia dinh. Khi co schema that chi can sua cac bang anh xa duoi day,
-logic A1-A11 giu nguyen. Ten khong co trong bang duoc giu nguyen.
+Mỗi nguồn đặt tên khác nhau ("job_title", "position", "role" đều là chức danh). Các bảng bên dưới ánh xạ tên ngoài ->
+tên trong; tên không có trong bảng giữ nguyên. Chỉ đổi tên, không đổi giá trị.
 
-Schema that cua Module 1 (`ai-service/extraction`, `app/postprocess/schema.py`, I03 cua plan tich hop):
+Định dạng của module bóc tách CV (ai-service/extraction):
 `personal_info{full_name, email, phone, github_url}`, `objective`, `experience[{company, job_title, start_date,
 end_date, description[]}]`, `personal_projects[{name, role, team_size, start_date, end_date, github_url,
 description[], tech_stack[]}]`, `education[{school, major, start_year, end_year, gpa}]`, `skills[]`,
-`certificates[]`, `honours[]`, `languages[{language, note}]`; voi `?include=kg` them `skills_normalized`,
-`implied_skills`, `skills_detected`, `related_skills`, `flags` (KG_FIELDS).
+`certificates[]`, `honours[]`, `languages[{language, note}]`; khi gọi kèm `?include=kg` có thêm các trường suy diễn
+`skills_normalized`, `implied_skills`, `skills_detected`, `related_skills`, `flags` (KG_FIELDS).
 
-- `personal_info.*` duoc keo len cap goc (gia tri cap goc co san thang): can `email` / `phone` cho A2.
-- Truong KG bi bo: la suy dien cua KG Module 1, khong phai noi dung CV (ky nang suy ra khong duoc tinh nhu co that).
-  Luu y `content_hash` (A2) tinh tren JSON DAU VAO: ben gui nen bo truong KG truoc khi gui de KG doi khong sinh
-  version CV moi.
-- `experience[].end_date = null` (co `start_date`) -> `is_current = true` (quy uoc cua Module 1).
-- Backend (I05) gui email TAI KHOAN trong `personal_info.email` va them `location` neu co.
-- Phan hoi API cua recruitment-service boc CV trong vo `{"message", "code", "data": {...}}` (mau:
-  `data/demo/cv/cv_parse_demo.json`). Backend gui sang cvmatch CV BEN TRONG (`CvMatchPayloads.cvPayload`), khong
-  co vo; `unwrap_envelope` chi de chiu duoc khi ai do gui nguyen phan hoi (vd dan tay vao /docs, Postman).
+- `personal_info.*` được kéo lên cấp gốc: cần `email` / `phone` để chống trùng.
+- Các trường suy diễn (KG_FIELDS) bị bỏ: đó là kỹ năng được đoán ra, không phải ứng viên viết, không được tính như có
+  thật. Lưu ý mã băm chống trùng tính trên JSON ĐẦU VÀO: bên gửi nên bỏ các trường này trước để chúng thay đổi không
+  sinh phiên bản CV mới.
+- `experience[].end_date = null` (có `start_date`) -> đang làm (quy ước của module bóc tách).
+- Backend gửi email TÀI KHOẢN trong `personal_info.email` và thêm `location` nếu có.
+- API của recruitment-service bọc CV trong vỏ `{"message", "code", "data": {...}}`. Backend gửi sang cvmatch phần CV
+  BÊN TRONG (không vỏ); `unwrap_envelope` chỉ để chịu được khi ai đó dán nguyên phản hồi (vd thử bằng /docs, Postman).
 """
 
 from __future__ import annotations
@@ -27,7 +26,7 @@ from typing import Any
 
 from cvmatch.shared.text_tools.normalize import parse_ym
 
-# truong cap goc: ten ngoai -> ten noi bo
+# trường cấp gốc: tên ngoài -> tên trong module
 TOP_LEVEL = {
     "name": "full_name",
     "fullname": "full_name",
@@ -99,18 +98,19 @@ EDUCATION = {
 
 
 def _rename(obj: Any, mapping: dict[str, str]) -> Any:
+    """Đổi tên khoá của một dict theo bảng. Hai khoá ngoài cùng đổi về một tên -> giữ giá trị không rỗng."""
     if not isinstance(obj, dict):
         return obj
-    out: dict[str, Any] = {}
-    for k, v in obj.items():
-        key = mapping.get(k, k)
-        if key in out and out[key] not in (None, "", []):  # khong de truong rong de len
+    renamed: dict[str, Any] = {}
+    for key, value in obj.items():
+        new_key = mapping.get(key, key)
+        if new_key in renamed and renamed[new_key] not in (None, "", []):  # không để giá trị rỗng đè lên
             continue
-        out[key] = v
-    return out
+        renamed[new_key] = value
+    return renamed
 
 
-# Truong do KG cua Module 1 them (`?include=kg`): khong dua vao matching
+# Trường suy diễn do module bóc tách thêm (`?include=kg`): không đưa vào matching
 KG_FIELDS = ("skills_normalized", "implied_skills", "skills_detected", "related_skills", "flags")
 PERSONAL_INFO = {"name": "full_name", "phone_number": "phone", "mail": "email", "github": "github_url"}
 
@@ -119,36 +119,38 @@ def _lift_personal_info(raw: dict) -> dict:
     info = raw.get("personal_info")
     if not isinstance(info, dict):
         return raw
-    out = {k: v for k, v in raw.items() if k != "personal_info"}
-    for k, v in _rename(info, PERSONAL_INFO).items():
-        if out.get(k) in (None, "", []):
-            out[k] = v
-    return out
+    lifted = {k: v for k, v in raw.items() if k != "personal_info"}
+    for key, value in _rename(info, PERSONAL_INFO).items():
+        if lifted.get(key) in (None, "", []):
+            lifted[key] = value
+    return lifted
 
 
-# vo ApiResponse cua backend: {"message": "Success", "code": 200, "data": {...CV...}}
+# vỏ phản hồi API của backend: {"message": "Success", "code": 200, "data": {...CV...}}
 ENVELOPE_KEYS = {"message", "code", "data", "status", "success", "errors", "error", "timestamp"}
 
 
 def unwrap_envelope(raw: Any) -> Any:
-    """Bo vo `{message, code, data}` neu co -> CV ben trong. Chi boc khi `data` la object va moi khoa cap goc
-    deu la khoa cua vo (CV thuong khong co cac khoa nay). `data` khong phai object (vd parse loi, `data: null`)
-    -> tra ve `data` de A1 bao `InvalidCV`."""
+    """Bỏ vỏ `{message, code, data}` nếu có -> CV bên trong.
+
+    Chỉ bóc khi mọi khoá cấp gốc đều là khoá của vỏ (CV thường không có các khoá này). `data` không phải object
+    (vd `data: null` khi bóc tách lỗi) -> trả về `data` để bước kiểm tra báo `InvalidCV`.
+    """
     if isinstance(raw, dict) and "data" in raw and set(raw) <= ENVELOPE_KEYS:
         return raw["data"]
     return raw
 
 
 def adapt_cv(raw: dict, *, null_end_current: str = "all") -> dict:
-    """JSON ngoai -> JSON theo ten truong noi bo. Khong doi gia tri.
+    """JSON ngoài -> JSON theo tên trường của module. Không đổi giá trị.
 
-    `null_end_current` (prep.experience, V-06): "all" -> moi muc `end_date = null` co start la dang lam; "latest" ->
-    chi muc co start moi nhat trong `experience` (model de null vi khong doc duoc ngay thi muc cu khong bi cong
-    thang toi hien tai)."""
+    `null_end_current`: "all" -> mọi mục `end_date = null` có ngày bắt đầu là đang làm; "latest" -> chỉ mục bắt đầu
+    gần nhất (module bóc tách cũng để null khi không đọc được ngày, nên mục cũ không bị kéo dài tới hiện tại).
+    """
     raw = unwrap_envelope(raw)
     if not isinstance(raw, dict):
         return raw
-    if is_dataset_cv(raw):          # bo du lieu reranking (plan M02): da o ten truong noi bo
+    if is_dataset_cv(raw):          # CV của bộ dữ liệu tổng hợp (dùng để train / đánh giá)
         return adapt_dataset_cv(raw)
     raw = {k: v for k, v in _lift_personal_info(raw).items() if k not in KG_FIELDS}
     cv = _rename(raw, TOP_LEVEL)
@@ -172,17 +174,18 @@ def _latest_start(items: list) -> str | None:
 
 
 def _module1_current(src: Any, item: Any) -> bool:
-    """Module 1: `end_date = null` nghia la DANG LAM (prompt: "end_date = null neu dang lam"). Chi ap dung khi
-    muc co `start_date` va khai bao `end_date` ro rang, khong co `is_current`."""
+    """Module bóc tách: `end_date = null` nghĩa là ĐANG LÀM. Chỉ áp dụng khi mục có `start_date`, có khai báo
+    `end_date` rõ ràng, và không có `is_current`."""
     return (isinstance(src, dict) and isinstance(item, dict) and "end_date" in src and src["end_date"] in (None, "")
             and bool(src.get("start_date")) and "is_current" not in src and "current" not in src)
 
 
-# --------------------------------------------------------------------------- reranking-dataset (plan M02 muc 9)
-# Dinh dang `sections` cua bo du lieu tong hop (synthetic-bulk-03, synthetic-dev-01) -> CV noi bo, giu `source_id`
-# de ghep nhan. bulk-03: title, summary, eNN = "chuc danh | yyyy-mm – yyyy-mm|present | boi canh", eNNbMM = gach,
-# skills (chuoi, ngan cach dau phay). dev-01: summary, experience (mot doan: "Chuc danh tai Cong ty (MM/YYYY –
-# MM/YYYY): cau. cau. Chuc danh tai ..."), skills.
+# --------------------------------------------------------------------------- CV của bộ dữ liệu tổng hợp
+# Định dạng `sections` của bộ dữ liệu tổng hợp -> CV theo tên trường của module, giữ `source_id` để ghép nhãn.
+# Kiểu 1: title, summary, eNN = "chức danh | yyyy-mm – yyyy-mm|present | bối cảnh", eNNbMM = gạch đầu dòng,
+#         skills (chuỗi, ngăn bằng dấu phẩy).
+# Kiểu 2: summary, experience (một đoạn: "Chức danh tại Công ty (MM/YYYY – MM/YYYY): câu. câu. Chức danh tại ..."),
+#         skills.
 
 import re as _re
 
@@ -203,7 +206,7 @@ def _ds_date(s: str | None) -> str | None:
         return f"{y}-{int(m):02d}"
     if (m := _re.fullmatch(r"([A-Za-z]{3,9})\.? (\d{4})", s)) and m.group(1)[:3].lower() in _MONTHS:
         return f"{m.group(2)}-{_MONTHS[m.group(1)[:3].lower()]:02d}"
-    return s          # "2024" (A1 doc nam -> dates_quality partial) hoac "yyyy-mm"
+    return s          # "2024" (bước 1 đọc thành năm) hoặc "yyyy-mm"
 
 
 def is_dataset_cv(raw: Any) -> bool:

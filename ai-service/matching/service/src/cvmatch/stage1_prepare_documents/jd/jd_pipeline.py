@@ -11,12 +11,12 @@ import psycopg
 from cvmatch.shared.ai_models import Encoder
 from cvmatch.shared import after_commit_events as events
 from cvmatch.stage1_prepare_documents.save_helpers import log_ingest_now, with_retry
-from cvmatch.stage1_prepare_documents.jd.step07_build_criteria import step_criteria
-from cvmatch.stage1_prepare_documents.jd.step01_check_and_normalize import step_b01, step_b02, step_b03
-from cvmatch.stage1_prepare_documents.jd.step04_find_skills import step_b04
-from cvmatch.stage1_prepare_documents.jd.step05_read_requirements import step_b05
+from cvmatch.stage1_prepare_documents.jd.step07_build_criteria import build_jd_criteria
+from cvmatch.stage1_prepare_documents.jd.step01_check_and_normalize import check_jd_input, normalize_jd, build_jd_query_text
+from cvmatch.stage1_prepare_documents.jd.step04_find_skills import find_jd_skills
+from cvmatch.stage1_prepare_documents.jd.step05_read_requirements import read_jd_requirements
 from cvmatch.stage1_prepare_documents.jd.step08_embed import embed_jd_records
-from cvmatch.stage1_prepare_documents.jd.step06_split_responsibilities import step_b06
+from cvmatch.stage1_prepare_documents.jd.step06_split_responsibilities import split_jd_responsibilities
 from cvmatch.stage1_prepare_documents.jd.step09_save import compute_warnings, write_jd
 from cvmatch.stage1_prepare_documents.jd.jd_record import JdRecord, PrepContext, UnchangedJD
 from cvmatch.stage1_prepare_documents.jd.jd_input_schema import InvalidJD
@@ -24,10 +24,10 @@ from cvmatch.stage1_prepare_documents.jd.jd_input_schema import InvalidJD
 
 def build_jd_record(raw: Any, context: PrepContext, versions=None) -> JdRecord:
     """B1-B7 (tru vector) + canh bao B8. Dung som: InvalidJD, UnchangedJD."""
-    record = step_b01(raw, context, versions)
-    for step in (step_b02, step_b03, step_b04, step_b05, step_b06):
+    record = check_jd_input(raw, context, versions)
+    for step in (normalize_jd, build_jd_query_text, find_jd_skills, read_jd_requirements, split_jd_responsibilities):
         record = step(record, context)
-    step_criteria(record, context)
+    build_jd_criteria(record, context)
     record.warnings = compute_warnings(record, context)
     return record
 

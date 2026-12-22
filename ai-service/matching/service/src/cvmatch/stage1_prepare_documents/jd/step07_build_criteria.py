@@ -128,7 +128,7 @@ def _clean_lines(record: JdRecord, source: str, context: PrepContext):
 
 
 def _parts(raw: str, context: PrepContext) -> list[str]:
-    action = context.v2.lex.action
+    action = context.helpers.lex.action
     # Kiem tra cue o dau ve; classify co the nhan dong tu nam sau chu ngu.
     def starts(text: str) -> bool:
         head = _ACTIVITY_LEAD.sub("", _PREF_PREFIX.sub("", _fold(text)))
@@ -205,7 +205,7 @@ def _skill_options(raw: str, context: PrepContext, *, explicit: bool):
     """Dung offset cua SkillMatcher va nhom OR cu, ke ca lua chon nam ngoai KB."""
     norm = normalize(raw)
     matches = context.matcher.match_list_item(norm) if explicit else context.matcher.find(norm)
-    tech = context.v2.lex.symbols
+    tech = context.helpers.lex.symbols
     # Bao ve dau / noi tai ten cong nghe (CI/CD, TCP/IP); dau / con lai la OR.
     protected = [m.span() for m in tech._re.finditer(norm)] + [(m.start, m.end) for m in matches]
     bounds = [(m.start(), m.end()) for m in _SKILL_SEPARATOR.finditer(norm)
@@ -254,7 +254,7 @@ def _certification(folded: str) -> dict | None:
 
 
 def _duration(record: JdRecord, raw: str, folded: str, context: PrepContext, domains: list[str], tail: str, months: dict):
-    envs = context.v2.lex.env.find(raw)
+    envs = context.helpers.lex.env.find(raw)
     concepts = context.matcher.find_ids(normalize(raw))
     role = context.lookup.parse_title(raw)[1]
     # Bo cum gioi thieu / boi canh de nhan ten ky nang nam ngoai KB.
@@ -262,18 +262,18 @@ def _duration(record: JdRecord, raw: str, folded: str, context: PrepContext, dom
     uses_tool = bool(_USES_TOOL.match(tail))
     tail =_TAIL_SUFFIX.sub("", _TENURE_INTRO.sub("", tail)).strip()
     candidate = _CONTEXT_SUFFIX.split(tail, maxsplit=1)[0]
-    role = role or next((g for g in context.v2.role_rel.groups
+    role = role or next((g for g in context.helpers.role_rel.groups
                          if re.search(rf"(?<!\w){re.escape(normalize(g))}(?!\w)", candidate)), None)
     if not role and not concepts:
         keyword, _ = role_by_keywords(candidate, context)
         role = keyword if keyword and (candidate == normalize(keyword) or _ROLE_CUE.search(folded)) else None
     raw_term = None
     if not concepts and not role and not domains and candidate and _RAW_SKILL.fullmatch(candidate):
-        if not (context.v2.lex.env.find(candidate) or _ROLE_CUE.search(candidate) or _GERUND.match(candidate)):
+        if not (context.helpers.lex.env.find(candidate) or _ROLE_CUE.search(candidate) or _GERUND.match(candidate)):
             exact = context.matcher.match_list_item(candidate)
             concepts = [m.skill_id for m in exact]
             if not concepts:
-                raw_term = context.v2.lex.symbols.apply(candidate)
+                raw_term = context.helpers.lex.symbols.apply(candidate)
     if (concepts and not envs and not uses_tool
             and all(context.snapshot.skills[sid].type == "concept" for sid in concepts)):
         # "3 nam Data Analytics", "3 nam phat trien Embedded Firmware", "2,5 nam kiem thu phan mem": concept linh vuc,
@@ -323,7 +323,7 @@ def _structured(record: JdRecord, raw: str, context: PrepContext):
         return [("certification", fields)]
     if fields := _education(folded, context):
         return [("education", fields)]
-    domains = context.v2.lex.domains.find(raw)
+    domains = context.helpers.lex.domains.find(raw)
     if domains and not re.search(r"\b(?:linh vuc|domain|industry)\b", folded):
         intro = _DOMAIN_DIRECT.search(folded)
         tail = folded[intro.end():].strip(" .") if intro else ""
@@ -334,14 +334,14 @@ def _structured(record: JdRecord, raw: str, context: PrepContext):
     return [*duration, *(("domain", {"domain": d}) for d in domains)]
 
 
-def step_criteria(record: JdRecord, context: PrepContext) -> JdRecord:
+def build_jd_criteria(record: JdRecord, context: PrepContext) -> JdRecord:
     """Dien cac tieu chi, posting ky nang va van ban truy van v2."""
     counts = Counter()
     seen = set()
     skill_seen = set()
     criteria = []
     postings = []
-    lex = context.v2.lex
+    lex = context.helpers.lex
 
     def add(kind: str, raw: str, required: bool, fields: dict, concepts=None):
         if kind != "responsibility":

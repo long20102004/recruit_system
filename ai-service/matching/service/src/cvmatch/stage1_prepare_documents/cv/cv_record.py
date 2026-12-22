@@ -1,7 +1,11 @@
-"""`cv_record`: phieu xu ly trong RAM (thiet ke 03 muc "`cv_record` la gi").
+"""`CvRecord`: "phiếu xử lý" của một CV trong bộ nhớ, đi qua từng bước của luồng nạp CV.
 
-Moi buoc A1-A10 dien them o; A11 (T05) chep vao Postgres trong mot giao dich.
-`CvContext` gom moi thu dung chung (config, KB, matcher, segmenter...) - tao mot lan, dung cho ca lo.
+Mỗi bước (step01 ... step09) điền thêm vào phiếu; bước cuối (step10_save) chép cả phiếu vào PostgreSQL trong một
+giao dịch. Các class `...Row` bên dưới ứng với một dòng của bảng cùng tên trong database (vd `ExperienceRow` ->
+bảng `cv_experience`).
+
+`CvContext` gom mọi thứ dùng chung (cấu hình, knowledge base, bộ tìm kỹ năng, bộ tách từ...): tạo một lần, dùng cho
+cả lô CV.
 """
 
 from __future__ import annotations
@@ -24,17 +28,17 @@ from cvmatch.shared.text_tools.normalize import LocationNormalizer, normalize
 from cvmatch.shared.text_tools.pattern_lists import Patterns
 from cvmatch.shared.text_tools.word_segmentation import Segmenter, make_segmenter
 
-# --------------------------------------------------------------------------- cac o cua phieu
+# --------------------------------------------------------------------------- các phần của phiếu
 
 
 class SkillFound(BaseModel):
-    """Mot dong `cv_skill` (A5)."""
+    """Một kỹ năng tìm thấy trong CV (bảng `cv_skill`)."""
 
     skill_id: str
-    ev: float
+    ev: float                               # độ tin 0..1 theo nơi xuất hiện (mô tả 1,0 · công nghệ 0,8 · chỉ liệt kê 0,6)
     source_field: str                       # vd experiences[0].description[1]
     evidence_snippet: str | None
-    bullet_ref: tuple[str, int, int] | None = None   # (section, item_idx, pos) -> bullet_id o A11
+    bullet_ref: tuple[str, int, int] | None = None   # (mục, vị trí mục, vị trí gạch) -> nối với bảng cv_bullet khi lưu
     last_used: str | None = None
 
 
@@ -44,10 +48,10 @@ class UnknownSkill(BaseModel):
 
 
 class ExperienceRow(BaseModel):
-    """Mot dong `cv_experience` (A6). `idx` = thu tu do moi (0 = moi nhat)."""
+    """Một mục kinh nghiệm hoặc dự án (bảng `cv_experience`). `idx` = thứ tự từ mới tới cũ (0 = mới nhất)."""
 
     idx: int
-    src_index: int                          # vi tri trong mang JSON goc
+    src_index: int                          # vị trí trong mảng JSON gốc
     section: Literal["experience", "project"]
     kind: Literal["job", "intern", "project_personal", "project_team"]
     title_raw: str | None
@@ -59,7 +63,7 @@ class ExperienceRow(BaseModel):
     is_current: bool
     months: int | None
     dates_quality: Literal["ok", "partial", "missing"]
-    # matching v2 (M02): the boi canh (env_tags.yaml) va mien nghiep vu (domains.yaml) cua muc
+    # thẻ bối cảnh (env_tags.yaml) và miền nghiệp vụ (domains.yaml) của mục
     env_tags: list[str] | None = None
     domain: str | None = None
 
@@ -72,14 +76,14 @@ class EducationRow(BaseModel):
     status: Literal["graduated", "studying", "unknown"]
     end_year: int | None
     expected_end_ym: str | None
-    # S09 (prep-1.3). school_tags: None = CV khong ghi truong; [] = truong ngoai danh muc. Khong luu ten truong.
+    # school_tags: None = CV không ghi trường; [] = trường ngoài danh mục. Không lưu tên trường (ẩn danh).
     school_tags: list[str] | None = None
-    gpa: float | None = None                # quy ve [0, 1]
-    gpa_scale: float | None = None          # thang goc (4, 10, 100) - de hien thi
+    gpa: float | None = None                # quy về [0, 1]
+    gpa_scale: float | None = None          # thang gốc (4, 10, 100), để hiển thị
 
 
 class LanguageRow(BaseModel):
-    """Mot dong `cv_language` (S09): mot diem ngoai ngu doc duoc tu `languages` / `certificates`."""
+    """Một điểm ngoại ngữ đọc được từ `languages` / `certificates` (bảng `cv_language`)."""
 
     idx: int
     lang: str
@@ -90,7 +94,7 @@ class LanguageRow(BaseModel):
 
 
 class Meta(BaseModel):
-    """`cv_meta` (A6, A7)."""
+    """Thông tin tổng quát của CV (bảng `cv_meta`)."""
 
     location: str | None = None
     years_experience: float | None = None
@@ -100,13 +104,13 @@ class Meta(BaseModel):
     role_group: str | None = None
     major_group: Literal["it", "related", "other"] | None = None
     n_bullets: int = 0
-    # matching v2 (M02): tong thang di lam (job) da khu chong lan; dated = moi muc job du ngay (loc cung)
+    # tổng số tháng đi làm (đã bỏ phần chồng nhau); dated = mọi mục đi làm đều đủ ngày
     total_exp_months: int | None = None
     total_exp_dated: bool | None = None
 
 
 class Bullet(BaseModel):
-    """Mot dong `cv_bullet` (A7). `bullet_id` cap o A11."""
+    """Một gạch đầu dòng trong mục kinh nghiệm / dự án (bảng `cv_bullet`). `bullet_id` được cấp khi lưu."""
 
     section: Literal["experience", "project"]
     item_idx: int
@@ -116,13 +120,13 @@ class Bullet(BaseModel):
     context_text: str
     has_negation: bool = False
     is_coursework: bool = False
-    # matching v2 (M02, thiet ke rerank muc 5): span_id on dinh E{item_idx}-b{pos} / P{item_idx}-b{pos}
+    # mã ổn định của câu: E{mục}-b{vị trí} cho kinh nghiệm, P{mục}-b{vị trí} cho dự án (vd "E0-b2")
     span_id: str | None = None
     concepts: list[str] | None = None
 
 
 class SummarySentence(BaseModel):
-    """Mot cau cua `summary` (A7, prep-1.1): ung vien phia CV cua B5 (thiet ke 07 muc 5.4)."""
+    """Một câu trong phần giới thiệu bản thân (summary) của CV."""
 
     idx: int
     text: str
@@ -132,18 +136,21 @@ class SummarySentence(BaseModel):
 
 
 class RoleFitRow(BaseModel):
-    """Mot dong `cv_role_fit` (nhanh Role, thiet ke retrieval muc 6.1)."""
+    """Kinh nghiệm của CV tính cho MỘT nhóm nghề đích (bảng `cv_role_fit`, dùng ở nhánh Role của bước 2).
+
+    Tính sẵn cho mọi nhóm nghề lúc nạp CV để lúc tìm ứng viên chỉ cần đọc bảng.
+    """
 
     target_group: str
-    relevant_months: float                  # thang co trong so rel (cung nhom 1, ke 0,6)
+    relevant_months: float                  # số tháng có trọng số (cùng nhóm 1,0 · nhóm kề 0,6)
     last_relevant_ym: str | None = None
     has_undated: bool = False
-    raw_months: float | None = None         # M12 D-2: thang lien quan khong trong so -> fit theo khoang muc tieu
-    work_months: float | None = None        # M12 D-2: tong thang di lam trong cua so -> ti le pha hoa
+    raw_months: float | None = None         # số tháng liên quan không trọng số (so với khoảng kinh nghiệm JD cần)
+    work_months: float | None = None        # tổng số tháng đi làm trong cửa sổ xét (để tính tỉ lệ đúng nghề)
 
 
 class SkillEvidenceRow(BaseModel):
-    """Mot dong `cv_skill_evidence`: muc bang chung tot nhat cua mot concept (1,0 lam viec | 0,6 chi liet ke)."""
+    """Bằng chứng tốt nhất cho một kỹ năng (bảng `cv_skill_evidence`): 1,0 dùng trong công việc · 0,6 chỉ liệt kê."""
 
     concept_id: str
     level: float
@@ -153,7 +160,7 @@ class SkillEvidenceRow(BaseModel):
 
 
 class SpanTokens(BaseModel):
-    """Mot dong `cv_span_tokens` (da nen)."""
+    """Vector token của một câu, đã nén (bảng `cv_span_tokens`)."""
 
     span_key: str
     part: int
@@ -165,31 +172,34 @@ class SpanTokens(BaseModel):
 class CvRecord(BaseModel):
     cv_id: str
     ingest_ym: str
-    raw_json: dict[str, Any]                # A1: JSON goc (da adapter, ngay da sua ve YYYY-MM)
-    flags: list[str] = Field(default_factory=list)
-    date_year_only: list[str] = Field(default_factory=list)  # A1: duong dan ngay chi co nam -> dates_quality partial
-    content_hash: str | None = None         # A2
-    candidate_key: str | None = None
+    # bước 1: JSON gốc (đã đổi tên trường, ngày đã đưa về YYYY-MM)
+    raw_json: dict[str, Any]
+    flags: list[str] = Field(default_factory=list)            # cờ cảnh báo, vd "no_diacritics", "date_unparsed"
+    date_year_only: list[str] = Field(default_factory=list)   # các ngày chỉ ghi năm -> chất lượng ngày "partial"
+    # bước 2: chống trùng
+    content_hash: str | None = None         # mã băm nội dung: hai CV giống hệt nhau có cùng mã
+    candidate_key: str | None = None        # mã người (băm từ email / điện thoại): các bản CV của cùng một người
     version: int = 1
     is_latest: bool = True
-    replaces_cv_id: str | None = None       # ban cu cung candidate_key (A11 dat is_latest=false)
-    anon_json: dict[str, Any] | None = None  # A3 + A4 (da chuan hoa)
-    anon_raw: dict[str, Any] | None = None   # A3 + to_raw (giu dau, hoa/thuong) - KHONG ghi DB
-    item_order: dict[str, list[int]] = Field(default_factory=dict)  # section -> src_index theo thu tu moi->cu
-    skills_found: list[SkillFound] = Field(default_factory=list)    # A5
+    replaces_cv_id: str | None = None       # bản cũ của cùng người (khi lưu sẽ bị đánh dấu không còn mới nhất)
+    # bước 3 + 4: ẩn danh và chuẩn hoá
+    anon_json: dict[str, Any] | None = None  # đã ẩn danh + chuẩn hoá (chữ thường)
+    anon_raw: dict[str, Any] | None = None   # đã ẩn danh, giữ dấu và chữ hoa (KHÔNG ghi DB)
+    item_order: dict[str, list[int]] = Field(default_factory=dict)  # mục -> vị trí gốc, xếp từ mới tới cũ
+    skills_found: list[SkillFound] = Field(default_factory=list)    # bước 5
     unknown_skills: list[UnknownSkill] = Field(default_factory=list)
-    meta: Meta = Field(default_factory=Meta)                        # A6
+    meta: Meta = Field(default_factory=Meta)                        # bước 6
     experiences: list[ExperienceRow] = Field(default_factory=list)
     education: list[EducationRow] = Field(default_factory=list)
-    languages: list[LanguageRow] = Field(default_factory=list)      # S09
-    bullets: list[Bullet] = Field(default_factory=list)             # A7
-    summary_sentences: list[SummarySentence] = Field(default_factory=list)  # A7 (prep-1.1)
-    vectors: dict[str, Any] | None = None                           # A10 (T05)
-    # Matching v2 (M02).
+    languages: list[LanguageRow] = Field(default_factory=list)
+    bullets: list[Bullet] = Field(default_factory=list)             # bước 7
+    summary_sentences: list[SummarySentence] = Field(default_factory=list)
+    vectors: dict[str, Any] | None = None                           # bước 9
+    # bước 8: dữ liệu tính sẵn cho tìm kiếm và chấm điểm
     role_fit: list[RoleFitRow] | None = None
     skill_evidence: list[SkillEvidenceRow] | None = None
-    text_search: tuple[str, str] | None = None                      # (van ban tsv_work, tsv_skills) da doi ky hieu
-    embed_text: str | None = None                                   # van ban vector tai lieu (thiet ke retrieval 6.3)
+    text_search: tuple[str, str] | None = None                      # văn bản tìm toàn văn (công việc, kỹ năng)
+    embed_text: str | None = None                                   # văn bản dùng để tính vector cả CV
     span_tokens: list[SpanTokens] | None = None
     token_model_rev: str | None = None
     ontology_version: str | None = None
@@ -200,11 +210,11 @@ class CvRecord(BaseModel):
             self.flags.append(flag)
 
 
-# --------------------------------------------------------------------------- dung som
+# --------------------------------------------------------------------------- dừng sớm
 
 
 class DuplicateCV(Exception):
-    """A2: trung hash voi CV da co -> ghi ingest_log status='duplicate' roi dung."""
+    """CV giống hệt một CV đã có -> ghi nhật ký 'duplicate' rồi dừng, không xử lý tiếp."""
 
     def __init__(self, existing_cv_id: str, content_hash: str):
         super().__init__(f"CV trung voi {existing_cv_id}")
@@ -213,17 +223,17 @@ class DuplicateCV(Exception):
 
 
 class DedupLookup(Protocol):
-    """Kho tra cuu cho A2. T05 cai tren Postgres (bang `cv`)."""
+    """Nơi tra CV đã có (để chống trùng). Bản chạy thật tra bảng `cv` trong PostgreSQL."""
 
     def find_by_hash(self, content_hash: str) -> str | None: ...
 
     def latest_version(self, candidate_key: str) -> tuple[str, int] | None:
-        """-> (cv_id, version) cua ban moi nhat cung nguoi, hoac None."""
+        """-> (cv_id, version) của bản mới nhất của cùng người, hoặc None."""
         ...
 
 
 class InMemoryDedup:
-    """Cai DedupLookup trong RAM (test, nap thu)."""
+    """Bản tra trong bộ nhớ (dùng cho test, nạp thử)."""
 
     def __init__(self) -> None:
         self.by_hash: dict[str, str] = {}
@@ -242,7 +252,7 @@ class InMemoryDedup:
             self.by_key[record.candidate_key] = (record.cv_id, record.version)
 
 
-# --------------------------------------------------------------------------- ngu canh
+# --------------------------------------------------------------------------- ngữ cảnh dùng chung
 
 
 @dataclass
@@ -257,9 +267,9 @@ class CvContext:
     role_keywords: dict[str, list[str]]
     hmac_key: bytes
     ingest_ym: str
-    v2: MatchingV2Context
+    helpers: MatchingHelpers
     dedup: DedupLookup | None = None
-    schools: SchoolCatalog | None = None          # S09: None (prep < 1.3) -> khong doc truong / GPA / ngoai ngu
+    schools: SchoolCatalog | None = None          # None -> không đọc trường / GPA / ngoại ngữ
     language_tests: LanguageTests | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -276,11 +286,13 @@ class CvContext:
     ) -> "CvContext":
         key = hmac_key if hmac_key is not None else os.environ.get("CVMATCH_HMAC_KEY")
         if not key:
-            raise ValueError("thieu khoa HMAC cho candidate_key (CVMATCH_HMAC_KEY), xem A2")
+            # khoá bí mật để băm email / điện thoại thành mã người; thiếu thì không ẩn danh được
+            raise ValueError("thiếu khoá HMAC cho candidate_key (biến môi trường CVMATCH_HMAC_KEY)")
         matcher = SkillMatcher(snapshot)
         protected = set(settings.prep.protected_tokens) | matcher.protected_tokens()
         with Path(settings.pattern_path("role_keywords")).open(encoding="utf-8") as f:
-            rk = {g: [normalize(k) for k in kws] for g, kws in (yaml.safe_load(f) or {}).items()}
+            role_keywords = {group: [normalize(k) for k in keywords]
+                             for group, keywords in (yaml.safe_load(f) or {}).items()}
         return cls(
             settings=settings,
             snapshot=snapshot,
@@ -289,26 +301,27 @@ class CvContext:
             patterns=Patterns.from_config(settings),
             segmenter=segmenter or make_segmenter(settings.prep.segmenter, protected),
             locations=LocationNormalizer.from_file(settings.pattern_path("locations")),
-            role_keywords=rk,
+            role_keywords=role_keywords,
             hmac_key=key.encode("utf-8") if isinstance(key, str) else key,
             ingest_ym=ingest_ym or date.today().strftime("%Y-%m"),
             dedup=dedup,
             schools=SchoolCatalog.from_file(p) if (p := settings.pattern_path("schools")) else None,
             language_tests=LanguageTests.from_file(p) if (p := settings.pattern_path("language_tests")) else None,
-            v2=_v2_context(settings, snapshot),
+            helpers=_matching_helpers(settings, snapshot),
         )
 
 
 @dataclass(frozen=True)
-class MatchingV2Context:
-    """Tu dien + he so rel cua matching v2, tao mot lan cho ca lo."""
+class MatchingHelpers:
+    """Từ điển và bảng độ gần nhóm nghề, tạo một lần cho cả lô."""
 
-    lex: Any            # core.text.lexicons.LexiconsV2
-    role_rel: Any       # core.kb.rel.RoleRelV2
+    lex: Any            # shared.text_tools.word_lists.Lexicons
+    role_rel: Any       # shared.knowledge_base.relatedness.RoleGroupRelatedness
 
 
-def _v2_context(settings: Settings, snapshot: KBSnapshot) -> MatchingV2Context:
+def _matching_helpers(settings: Settings, snapshot: KBSnapshot) -> MatchingHelpers:
     from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness
     from cvmatch.shared.text_tools.word_lists import Lexicons
 
-    return MatchingV2Context(lex=Lexicons.from_config(settings), role_rel=RoleGroupRelatedness.from_config(snapshot, settings.retrieve.role))
+    return MatchingHelpers(lex=Lexicons.from_config(settings),
+                           role_rel=RoleGroupRelatedness.from_config(snapshot, settings.retrieve.role))

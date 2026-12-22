@@ -106,7 +106,7 @@ def item_context(section: str, item_norm: dict) -> str | None:
 SECTIONS = (("experience", "experiences"), ("project", "projects"))
 
 
-def step_a07(record: CvRecord, context: CvContext) -> CvRecord:
+def split_cv_bullets(record: CvRecord, context: CvContext) -> CvRecord:
     min_words = context.settings.prep.bullet.min_words
     bullets: list[Bullet] = []
     for section, key in SECTIONS:

@@ -101,7 +101,7 @@ def _level_alias(text, context: PrepContext, *, word: bool = False) -> int | Non
     return None
 
 
-def step_b05(record: JdRecord, context: PrepContext) -> JdRecord:
+def read_jd_requirements(record: JdRecord, context: PrepContext) -> JdRecord:
     raw, norm = record.raw_json, record.norm_json or {}
     items = []
     for line in raw.get("requirements") or []:

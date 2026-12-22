@@ -83,7 +83,7 @@ def _infer_level(years: float | None, table: list[tuple[float, int]]) -> int | N
     return level
 
 
-def step_a06(record: CvRecord, context: CvContext) -> CvRecord:
+def extract_cv_profile(record: CvRecord, context: CvContext) -> CvRecord:
     cv = record.anon_json or {}
     cv_raw = record.anon_raw or {}
     min_words = context.settings.prep.bullet.min_words

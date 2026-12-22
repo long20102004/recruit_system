@@ -1,9 +1,9 @@
-"""A3. An danh hoa (thiet ke 04 A3, 03 muc "Quyen rieng tu").
+"""Bước 3 của luồng CV: ẩn danh, để việc chấm điểm không bị ảnh hưởng bởi thông tin cá nhân.
 
-Bo khoi ban dung de cham: ho ten, email, sdt, dia chi chi tiet, link mang xa hoi, nam sinh, tuoi,
-gioi tinh, anh, tinh trang hon nhan, ten truong. Giu: tinh/thanh, nganh, bang cap, nam tot nghiep,
-chuc danh, mo ta cong viec, ky nang.
-O chu tu do con duoc quet them: email, sdt, URL, va chinh `full_name` (ca dang khong dau).
+Bỏ khỏi bản dùng để chấm: họ tên, email, số điện thoại, địa chỉ chi tiết, link mạng xã hội, năm sinh, tuổi, giới
+tính, ảnh, tình trạng hôn nhân, tên trường. Giữ: tỉnh / thành, ngành, bằng cấp, năm tốt nghiệp, chức danh, mô tả công
+việc, kỹ năng.
+Trong các ô chữ tự do còn quét thêm: email, số điện thoại, URL, và chính họ tên ứng viên (cả dạng không dấu).
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from typing import Any
 from cvmatch.shared.text_tools.normalize import nfc, strip_diacritics
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext, CvRecord
 
-# Truong ca nhan o cap goc (ten noi bo sau adapter)
+# Trường thông tin cá nhân ở cấp gốc (tên trường sau khi đã đổi về chuẩn)
 PII_TOP_FIELDS = {
     "full_name", "email", "phone", "address", "birth_year", "birth_date", "age", "gender", "sex",
     "photo", "avatar", "image", "marital_status", "nationality", "id_number", "links", "social",
@@ -35,22 +35,24 @@ def _name_regex(full_name: str | None) -> re.Pattern | None:
     name = re.sub(r"\s+", " ", nfc(full_name).strip())
     forms = {name, strip_diacritics(name)}
     parts = name.split(" ")
-    if len(parts) >= 2:  # "Nguyễn Văn A" hay duoc viet "A Nguyễn" / "Van A Nguyen"
+    if len(parts) >= 2:  # "Nguyễn Văn A" hay được viết đảo "A Nguyễn" / "Van A Nguyen"
         forms |= {f"{parts[-1]} {parts[0]}", strip_diacritics(f"{parts[-1]} {parts[0]}")}
     alts = "|".join(re.escape(f).replace(r"\ ", r"\s+") for f in sorted(forms, key=len, reverse=True))
     return re.compile(rf"(?<!\w)(?:{alts})(?!\w)", re.I)
 
 
-def scrub_text(s: str, name_re: re.Pattern | None) -> str:
-    s = _EMAIL_RE.sub(" ", s)
-    s = _URL_RE.sub(" ", s)
-    s = _PHONE_RE.sub(" ", s)
+def scrub_text(text: str, name_re: re.Pattern | None) -> str:
+    """Xoá email, URL, số điện thoại và họ tên khỏi một đoạn chữ."""
+    text = _EMAIL_RE.sub(" ", text)
+    text = _URL_RE.sub(" ", text)
+    text = _PHONE_RE.sub(" ", text)
     if name_re is not None:
-        s = name_re.sub(" ", s)
-    return re.sub(r"[ \t]{2,}", " ", s).strip()
+        text = name_re.sub(" ", text)
+    return re.sub(r"[ \t]{2,}", " ", text).strip()
 
 
 def _scrub(obj: Any, name_re: re.Pattern | None) -> Any:
+    """Áp `scrub_text` cho mọi chuỗi nằm trong dict / list lồng nhau."""
     if isinstance(obj, str):
         return scrub_text(obj, name_re)
     if isinstance(obj, list):
@@ -62,18 +64,18 @@ def _scrub(obj: Any, name_re: re.Pattern | None) -> Any:
 
 def anonymize(cv: dict) -> dict:
     name_re = _name_regex(cv.get("full_name"))
-    out = {k: copy.deepcopy(v) for k, v in cv.items() if k not in PII_TOP_FIELDS}
-    out["education"] = [
-        {k: v for k, v in e.items() if k not in PII_EDU_FIELDS} if isinstance(e, dict) else e
-        for e in out.get("education") or []
+    anonymous = {k: copy.deepcopy(v) for k, v in cv.items() if k not in PII_TOP_FIELDS}
+    anonymous["education"] = [
+        {k: v for k, v in item.items() if k not in PII_EDU_FIELDS} if isinstance(item, dict) else item
+        for item in anonymous.get("education") or []
     ]
-    return _scrub(out, name_re)
+    return _scrub(anonymous, name_re)
 
 
-def step_a03(record: CvRecord, context: CvContext) -> CvRecord:
+def anonymize_cv(record: CvRecord, context: CvContext) -> CvRecord:
     record.anon_json = anonymize(record.raw_json)
     if context.patterns.suspected_injection(" ".join(_iter_strings(record.anon_json))):
-        record.add_flag("suspected_injection")  # 08 muc 6: quet luc nap, chi gan co
+        record.add_flag("suspected_injection")  # CV có câu nghi chèn lệnh cho AI: chỉ gắn cờ, vẫn xử lý tiếp
     return record
 
 

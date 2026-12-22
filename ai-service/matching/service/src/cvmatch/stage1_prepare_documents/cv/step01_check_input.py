@@ -1,4 +1,7 @@
-"""A1. Nhan JSON va kiem tra schema (thiet ke 04 A1)."""
+"""Bước 1 của luồng CV: nhận JSON, đổi tên trường về chuẩn, kiểm kiểu dữ liệu, đưa mọi ngày về "YYYY-MM".
+
+Ví dụ ngày: "03/2022" -> "2022-03", "hiện tại" -> đang làm (is_current = True), "abc" -> None + cờ `date_unparsed`.
+"""
 
 from __future__ import annotations
 
@@ -13,49 +16,51 @@ from cvmatch.stage1_prepare_documents.cv.step01_unwrap_input import adapt_cv
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext, CvRecord
 from cvmatch.stage1_prepare_documents.cv.cv_input_schema import validate_cv
 
-DATED_SECTIONS = ("experiences", "projects", "education")
+DATED_SECTIONS = ("experiences", "projects", "education")      # các mục có ngày bắt đầu / kết thúc
 _STUDYING_RE = re.compile(r"đang học|dang hoc|studying|expected")
 
 
 def _fix_dates(cv: dict, flags: list[str], year_only: list[str]) -> None:
-    """Sua ngay ve YYYY-MM tai cho. Khong doc duoc -> None + co `date_unparsed`.
-    "hiện tại"/"present" o `end` -> is_current = True, end = None."""
-    for sec in DATED_SECTIONS:
-        for i, item in enumerate(cv.get(sec) or []):
+    """Sửa ngày về "YYYY-MM" ngay trong dict. Không đọc được -> None + cờ `date_unparsed`.
+
+    "hiện tại" / "present" ở ngày kết thúc -> is_current = True, end = None (học vấn: trạng thái "đang học").
+    """
+    for section in DATED_SECTIONS:
+        for index, item in enumerate(cv.get(section) or []):
             if not isinstance(item, dict):
                 continue
             for key in ("start", "end"):
-                v = item.get(key)
-                if v is None or v == "":
+                value = item.get(key)
+                if value is None or value == "":
                     item[key] = None
                     continue
-                if key == "end" and (is_present(str(v)) or
-                                     (sec == "education" and _STUDYING_RE.search(normalize(str(v))))):
+                if key == "end" and (is_present(str(value)) or
+                                     (section == "education" and _STUDYING_RE.search(normalize(str(value))))):
                     item["end"] = None
-                    if sec == "education":
+                    if section == "education":
                         item.setdefault("status", "đang học")
                     else:
                         item["is_current"] = True
                     continue
-                ym = parse_ym(v, role=key)
-                if ym is None:
+                year_month = parse_ym(value, role=key)
+                if year_month is None:
                     item[key] = None
                     if "date_unparsed" not in flags:
                         flags.append("date_unparsed")
                 else:
-                    if is_year_only(v):
-                        year_only.append(f"{sec}[{i}].{key}")
-                    item[key] = ym
+                    if is_year_only(value):          # chỉ ghi năm -> ghi lại để đánh giá chất lượng ngày
+                        year_only.append(f"{section}[{index}].{key}")
+                    item[key] = year_month
 
 
-def step_a01(raw_input: Any, context: CvContext) -> CvRecord:
-    """-> CvRecord voi cv_id, raw_json (da adapter + sua ngay), flags.
+def check_cv_input(raw_input: Any, context: CvContext) -> CvRecord:
+    """Tạo phiếu CvRecord với cv_id mới, raw_json (đã đổi tên trường + sửa ngày) và các cờ cảnh báo.
 
-    Sai schema -> raise InvalidCV (caller ghi ingest_log, khong tao dong `cv`).
+    Sai định dạng -> raise InvalidCV (nơi gọi ghi nhật ký, không tạo CV).
     """
     adapted = (adapt_cv(copy.deepcopy(raw_input), null_end_current=context.settings.prep.experience.null_end_current)
                if isinstance(raw_input, dict) else raw_input)
-    validate_cv(adapted)  # chi kiem kieu; du lieu tiep tuc o dang dict de giu truong la
+    validate_cv(adapted)  # chỉ kiểm kiểu; dữ liệu vẫn để dạng dict để giữ cả trường lạ
 
     flags: list[str] = []
     year_only: list[str] = []
@@ -66,7 +71,7 @@ def step_a01(raw_input: Any, context: CvContext) -> CvRecord:
     _fix_dates(cv, flags, year_only)
 
     if not cv["experiences"] and not cv["projects"] and not cv["skills"]:
-        flags.append("low_content")
+        flags.append("low_content")      # CV gần như trống
 
     record = CvRecord(cv_id=str(uuid.uuid4()), ingest_ym=context.ingest_ym, raw_json=cv, flags=flags,
                    date_year_only=year_only)

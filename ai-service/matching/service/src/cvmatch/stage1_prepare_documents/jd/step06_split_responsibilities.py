@@ -20,7 +20,7 @@ def _lines(record: JdRecord, context: PrepContext) -> list[str]:
     return out
 
 
-def step_b06(record: JdRecord, context: PrepContext) -> JdRecord:
+def split_jd_responsibilities(record: JdRecord, context: PrepContext) -> JdRecord:
     title = (record.norm_json or {}).get("title") or ""
     out = []
     for line in _lines(record, context):

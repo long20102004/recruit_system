@@ -43,7 +43,7 @@ def w_imp_of(importance: str | None, context: PrepContext) -> float:
     return {"core": w.core, "medium": w.medium, "minor": w.minor}.get(normalize(importance or ""), w.default)
 
 
-def step_b04(record: JdRecord, context: PrepContext) -> JdRecord:
+def find_jd_skills(record: JdRecord, context: PrepContext) -> JdRecord:
     m = context.matcher
     found: dict[str, JdSkill] = {}
     group_of: dict[str, int] = {}

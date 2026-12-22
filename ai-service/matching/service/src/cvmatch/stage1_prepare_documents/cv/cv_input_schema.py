@@ -1,8 +1,8 @@
-"""A1: schema CV JSON (gia dinh theo thiet ke 04; doi ten truong o `adapter.py`).
+"""Định dạng CV JSON mà module nhận (sau khi đã đổi tên trường ở `step01_unwrap_input.py`).
 
-- Sai kieu (vd `experiences` khong phai danh sach) -> `InvalidCV`, khong nap tiep.
-- Truong tuy chon thieu -> danh sach rong / None.
-- Truong la khong co trong schema duoc GIU (extra="allow") trong raw_json, A3 se loc.
+- Sai kiểu (vd `experiences` không phải danh sách) -> `InvalidCV`, không nạp tiếp.
+- Trường tuỳ chọn bị thiếu -> danh sách rỗng / None.
+- Trường lạ không có trong định dạng vẫn được GIỮ trong raw_json (extra="allow"); bước ẩn danh sẽ lọc.
 """
 
 from __future__ import annotations
@@ -16,8 +16,8 @@ class _Base(BaseModel):
     model_config = ConfigDict(extra="allow", str_strip_whitespace=True)
 
 
-def _none_to_list(v: Any) -> Any:
-    return [] if v is None else v
+def _none_to_list(value: Any) -> Any:
+    return [] if value is None else value
 
 
 class Experience(_Base):
@@ -28,7 +28,7 @@ class Experience(_Base):
     is_current: bool | None = None
     description: list[str] | str | None = None
     technologies: list[str] = Field(default_factory=list)
-    kind: str | None = None                # job | intern (neu Module 1 co)
+    kind: str | None = None                # job | intern (nếu module bóc tách CV có ghi)
 
     _tech = field_validator("technologies", mode="before")(_none_to_list)
 
@@ -42,7 +42,7 @@ class Project(_Base):
     description: list[str] | str | None = None
     technologies: list[str] = Field(default_factory=list)
     team_size: int | None = None
-    kind: str | None = None                # personal | team (neu Module 1 co)
+    kind: str | None = None                # personal | team (nếu module bóc tách CV có ghi)
 
     _tech = field_validator("technologies", mode="before")(_none_to_list)
 
@@ -74,7 +74,7 @@ class CvInput(_Base):
 
 
 class InvalidCV(Exception):
-    """CV sai schema (A1): ghi ingest_log status='invalid', khong tao dong `cv`."""
+    """CV sai định dạng: ghi nhật ký 'invalid', không tạo CV."""
 
     def __init__(self, errors: list[dict]):
         super().__init__(f"CV sai schema: {len(errors)} loi")
@@ -86,6 +86,6 @@ def validate_cv(data: Any) -> CvInput:
         raise InvalidCV([{"loc": [], "msg": "CV JSON phai la object", "type": "type_error"}])
     try:
         return CvInput.model_validate(data)
-    except ValidationError as e:
-        raise InvalidCV([{"loc": list(err["loc"]), "msg": err["msg"], "type": err["type"]}
-                         for err in e.errors()]) from None
+    except ValidationError as error:
+        raise InvalidCV([{"loc": list(item["loc"]), "msg": item["msg"], "type": item["type"]}
+                         for item in error.errors()]) from None

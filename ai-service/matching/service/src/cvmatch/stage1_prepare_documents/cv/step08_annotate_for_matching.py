@@ -40,8 +40,8 @@ def _period(e: ExperienceRow) -> Period:
     return Period(e.start_ym, e.end_ym, e.is_current)
 
 
-def step_v2(record: CvRecord, context: CvContext) -> CvRecord:
-    lex = context.v2.lex
+def annotate_cv_for_matching(record: CvRecord, context: CvContext) -> CvRecord:
+    lex = context.helpers.lex
     m = context.matcher
 
     # ---- span
@@ -124,7 +124,7 @@ def _skill_evidence(record: CvRecord, context: CvContext) -> list[SkillEvidenceR
 
 def _role_fit(record: CvRecord, context: CvContext) -> list[RoleFitRow]:
     settings = context.settings.retrieve.role
-    rel = context.v2.role_rel
+    rel = context.helpers.role_rel
     work = [e for e in record.experiences if e.kind in WORK_KINDS and e.role_group]
     targets = sorted({g for e in work for g in rel.related(e.role_group)})
     if not targets:
@@ -186,7 +186,7 @@ def role_fallback(records: list[CvRecord], encoder, context: CvContext) -> int:
 
 
 def _text_search(record: CvRecord, context: CvContext) -> tuple[str, str]:
-    sym = context.v2.lex.symbols
+    sym = context.helpers.lex.symbols
     work: list[str] = []
     for e in record.experiences:
         it = _item(record, e.section, e.src_index)
