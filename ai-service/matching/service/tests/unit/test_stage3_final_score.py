@@ -11,12 +11,12 @@ from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus
 from cvmatch.stage3_score_and_rank.step4_features import FeatureRow
 from cvmatch.stage3_score_and_rank.step5_ranker_model import Ranker
 from cvmatch.stage3_score_and_rank.feature_list import FEATURES_F
-from cvmatch.stage3_score_and_rank.step6_final_score import Isotonic, order, score
+from cvmatch.stage3_score_and_rank.step6_final_score import Isotonic, sort_results, final_score
 
 
 @pytest.mark.parametrize(("p", "band"), [(0.39, "low"), (0.4, "mid"), (0.69, "mid"), (0.7, "high")])
 def test_bands(p, band):
-    scored = score("x", p, Isotonic((0, 1), (0, 1)), [], {})
+    scored = final_score("x", p, Isotonic((0, 1), (0, 1)), [], {})
     assert (scored.display_score, scored.band) == (round(100 * p), band)
 
 
@@ -25,9 +25,9 @@ def test_order_gate_and_ties():
     iso = Isotonic((0, 1), (0.75, 0.75))
 
     def row(item, raw, status):
-        return score(item, raw, iso, criteria, {"S1": CriterionStatus("S1", status)})
+        return final_score(item, raw, iso, criteria, {"S1": CriterionStatus("S1", status)})
 
-    rows = order([row("b", 0.3, "met"), row("z", 0.8, "not_met"),
+    rows = sort_results([row("b", 0.3, "met"), row("z", 0.8, "not_met"),
                   row("a", 0.3, "unknown"), row("j", 0.5, "met"), row("q", 0.7, "not_met")])
     assert [r.item_id for r in rows] == ["j", "a", "b", "z", "q"]
     assert [r.rank for r in rows] == list(range(1, 6))
@@ -45,9 +45,9 @@ def test_order_by_band_keeps_soft_gate_soft():
     iso = Isotonic((0, 1), (0, 1))
 
     def row(item, p, status):
-        return score(item, p, iso, criteria, {"E1": CriterionStatus("E1", status)}, gate=gate)
+        return final_score(item, p, iso, criteria, {"E1": CriterionStatus("E1", status)}, gate=gate)
 
-    rows = order([row("pass_low", 0.2, "met"), row("blocked", 0.9, "not_met"), row("pass_mid", 0.5, "met"),
+    rows = sort_results([row("pass_low", 0.2, "met"), row("blocked", 0.9, "not_met"), row("pass_mid", 0.5, "met"),
                   row("pass_high", 0.8, "met")])
     assert [(r.item_id, r.band) for r in rows] == [("pass_high", "high"), ("pass_mid", "mid"),
                                                    ("blocked", "mid"), ("pass_low", "low")]

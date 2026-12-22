@@ -44,15 +44,15 @@ def read_pairs(path):
 
 def stored_scores(db_connection, settings, jd_id, jd, criteria, cv_ids, snapshot=None):
     """Cham token luu san, khong lay ung vien va khong tao token moi."""
-    from cvmatch.stage3_score_and_rank import step2_bertscore as bertscore_core
-    from cvmatch.stage3_score_and_rank.rank_candidates import _token_rev
+    from cvmatch.stage3_score_and_rank import step2_bertscore
+    from cvmatch.stage3_score_and_rank.rank_candidates import token_version_for
 
-    rev = _token_rev(settings, jd["embed_model"])
-    jd_tokens = bertscore_core.load_jd_tokens(db_connection, jd_id, jd["version"], rev)
-    cv_tokens = bertscore_core.load_cv_tokens(db_connection, cv_ids, rev)
-    return bertscore_core.score_top_k(jd_tokens, bertscore_core.scored_ids(criteria), cv_tokens,
+    rev = token_version_for(settings, jd["embed_model"])
+    jd_tokens = step2_bertscore.load_jd_tokens(db_connection, jd_id, jd["version"], rev)
+    cv_tokens = step2_bertscore.load_cv_tokens(db_connection, cv_ids, rev)
+    return step2_bertscore.score_top_k(jd_tokens, step2_bertscore.scored_ids(criteria), cv_tokens,
                                      title_last_n=settings.rerank.timeline.title_last_n, align=False,
-                                     level_words=bertscore_core.title_level_words(settings, snapshot))
+                                     level_words=step2_bertscore.title_level_words(settings, snapshot))
 
 
 def feature_rows(db_connection, settings, snapshot, pairs, reference_month):
@@ -63,12 +63,12 @@ def feature_rows(db_connection, settings, snapshot, pairs, reference_month):
     from cvmatch.stage3_score_and_rank.step1_load_cv_facts import load_cv_facts, raw_terms_for
     from cvmatch.stage3_score_and_rank.step4_features import compute_features
     from cvmatch.stage3_score_and_rank.step3_responsibility_status import load_span_meta, responsibility_status
-    from cvmatch.stage3_score_and_rank.rank_candidates import _cosines, _latest_jds
+    from cvmatch.stage3_score_and_rank.rank_candidates import document_similarities, latest_jds
 
     groups = defaultdict(list)
     for pair in pairs:
         groups[pair["jd_id"]].append(pair)
-    jds = _latest_jds(db_connection, list(groups))
+    jds = latest_jds(db_connection, list(groups))
     if groups.keys() != jds.keys():
         raise LookupError(f"JD khong ton tai: {groups.keys() - jds.keys()}")
     role_rel = RoleGroupRelatedness.from_config(snapshot, settings.retrieve.role)
@@ -82,7 +82,7 @@ def feature_rows(db_connection, settings, snapshot, pairs, reference_month):
             raise LookupError(f"CV khong ton tai trong JD {jd_id}: {set(cv_ids) - facts.keys()}")
         scores = stored_scores(db_connection, settings, jd_id, jd, criteria, cv_ids, snapshot)
         spans = load_span_meta(db_connection, cv_ids)
-        sims = _cosines(db_connection, [(cv, jd_id, jd["version"], cv) for cv in cv_ids])
+        sims = document_similarities(db_connection, [(cv, jd_id, jd["version"], cv) for cv in cv_ids])
         for row in rows:
             cv = row["cv_id"]
             status = status_of_structured_criteria(criteria, facts[cv], settings=settings, snapshot=snapshot, reference_month=reference_month,

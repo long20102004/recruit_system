@@ -194,7 +194,7 @@ def test_explain_from_run_recovers_alignment_and_caches(fresh_db_url, kb_mini, m
     from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
     from cvmatch.stage1_prepare_documents.cv.cv_import_service import CvIngestor
     from cvmatch.stage1_prepare_documents.jd.jd_pipeline import JdIngestor
-    from cvmatch.stage3_score_and_rank import step2_bertscore as bertscore_core
+    from cvmatch.stage3_score_and_rank import step2_bertscore
     from cvmatch.stage3_score_and_rank.rank_candidates import rerank_cv_to_jds, rerank_jd_to_cvs
 
     migrate(fresh_db_url)
@@ -229,7 +229,7 @@ def test_explain_from_run_recovers_alignment_and_caches(fresh_db_url, kb_mini, m
         def fail(*args, **kwargs):
             pytest.fail("cache hit should not score tokens again")
 
-        monkeypatch.setattr(bertscore_core, "score_top_k", fail)
+        monkeypatch.setattr(step2_bertscore, "score_top_k", fail)
         assert explain_from_run(db, run.run_id, cv.cv_id, settings=settings, matcher=matcher) == out
         saved = db.execute("SELECT explanation_json FROM rerank_result WHERE run_id = %s",
                            (run.run_id,)).fetchone()["explanation_json"]

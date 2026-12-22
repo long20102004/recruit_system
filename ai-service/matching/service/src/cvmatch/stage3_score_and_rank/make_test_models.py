@@ -1,4 +1,8 @@
-"""Tao hai model dev-fixture va hieu chinh isotonic tu du lieu tong hop."""
+"""Tạo hai model nhỏ "dev-fixture" (F và L) cùng bảng hiệu chỉnh từ dữ liệu ngẫu nhiên, chỉ dùng cho test.
+
+Chạy: python -m cvmatch.stage3_score_and_rank.make_test_models
+Model thật được train bằng `evaluation/train_ranker.py` trên dữ liệu có nhãn.
+"""
 
 import json
 from pathlib import Path
@@ -12,6 +16,7 @@ from cvmatch.stage3_score_and_rank.feature_list import FEATURES, FEATURE_SCHEMA,
 
 
 def _sample(rng, features, groups):
+    """Dữ liệu giả: mỗi nhóm 12 CV, nhãn 0-3; feature = chất lượng + nhiễu; 12% giá trị bị xoá để giả dữ liệu thiếu."""
     group_size = 12
     grades = np.tile(np.repeat(np.arange(4), 3), groups)
     quality = (grades + 0.5) / 4

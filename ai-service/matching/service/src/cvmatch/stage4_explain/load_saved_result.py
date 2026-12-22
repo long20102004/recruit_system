@@ -13,7 +13,7 @@ from cvmatch.stage4_explain.for_candidate import build_candidate_analysis
 from cvmatch.stage4_explain.build_explanation import VERSION, title_status
 from cvmatch.stage4_explain.for_hr import build_hr_explanation
 from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus, load_criteria
-from cvmatch.stage3_score_and_rank import step2_bertscore as bertscore_core
+from cvmatch.stage3_score_and_rank import step2_bertscore
 from cvmatch.stage3_score_and_rank.step1_load_cv_facts import load_cv_facts
 from cvmatch.stage3_score_and_rank.step5_ranker_model import Contributions
 from cvmatch.stage3_score_and_rank.step4_job_relevance import job_relevance, role_targets, span_jobs
@@ -74,15 +74,15 @@ def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=N
     title, experiences = None, None
     degraded = row["model"] == "L"
     if rev and not degraded:
-        jd_tokens = bertscore_core.load_jd_tokens(db_connection, jd_id, version, rev)
-        cv_tokens = bertscore_core.load_cv_tokens(db_connection, [cv_id], rev).get(cv_id, {})
+        jd_tokens = step2_bertscore.load_jd_tokens(db_connection, jd_id, version, rev)
+        cv_tokens = step2_bertscore.load_cv_tokens(db_connection, [cv_id], rev).get(cv_id, {})
         scored_types = {"responsibility", "domain"} if row["direction"] == "jd_to_cv" else {"responsibility"}
         ids = [c.criterion_id for c in criteria if c.type in scored_types and c.criterion_id in jd_tokens
                and len(jd_tokens[c.criterion_id].emb)]
         blocks = {sid: block for sid, block in cv_tokens.items() if sid in spans or sid.startswith("title:E")}
-        scores = bertscore_core.score_top_k(jd_tokens, ids, {cv_id: blocks},
+        scores = step2_bertscore.score_top_k(jd_tokens, ids, {cv_id: blocks},
                                            title_last_n=settings.rerank.timeline.title_last_n,
-                                           level_words=bertscore_core.title_level_words(settings, matcher.snapshot))[cv_id]
+                                           level_words=step2_bertscore.title_level_words(settings, matcher.snapshot))[cv_id]
         experiences = load_cv_facts(db_connection, [cv_id], settings=settings)[cv_id].experiences
         title = next((c for c in criteria if c.type == "title_level"), None)
         targets = role_targets(title, (c for c in criteria if c.type == "experience_relevant"))

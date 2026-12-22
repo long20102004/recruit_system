@@ -11,7 +11,7 @@ from cvmatch.evaluation.export_features import feature_rows
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
 from cvmatch.stage1_prepare_documents.cv.cv_import_service import CvIngestor
 from cvmatch.stage1_prepare_documents.jd.jd_pipeline import JdIngestor
-from cvmatch.stage3_score_and_rank import step2_bertscore as bertscore_core
+from cvmatch.stage3_score_and_rank import step2_bertscore
 from cvmatch.stage3_score_and_rank.rank_candidates import rerank_cv_to_jds, rerank_jd_to_cvs
 
 pytestmark = pytest.mark.db
@@ -104,7 +104,7 @@ def test_rerank_v2_run(fresh_db_url, kb_mini, monkeypatch):
         def fail(*args, **kwargs):
             raise RuntimeError("synthetic BERTScore failure")
 
-        monkeypatch.setattr(bertscore_core, "score_top_k", fail)
+        monkeypatch.setattr(step2_bertscore, "score_top_k", fail)
         fallback = run(cv_ids=ids, N=1)
         assert fallback.model == "L" and fallback.degraded == "bertscore_unavailable"
         assert len(fallback.results) == 5 and len(fallback.top) == 1
@@ -121,7 +121,7 @@ def test_rerank_v2_run(fresh_db_url, kb_mini, monkeypatch):
             release.wait(timeout=2)
             return {}
 
-        monkeypatch.setattr(bertscore_core, "score_top_k", slow)
+        monkeypatch.setattr(step2_bertscore, "score_top_k", slow)
         settings = load_settings(overrides={"rerank": {"ranker": ranker, "bertscore": {"timeout_s": 0.5}},
                                      "models": {"embed": {"key": encoder.key()}}})
         try:

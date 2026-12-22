@@ -1,4 +1,15 @@
-"""Nap LightGBM va isotonic dung schema, giu NaN goc cua model."""
+"""Bước 3.5: model LightGBM biến 12 feature thành một điểm thô, kèm "đóng góp" của từng feature.
+
+LightGBM (LambdaRank) là tập nhiều cây quyết định, được train để xếp CV phù hợp lên trên. Điểm thô chỉ có ý nghĩa để
+so thứ tự; bước 6 đổi nó thành điểm 0-100.
+
+Đóng góp (SHAP, `pred_contrib`): điểm thô = tổng đóng góp của từng feature + hằng số. Lấy 3 feature đẩy điểm lên
+nhiều nhất và 3 feature kéo xuống nhiều nhất để giải thích ("điểm cao chủ yếu nhờ độ phủ trách nhiệm").
+
+File model: `config/models/lgbm-<F|L>-<phiên bản>.txt` (dòng cuối ghi tên bộ feature để kiểm khớp) và
+`iso-<F|L>-<phiên bản>.json` (bảng hiệu chỉnh của bước 6). Feature thiếu (None) đưa vào model dạng NaN; LightGBM đã học
+cách xử lý giá trị thiếu lúc train.
+"""
 
 from dataclasses import dataclass
 from functools import lru_cache
@@ -15,8 +26,8 @@ from cvmatch.stage3_score_and_rank.step6_final_score import Isotonic
 
 @dataclass(frozen=True)
 class Contributions:
-    pos: tuple[str, ...]
-    neg: tuple[str, ...]
+    pos: tuple[str, ...]     # tối đa 3 feature đẩy điểm lên nhiều nhất
+    neg: tuple[str, ...]     # tối đa 3 feature kéo điểm xuống nhiều nhất
 
 
 @dataclass(frozen=True)
@@ -36,17 +47,20 @@ class Ranker:
 
     @classmethod
     def load(cls, model_dir: Path, model: Model, model_rev: str) -> "Ranker":
+        """Nạp model (lưu đệm; file đổi thì nạp lại nhờ đưa thời điểm sửa file vào khoá đệm)."""
         model_path = model_dir / f"lgbm-{model}-{model_rev}.txt"
         iso_path = model_dir / f"iso-{model}-{model_rev}.json"
         return _load(model_path, model_path.stat().st_mtime_ns, iso_path, iso_path.stat().st_mtime_ns,
                      model, model_rev)
 
     def predict(self, rows: list[FeatureRow]) -> list[Prediction]:
+        """Điểm thô + đóng góp cho từng cặp."""
         if not rows:
             return []
+        # ma trận (số cặp, số feature) theo đúng thứ tự cột của model; None -> NaN
         x = np.array([[row.values.get(f, np.nan) for f in self.features] for row in rows], dtype=np.float64)
         raw = self.booster.predict(x, raw_score=True, num_threads=1)
-        contrib = self.booster.predict(x, pred_contrib=True, num_threads=1)[:, :-1]
+        contrib = self.booster.predict(x, pred_contrib=True, num_threads=1)[:, :-1]   # cột cuối là hằng số, bỏ
         return [Prediction(float(value), _top(self.features, weights)) for value, weights in zip(raw, contrib)]
 
 
@@ -59,6 +73,7 @@ def _top(features, weights) -> Contributions:
 
 @lru_cache(maxsize=8)
 def _load(model_path, _model_mtime, iso_path, _iso_mtime, model, model_rev) -> Ranker:
+    """Đọc và kiểm file model: tên bộ feature và thứ tự cột phải khớp `feature_list.py`, không thì báo lỗi ngay."""
     text = model_path.read_text(encoding="utf-8")
     body, sep, metadata = text.rstrip("\n").rpartition("\n")
     prefix = "# feature_schema="

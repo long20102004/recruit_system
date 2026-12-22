@@ -1,4 +1,4 @@
-"""Cham lai cac ung vien cua mot retrieval run."""
+"""Lệnh `cvmatch rerank <run_id>`: chấm lại (bước 3) các ứng viên của một lượt tìm kiếm đã lưu."""
 
 import json
 

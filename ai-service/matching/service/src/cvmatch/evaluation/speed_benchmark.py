@@ -242,7 +242,7 @@ def m11_update(db_connection, pool, settings, snapshot, jd_id):
     from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
     from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext, SpanTokens
     from cvmatch.stage1_prepare_documents.cv.step10_save import write_cv
-    from cvmatch.stage3_score_and_rank.rank_candidates import _token_rev
+    from cvmatch.stage3_score_and_rank.rank_candidates import token_version_for
     from cvmatch.stage2_find_candidates.find_candidates import retrieve_jd_to_cvs
 
     context = CvContext.create(settings, snapshot, hmac_key=uuid4().hex, ingest_ym="2026-12")
@@ -258,7 +258,7 @@ def m11_update(db_connection, pool, settings, snapshot, jd_id):
             record.version = version
             record.unknown_skills = []
             record.vectors = {"embed_model": key, "doc_dense": rng.normal(size=1024).astype(np.float16)}
-            record.token_model_rev = _token_rev(settings, key)
+            record.token_model_rev = token_version_for(settings, key)
             record.span_tokens = []
             for span_id, text in span_texts(record, settings):
                 words = text.split()

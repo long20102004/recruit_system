@@ -1,4 +1,16 @@
-"""Dieu phoi va luu ket qua rerank v2 cho ca hai chieu."""
+"""Bước 3 (điều phối): chấm điểm và xếp hạng ứng viên cho một JD (hoặc JD cho một CV), rồi lưu kết quả.
+
+Thứ tự trong `_rank`:
+    1. lấy danh sách cần chấm: từ bước 2 (tìm ứng viên), hoặc danh sách được truyền vào
+    2. đọc tiêu chí JD (step: criteria.load_criteria) và dữ liệu CV (step1_load_cv_facts)
+    3. tính BERTScore từ vector token đã lưu (step2_bertscore); lỗi / quá thời gian -> dùng model dự phòng L
+    4. trạng thái từng tiêu chí (step3_criterion_status, step3_responsibility_status)
+    5. 12 feature (step4_features)
+    6. LightGBM -> điểm thô (step5_ranker_model) -> điểm 0-100, nhóm, cổng bắt buộc, thứ tự (step6_final_score)
+    7. lưu vào các bảng rerank_run, rerank_result, rerank_feature, rerank_criterion
+
+Hai hàm công khai: `rerank_jd_to_cvs` (HR tìm ứng viên) và `rerank_cv_to_jds` (gợi ý việc làm).
+"""
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
@@ -16,22 +28,25 @@ from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness, Skil
 from cvmatch.shared.ai_models import get_encoder
 from cvmatch.shared.bertscore.stored_tokens import token_matrix_version
 from cvmatch.stage3_score_and_rank.criteria import CriterionStatus, load_criteria_many
-from cvmatch.stage3_score_and_rank import step2_bertscore as bertscore_core
+from cvmatch.stage3_score_and_rank import step2_bertscore
 from cvmatch.stage3_score_and_rank.step3_criterion_status import status_of_structured_criteria
 from cvmatch.stage3_score_and_rank.step1_load_cv_facts import load_cv_facts, raw_terms_for
 from cvmatch.stage3_score_and_rank.step4_features import FeatureRow, compute_features
 from cvmatch.stage3_score_and_rank.step5_ranker_model import Contributions, Ranker
 from cvmatch.stage3_score_and_rank.step3_responsibility_status import SpanMeta, responsibility_status
 from cvmatch.stage3_score_and_rank.feature_list import Model
-from cvmatch.stage3_score_and_rank.step6_final_score import Scored, order, score
+from cvmatch.stage3_score_and_rank.step6_final_score import Scored, sort_results, final_score
 from cvmatch.stage2_find_candidates.find_candidates import RetrievalResult, retrieve_cv_to_jds, retrieve_jd_to_cvs
 
 _LOG = logging.getLogger(__name__)
+# Luồng riêng chạy BERTScore để có thể bỏ ngang khi quá `timeout_s` (luồng chính không bị treo)
 _BERT_WORKERS = ThreadPoolExecutor(max_workers=2, thread_name_prefix="rerank-bert")
 
 
 @dataclass(frozen=True)
 class PairResult:
+    """Kết quả chấm của một cặp JD - CV."""
+
     jd_id: str
     jd_version: int
     cv_id: str
@@ -44,14 +59,16 @@ class PairResult:
 
 @dataclass(frozen=True)
 class RerankResult:
+    """Kết quả của một lượt chấm."""
+
     run_id: str | None
     retrieve_run_id: str | None
-    model: Model
+    model: Model                       # "F" (bình thường) hoặc "L" (dự phòng khi BERTScore lỗi)
     model_rev: str
-    degraded: str | None
-    timings: dict[str, float]
-    results: list[PairResult]
-    top: list[PairResult]
+    degraded: str | None               # lý do chạy chế độ dự phòng, vd "bertscore_unavailable"
+    timings: dict[str, float]          # thời gian từng bước (giây)
+    results: list[PairResult]          # mọi cặp đã chấm, theo thứ hạng
+    top: list[PairResult]              # N cặp đầu trả cho người dùng
     retrieval: RetrievalResult | None
     criteria: dict
 
@@ -60,8 +77,8 @@ def rerank_jd_to_cvs(db_connection, settings, snapshot, jd_id, *, cv_ids=None, m
                      include_cv_ids=None, exclude_cv_ids=None, hard_filters=None, reference_month=None,
                      persist=True, encoder=None, views=None, only_recommendable=False,
                      critical_criteria=(), bertscore_device=None) -> RerankResult:
-    """Cham danh sach CV truyen vao hoac Top K tu retrieval v2."""
-    return _run(db_connection, settings, snapshot, str(jd_id), cv_ids, mode, K, N, reference_month, persist, encoder,
+    """Chấm các CV truyền vào (`cv_ids`), hoặc K ứng viên đầu từ bước 2. Trả N kết quả đầu trong `top`."""
+    return _rank(db_connection, settings, snapshot, str(jd_id), cv_ids, mode, K, N, reference_month, persist, encoder,
                 dict(mode=mode, include_cv_ids=include_cv_ids, exclude_cv_ids=exclude_cv_ids,
                      hard_filters=hard_filters, views=views, only_recommendable=only_recommendable),
                 critical_criteria, bertscore_device=bertscore_device)
@@ -70,19 +87,20 @@ def rerank_jd_to_cvs(db_connection, settings, snapshot, jd_id, *, cv_ids=None, m
 def rerank_cv_to_jds(db_connection, settings, snapshot, cv_id, *, jd_ids=None, K=None, N=None,
                      include_jd_ids=None, exclude_jd_ids=None, hard_filters=None, reference_month=None,
                      persist=True, encoder=None, views=None, require_recommendable=True) -> RerankResult:
-    """Cham danh sach JD truyen vao hoac Top K tu retrieval v2."""
-    return _run(db_connection, settings, snapshot, str(cv_id), jd_ids, "cv_to_jd", K, N, reference_month, persist, encoder,
+    """Chấm các JD truyền vào (`jd_ids`), hoặc K JD đầu từ bước 2."""
+    return _rank(db_connection, settings, snapshot, str(cv_id), jd_ids, "cv_to_jd", K, N, reference_month, persist, encoder,
                 dict(include_jd_ids=include_jd_ids, exclude_jd_ids=exclude_jd_ids, hard_filters=hard_filters, views=views,
                      require_recommendable=require_recommendable))
 
 
-def _token_rev(settings, embed_model):
+def token_version_for(settings, embed_model):
+    """Phiên bản vector token tương ứng một model (giống `token_matrix_version` nhưng không cần encoder)."""
     bertscore_settings, rerank_settings = settings.bertscore, settings.rerank
     return f"{embed_model}/L{bertscore_settings.layer}/{rerank_settings.bertscore.max_tokens}/mask{int(bertscore_settings.mask_numbers)}/alias{int(bertscore_settings.canonicalize_aliases)}"
 
 
 def prewarm_tokens(url: str, settings, *, jd_ids=None, cv_ids=None, workers: int = 16) -> int:
-    """Nap san token vao `bertscore_core.TOKENS` bang nhieu ket noi; khong truyen id = moi JD dang mo va CV dang dung."""
+    """Nap san token vao `step2_bertscore.TOKENS` bang nhieu ket noi; khong truyen id = moi JD dang mo va CV dang dung."""
     everything = jd_ids is None and cv_ids is None
     with connect(url) as db_connection:
         jobs = [("jd", r["jd_id"], r["version"], r["embed_model"]) for r in db_connection.execute(
@@ -96,9 +114,9 @@ def prewarm_tokens(url: str, settings, *, jd_ids=None, cv_ids=None, workers: int
         done = 0
         with connect(url) as db_connection:
             for kind, item, version, embed_model in part:
-                rev = _token_rev(settings, embed_model)
-                blocks = (bertscore_core.load_jd_tokens_many(db_connection, {item: version}, rev) if kind == "jd"
-                          else bertscore_core.load_cv_tokens(db_connection, [item], rev))
+                rev = token_version_for(settings, embed_model)
+                blocks = (step2_bertscore.load_jd_tokens_many(db_connection, {item: version}, rev) if kind == "jd"
+                          else step2_bertscore.load_cv_tokens(db_connection, [item], rev))
                 done += bool(blocks.get(item))
         return done
 
@@ -107,13 +125,15 @@ def prewarm_tokens(url: str, settings, *, jd_ids=None, cv_ids=None, workers: int
         return sum(ex.map(load, parts))
 
 
-def _latest_jds(db_connection, ids):
+def latest_jds(db_connection, ids):
+    """Mã JD -> dòng của bản mới nhất (version + bộ phiên bản)."""
     return {r["jd_id"]: r for r in db_connection.execute(
         "SELECT jd_id, version, embed_model, ontology_version, pipeline_version"
         " FROM jd WHERE is_latest AND jd_id = ANY(%s)", (ids,))}
 
 
-def _cosines(db_connection, pairs):
+def document_similarities(db_connection, pairs):
+    """Feature document_similarity: cosine giữa vector cả CV và vector cả JD, tính bằng pgvector. Khác model -> None."""
     if not pairs:
         return {}
     return {r["item_id"]: r["similarity"] for r in db_connection.execute("""
@@ -127,7 +147,13 @@ def _cosines(db_connection, pairs):
         """, tuple(map(list, zip(*pairs))))}
 
 
-def _bert(db_connection, settings, snapshot, jds, pairs, criteria, encoder, repair_ids, timings, device=None):
+def _compute_bertscore(db_connection, settings, snapshot, jds, pairs, criteria, encoder, repair_ids, timings,
+                       device=None):
+    """Đọc vector token và tính BERTScore cho mọi cặp, trong giới hạn `timeout_s` giây.
+
+    Quá thời gian -> ném TimeoutError, nơi gọi chuyển sang model dự phòng L. Trả về
+    ({mã JD: {cv_id: CvScores}}, {mã JD: phiên bản vector token}).
+    """
     if not pairs:
         return {}, {}
     rerank_settings = settings.rerank
@@ -135,6 +161,7 @@ def _bert(db_connection, settings, snapshot, jds, pairs, criteria, encoder, repa
     deadline = start + rerank_settings.bertscore.timeout_s
 
     def remaining():
+        """Số giây còn lại; hết thì ném TimeoutError."""
         left = deadline - perf_counter()
         if left <= 0:
             raise TimeoutError("BERTScore vuot timeout_s")
@@ -147,25 +174,26 @@ def _bert(db_connection, settings, snapshot, jds, pairs, criteria, encoder, repa
     all_cv_ids = list(dict.fromkeys(cv for _, _, _, cv in pairs))
     try:
         with db_connection.transaction():
+            # đặt giới hạn thời gian cho câu SQL bằng thời gian còn lại, để đọc database chậm cũng không vượt hạn
             previous = db_connection.execute("SHOW statement_timeout").fetchone()["statement_timeout"]
             by_model = {}
             for jd_id in scopes:
                 by_model.setdefault(jds[jd_id]["embed_model"], []).append(jd_id)
             for embed_model, jd_ids in by_model.items():      # moi ban encoder doc mot lan, khong doc tung JD
-                rev = _token_rev(settings, embed_model)
+                rev = token_version_for(settings, embed_model)
                 db_connection.execute("SELECT set_config('statement_timeout', %s, true)",
                              (f"{max(1, int(remaining() * 1000))}ms",))
-                jd_tokens = bertscore_core.load_jd_tokens_many(db_connection, {j: jds[j]["version"] for j in jd_ids}, rev,
+                jd_tokens = step2_bertscore.load_jd_tokens_many(db_connection, {j: jds[j]["version"] for j in jd_ids}, rev,
                                                                tick=remaining)
                 remaining()
-                ct = bertscore_core.load_cv_tokens(db_connection, all_cv_ids, rev, tick=remaining)
+                ct = step2_bertscore.load_cv_tokens(db_connection, all_cv_ids, rev, tick=remaining)
                 wanted = dict.fromkeys(cv for j in jd_ids for cv in scopes[j])
                 missing = [cv for cv in wanted if cv in repair_ids and cv not in ct]
                 if missing:
                     remaining()
                     _repair_tokens(db_connection, settings, snapshot, embed_model, rev, encoder, missing, ct)
                 for jd_id in jd_ids:
-                    jobs[jd_id] = (jd_tokens[jd_id], bertscore_core.scored_ids(criteria[jd_id]),
+                    jobs[jd_id] = (jd_tokens[jd_id], step2_bertscore.scored_ids(criteria[jd_id]),
                                    {cv: ct[cv] for cv in scopes[jd_id] if cv in ct})
                 remaining()
             db_connection.execute("SELECT set_config('statement_timeout', %s, true)", (previous,))
@@ -173,13 +201,13 @@ def _bert(db_connection, settings, snapshot, jds, pairs, criteria, encoder, repa
         timings["token_read"] = perf_counter() - start
 
     start = perf_counter()
-    level_words = bertscore_core.title_level_words(settings, snapshot)
+    level_words = step2_bertscore.title_level_words(settings, snapshot)
     try:
         def score_jobs():
             out = {}
             for jd_id, (jt, crit_ids, ct) in jobs.items():
                 remaining()
-                out[jd_id] = bertscore_core.score_top_k(
+                out[jd_id] = step2_bertscore.score_top_k(
                     jt, crit_ids, ct, title_last_n=rerank_settings.timeline.title_last_n, device=device, level_words=level_words)
             return out
 
@@ -191,10 +219,11 @@ def _bert(db_connection, settings, snapshot, jds, pairs, criteria, encoder, repa
             future.cancel()
     finally:
         timings["bertscore"] = perf_counter() - start
-    return scores, {jd_id: _token_rev(settings, jds[jd_id]["embed_model"]) for jd_id in scopes}
+    return scores, {jd_id: token_version_for(settings, jds[jd_id]["embed_model"]) for jd_id in scopes}
 
 
 def _repair_tokens(db_connection, settings, snapshot, embed_model, rev, encoder, missing, tokens):
+    """CV thiếu vector token: tính ngay nếu có encoder đúng model, rồi đọc lại."""
     if encoder is None:
         expected = settings.models.embed.key
         if embed_model not in (expected, f"fake-{expected}"):
@@ -203,13 +232,18 @@ def _repair_tokens(db_connection, settings, snapshot, embed_model, rev, encoder,
     bertscore_settings, rerank_settings = settings.bertscore, settings.rerank
     if token_matrix_version(encoder, bertscore_settings.layer, rerank_settings.bertscore.max_tokens, mask_numbers=bertscore_settings.mask_numbers,
                        canonicalize=bertscore_settings.canonicalize_aliases) == rev:
-        bertscore_core.ensure_cv_tokens(db_connection, missing, rev, encoder, settings, SkillMatcher(snapshot))
-        tokens.update(bertscore_core.load_cv_tokens(db_connection, missing, rev))
+        step2_bertscore.ensure_cv_tokens(db_connection, missing, rev, encoder, settings, SkillMatcher(snapshot))
+        tokens.update(step2_bertscore.load_cv_tokens(db_connection, missing, rev))
 
 
-def _run(db_connection, settings, snapshot, query_id, item_ids, mode, K, N, reference_month, persist, encoder, filters,
-         critical_criteria=(), *, bertscore_device=None):
-    t0 = perf_counter()
+def _rank(db_connection, settings, snapshot, query_id, item_ids, mode, K, N, reference_month, persist, encoder,
+          filters, critical_criteria=(), *, bertscore_device=None):
+    """Phần chung của hai chiều (xem thứ tự các bước ở đầu file).
+
+    `K`: số ứng viên lấy từ bước 2 để chấm; `N`: số kết quả trả về; `item_ids`: danh sách cần chấm (None = lấy từ
+    bước 2); `critical_criteria`: mã tiêu chí recruiter đánh dấu "không có là loại" cho riêng lượt này.
+    """
+    started = perf_counter()
     rerank_settings, retrieve = settings.rerank, settings.retrieve
     if mode not in ("sourcing", "applicant", "cv_to_jd"):
         raise ValueError(f"mode khong hop le: {mode}")
@@ -223,8 +257,9 @@ def _run(db_connection, settings, snapshot, query_id, item_ids, mode, K, N, refe
     timings = dict.fromkeys(("retrieve", "token_read", "bertscore", "statuses", "features", "model"), 0.0)
     owns_transaction = db_connection.info.transaction_status == TransactionStatus.IDLE
     with db_connection.transaction():
-        if owns_transaction:
+        if owns_transaction:       # mọi câu đọc trong lượt này thấy cùng một trạng thái database
             db_connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        # 1) danh sách cần chấm
         start = perf_counter()
         retrieved = None
         if item_ids is None:
@@ -233,7 +268,7 @@ def _run(db_connection, settings, snapshot, query_id, item_ids, mode, K, N, refe
             item_ids = [c["item_id"] for c in retrieved.candidates]
             bypass_max = retrieve.modes.applicant.bypass_max
             if mode == "applicant" and bypass_max is not None and len(set(filters["include_cv_ids"])) <= bypass_max:
-                n = len(item_ids)
+                n = len(item_ids)        # nhóm đã nộp đơn nhỏ: trả về toàn bộ
         else:
             item_ids = list(dict.fromkeys(str(i) if reverse else str(UUID(str(i))) for i in item_ids))
             if K is not None:
@@ -241,8 +276,9 @@ def _run(db_connection, settings, snapshot, query_id, item_ids, mode, K, N, refe
         timings["retrieve"] = perf_counter() - start
         retrieval = {c["item_id"]: {**c, "config_hash": retrieved.config_hash}
                      for c in retrieved.candidates} if retrieved else {}
+        # 2) tiêu chí JD + dữ liệu CV. Mỗi cặp: (mã kết quả, mã JD, phiên bản JD, mã CV)
         start = perf_counter()
-        jds = _latest_jds(db_connection, item_ids if reverse else [query_id])
+        jds = latest_jds(db_connection, item_ids if reverse else [query_id])
         pairs = [(i, i if reverse else query_id, jds[i if reverse else query_id]["version"], query_id if reverse else i)
                  for i in item_ids if (i if reverse else query_id) in jds]
         if len(pairs) != len(item_ids) or (not reverse and query_id not in jds):
@@ -257,23 +293,26 @@ def _run(db_connection, settings, snapshot, query_id, item_ids, mode, K, N, refe
         facts = load_cv_facts(db_connection, cv_ids, raw_terms=raw_terms_for(all_criteria), settings=settings)
         if len(facts) != len(cv_ids):
             raise LookupError("khong tim thay CV trong pool")
-        similarities = _cosines(db_connection, pairs)
+        similarities = document_similarities(db_connection, pairs)
         timings["statuses"] = perf_counter() - start
 
+        # 3) BERTScore (lỗi -> model dự phòng L)
         degraded = None
         model: Model = "F"
+        # CV có câu / chức danh mà thiếu vector token thì được tính bù (chỉ khi lượt này có lưu kết quả)
         repair_ids = {cv for cv, f in facts.items() if any(
             e.title_raw and e.kind in ("job", "intern") or any(b.span_id for b in e.bullets)
             for e in f.experiences
         )} if persist else set()
         try:
-            bert, revs = _bert(db_connection, settings, snapshot, jds, pairs, criteria, encoder, repair_ids, timings,
-                               device=bertscore_device)
+            bert, revs = _compute_bertscore(db_connection, settings, snapshot, jds, pairs, criteria, encoder,
+                                            repair_ids, timings, device=bertscore_device)
         except Exception:
             _LOG.warning("BERTScore v2 unavailable", exc_info=True)
             bert, revs = {}, {}
             model, degraded = rerank_settings.ranker.fallback, "bertscore_unavailable"
 
+        # 4) trạng thái từng tiêu chí
         start = perf_counter()
         role_rel = RoleGroupRelatedness.from_config(snapshot, retrieve.role)
         skill_rel = SkillRelations(snapshot)
@@ -293,15 +332,17 @@ def _run(db_connection, settings, snapshot, query_id, item_ids, mode, K, N, refe
             statuses[item] = st
         timings["statuses"] += perf_counter() - start
 
+        # 5) feature
         start = perf_counter()
         features = [compute_features(criteria[jd], facts[cv], bert.get(jd, {}).get(cv), statuses[item], reference_month,
                             settings=settings, role_rel=role_rel, skill_rel=skill_rel, dense_similarity=similarities[item],
                             bert_error=bool(degraded)) for item, jd, _, cv in pairs]
         timings["features"] = perf_counter() - start
+        # 6) model -> điểm -> thứ tự
         start = perf_counter()
         ranker = Ranker.load(settings.config_dir / rerank_settings.ranker.model_dir, model, rerank_settings.ranker.model_rev)
         predictions = ranker.predict(features)
-        scored = order([score(item, p.raw_score, ranker.calibration, criteria[jd], statuses[item],
+        scored = sort_results([final_score(item, p.raw_score, ranker.calibration, criteria[jd], statuses[item],
                               high=rerank_settings.bands.high, mid=rerank_settings.bands.mid, gate=rerank_settings.gate)
                         for (item, jd, _, _), p in zip(pairs, predictions)])
         by_item = {item: (jd, version, cv, f, p.contrib_top)
@@ -312,8 +353,9 @@ def _run(db_connection, settings, snapshot, query_id, item_ids, mode, K, N, refe
             results.append(PairResult(jd, version, cv, s, f, statuses[s.item_id], contrib,
                                       retrieval.get(s.item_id, {})))
         timings["model"] = perf_counter() - start
-        timings["total"] = perf_counter() - t0
+        timings["total"] = perf_counter() - started
 
+        # 7) lưu kết quả
         run_id = str(uuid4()) if persist else None
         retrieve_id = retrieved.run_id if retrieved else str(uuid4()) if persist else None
         out = RerankResult(run_id, retrieve_id, model, rerank_settings.ranker.model_rev, degraded, timings, results, results[:n], retrieved, criteria)
@@ -323,7 +365,7 @@ def _run(db_connection, settings, snapshot, query_id, item_ids, mode, K, N, refe
                       "feature_schema": ranker.feature_schema, "token_revs": revs,
                       "critical_criteria": sorted(critical_ids)}
             with transaction(db_connection) as cur:
-                if retrieved is None:
+                if retrieved is None:       # chấm danh sách truyền vào: vẫn ghi một lượt match_run để nối kết quả
                     query = (db_connection.execute("SELECT version, embed_model, ontology_version, pipeline_version"
                                           " FROM cv WHERE cv_id = %s", (query_id,)).fetchone() if reverse
                              else jds[query_id])
@@ -339,6 +381,7 @@ def _run(db_connection, settings, snapshot, query_id, item_ids, mode, K, N, refe
 
 
 def _persist(cur, settings, out, direction, n, config):
+    """Ghi lượt chấm và kết quả từng cặp (điểm, feature, trạng thái tiêu chí) để giải thích đọc lại sau."""
     run_id = out.run_id
     insert_rows(cur, "rerank_run",
                 ("run_id", "retrieve_run_id", "direction", "n", "config_json", "config_hash", "bertscore_config",

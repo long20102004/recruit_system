@@ -138,10 +138,10 @@ def evidence_predictions(db_connection, settings, rows):
     from cvmatch.evaluation.export_features import stored_scores
     from cvmatch.stage3_score_and_rank.criteria import load_criteria
     from cvmatch.stage3_score_and_rank.step3_responsibility_status import load_span_meta, responsibility_status
-    from cvmatch.stage3_score_and_rank.rank_candidates import _latest_jds
+    from cvmatch.stage3_score_and_rank.rank_candidates import latest_jds
 
     grouped = groups(rows)
-    for jd_id, jd in _latest_jds(db_connection, list(grouped)).items():
+    for jd_id, jd in latest_jds(db_connection, list(grouped)).items():
         batch = grouped[jd_id]
         cv_ids = [row["cv_id"] for row in batch]
         criteria = load_criteria(db_connection, jd_id, jd["version"])
@@ -179,7 +179,7 @@ def retrieval_scores(db_connection, settings, snapshot, rows):
 def title_group(db_connection, settings, rank, jds, cvs):
     """Identify the group with the same rule as the M11 retrieval report."""
     from cvmatch.stage2_find_candidates.step1_eligibility_filter import VERSION_KEYS, eligible_cv
-    from cvmatch.stage3_score_and_rank.rank_candidates import _latest_jds
+    from cvmatch.stage3_score_and_rank.rank_candidates import latest_jds
 
     def words(document):
         return set(re.findall(r"\w+", document["sections"].get("title", "").casefold())) - {
@@ -189,7 +189,7 @@ def title_group(db_connection, settings, rank, jds, cvs):
     selected = set()
     role_rel = RoleGroupRelatedness.from_config(snapshot, settings.retrieve.role)
     skill_rel = SkillRelations(snapshot)
-    for jd, record in _latest_jds(db_connection, list(grouped)).items():
+    for jd, record in latest_jds(db_connection, list(grouped)).items():
         targets = {r["cv_id"] for r in grouped[jd] if r["grade"] >= 2}
         if not targets:
             continue
@@ -468,13 +468,13 @@ def replacement_features(db_connection, settings, snapshot, rows, token_loader, 
     from cvmatch.stage3_score_and_rank.step1_load_cv_facts import load_cv_facts
     from cvmatch.stage3_score_and_rank.step4_features import compute_features
     from cvmatch.stage3_score_and_rank.feature_list import BERT_FEATURES
-    from cvmatch.stage3_score_and_rank.rank_candidates import _latest_jds
+    from cvmatch.stage3_score_and_rank.rank_candidates import latest_jds
 
     grouped = groups(rows)
     output = {code: [] for code in variants}
     role_rel = RoleGroupRelatedness.from_config(snapshot, settings.retrieve.role)
     skill_rel = SkillRelations(snapshot)
-    for jd, record in _latest_jds(db_connection, list(grouped)).items():
+    for jd, record in latest_jds(db_connection, list(grouped)).items():
         batch = grouped[jd]
         cv_ids = [row["cv_id"] for row in batch]
         criteria = load_criteria(db_connection, jd, record["version"])
@@ -556,8 +556,8 @@ def cmd_rerank(args):
     from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
     from cvmatch.evaluation.export_features import METADATA, feature_rows, write_features
     from cvmatch.evaluation.train_ranker import read_features
-    from cvmatch.stage3_score_and_rank import step2_bertscore as bertscore_core
-    from cvmatch.stage3_score_and_rank.rank_candidates import _token_rev
+    from cvmatch.stage3_score_and_rank import step2_bertscore
+    from cvmatch.stage3_score_and_rank.rank_candidates import token_version_for
     from cvmatch.stage3_score_and_rank.feature_list import FEATURES_F
 
     if args.bootstrap < 1:
@@ -608,9 +608,9 @@ def cmd_rerank(args):
             return predict(train_variant(code, train, cache, models["R5"].current_iteration()), evaluation(rows))
 
         def stored(jd, record, cv_ids):
-            token_rev = _token_rev(settings, record["embed_model"])
-            return (bertscore_core.load_jd_tokens(db_connection, jd, record["version"], token_rev),
-                    bertscore_core.load_cv_tokens(db_connection, cv_ids, token_rev))
+            token_rev = token_version_for(settings, record["embed_model"])
+            return (step2_bertscore.load_jd_tokens(db_connection, jd, record["version"], token_rev),
+                    step2_bertscore.load_cv_tokens(db_connection, cv_ids, token_rev))
 
         cap = settings.rerank.timeline.never_relevant_months
         predictions = {"R0": rank_rrf, "R1": {(r["jd_id"], r["cv_id"]): equal_sum(r, FEATURES_F, cap)

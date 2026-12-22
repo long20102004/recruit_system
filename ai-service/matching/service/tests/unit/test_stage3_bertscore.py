@@ -160,7 +160,7 @@ def test_gate():
 
 def test_soft_gate_for_required_hard_criteria(settings):
     """M15 cach B mem: yeu cau cung bat buoc not_met -> chan mem (band <= mid); thieu <= 12 thang -> xac minh."""
-    from cvmatch.stage3_score_and_rank.step6_final_score import Isotonic, score
+    from cvmatch.stage3_score_and_rank.step6_final_score import Isotonic, final_score
 
     gate = settings.rerank.gate
     cs = [Criterion("E01", "education", True), Criterion("C01", "experience_total", True),
@@ -174,31 +174,31 @@ def test_soft_gate_for_required_hard_criteria(settings):
     st["C01"] = CriterionStatus("C01", "not_met", {"months": 6, "threshold": 36})
     assert gated(cs, st, gate) == (True, [])                      # thieu 30 thang > 12 -> chan
     iso = Isotonic((0.0, 1.0), (0.0, 1.0))
-    s = score("cv", 0.92, iso, cs, st, gate=gate)
+    s = final_score("cv", 0.92, iso, cs, st, gate=gate)
     # yeu cau cung thuong (khong do recruiter danh dau critical) -> co rieng, khong mang ten critical
     assert (s.display_score, s.band, s.cap_applied, s.flags) == (92, "mid", True, ("requirement_not_met",))
     st["C01"] = CriterionStatus("C01", "met")
-    assert score("cv", 0.92, iso, cs, st, gate=gate).band == "high"
+    assert final_score("cv", 0.92, iso, cs, st, gate=gate).band == "high"
 
 
 def test_critical_skill_not_found_blocks_sparse_only_verifies(settings):
     """Ky nang critical: CV du thong tin ma khong thay -> chan mem; CV so sai -> chi xac minh; khong critical -> nhu cu."""
-    from cvmatch.stage3_score_and_rank.step6_final_score import Isotonic, score
+    from cvmatch.stage3_score_and_rank.step6_final_score import Isotonic, final_score
 
     gate = settings.rerank.gate
     iso = Isotonic((0.0, 1.0), (0.0, 1.0))
     crit = [Criterion("S01", "skill_group", True, critical=True)]
     found = {"S01": CriterionStatus("S01", "unknown", {"level": 0.0, "reason": "not_found"})}
     sparse = {"S01": CriterionStatus("S01", "unknown", {"level": 0.0, "reason": "sparse"})}
-    s = score("cv", 0.9, iso, crit, found, gate=gate)
+    s = final_score("cv", 0.9, iso, crit, found, gate=gate)
     assert (s.band, s.gated, s.flags, s.display_score) == ("mid", True, ("critical_not_found",), 90)
-    s = score("cv", 0.9, iso, crit, sparse, gate=gate)
+    s = final_score("cv", 0.9, iso, crit, sparse, gate=gate)
     assert (s.band, s.gated, s.flags) == ("high", False, ("critical_needs_verification",))
     plain = [Criterion("S01", "skill_group", True)]
-    s = score("cv", 0.9, iso, plain, found, gate=gate)
+    s = final_score("cv", 0.9, iso, plain, found, gate=gate)
     assert (s.band, s.gated, s.flags) == ("high", False, ())
     off = gate.model_copy(update={"critical_not_found_blocks": False})
-    assert score("cv", 0.9, iso, crit, found, gate=off).gated is False
+    assert final_score("cv", 0.9, iso, crit, found, gate=off).gated is False
 
 
 def test_skill_unknown_reason_and_equivalent_position(settings, kb_mini):
