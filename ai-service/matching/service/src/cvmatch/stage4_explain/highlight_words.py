@@ -1,7 +1,7 @@
 """Map the winning Recall alignment to words in the original JD and CV."""
 
 from cvmatch.shared.bertscore.align_words import word_spans
-from cvmatch.shared.bertscore.prepare_text import Prepared, prepare
+from cvmatch.shared.bertscore.prepare_text import PreparedText, prepare_for_bertscore
 
 
 # Tu chuc nang: khop ngu nghia voi tu bat ky ("và" ~ "and") nen to mau / bao thieu chung chi gay nhieu.
@@ -17,11 +17,11 @@ def _content(text: str, start: int, end: int) -> bool:
 
 
 def prepare_text(raw, bertscore, matcher=None):
-    return prepare(raw, matcher, canonicalize_aliases=bertscore.canonicalize_aliases,
+    return prepare_for_bertscore(raw, matcher, canonicalize_aliases=bertscore.canonicalize_aliases,
                    mask_numbers=bertscore.mask_numbers)
 
 
-def _groups(prepared: Prepared, words):
+def _groups(prepared: PreparedText, words):
     """Join neighboring selected words in the raw text."""
     groups: list[list[int]] = []
     for start, end in words:
@@ -33,7 +33,7 @@ def _groups(prepared: Prepared, words):
     return groups
 
 
-def highlight_alignment(jd: Prepared, cv: Prepared, jd_offsets, cv_offsets, align, *,
+def highlight_alignment(jd: PreparedText, cv: PreparedText, jd_offsets, cv_offsets, align, *,
                         cv_token_min=0.6, jd_uncovered_max=0.5) -> tuple[list[list[int]], list[str]]:
     """Use half-open character offsets and the best subword match for each JD word."""
     if len(align) != len(jd_offsets):

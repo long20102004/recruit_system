@@ -10,7 +10,7 @@ from cvmatch.shared.settings import load_settings
 from cvmatch.stage3_score_and_rank.step2_bertscore import SCORED_TYPES
 from cvmatch.shared.database import connect, migrate
 from cvmatch.shared.ai_models import FakeEncoder
-from cvmatch.shared.bertscore.stored_tokens import unpack
+from cvmatch.shared.bertscore.stored_tokens import unpack_tokens
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
 from cvmatch.stage1_prepare_documents.jd.jd_pipeline import JdIngestor, build_jd_record
 
@@ -50,7 +50,7 @@ def test_ingest_jd_v2_tables(fresh_db_url, kb_mini):
         for t in tokens:
             assert t["model_rev"] == "fake-bge-m3@5617a9f61b/L24/512/mask1/alias1"
             assert isinstance(t["tokens_json"], list) and t["n_tokens"] > 0
-            assert unpack(t["n_tokens"], t["tokens_json"], t["emb"]).emb.shape == (t["n_tokens"], 1024)
+            assert unpack_tokens(t["n_tokens"], t["tokens_json"], t["emb"]).emb.shape == (t["n_tokens"], 1024)
 
         vec = db.execute("SELECT dense FROM jd_vector WHERE jd_id = %s AND version = %s", key).fetchone()
         q = enc.encode([expected.query_text_v2], max_tokens=settings.retrieve.semantic.max_tokens)

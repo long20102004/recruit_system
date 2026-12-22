@@ -1,8 +1,10 @@
-"""Can khop token -> bang chung (thiet ke 07 muc 5.3 "Can khop token").
+"""Tìm từ nào của câu JD đã có / chưa có trong câu CV làm bằng chứng (để tô màu khi giải thích).
 
-Voi cap (trach nhiem j, gach khop nhat): moi TU cua cau JD (gop sub-word theo vi tri ky tu, bo tu
-dung) co sim = max cosine cua cac token con voi moi token cua gach. sim >= `align.word_sim_min` ->
-`matched_words`, con lai -> `missing_words`. Tu tra ve theo chuoi GOC (`text_raw`).
+Với một cặp (câu trách nhiệm JD, câu CV khớp nhất):
+- Gộp các token con thành TỪ theo vị trí ký tự (bge-m3 có thể cắt "Kubernetes" thành nhiều mảnh), bỏ hư từ.
+- Độ giống của một từ = cosine lớn nhất giữa các token của từ đó với mọi token của câu CV.
+- Độ giống >= `word_sim_min` -> từ "đã có" (matched), còn lại -> "chưa có" (missing).
+Từ trả về theo đúng chữ trong câu gốc.
 """
 
 from __future__ import annotations
@@ -12,9 +14,11 @@ import re
 import numpy as np
 
 from cvmatch.shared.ai_models.encoder_interface import TokenEmb
-from cvmatch.shared.bertscore.prepare_text import Prepared
+from cvmatch.shared.bertscore.prepare_text import PreparedText
 
-_WORD_RE = re.compile(r"[\w][\w+#./-]*[\w+#]|[\w]", re.UNICODE)
+# Một từ: bắt đầu và kết thúc bằng chữ / số, bên trong được có + # . / - (giữ nguyên "C++", "C#", "Node.js", "CI/CD")
+_WORD = re.compile(r"[\w][\w+#./-]*[\w+#]|[\w]", re.UNICODE)
+# Hư từ: không mang nghĩa nghề nghiệp nên không tô màu, không tính là "thiếu"
 STOPWORDS = {
     "và", "cho", "các", "của", "với", "những", "một", "là", "trong", "bằng", "để", "được", "có", "theo",
     "từ", "đến", "về", "tại", "hoặc", "hay", "khi", "này", "đó", "the", "and", "for", "with", "of", "to",
@@ -23,60 +27,66 @@ STOPWORDS = {
 
 
 def word_spans(text: str, segmenter=None) -> list[tuple[int, int]]:
-    """Vi tri tung TU. Co `segmenter` (pyvi) -> gop am tiet thanh tu ("thiet_ke" -> "thiet ke");
-    khong co -> moi am tiet / chuoi khong khoang trang la mot tu."""
+    """Vị trí (đầu, cuối) của từng TỪ trong câu.
+
+    Có `segmenter` (công cụ tách từ tiếng Việt pyvi) -> gộp các âm tiết thành từ ("thiết kế" là một từ);
+    không có -> mỗi âm tiết / chuỗi liền nhau là một từ.
+    """
     if segmenter is None:
-        return [(m.start(), m.end()) for m in _WORD_RE.finditer(text)]
-    spans, pos = [], 0
-    for tok in segmenter.segment(text):
-        parts = [p for p in tok.split("_") if p]
-        if not parts or not _WORD_RE.search(tok):
+        return [(match.start(), match.end()) for match in _WORD.finditer(text)]
+    spans, search_from = [], 0
+    for token in segmenter.segment(text):           # pyvi trả "thiết_kế": các âm tiết nối bằng "_"
+        syllables = [part for part in token.split("_") if part]
+        if not syllables or not _WORD.search(token):
             continue
-        start = text.find(parts[0], pos)
+        start = text.find(syllables[0], search_from)
         if start < 0:
             continue
-        end, ok = start + len(parts[0]), True
-        for p in parts[1:]:
-            k = text.find(p, end)
-            if k < 0 or text[end:k].strip():
-                ok = False
+        end, found_all = start + len(syllables[0]), True
+        for syllable in syllables[1:]:
+            next_start = text.find(syllable, end)
+            if next_start < 0 or text[end:next_start].strip():   # âm tiết sau không liền kề -> không gộp
+                found_all = False
                 break
-            end = k + len(p)
-        if not ok:
-            end = start + len(parts[0])
+            end = next_start + len(syllable)
+        if not found_all:
+            end = start + len(syllables[0])
         spans.append((start, end))
-        pos = end
+        search_from = end
     return spans
 
 
-def _literal(word: str, cv_text_low: str) -> bool:
-    return re.search(r"(?<![\w+#])" + re.escape(word.lower()) + r"(?![\w+#])", cv_text_low) is not None
+def _appears_literally(word: str, cv_text_lower: str) -> bool:
+    return re.search(r"(?<![\w+#])" + re.escape(word.lower()) + r"(?![\w+#])", cv_text_lower) is not None
 
 
-def align_words(jd_prep: Prepared, jd_emb: TokenEmb, cv_emb: TokenEmb, word_sim_min: float = 0.75,
+def align_words(jd_prep: PreparedText, jd_emb: TokenEmb, cv_emb: TokenEmb, word_sim_min: float = 0.75,
                 segmenter=None, cv_text: str | None = None) -> tuple[list[str], list[str], list[tuple[str, float]]]:
-    """-> (matched_words, missing_words, [(tu, sim)]) theo thu tu trong cau JD.
+    """Trả về (từ đã có, từ chưa có, [(từ, độ giống)]) theo thứ tự trong câu JD.
 
-    `cv_text` (van ban DA CHUAN BI cua gach): neu co, tu xuat hien nguyen van trong gach cung tinh la khop.
+    `cv_text` (câu CV đã chuẩn bị): nếu có, từ xuất hiện nguyên văn trong câu CV cũng tính là "đã có".
     """
-    cv_low = cv_text.lower() if cv_text else None
+    cv_lower = cv_text.lower() if cv_text else None
     if not len(jd_emb.tokens):
         return [], [], []
     if len(cv_emb.tokens):
-        tok_sim = (jd_emb.emb @ cv_emb.emb.T).max(axis=1)
+        # ma trận cosine (token JD x token CV), lấy giá trị lớn nhất theo hàng: mỗi token JD giống token CV nào nhất
+        best_similarity = (jd_emb.emb @ cv_emb.emb.T).max(axis=1)
     else:
-        tok_sim = np.zeros(len(jd_emb.tokens), dtype=np.float32)
+        best_similarity = np.zeros(len(jd_emb.tokens), dtype=np.float32)
     matched, missing, detail = [], [], []
-    for w0, w1 in word_spans(jd_prep.text, segmenter):
-        idx = [k for k, (a, b) in enumerate(jd_emb.offsets) if a < w1 and b > w0 and b > a]
-        if not idx:
+    for word_start, word_end in word_spans(jd_prep.text, segmenter):
+        # các token nằm trong từ này
+        token_indexes = [k for k, (a, b) in enumerate(jd_emb.offsets) if a < word_end and b > word_start and b > a]
+        if not token_indexes:
             continue
-        r0, r1 = jd_prep.to_raw_span(w0, w1)
-        word = jd_prep.raw[r0:r1]
-        if word.lower() in STOPWORDS or jd_prep.text[w0:w1].lower() in STOPWORDS:
+        raw_start, raw_end = jd_prep.to_raw_span(word_start, word_end)
+        word = jd_prep.raw[raw_start:raw_end]
+        if word.lower() in STOPWORDS or jd_prep.text[word_start:word_end].lower() in STOPWORDS:
             continue
-        sim = float(tok_sim[idx].max())
-        detail.append((word, round(sim, 4)))
-        hit = sim >= word_sim_min or (cv_low is not None and _literal(jd_prep.text[w0:w1], cv_low))
-        (matched if hit else missing).append(word)
+        similarity = float(best_similarity[token_indexes].max())
+        detail.append((word, round(similarity, 4)))
+        is_match = similarity >= word_sim_min or (
+            cv_lower is not None and _appears_literally(jd_prep.text[word_start:word_end], cv_lower))
+        (matched if is_match else missing).append(word)
     return matched, missing, detail

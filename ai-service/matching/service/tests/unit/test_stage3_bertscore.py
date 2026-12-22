@@ -6,7 +6,7 @@ import pytest
 from cvmatch.shared.settings import load_settings
 from cvmatch.shared.ai_models import FakeEncoder
 from cvmatch.shared.ai_models.encoder_interface import TokenEmb
-from cvmatch.shared.bertscore.stored_tokens import pack, unpack
+from cvmatch.shared.bertscore.stored_tokens import pack_tokens, unpack_tokens
 from cvmatch.evaluation.golden.reference import ReferenceBertScorer
 from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus, gated
 from cvmatch.stage3_score_and_rank.step2_bertscore import CvScores, TokenBlock, _merge, criteria_f1, score_top_k
@@ -86,7 +86,7 @@ def test_parts_merged_and_title_f1():
 
 def test_pack_unpack_through_block():
     e = ENC.token_embeddings(["Vận hành Kafka"])[0]
-    back = unpack(*pack(e))
+    back = unpack_tokens(*pack_tokens(e))
     assert isinstance(back, TokenEmb) and back.tokens == e.tokens
     merged = _merge([(0, back)], "E0-b0")
     assert np.linalg.norm(merged.emb, axis=1) == pytest.approx(np.ones(len(e.tokens)), abs=5e-7)

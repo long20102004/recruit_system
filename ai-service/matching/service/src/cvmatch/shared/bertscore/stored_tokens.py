@@ -1,11 +1,14 @@
-"""Ma tran token BERTScore luu san (thiet ke rerank muc 5, 15.2; bang `cv_span_tokens`, `jd_criterion_tokens`).
+"""Tính sẵn và lưu vector token (đầu vào BERTScore) vào database, để lúc chấm điểm không phải chạy model lại.
 
-Moi van ban (span CV, chuc danh, tieu chi JD) -> hidden state lop `layer` cua bge-m3, bo <s>/</s>, chuan L2,
-luu float16 nen zstd. Van ban dau vao la ban da `bertscore.prepare` (doi alias, che so) cua `text_raw`; offset
-token tinh tren van ban da chuan bi (`Prepared.to_raw_span` doi ve `text_raw` khi to sang).
+Mỗi văn bản (câu CV, chức danh, tiêu chí JD) -> vector từng token ở tầng `layer` của bge-m3, bỏ token đặc biệt,
+chuẩn hoá độ dài 1, lưu dạng float16 nén zstd trong bảng `cv_span_tokens` (CV) và `jd_criterion_tokens` (JD).
+Văn bản đưa vào là bản đã chuẩn bị (`prepare_text.prepare`); vị trí token tính trên bản đã chuẩn bị.
 
-Van ban dai hon `max_tokens` (512, tinh ca hai token dac biet) duoc chia theo cau: moi phan mot dong `part`
-(0, 1, ...) cung `span_key`. Cau don le van qua dai -> cat o `max_tokens`.
+Văn bản dài hơn `max_tokens` (512, tính cả hai token đặc biệt) được chia theo câu, mỗi câu một dòng với số thứ tự
+`part` (0, 1, ...) cùng khoá. Một câu vẫn quá dài thì cắt ở `max_tokens`.
+
+Vì sao lưu sẵn: chấm 300 CV cho một JD cần so hàng nghìn cặp câu; chạy model cho từng câu lúc đó sẽ mất hàng phút.
+Lưu sẵn thì lúc chấm chỉ còn nhân ma trận.
 """
 
 from __future__ import annotations
@@ -18,67 +21,72 @@ import numpy as np
 
 from cvmatch.shared.ai_models.encoder_interface import Encoder, TokenEmb
 
-_SPECIAL = 2          # <s>, </s>
-_LONG = 8192          # lan ma hoa dau: khong cat, de biet do dai that
-_SENT_RE = re.compile(r"(?<=[.!?;])\s+")
+_SPECIAL_TOKENS = 2              # <s> đầu câu và </s> cuối câu
+_NO_LIMIT = 8192                 # lần mã hoá đầu không cắt, để biết độ dài thật
+SENTENCE_SPLIT = re.compile(r"(?<=[.!?;])\s+")   # tách câu sau dấu . ! ? ;
 
 
 @dataclass
 class StoredTokens:
-    key: str             # span_key (CV) hoac criterion_id (JD)
-    part: int
-    text: str            # van ban da chuan bi dua vao model
+    key: str             # span_key (CV) hoặc criterion_id (JD)
+    part: int            # số thứ tự phần khi văn bản dài bị chia
+    text: str            # văn bản đã chuẩn bị đưa vào model
     emb: TokenEmb
 
 
-def model_rev(encoder: Encoder, layer: int, max_tokens: int, *, mask_numbers: bool, canonicalize: bool) -> str:
-    """Khoa phien ban ma tran token: doi model / lop / cach chuan bi -> khoa moi, khong tron."""
+def token_matrix_version(encoder: Encoder, layer: int, max_tokens: int, *, mask_numbers: bool, canonicalize: bool) -> str:
+    """Khoá phiên bản của vector token. Đổi model / tầng / cách chuẩn bị câu -> khoá mới, không trộn với dữ liệu cũ."""
     return f"{encoder.key()}/L{layer}/{max_tokens}/mask{int(mask_numbers)}/alias{int(canonicalize)}"
 
 
-def encode_texts(encoder: Encoder, items: list[tuple[str, str]], *, layer: int, max_tokens: int,
+def encode_token_matrices(encoder: Encoder, items: list[tuple[str, str]], *, layer: int, max_tokens: int,
                  batch_size: int | None = None) -> list[StoredTokens]:
-    """`items`: (key, van ban da chuan bi). Tra ve moi phan cua moi van ban, theo thu tu dau vao."""
+    """`items`: [(khoá, văn bản đã chuẩn bị)]. Trả về mọi phần của mọi văn bản, theo thứ tự đầu vào."""
     if not items:
         return []
-    first = encoder.token_embeddings([t for _, t in items], layer=layer, max_len=_LONG, batch_size=batch_size)
-    limit = max_tokens - _SPECIAL
-    out: list[StoredTokens] = []
-    long_parts: list[tuple[str, int, str]] = []
-    for (key, text), emb in zip(items, first):
-        if len(emb.tokens) <= limit:
-            out.append(StoredTokens(key, 0, text, emb))
+    first_pass = encoder.token_embeddings([text for _, text in items], layer=layer, max_len=_NO_LIMIT,
+                                          batch_size=batch_size)
+    limit = max_tokens - _SPECIAL_TOKENS
+    results: list[StoredTokens] = []
+    long_parts: list[tuple[str, int, str, int]] = []      # (khoá, số thứ tự phần, câu, vị trí câu trong văn bản)
+    for (key, text), embedding in zip(items, first_pass):
+        if len(embedding.tokens) <= limit:
+            results.append(StoredTokens(key, 0, text, embedding))
         else:
-            sents = [s for s in _SENT_RE.split(text) if s.strip()] or [text]
-            pos = 0
-            for k, s in enumerate(sents):
-                pos = text.find(s, pos)
-                long_parts.append((key, k, s, max(pos, 0)))
-                pos += len(s)
+            sentences = [s for s in SENTENCE_SPLIT.split(text) if s.strip()] or [text]
+            position = 0
+            for part_number, sentence in enumerate(sentences):
+                position = text.find(sentence, position)
+                long_parts.append((key, part_number, sentence, max(position, 0)))
+                position += len(sentence)
     if long_parts:
-        embs = encoder.token_embeddings([s for _, _, s, _ in long_parts], layer=layer, max_len=max_tokens,
-                                        batch_size=batch_size)
-        for (k, p, s, off), e in zip(long_parts, embs):
-            # offset doi ve van ban day du da chuan bi (de to sang dung cho trong span goc)
-            e.offsets = [(a + off, b + off) for a, b in e.offsets]
-            out.append(StoredTokens(k, p, s, e))
-    return out
+        embeddings = encoder.token_embeddings([sentence for _, _, sentence, _ in long_parts], layer=layer,
+                                              max_len=max_tokens, batch_size=batch_size)
+        for (key, part_number, sentence, offset), embedding in zip(long_parts, embeddings):
+            # đổi vị trí token về vị trí trong văn bản đầy đủ (để tô màu đúng chỗ)
+            embedding.offsets = [(a + offset, b + offset) for a, b in embedding.offsets]
+            results.append(StoredTokens(key, part_number, sentence, embedding))
+    return results
 
 
-def pack(emb: TokenEmb) -> tuple[int, str, bytes]:
-    """-> (n_tokens, tokens_json, zstd(float16))."""
+def pack_tokens(emb: TokenEmb) -> tuple[int, str, bytes]:
+    """Đóng gói để lưu DB -> (số token, danh sách token dạng JSON, ma trận float16 đã nén zstd)."""
     import zstandard
 
-    mat = np.ascontiguousarray(emb.emb, dtype=np.float16)
-    toks = [[t, int(a), int(b)] for t, (a, b) in zip(emb.tokens, emb.offsets)]
-    return len(emb.tokens), json.dumps(toks, ensure_ascii=False), zstandard.ZstdCompressor(level=3).compress(mat.tobytes())
+    matrix = np.ascontiguousarray(emb.emb, dtype=np.float16)
+    tokens = [[token, int(a), int(b)] for token, (a, b) in zip(emb.tokens, emb.offsets)]
+    compressed = zstandard.ZstdCompressor(level=3).compress(matrix.tobytes())
+    return len(emb.tokens), json.dumps(tokens, ensure_ascii=False), compressed
 
 
-def unpack(n_tokens: int, tokens_json, blob: bytes, dim: int = 1024) -> TokenEmb:
+def unpack_tokens(n_tokens: int, tokens_json, blob: bytes, dim: int = 1024) -> TokenEmb:
+    """Ngược lại với `pack`: đọc từ DB ra TokenEmb (ma trận float32)."""
     import zstandard
 
-    toks = json.loads(tokens_json) if isinstance(tokens_json, str) else tokens_json
+    tokens = json.loads(tokens_json) if isinstance(tokens_json, str) else tokens_json
     raw = zstandard.ZstdDecompressor().decompress(bytes(blob))
-    mat = np.frombuffer(raw, dtype=np.float16).reshape(n_tokens, dim).astype(np.float32) if n_tokens else \
-        np.zeros((0, dim), np.float32)
-    return TokenEmb(tokens=[t[0] for t in toks], offsets=[(t[1], t[2]) for t in toks], emb=mat)
+    if n_tokens:
+        matrix = np.frombuffer(raw, dtype=np.float16).reshape(n_tokens, dim).astype(np.float32)
+    else:
+        matrix = np.zeros((0, dim), np.float32)
+    return TokenEmb(tokens=[t[0] for t in tokens], offsets=[(t[1], t[2]) for t in tokens], emb=matrix)

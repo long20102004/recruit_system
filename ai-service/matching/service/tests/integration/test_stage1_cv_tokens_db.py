@@ -10,7 +10,7 @@ from cvmatch.shared.settings import load_settings
 from cvmatch.shared.database import connect, migrate
 from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
 from cvmatch.shared.ai_models import FakeEncoder
-from cvmatch.shared.bertscore.stored_tokens import unpack
+from cvmatch.shared.bertscore.stored_tokens import unpack_tokens
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
 from cvmatch.stage1_prepare_documents.cv.cv_import_service import CvIngestor, delete_cv
 
@@ -63,7 +63,7 @@ def test_v2_rows_written_and_deleted(db, ingestor):
     t = db.execute("SELECT n_tokens, tokens_json, emb, model_rev FROM cv_span_tokens WHERE cv_id = %s"
                    " AND span_key = 'E0-b0'", (cid,)).fetchone()
     assert t["model_rev"].startswith("fake-bge-m3@5617a9f61b/L24/512")
-    assert unpack(t["n_tokens"], t["tokens_json"], t["emb"]).emb.shape == (t["n_tokens"], 1024)
+    assert unpack_tokens(t["n_tokens"], t["tokens_json"], t["emb"]).emb.shape == (t["n_tokens"], 1024)
 
     assert delete_cv(db, cid)
     assert {t: n(db, t, cid) for t in V2_TABLES} == dict.fromkeys(V2_TABLES, 0)

@@ -236,7 +236,7 @@ def m11_update(db_connection, pool, settings, snapshot, jd_id):
     import numpy as np
 
     from cvmatch.shared.ai_models.encoder_interface import TokenEmb
-    from cvmatch.shared.bertscore.stored_tokens import pack
+    from cvmatch.shared.bertscore.stored_tokens import pack_tokens
     from cvmatch.demo.generate import make_cv
     from cvmatch.stage1_prepare_documents.cv.step09_embed import span_texts
     from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
@@ -264,7 +264,7 @@ def m11_update(db_connection, pool, settings, snapshot, jd_id):
                 words = text.split()
                 matrix = rng.normal(size=(len(words), 1024)).astype(np.float32)
                 matrix /= np.linalg.norm(matrix, axis=1, keepdims=True)
-                size, tokens, blob = pack(TokenEmb(words, [(0, 0)] * len(words), matrix))
+                size, tokens, blob = pack_tokens(TokenEmb(words, [(0, 0)] * len(words), matrix))
                 record.span_tokens.append(SpanTokens(span_key=span_id, part=0, n_tokens=size, tokens_json=tokens,
                                                     emb=blob))
             candidate_ids.append(record.cv_id)

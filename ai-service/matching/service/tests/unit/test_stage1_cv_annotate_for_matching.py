@@ -10,7 +10,7 @@ from cvmatch.shared.settings import load_settings
 from cvmatch.shared.knowledge_base.relatedness import RoleRelV2
 from cvmatch.shared.ai_models import FakeEncoder
 from cvmatch.shared.work_timeline import Period, weighted_months
-from cvmatch.shared.bertscore.stored_tokens import encode_texts, pack, unpack
+from cvmatch.shared.bertscore.stored_tokens import encode_token_matrices, pack_tokens, unpack_tokens
 from cvmatch.stage1_prepare_documents.cv.step01_unwrap_input import adapt_cv
 from cvmatch.stage1_prepare_documents.cv.step09_embed import embed_records
 from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
@@ -129,7 +129,7 @@ def test_span_tokens_written(record, context):
     assert {"title:E0", "title:E1", "title:E2"} <= keys
     assert r.token_model_rev.startswith("fake@0/L24/512/")
     t = next(x for x in r.span_tokens if x.span_key == "E0-b0")
-    emb = unpack(t.n_tokens, t.tokens_json, t.emb)
+    emb = unpack_tokens(t.n_tokens, t.tokens_json, t.emb)
     assert emb.emb.shape == (t.n_tokens, 1024)
     assert np.allclose(np.linalg.norm(emb.emb, axis=1), 1.0, atol=1e-2)
 
@@ -137,7 +137,7 @@ def test_span_tokens_written(record, context):
 def test_long_span_split_into_parts():
     enc = FakeEncoder()
     long = ". ".join(f"Câu số {i} " + "từ " * 60 for i in range(12)) + "."
-    out = encode_texts(enc, [("E0-b0", long), ("E0-b1", "ngắn")], layer=24, max_tokens=512)
+    out = encode_token_matrices(enc, [("E0-b0", long), ("E0-b1", "ngắn")], layer=24, max_tokens=512)
     parts = [x for x in out if x.key == "E0-b0"]
     assert len(parts) == 12 and [p.part for p in parts] == list(range(12))
     p3 = parts[3]
@@ -147,8 +147,8 @@ def test_long_span_split_into_parts():
 
 def test_pack_roundtrip():
     e = FakeEncoder().token_embeddings(["Vận hành Kafka"])[0]
-    n, toks, blob = pack(e)
-    back = unpack(n, toks, blob)
+    n, toks, blob = pack_tokens(e)
+    back = unpack_tokens(n, toks, blob)
     assert back.tokens == e.tokens and back.offsets == e.offsets
     assert np.abs(back.emb - e.emb).max() < 1e-3
 

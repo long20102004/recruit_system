@@ -669,8 +669,8 @@ def xlmr_tokens(db_connection, settings, snapshot, rows, checkpoint):
 
     from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
     from cvmatch.shared.ai_models.bge_m3 import BgeM3
-    from cvmatch.shared.bertscore.stored_tokens import _SENT_RE
-    from cvmatch.shared.bertscore.prepare_text import prepare
+    from cvmatch.shared.bertscore.stored_tokens import SENTENCE_SPLIT
+    from cvmatch.shared.bertscore.prepare_text import prepare_for_bertscore
     from cvmatch.stage3_score_and_rank.step2_bertscore import SCORED_TYPES, _merge
 
     class Layer17(BgeM3):
@@ -702,14 +702,14 @@ def xlmr_tokens(db_connection, settings, snapshot, rows, checkpoint):
 
     matcher = SkillMatcher(snapshot)
     distinct = {text for doc in (*jd_text.values(), *cv_text.values()) for text in doc.values()}
-    prepared = {text: prepare(text, matcher, canonicalize_aliases=settings.bertscore.canonicalize_aliases,
+    prepared = {text: prepare_for_bertscore(text, matcher, canonicalize_aliases=settings.bertscore.canonicalize_aliases,
                               mask_numbers=settings.bertscore.mask_numbers).text for text in sorted(distinct)}
     encoder = Layer17()
     limit = min(settings.rerank.bertscore.max_tokens, encoder.tokenizer.model_max_length, 512)
     segments = {}
     for text in sorted(set(prepared.values())):
         n_tokens = len(encoder.tokenizer(text, add_special_tokens=True, verbose=False)["input_ids"])
-        segments[text] = _SENT_RE.split(text) if n_tokens > limit else [text]
+        segments[text] = SENTENCE_SPLIT.split(text) if n_tokens > limit else [text]
     texts = sorted({part for parts in segments.values() for part in parts})
     embeddings = {}
     for start in range(0, len(texts), 256):

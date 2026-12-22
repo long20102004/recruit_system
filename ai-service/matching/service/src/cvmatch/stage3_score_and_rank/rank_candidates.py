@@ -14,7 +14,7 @@ from cvmatch.shared.database import connect, insert_rows, transaction
 from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
 from cvmatch.shared.knowledge_base.relatedness import RoleRelV2, SkillRelations
 from cvmatch.shared.ai_models import get_encoder
-from cvmatch.shared.bertscore.stored_tokens import model_rev as token_model_rev
+from cvmatch.shared.bertscore.stored_tokens import token_matrix_version
 from cvmatch.stage3_score_and_rank.criteria import CriterionStatus, load_criteria_many
 from cvmatch.stage3_score_and_rank import step2_bertscore as bertscore_core
 from cvmatch.stage3_score_and_rank.step3_criterion_status import hard_status
@@ -201,7 +201,7 @@ def _repair_tokens(db_connection, settings, snapshot, embed_model, rev, encoder,
             return
         encoder = get_encoder(settings, fake=embed_model != expected)
     bertscore_settings, rerank_settings = settings.bertscore, settings.rerank
-    if token_model_rev(encoder, bertscore_settings.layer, rerank_settings.bertscore.max_tokens, mask_numbers=bertscore_settings.mask_numbers,
+    if token_matrix_version(encoder, bertscore_settings.layer, rerank_settings.bertscore.max_tokens, mask_numbers=bertscore_settings.mask_numbers,
                        canonicalize=bertscore_settings.canonicalize_aliases) == rev:
         bertscore_core.ensure_cv_tokens(db_connection, missing, rev, encoder, settings, SkillMatcher(snapshot))
         tokens.update(bertscore_core.load_cv_tokens(db_connection, missing, rev))

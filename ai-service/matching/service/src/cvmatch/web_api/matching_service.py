@@ -17,7 +17,7 @@ from cvmatch.shared.database import db_url, open_pool
 from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
 from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
 from cvmatch.shared.ai_models import Encoder, FakeEncoder, get_encoder
-from cvmatch.shared.bertscore.stored_tokens import model_rev as token_model_rev
+from cvmatch.shared.bertscore.stored_tokens import token_matrix_version
 from cvmatch.stage4_explain.explain import explain_from_run
 from cvmatch.stage1_prepare_documents.cv.step01_unwrap_input import unwrap_envelope
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
@@ -281,7 +281,7 @@ class Services:
         except Exception as exc:
             db, store = f"error: {type(exc).__name__}", "unavailable"
         bertscore_settings, rr = self.settings.bertscore, self.settings.rerank
-        rev = token_model_rev(self.encoder, bertscore_settings.layer, rr.bertscore.max_tokens,
+        rev = token_matrix_version(self.encoder, bertscore_settings.layer, rr.bertscore.max_tokens,
                               mask_numbers=bertscore_settings.mask_numbers, canonicalize=bertscore_settings.canonicalize_aliases)
         return {"status": "ok" if db == store == "ok" else "degraded", "db": db,
                 "versions": self.settings.versions.model_dump(), "config_files": dict(self.settings.files),

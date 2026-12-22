@@ -9,9 +9,9 @@ import numpy as np
 from cvmatch.shared.settings import Settings
 from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
 from cvmatch.shared.ai_models import Encoder
-from cvmatch.shared.bertscore.stored_tokens import encode_texts, model_rev, pack
+from cvmatch.shared.bertscore.stored_tokens import encode_token_matrices, token_matrix_version, pack_tokens
 from cvmatch.stage1_prepare_documents.jd.jd_record import CriterionTokens, JdRecord
-from cvmatch.shared.bertscore.prepare_text import prepare
+from cvmatch.shared.bertscore.prepare_text import prepare_for_bertscore
 from cvmatch.stage3_score_and_rank.step2_bertscore import SCORED_TYPES
 
 
@@ -65,17 +65,17 @@ def _f1(a: np.ndarray, b: np.ndarray) -> float:
 def embed_criterion_tokens(records: list[JdRecord], encoder: Encoder, settings: Settings,
                            matcher: SkillMatcher | None) -> None:
     bertscore_settings, v2 = settings.bertscore, settings.rerank.bertscore
-    rev = model_rev(encoder, bertscore_settings.layer, v2.max_tokens, mask_numbers=bertscore_settings.mask_numbers,
+    rev = token_matrix_version(encoder, bertscore_settings.layer, v2.max_tokens, mask_numbers=bertscore_settings.mask_numbers,
                     canonicalize=bertscore_settings.canonicalize_aliases)
     items = []
     for i, record in enumerate(records):
         for c in record.criteria:
             if c.type in ("title_level", *SCORED_TYPES):
-                p = prepare(c.text_raw, matcher, canonicalize_aliases=bertscore_settings.canonicalize_aliases,
+                p = prepare_for_bertscore(c.text_raw, matcher, canonicalize_aliases=bertscore_settings.canonicalize_aliases,
                             mask_numbers=bertscore_settings.mask_numbers)
                 items.append((f"{i}\x1f{c.criterion_id}", p.text))
     by_record = defaultdict(lambda: defaultdict(list))
-    for part in encode_texts(encoder, items, layer=bertscore_settings.layer, max_tokens=v2.max_tokens):
+    for part in encode_token_matrices(encoder, items, layer=bertscore_settings.layer, max_tokens=v2.max_tokens):
         i, key = part.key.split("\x1f", 1)
         by_record[int(i)][key].append(part)
     results = []
@@ -93,7 +93,7 @@ def embed_criterion_tokens(records: list[JdRecord], encoder: Encoder, settings: 
         tokens = []
         for c in criteria:
             for part in parts.get(c.criterion_id, ()):
-                n, toks, blob = pack(part.emb)
+                n, toks, blob = pack_tokens(part.emb)
                 tokens.append(CriterionTokens(criterion_id=c.criterion_id, part=part.part, n_tokens=n,
                                               tokens_json=toks, emb=blob))
         results.append((criteria, tokens))

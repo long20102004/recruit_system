@@ -7,9 +7,9 @@ import numpy as np
 from cvmatch.shared.settings import Settings
 from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
 from cvmatch.shared.ai_models import Encoder
-from cvmatch.shared.bertscore.stored_tokens import encode_texts, model_rev, pack
+from cvmatch.shared.bertscore.stored_tokens import encode_token_matrices, token_matrix_version, pack_tokens
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvRecord, SpanTokens
-from cvmatch.shared.bertscore.prepare_text import prepare
+from cvmatch.shared.bertscore.prepare_text import prepare_for_bertscore
 
 
 def embed_records(records: list[CvRecord], encoder: Encoder, batch_size: int | None = None, *,
@@ -39,16 +39,16 @@ def span_texts(record: CvRecord, settings: Settings) -> list[tuple[str, str]]:
 def embed_span_tokens(records: list[CvRecord], encoder: Encoder, settings: Settings, matcher: SkillMatcher | None,
                       batch_size: int | None = None) -> None:
     bertscore_settings, mx = settings.bertscore, settings.rerank.bertscore.max_tokens
-    rev = model_rev(encoder, bertscore_settings.layer, mx, mask_numbers=bertscore_settings.mask_numbers, canonicalize=bertscore_settings.canonicalize_aliases)
+    rev = token_matrix_version(encoder, bertscore_settings.layer, mx, mask_numbers=bertscore_settings.mask_numbers, canonicalize=bertscore_settings.canonicalize_aliases)
     items: list[tuple[str, str]] = []
     for i, r in enumerate(records):
         for key, raw in span_texts(r, settings):
-            p = prepare(raw, matcher, canonicalize_aliases=bertscore_settings.canonicalize_aliases, mask_numbers=bertscore_settings.mask_numbers)
+            p = prepare_for_bertscore(raw, matcher, canonicalize_aliases=bertscore_settings.canonicalize_aliases, mask_numbers=bertscore_settings.mask_numbers)
             items.append((f"{i}\x1f{key}", p.text))
     for r in records:
         r.span_tokens, r.token_model_rev = [], rev
-    for st in encode_texts(encoder, items, layer=bertscore_settings.layer, max_tokens=mx, batch_size=batch_size):
+    for st in encode_token_matrices(encoder, items, layer=bertscore_settings.layer, max_tokens=mx, batch_size=batch_size):
         i, key = st.key.split("\x1f", 1)
-        n, toks, blob = pack(st.emb)
+        n, toks, blob = pack_tokens(st.emb)
         records[int(i)].span_tokens.append(SpanTokens(span_key=key, part=st.part, n_tokens=n, tokens_json=toks,
                                                       emb=blob))
