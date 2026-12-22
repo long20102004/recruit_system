@@ -1,8 +1,8 @@
-"""`cvmatch run-e2e`: chay TRON JD tu JSON den giai thich (moc P1, thiet ke 11 muc 2).
+"""`cvmatch run-e2e`: chạy trọn luồng từ file JSON tới lời giải thích, để thử nhanh không cần backend.
 
-migrate (neu can) -> nap KB snapshot (neu chua co) -> nap CV, JD -> Retrieve -> Rerank -> Explain top 5.
-Cung lan chay xuat top 30 theo `fused` cua Retrieve (R-A0, khong rerank) de so tay.
-Ket qua: `<out>/<ts>/summary.json`, `report.md`, log JSON `run.jsonl` (`run_id` xuyen suot).
+migration (nếu cần) -> nạp bản chụp KB (nếu chưa có) -> nạp CV, JD -> tìm ứng viên -> chấm điểm -> giải thích 5 ứng
+viên đầu. Xuất thêm 30 ứng viên đầu theo bước tìm kiếm (chưa chấm) để so tay.
+Kết quả: `<out>/<thời điểm>/summary.json`, `report.md`, log JSON `run.jsonl`.
 """
 
 from __future__ import annotations
@@ -14,13 +14,13 @@ from datetime import datetime
 from pathlib import Path
 
 from cvmatch.web_api.json_logging import Timer, detach_file, log_event, setup_json_logging
-from cvmatch.web_api.matching_service import Services, config_and_encoder
+from cvmatch.web_api.matching_service import MatchingService, config_and_encoder
 from cvmatch.shared.database import connect, db_url, migrate
 from cvmatch.shared.knowledge_base.database_store import import_snapshot, list_versions, read_snapshot_dir
 
 
 def create_database(base_url: str, name: str) -> str:
-    """Tao database moi tren cung server (giu lai sau khi chay de xem). -> url cua no."""
+    """Tạo database mới trên cùng server (giữ lại sau khi chạy để xem). Trả về địa chỉ của nó."""
     import psycopg
     from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
@@ -84,7 +84,7 @@ def run_e2e(cv_dir: str | Path, jd_path: str | Path, *, url: str | None = None, 
         settings, enc = config_and_encoder(config_dir, fake=fake, overrides=overrides)
 
         key = hmac_key or os.environ.get("CVMATCH_HMAC_KEY") or "e2e-local-key"
-        with Services(settings, url=url, encoder=enc, hmac_key=key) as svc:
+        with MatchingService(settings, url=url, encoder=enc, hmac_key=key) as svc:
             timings.update({f"services.{k}": v for k, v in svc.timings.items()})
             cv_items = _json_files(Path(cv_dir))                                  # 3. nap CV, JD
             with Timer() as t:

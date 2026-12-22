@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.web_api.matching_service import Services, config_and_encoder
+from cvmatch.web_api.matching_service import MatchingService, config_and_encoder
 from cvmatch.shared.database import connect, migrate
 from cvmatch.shared.knowledge_base.database_store import import_snapshot
 from cvmatch.evaluation.fairness_invariance import TRANSFORMS, run_invariance
@@ -36,7 +36,7 @@ def env(fresh_db_url, tmp_path):
         version = import_snapshot(db_connection, FIX / "kb_mini")
     over = {"ontology_version": version}
     settings, enc = config_and_encoder(fake=True, overrides=over)
-    with Services(settings, url=fresh_db_url, encoder=enc, hmac_key="k") as svc:
+    with MatchingService(settings, url=fresh_db_url, encoder=enc, hmac_key="k") as svc:
         outs = svc.ingest_cvs(_load(E2E / "cv"))
         names = {o.cv_id: o.source for o in outs}
         for _, jd in _load(E2E / "jd"):

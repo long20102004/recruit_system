@@ -1,4 +1,7 @@
-"""Request / response cua API (pydantic -> OpenAPI cho phia Java, xem `/openapi.json`)."""
+"""Định dạng request / response của API (pydantic -> tài liệu OpenAPI cho phía Java, xem `/openapi.json`).
+
+Tên lớp và tên trường ở đây là hợp đồng với backend: không đổi tên khi chưa sửa backend (`CvMatchPayloads.java`).
+"""
 
 from __future__ import annotations
 

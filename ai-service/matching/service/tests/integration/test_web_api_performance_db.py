@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from cvmatch.web_api.read_write_lock import RWLock
-from cvmatch.web_api.matching_service import Services, config_and_encoder
+from cvmatch.web_api.matching_service import MatchingService, config_and_encoder
 from cvmatch.shared.database import connect, migrate
 from cvmatch.shared.knowledge_base.database_store import import_snapshot
 
@@ -25,7 +25,7 @@ def _svc(url, **kw):
     with connect(url) as db_connection:
         version = import_snapshot(db_connection, FIX / "kb_mini")
     settings, enc = config_and_encoder(fake=True, overrides={"ontology_version": version})
-    return Services(settings, url=url, encoder=enc, hmac_key="k", **kw)
+    return MatchingService(settings, url=url, encoder=enc, hmac_key="k", **kw)
 
 
 # ------------------------------------------------------------------ khoa doc - ghi

@@ -1,4 +1,4 @@
-"""Log co cau truc (JSON moi dong) cho API va `run-e2e`: `run_id` xuyen suot, thoi gian tung tang."""
+"""Log có cấu trúc: mỗi dòng một JSON (sự kiện, run_id, thời gian từng bước), dễ lọc và thống kê."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ class JsonFormatter(logging.Formatter):
 
 
 def setup_json_logging(path: str | Path | None = None, *, stream: bool = False) -> logging.Logger:
-    """Gan handler JSON cho logger `cvmatch.run` (file va / hoac stderr). Goi lai khong nhan doi handler."""
+    """Gắn bộ ghi log JSON (ra file và / hoặc màn hình). Gọi lại nhiều lần không bị ghi trùng."""
     log = logging.getLogger(LOGGER)
     log.setLevel(logging.INFO)
     log.propagate = False
@@ -57,7 +57,7 @@ def log_event(event: str, *, level: int = logging.INFO, **fields) -> None:
 
 
 class Timer:
-    """`with Timer() as t: ...` -> t.s (giay)."""
+    """Đo thời gian: `with Timer() as t: ...` rồi đọc `t.s` (giây)."""
 
     def __enter__(self) -> "Timer":
         self._t = time.perf_counter()

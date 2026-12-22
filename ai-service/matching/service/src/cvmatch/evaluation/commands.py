@@ -109,7 +109,7 @@ def _svc_fresh(args):
     from datetime import datetime
 
     from cvmatch.web_api.run_from_files import create_database
-    from cvmatch.web_api.matching_service import Services
+    from cvmatch.web_api.matching_service import MatchingService
     from cvmatch.shared.database import connect, db_url, migrate
     from cvmatch.shared.knowledge_base.database_store import import_snapshot, read_snapshot_dir
 
@@ -119,7 +119,7 @@ def _svc_fresh(args):
         version = import_snapshot(db_connection, args.kb_dir) if args.kb_dir else None
     settings, enc = _cfg_enc(args, {"ontology_version": version} if version else None)
     print(f"database rieng: {url.split('dbname=')[-1] if 'dbname=' in url else url}")
-    return Services(settings, url=url, encoder=enc, hmac_key="eval-local-key")
+    return MatchingService(settings, url=url, encoder=enc, hmac_key="eval-local-key")
 
 
 def cmd_invariance(args: argparse.Namespace) -> int:
@@ -185,13 +185,13 @@ def cmd_bench(args: argparse.Namespace) -> int:
 
         return run_m11(args)
 
-    from cvmatch.web_api.matching_service import Services, config_and_encoder
+    from cvmatch.web_api.matching_service import MatchingService, config_and_encoder
     from cvmatch.evaluation.speed_benchmark import run_bench, to_markdown
 
     if args.threads:
         torch.set_num_threads(args.threads)
     settings, enc = config_and_encoder(args.config_dir, fake=args.fake_encoder)
-    with Services(settings, url=args.url, encoder=enc) as svc:
+    with MatchingService(settings, url=args.url, encoder=enc) as svc:
         rows = run_bench(svc, sizes=[int(x) for x in args.sizes.split(",")], jd_id=args.jd)
         md = to_markdown(rows, device=svc.settings.models.embed.device, threads=torch.get_num_threads(),
                          n_cv=svc.health()["n_cv"])

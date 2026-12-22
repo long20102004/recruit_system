@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.web_api.matching_service import Services, config_and_encoder
+from cvmatch.web_api.matching_service import MatchingService, config_and_encoder
 from cvmatch.shared.database import connect, migrate
 from cvmatch.shared.knowledge_base.database_store import import_snapshot
 
@@ -26,7 +26,7 @@ def svc(fresh_db_url):
     with connect(fresh_db_url) as db_connection:
         version = import_snapshot(db_connection, SERVICE / "tests" / "fixtures" / "kb_mini")
     settings, enc = config_and_encoder(fake=True, overrides={"ontology_version": version})
-    with Services(settings, url=fresh_db_url, encoder=enc, hmac_key="k") as s:
+    with MatchingService(settings, url=fresh_db_url, encoder=enc, hmac_key="k") as s:
         yield s
 
 

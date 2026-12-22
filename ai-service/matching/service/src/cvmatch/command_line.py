@@ -1,4 +1,4 @@
-"""Diem vao dong lenh `cvmatch`. Moi package dang ky lenh con cua minh o day."""
+"""Điểm vào dòng lệnh `cvmatch`. Mỗi bước đăng ký các lệnh con của mình trong file commands.py của bước đó."""
 
 from __future__ import annotations
 

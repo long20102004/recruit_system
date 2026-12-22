@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.web_api.matching_service import Services, config_and_encoder
+from cvmatch.web_api.matching_service import MatchingService, config_and_encoder
 from cvmatch.shared.database import connect, migrate
 from cvmatch.shared.knowledge_base.database_store import import_snapshot
 
@@ -42,7 +42,7 @@ def svc(fresh_db_url):
     with connect(fresh_db_url) as db_connection:
         version = import_snapshot(db_connection, FIX / "kb_mini")
     settings, enc = config_and_encoder(fake=True, overrides={"ontology_version": version})
-    with Services(settings, url=fresh_db_url, encoder=enc, hmac_key="k") as s:
+    with MatchingService(settings, url=fresh_db_url, encoder=enc, hmac_key="k") as s:
         s.ingest_cvs([("bk.json", _cv("bk@example.com", "Đại học Bách khoa Hà Nội", "3.2/4", "IELTS 6.0")),
                       ("x.json", _cv("x@example.com", "Đại học Kinh tế Quốc dân", "2.6/4", "TOEIC 400"))])
         assert s.ingest_jd(copy.deepcopy(JD)).status == "ok"

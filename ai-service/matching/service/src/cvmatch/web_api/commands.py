@@ -1,4 +1,4 @@
-"""Lenh `cvmatch api serve` va `cvmatch run-e2e`."""
+"""Lệnh dòng lệnh: `cvmatch api serve|prod` (chạy API) và `cvmatch run-e2e` (chạy thử trọn luồng từ file JSON)."""
 
 from __future__ import annotations
 
@@ -11,14 +11,14 @@ def cmd_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
     from cvmatch.web_api.app import create_app
-    from cvmatch.web_api.matching_service import Services, config_and_encoder
+    from cvmatch.web_api.matching_service import MatchingService, config_and_encoder
 
     if args.url:
         os.environ["CVMATCH_DB_URL"] = args.url
 
-    def factory() -> Services:
+    def factory() -> MatchingService:
         settings, enc = config_and_encoder(args.config_dir, fake=True if args.fake_encoder else None)
-        return Services(settings, encoder=enc)
+        return MatchingService(settings, encoder=enc)
 
     uvicorn.run(create_app(factory), host=args.host, port=args.port, log_level="info", http=HTTP_IMPL)
     return 0
@@ -29,7 +29,7 @@ HTTP_IMPL = "h11"
 
 
 def cmd_prod(args: argparse.Namespace) -> int:
-    """Container: cho DB -> migrate -> nap KB (neu chua) -> API tren 0.0.0.0. Cau hinh hoan toan bang env."""
+    """Chạy trong container: chờ DB -> migration -> nạp KB (nếu chưa) -> API trên 0.0.0.0. Cấu hình bằng biến môi trường."""
     import uvicorn
 
     if os.environ.get("CVMATCH_ENV", "dev") == "prod" and not os.environ.get("CVMATCH_SERVICE_TOKEN"):
@@ -39,7 +39,7 @@ def cmd_prod(args: argparse.Namespace) -> int:
     from cvmatch.web_api.app import create_app
     from cvmatch.web_api.startup import BootstrapError, bootstrap
     from cvmatch.web_api.json_logging import setup_json_logging
-    from cvmatch.web_api.matching_service import Services, config_and_encoder
+    from cvmatch.web_api.matching_service import MatchingService, config_and_encoder
     from cvmatch.shared.settings import load_settings
     from cvmatch.shared.database import db_url
 
@@ -52,9 +52,9 @@ def cmd_prod(args: argparse.Namespace) -> int:
         print(f"cvmatch bootstrap loi: {e}", flush=True)
         return 2
 
-    def factory() -> Services:
+    def factory() -> MatchingService:
         settings, enc = config_and_encoder()
-        return Services(settings, url=url, encoder=enc)
+        return MatchingService(settings, url=url, encoder=enc)
 
     uvicorn.run(create_app(factory), host=os.environ.get("CVMATCH_HOST", "0.0.0.0"),
                 port=int(os.environ.get("CVMATCH_PORT", "8000")), log_level="info", workers=1,

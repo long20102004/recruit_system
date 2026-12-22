@@ -1,7 +1,8 @@
-"""Viec chay nen don gian trong tien trinh (nap CV theo lo, match lau): `submit` -> `GET /jobs/{id}`.
+"""Việc chạy nền đơn giản trong cùng tiến trình (nạp CV theo lô, match lâu): `submit` trả mã việc, xem kết quả ở
+`GET /jobs/{id}`.
 
-Mot luong lam viec (cac viec deu can khoa chi muc nen chay song song khong nhanh hon). Mat khi
-tien trinh khoi dong lai - backend Java goi lai neu thay `404`.
+Chỉ một luồng làm việc (các việc đều cần khoá ghi nên chạy song song cũng không nhanh hơn). Danh sách việc nằm trong bộ
+nhớ, mất khi tiến trình khởi động lại; backend Java gọi lại nếu nhận `404`.
 """
 
 from __future__ import annotations
@@ -23,6 +24,8 @@ def _now() -> str:
 
 
 class JobRegistry:
+    """Danh sách việc chạy nền (giữ tối đa `max_kept` việc gần nhất)."""
+
     def __init__(self, max_kept: int = 500):
         self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="cvmatch-job")
         self._jobs: OrderedDict[str, dict] = OrderedDict()
@@ -30,6 +33,7 @@ class JobRegistry:
         self.max_kept = max_kept
 
     def submit(self, kind: str, fn: Callable[[], Any]) -> dict:
+        """Đưa `fn` vào hàng đợi; trả về thông tin việc (trạng thái "queued")."""
         job_id = str(uuid.uuid4())
         job = {"job_id": job_id, "kind": kind, "status": "queued", "created_at": _now(), "finished_at": None,
                "result": None, "error": None}
@@ -56,7 +60,7 @@ class JobRegistry:
         return dict(j) if j else None
 
     def wait_all(self) -> None:
-        """Cho moi viec da gui xong (dung trong test)."""
+        """Chờ mọi việc đã gửi chạy xong (dùng trong test)."""
         self._pool.submit(lambda: None).result()
 
     def shutdown(self) -> None:

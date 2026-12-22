@@ -16,7 +16,7 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
-from cvmatch.web_api.matching_service import Services
+from cvmatch.web_api.matching_service import MatchingService
 from cvmatch.stage1_prepare_documents.cv.step01_unwrap_input import unwrap_envelope
 from cvmatch.stage3_score_and_rank.feature_list import FEATURES_F
 
@@ -51,7 +51,7 @@ def _row(r: dict | None) -> dict | None:
     return None if r is None else {k: _num(v) for k, v in r.items()}
 
 
-def run_compare(svc: Services, jd: Any, cvs: list[tuple[str, Any]], *, reference_month: str | None = None) -> dict:
+def run_compare(svc: MatchingService, jd: Any, cvs: list[tuple[str, Any]], *, reference_month: str | None = None) -> dict:
     """1 JD + cac CV (label, json) -> ket qua day du theo thu tu CV dau vao."""
     if not cvs:
         raise ValueError("Can it nhat 1 CV")

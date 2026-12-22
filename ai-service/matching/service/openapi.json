@@ -12,7 +12,7 @@
           "cv"
         ],
         "summary": "Post Cv",
-        "description": "Luong A cho MOT CV (dong bo). `duplicate` -> tra cv_id da co.",
+        "description": "Nạp MỘT CV (chờ xong mới trả lời). CV trùng -> `duplicate` kèm cv_id đã có.",
         "operationId": "post_cv_cv_post",
         "requestBody": {
           "content": {
@@ -67,7 +67,7 @@
           "cv"
         ],
         "summary": "Post Cv Batch",
-        "description": "Nap CV theo lo. `background=true` (mac dinh) -> 202 + job; ket qua o `GET /jobs/{id}`.",
+        "description": "Nạp CV theo lô. `background=true` (mặc định) -> trả 202 + mã việc; kết quả xem ở `GET /jobs/{id}`.",
         "operationId": "post_cv_batch_cv_batch_post",
         "requestBody": {
           "content": {
@@ -119,7 +119,7 @@
           "cv"
         ],
         "summary": "Patch Cv",
-        "description": "S07: ung vien bat / tat nhan goi y viec lam (ap cho moi ban CV cua cung nguoi).",
+        "description": "Ứng viên bật / tắt nhận gợi ý việc làm (áp cho mọi phiên bản CV của cùng người).",
         "operationId": "patch_cv_cv__cv_id__patch",
         "parameters": [
           {
@@ -252,7 +252,7 @@
           "jd"
         ],
         "summary": "Post Jd",
-        "description": "Luong B. Noi dung khong doi -> `unchanged` (giu version).",
+        "description": "Nạp JD. Nội dung không đổi so với bản mới nhất -> `unchanged` (giữ phiên bản).",
         "operationId": "post_jd_jd_post",
         "requestBody": {
           "content": {
@@ -307,7 +307,7 @@
           "jd"
         ],
         "summary": "Get Jd Criteria",
-        "description": "Tieu chi da tach cua phien ban JD moi nhat.",
+        "description": "Các tiêu chí đã tách của bản JD mới nhất.",
         "operationId": "get_jd_criteria_jd__jd_id__criteria_get",
         "parameters": [
           {
@@ -442,7 +442,7 @@
           "match"
         ],
         "summary": "Match Jd",
-        "description": "Retrieve (top K) -> Rerank (top N). `background=true` -> 202 + job.",
+        "description": "Tìm K ứng viên (bước 2) rồi chấm, trả N ứng viên đầu (bước 3). `background=true` -> 202 + mã việc.",
         "operationId": "match_jd_match_jd__jd_id__post",
         "parameters": [
           {
@@ -532,7 +532,7 @@
           "match"
         ],
         "summary": "Get Explain",
-        "description": "Explain luoi (mau xac dinh, cache theo facts + template_version).",
+        "description": "Lời giải thích cho HR về một ứng viên (dựng khi được hỏi, có lưu đệm).",
         "operationId": "get_explain_match__run_id__cv__cv_id__explain_get",
         "parameters": [
           {
@@ -614,7 +614,7 @@
           "match-cv"
         ],
         "summary": "Match Cv Preview",
-        "description": "CV tam: Luong A -> D -> giai thich ngay; KHONG luu CV, log match/rerank sau khi tra.",
+        "description": "Xem trước với CV tạm: nạp, gợi ý việc làm và giải thích ngay; KHÔNG lưu CV (mọi thứ được rollback).",
         "operationId": "match_cv_preview_match_cv_preview_post",
         "requestBody": {
           "content": {
@@ -656,7 +656,7 @@
           "match-cv"
         ],
         "summary": "Match Cv",
-        "description": "Luong D: CV da co trong kho -> top N JD dang mo (kiem lai status luc tra).",
+        "description": "Gợi ý N JD đang mở cho một CV đã có trong kho (kiểm lại trạng thái JD lúc trả).",
         "operationId": "match_cv_match_cv__cv_id__post",
         "parameters": [
           {
@@ -746,7 +746,7 @@
           "match-cv"
         ],
         "summary": "Get Explain Candidate",
-        "description": "Giai thich huong ung vien (08 muc 5): khong diem so, nhan \"CV cua ban chua the hien ...\".",
+        "description": "Lời giải thích cho ứng viên: không có điểm số, dạng \"CV của bạn chưa thể hiện ...\".",
         "operationId": "get_explain_candidate_match__run_id__jd__jd_id__explain_get",
         "parameters": [
           {
@@ -1692,7 +1692,7 @@
             },
             "type": "object",
             "title": "Features",
-            "description": "Feature cua rerank-12 va rerank-L8, kem DM; null khi thieu du lieu"
+            "description": "Feature cua rerank-12 va rerank-L8, kem domain_match; null khi thieu du lieu"
           },
           "skills": {
             "$ref": "#/components/schemas/SkillSummary"
@@ -1967,7 +1967,7 @@
             },
             "type": "object",
             "title": "Features",
-            "description": "Feature cua rerank-12 va rerank-L8, kem DM; null khi thieu du lieu"
+            "description": "Feature cua rerank-12 va rerank-L8, kem domain_match; null khi thieu du lieu"
           },
           "skills": {
             "$ref": "#/components/schemas/SkillSummary"
@@ -2273,7 +2273,7 @@
             },
             "type": "array",
             "title": "Met",
-            "description": "ky nang JD can, CV co"
+            "description": "ky nang JD (bat buoc va uu tien) CV co"
           },
           "partial": {
             "items": {

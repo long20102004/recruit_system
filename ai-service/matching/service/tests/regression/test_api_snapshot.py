@@ -21,7 +21,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from cvmatch.web_api.app import create_app
-from cvmatch.web_api.matching_service import Services, config_and_encoder
+from cvmatch.web_api.matching_service import MatchingService, config_and_encoder
 from cvmatch.shared.database import connect, migrate
 from cvmatch.shared.knowledge_base.database_store import import_snapshot
 
@@ -95,7 +95,7 @@ def api_client(fresh_db_url):
     with connect(fresh_db_url) as db_connection:
         kb_version = import_snapshot(db_connection, FIXTURES / "kb_mini")
     settings, encoder = config_and_encoder(fake=True, overrides={"ontology_version": kb_version})
-    with Services(settings, url=fresh_db_url, encoder=encoder, hmac_key="snapshot-key") as services:
+    with MatchingService(settings, url=fresh_db_url, encoder=encoder, hmac_key="snapshot-key") as services:
         with TestClient(create_app(services)) as client:
             yield client
 

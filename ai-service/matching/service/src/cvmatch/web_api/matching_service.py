@@ -1,4 +1,9 @@
-"""Dich vu dung chung cho API, demo va cong cu chay thu."""
+"""`MatchingService`: giữ những thứ nạp một lần (cấu hình, knowledge base, model) và cung cấp các thao tác cho API,
+demo và công cụ thử. Mỗi hàm mở kết nối database riêng, gọi đúng bước xử lý, ghi log.
+
+Khoá đọc / ghi (`self.lock`): nạp / xoá CV, JD là thao tác GHI (một lúc một thao tác); match và giải thích là ĐỌC
+(nhiều request cùng lúc được), nhưng phải chờ thao tác ghi đang chạy xong.
+"""
 
 from __future__ import annotations
 
@@ -32,23 +37,28 @@ from cvmatch.stage2_find_candidates.find_candidates import QueryNotFound
 
 def config_and_encoder(config_dir=None, *, fake: bool | None = None, overrides: dict | None = None,
                        ) -> tuple[Settings, Encoder | None]:
-    """Config + encoder phu hop. FakeEncoder: khoa `embed_model` doi thanh `fake-...` (khong lan voi
-    vector that trong cung DB). Encoder that tra None (nap luoi trong Services)."""
+    """Cấu hình + encoder phù hợp.
+
+    Encoder giả: tên model đổi thành `fake-...` để vector giả không bao giờ lẫn với vector thật trong cùng database.
+    Encoder thật trả None (MatchingService nạp sau, chỉ khi cần).
+    """
     if fake is None:
         fake = os.environ.get("CVMATCH_FAKE_ENCODER", "0") == "1"
-    ov = dict(overrides or {})
+    extra = dict(overrides or {})
     if not fake:
-        return load_settings(config_dir, overrides=ov or None), None
-    base = load_settings(config_dir, overrides=ov or None)
+        return load_settings(config_dir, overrides=extra or None), None
+    base = load_settings(config_dir, overrides=extra or None)
     key = base.models.embed.key
     key = key if key.startswith("fake-") else f"fake-{key}"
-    ov.setdefault("models", {}).setdefault("embed", {})["key"] = key
-    settings = load_settings(config_dir, overrides=ov)
+    extra.setdefault("models", {}).setdefault("embed", {})["key"] = key
+    settings = load_settings(config_dir, overrides=extra)
     return settings, FakeEncoder(dim=settings.models.embed.dim, key=key)
 
 
 @dataclass
 class MatchOutcome:
+    """Kết quả match đã đóng gói cho API."""
+
     run_id: str
     retrieve_run_id: str
     jd_id: str
@@ -62,7 +72,9 @@ class MatchOutcome:
     degraded: str | None
 
 
-class Services:
+class MatchingService:
+    """Dịch vụ dùng chung cho API, demo và công cụ thử (xem đầu file)."""
+
     def __init__(self, settings: Settings, *, url: str | None = None, encoder: Encoder | None = None,
                  snapshot: KBSnapshot | None = None, hmac_key: str | None = None):
         self.url = url or db_url()
@@ -71,7 +83,7 @@ class Services:
         with self.connect() as db_connection:
             self.snapshot = snapshot or load_snapshot_db(db_connection, settings.ontology_version)
         self.settings = settings.model_copy(update={"ontology_version": self.snapshot.ontology_version})
-        with Timer() as timer:
+        with Timer() as timer:       # nạp model và chạy thử một lần cho "nóng" (request đầu không bị chậm)
             self.encoder = encoder or get_encoder(self.settings, fake=False)
             self.warm_status = warm_models(self.settings, self.encoder)
         self.timings = {"load_encoder_s": timer.s}
@@ -126,7 +138,7 @@ class Services:
         return ok
 
     def set_recommendable(self, cv_id: str, value: bool) -> list[str] | None:
-        """S07: bat / tat nhan goi y cho UNG VIEN cua `cv_id` (moi ban cung candidate_key). None = khong co CV."""
+        """Bật / tắt nhận gợi ý việc làm cho ỨNG VIÊN của `cv_id` (mọi bản cùng người). None = không có CV."""
         with self.lock.write(), self.connect() as db_connection:
             row = db_connection.execute("SELECT candidate_key FROM cv WHERE cv_id = %s AND status <> 'deleted'",
                                (cv_id,)).fetchone()
@@ -152,7 +164,7 @@ class Services:
             return set_jd_status(db_connection, jd_id, status)
 
     def _norm_filters(self, hf: dict | None) -> dict | None:
-        """Dia diem loc cung -> CUNG ma chuan hoa voi cv_meta / jd_meta (A4/B2: "Hà Nội" -> ma tinh)."""
+        """Bộ lọc địa điểm -> cùng mã chuẩn hoá với dữ liệu CV / JD ("Hà Nội" -> mã tỉnh), để so khớp được."""
         if not hf:
             return None
         hf = dict(hf)
@@ -171,6 +183,7 @@ class Services:
                     "criteria": [asdict(c) for c in load_criteria(db_connection, jd_id, version)]}
 
     def _outcome(self, out, query_id, *, reverse=False, min_score=None, n_retrieve_top=None, opened=None, preview=False):
+        """Kết quả bước 3 -> danh sách item cho API (điểm, nhóm, cờ, feature, kỹ năng đã có / một phần / thiếu)."""
         res = out.retrieval
         warnings = list(res.warnings)
         items, final = [], []
@@ -186,7 +199,7 @@ class Services:
                     continue
                 status = p.criteria[c.criterion_id].status
                 if status in ("met", "partial"):
-                    # ky nang uu tien CV da co cung tinh (trang JD to mau moi ky nang CV co, ke ca uu tien)
+                    # kỹ năng ưu tiên mà CV có cũng tính (trang JD tô màu mọi kỹ năng CV có, kể cả ưu tiên)
                     skills[status].append(c.text_raw)
                 elif c.required:
                     skills["missing"].append(c.text_raw)
@@ -238,9 +251,10 @@ class Services:
 
     def preview_cv(self, raw: dict, *, N: int | None = None, hard_filters: dict | None = None,
                    reference_month: str | None = None, n_explain: int | None = None) -> dict:
-        """Chay trong mot giao dich rollback, ke ca khi match hoac explain loi."""
+        """Xem trước với CV tạm. Chạy trong một giao dịch luôn rollback, kể cả khi match hoặc giải thích lỗi."""
         tmp = unwrap_envelope(raw)
         if isinstance(tmp, dict):
+            # email giả ngẫu nhiên: CV tạm không bao giờ bị coi là phiên bản mới của một ứng viên thật
             tmp = dict(tmp, email=f"preview-{uuid4().hex}@preview.local", phone=None)
         with self.lock.write(), self.connect() as db_connection, db_connection.transaction(force_rollback=True):
             o = CvIngestor(db_connection, self.context, self.encoder).ingest_one(tmp, "preview")
@@ -265,6 +279,7 @@ class Services:
         return out
 
     def health(self) -> dict:
+        """Tình trạng dịch vụ: database, phiên bản, số CV / JD dùng được, bảng vector token."""
         keys = (self.settings.ontology_version, self.settings.prep.version, self.encoder.key())
         n_cv = n_jd_open = 0
         try:

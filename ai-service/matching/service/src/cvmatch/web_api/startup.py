@@ -1,6 +1,5 @@
-"""Chuan bi truoc khi chay API trong container (I01): cho Postgres -> migrate -> nap KB snapshot neu chua co.
-
-Moi buoc idempotent. PostgreSQL tu duy tri chi muc; khoi dong API chi nap KB va mo hinh.
+"""Chuẩn bị trước khi chạy API trong container: chờ PostgreSQL sẵn sàng -> chạy migration -> nạp bản chụp KB nếu chưa
+có. Mỗi bước chạy lại nhiều lần vẫn cho cùng kết quả (không làm gì thêm nếu đã xong).
 """
 
 from __future__ import annotations
@@ -22,7 +21,7 @@ class BootstrapError(RuntimeError):
 
 
 def check_secrets(env: str | None = None) -> None:
-    """prod: khoa HMAC that (doi khoa = moi candidate_key doi -> phai nap lai toan bo CV)."""
+    """Môi trường prod phải có khoá HMAC thật (đổi khoá = mọi mã người đổi -> phải nạp lại toàn bộ CV)."""
     env = env or os.environ.get("CVMATCH_ENV", "dev")
     key = os.environ.get("CVMATCH_HMAC_KEY", "")
     if env == "prod" and key.strip().lower() in WEAK_HMAC_KEYS:
@@ -39,14 +38,14 @@ def wait_for_db(url: str, *, timeout_s: float = 120.0, interval_s: float = 2.0) 
             with connect(url) as db_connection:
                 db_connection.execute("SELECT 1").fetchone()
             return
-        except Exception as e:  # noqa: BLE001 - Postgres chua len thi thu lai
+        except Exception as e:  # noqa: BLE001 - PostgreSQL chưa sẵn sàng thì thử lại
             last = e
             time.sleep(interval_s)
     raise BootstrapError(f"khong ket noi duoc Postgres sau {timeout_s:.0f}s: {last}")
 
 
 def ensure_kb(url: str, settings: Settings, kb_dir: str | Path | None) -> str:
-    """Ban `cfg.ontology_version` chua co trong DB -> nap tu `kb_dir/<version>`. Tra ve version dang dung."""
+    """Bản KB cấu hình yêu cầu chưa có trong database -> nạp từ `kb_dir/<phiên bản>`. Trả về phiên bản đang dùng."""
     version = settings.ontology_version
     with connect(url) as db_connection:
         have = {r["ontology_version"] for r in list_versions(db_connection)}

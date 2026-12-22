@@ -96,7 +96,7 @@ def sandbox_db_url(base_url: str, name: str, *, fresh: bool) -> str:
 
 
 def build_services(args):
-    from cvmatch.web_api.matching_service import Services, config_and_encoder
+    from cvmatch.web_api.matching_service import MatchingService, config_and_encoder
     from cvmatch.shared.settings import load_settings
     from cvmatch.shared.database import connect, db_url, migrate
     from cvmatch.shared.knowledge_base.database_store import import_snapshot, list_versions, read_snapshot_dir
@@ -118,7 +118,7 @@ def build_services(args):
             import_snapshot(db_connection, kb_dir)
     settings, enc = config_and_encoder(fake=args.fake_encoder, overrides={"ontology_version": version})
     print(f"[sandbox] khoi tao Services (encoder: {'FakeEncoder' if args.fake_encoder else 'bge-m3 that'}) ...")
-    svc = Services(settings, url=url, encoder=enc, hmac_key="sandbox-local-key")
+    svc = MatchingService(settings, url=url, encoder=enc, hmac_key="sandbox-local-key")
     return svc, url, kb_dir
 
 
