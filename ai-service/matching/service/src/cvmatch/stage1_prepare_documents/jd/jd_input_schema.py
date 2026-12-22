@@ -1,6 +1,6 @@
-"""B1: schema JD JSON (dau ra Module 1; ten truong gia dinh theo thiet ke 05, doi o `adapter_jd`).
+"""Định dạng JD JSON mà module nhận, và bảng đổi tên trường từ các nguồn khác về tên chuẩn.
 
-Toi thieu: `jd_id`, `title` va it nhat mot trong `skills`, `requirements`, `responsibilities`.
+Tối thiểu cần: `jd_id`, `title` và ít nhất một trong `skills`, `requirements`, `responsibilities`, `preferred`.
 """
 
 from __future__ import annotations
@@ -10,9 +10,9 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
-from cvmatch.stage1_prepare_documents.cv.step07_split_bullets import _split_sentences
+from cvmatch.stage1_prepare_documents.cv.step07_split_bullets import split_sentences
 
-# --------------------------------------------------------------------------- adapter
+# --------------------------------------------------------------------------- đổi tên trường
 
 TOP_LEVEL = {
     "id": "jd_id",
@@ -42,15 +42,17 @@ SKILL = {"skill": "name", "skill_name": "name", "is_required": "required", "prio
 
 
 def adapt_jd(raw: Any) -> Any:
+    """JSON ngoài -> JSON theo tên trường của module. Không đổi giá trị."""
     if not isinstance(raw, dict):
         return raw
     jd: dict[str, Any] = {}
-    for k, v in raw.items():
-        key = TOP_LEVEL.get(k, k)
-        if key in jd and jd[key] not in (None, "", []):
+    for key, value in raw.items():
+        new_key = TOP_LEVEL.get(key, key)
+        if new_key in jd and jd[new_key] not in (None, "", []):   # không để giá trị rỗng đè lên
             continue
-        jd[key] = v
+        jd[new_key] = value
     sections = raw.get("sections")
+    # JD của bộ dữ liệu tổng hợp: các dòng nằm trong `sections` với khoá r1, r2 (trách nhiệm), m1 (bắt buộc), p1 (ưu tiên)
     if isinstance(sections, dict) and raw.get("id") is not None:
         jd["jd_id"] = raw["id"]
         jd.setdefault("source_id", raw["id"])
@@ -60,7 +62,7 @@ def adapt_jd(raw: Any) -> Any:
         for prefix, field in (("r", "responsibilities"), ("m", "requirements"), ("p", "preferred")):
             lines = [sections[k] for k in sorted(sections) if re.fullmatch(rf"{prefix}\d+", k)]
             if not lines and isinstance(paragraph := sections.get(field), str):
-                lines = [s for line in paragraph.splitlines() for s in _split_sentences(line) if s.strip()]
+                lines = [s for line in paragraph.splitlines() for s in split_sentences(line) if s.strip()]
             if lines and not jd.get(field):
                 jd[field] = lines
     if isinstance(jd.get("skills"), list):
@@ -83,12 +85,12 @@ class JdSkillIn(_Base):
     importance: str | None = None
 
 
-def _as_list(v: Any) -> Any:
-    if v is None:
+def as_list(value: Any) -> Any:
+    if value is None:
         return []
-    if isinstance(v, str):  # doan van -> moi dong mot phan tu
-        return [x for x in v.splitlines() if x.strip()]
-    return v
+    if isinstance(value, str):  # đoạn văn -> mỗi dòng một phần tử
+        return [line for line in value.splitlines() if line.strip()]
+    return value
 
 
 class JdInput(_Base):
@@ -103,7 +105,7 @@ class JdInput(_Base):
     level: str | None = None
     role_group: str | None = None
     edu_required: str | None = None
-    # S09: tuy chon - khong gui thi doc tu `requirements` ("Ưu tiên tốt nghiệp Bách khoa", "GPA >= 3.0", "TOEIC 550")
+    # tuỳ chọn; không gửi thì đọc từ `requirements` ("Ưu tiên tốt nghiệp Bách khoa", "GPA >= 3.0", "TOEIC 550")
     school_required: list[str] = Field(default_factory=list)
     gpa_min: float | str | None = None
     language_required: list[str] = Field(default_factory=list)
@@ -115,7 +117,7 @@ class JdInput(_Base):
     status: str | None = None
 
     _lists = field_validator("skills", "requirements", "preferred", "responsibilities", "benefits", "school_required",
-                             "language_required", mode="before")(_as_list)
+                             "language_required", mode="before")(as_list)
 
     @model_validator(mode="after")
     def _enough_to_match(self) -> "JdInput":
@@ -136,6 +138,7 @@ def validate_jd(data: Any) -> JdInput:
         raise InvalidJD([{"loc": [], "msg": "JD JSON phai la object", "type": "type_error"}])
     try:
         return JdInput.model_validate(data)
-    except ValidationError as e:
-        raise InvalidJD([{"loc": list(err["loc"]), "msg": err["msg"], "type": err["type"]}
-                         for err in e.errors()], jd_id=str(data.get("jd_id")) if data.get("jd_id") else None) from None
+    except ValidationError as error:
+        raise InvalidJD([{"loc": list(item["loc"]), "msg": item["msg"], "type": item["type"]}
+                         for item in error.errors()],
+                        jd_id=str(data.get("jd_id")) if data.get("jd_id") else None) from None

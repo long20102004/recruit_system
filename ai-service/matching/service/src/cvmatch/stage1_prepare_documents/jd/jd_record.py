@@ -1,7 +1,10 @@
-"""`jd_record`: phieu xu ly JD trong RAM (thiet ke 05). B1-B7 dien, B8 ghi mot giao dich.
+"""`JdRecord`: "phiếu xử lý" của một JD trong bộ nhớ. Các bước 1-8 điền vào phiếu, bước 9 ghi vào database.
 
-Ngu canh dung chung voi Luong A (`CvContext`: config, KB, matcher, lookup, mau, segmenter...) - cung
-ham chuan hoa, cung ban chup KB (thiet ke 03 "Buc tranh tong the").
+Dùng chung ngữ cảnh với luồng CV (`CvContext`: cấu hình, KB, bộ tìm kỹ năng, mẫu chữ, bộ tách từ...), để CV và JD
+được chuẩn hoá bằng cùng các hàm và cùng một bản chụp knowledge base.
+
+Phần quan trọng nhất là `criteria`: danh sách TIÊU CHÍ tách từ JD (mỗi trách nhiệm, nhóm kỹ năng, yêu cầu số năm,
+bằng cấp, ngoại ngữ... là một tiêu chí). Bước chấm điểm so CV với từng tiêu chí này.
 """
 
 from __future__ import annotations
@@ -10,9 +13,20 @@ from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, Field
 
-from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext as PrepContext  # noqa: F401 - dung chung
+from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext as PrepContext  # noqa: F401 - dùng chung
 
+# Loại một dòng yêu cầu: số năm, bằng cấp, ngoại ngữ, chỉ nêu kỹ năng, câu chữ khác
 RequirementKind = Literal["years", "degree", "language", "skill_only", "text"]
+# Loại tiêu chí:
+#   responsibility       một câu trách nhiệm ("Xây dựng REST API")
+#   title_level          chức danh + cấp bậc
+#   skill_group          một nhóm kỹ năng (đạt một trong nhóm là đủ, vd "Java hoặc Kotlin")
+#   experience_total     tổng số năm đi làm
+#   experience_relevant  số năm làm đúng nghề
+#   skill_duration       số năm dùng một kỹ năng ("3 năm Java")
+#   context_duration     số năm trong một bối cảnh ("2 năm môi trường production")
+#   domain               miền nghiệp vụ (ngân hàng, thương mại điện tử...)
+#   education / certification / language   bằng cấp / chứng chỉ / ngoại ngữ
 CriterionType = Literal["responsibility", "title_level", "skill_group", "experience_total", "experience_relevant",
                         "skill_duration", "context_duration", "domain", "education", "certification", "language"]
 
@@ -22,7 +36,7 @@ class JdSkill(BaseModel):
     required: bool
     w_imp: float
     group_id: int | None = None
-    source: Literal["module1", "requirements"]
+    source: Literal["module1", "requirements"]   # từ danh sách kỹ năng gửi kèm, hay đọc ra từ dòng yêu cầu
     raw_text: str | None = None
 
 
@@ -34,9 +48,9 @@ class JdMeta(BaseModel):
     level_rank: int | None = None
     role_group: str | None = None
     edu_required: Literal["none", "it_related", "any_degree"] | None = None
-    # S09 (prep-1.3): doc tu dong yeu cau + truong rieng `school_required`, `gpa_min`, `language_required`
-    school_tags: list[str] | None = None     # truong / nhom JD uu tien (schools.yaml)
-    gpa_min: float | None = None             # quy ve [0, 1]
+    # đọc từ dòng yêu cầu và từ các trường riêng `school_required`, `gpa_min`, `language_required`
+    school_tags: list[str] | None = None     # trường / nhóm trường JD ưu tiên (schools.yaml)
+    gpa_min: float | None = None             # quy về [0, 1]
     gpa_min_scale: float | None = None
     lang_req: list[dict] | None = None       # [{lang, cefr, text}]
 
@@ -57,25 +71,29 @@ class Responsibility(BaseModel):
 
 
 class JdCriterion(BaseModel):
+    """Một tiêu chí tách từ JD (bảng `jd_criterion`)."""
+
     jd_id: str
     version: int
     criterion_id: str
     type: CriterionType
-    required: bool
-    critical: bool = False
+    required: bool                       # bắt buộc (True) hay ưu tiên / lợi thế (False)
+    critical: bool = False               # recruiter đánh dấu "không có là loại"
     group_no: int | None = None
-    text_raw: str
-    object_concepts: list[str] = Field(default_factory=list)
-    fields: dict[str, Any]
+    text_raw: str                        # câu gốc trong JD
+    object_concepts: list[str] = Field(default_factory=list)   # mã kỹ năng / khái niệm nhắc trong tiêu chí
+    fields: dict[str, Any]               # dữ liệu riêng theo loại, vd {"min_months": 36} cho experience_total
 
 
 class JdSkillRequirement(BaseModel):
+    """Một kỹ năng trong một nhóm kỹ năng (bảng `jd_skill_requirement`, dùng cho nhánh tìm theo kỹ năng)."""
     concept_id: str
     group_no: int
     required: bool
 
 
 class CriterionTokens(BaseModel):
+    """Vector token của một tiêu chí, đã nén (bảng `jd_criterion_tokens`)."""
     criterion_id: str
     part: int
     n_tokens: int
@@ -92,7 +110,7 @@ class JdRecord(BaseModel):
     query_text: str | None = None
     skills_found: list[JdSkill] = Field(default_factory=list)
     unknown_skills: list[tuple[str, str | None]] = Field(default_factory=list)
-    n_skill_items: int = 0                 # so phan tu `skills` cua Module 1 (tinh ti le chua gan ma)
+    n_skill_items: int = 0                 # số mục trong danh sách kỹ năng gửi kèm (để tính tỉ lệ kỹ năng lạ)
     meta: JdMeta = Field(default_factory=JdMeta)
     requirement_items: list[RequirementItem] = Field(default_factory=list)
     responsibilities: list[Responsibility] = Field(default_factory=list)
@@ -102,20 +120,20 @@ class JdRecord(BaseModel):
     pipeline_version: str | None = None
     criteria: list[JdCriterion] = Field(default_factory=list)
     skill_requirements: list[JdSkillRequirement] = Field(default_factory=list)
-    target_groups: list[dict] = Field(default_factory=list)
-    query_text_v2: str | None = None
+    target_groups: list[dict] = Field(default_factory=list)   # nhóm nghề JD tuyển (có thể hơn một nhóm)
+    query_text_v2: str | None = None                          # văn bản dùng để tính vector JD (nhánh semantic)
     criterion_tokens: list[CriterionTokens] = Field(default_factory=list)
     token_model_rev: str | None = None
 
 
 class JdVersionLookup(Protocol):
     def latest(self, jd_id: str) -> tuple[int, dict] | None:
-        """-> (version, raw_json) cua phien ban moi nhat, hoac None."""
+        """-> (version, raw_json) của phiên bản mới nhất, hoặc None."""
         ...
 
 
 class UnchangedJD(Exception):
-    """JD gui lai giong het phien ban moi nhat -> khong tao version moi."""
+    """JD gửi lại giống hệt phiên bản mới nhất -> không tạo phiên bản mới."""
 
     def __init__(self, jd_id: str, version: int):
         super().__init__(f"JD {jd_id} khong doi (version {version})")

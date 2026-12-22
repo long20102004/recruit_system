@@ -20,7 +20,7 @@ DATED_SECTIONS = ("experiences", "projects", "education")      # các mục có 
 _STUDYING_RE = re.compile(r"đang học|dang hoc|studying|expected")
 
 
-def _fix_dates(cv: dict, flags: list[str], year_only: list[str]) -> None:
+def fix_dates(cv: dict, flags: list[str], year_only: list[str]) -> None:
     """Sửa ngày về "YYYY-MM" ngay trong dict. Không đọc được -> None + cờ `date_unparsed`.
 
     "hiện tại" / "present" ở ngày kết thúc -> is_current = True, end = None (học vấn: trạng thái "đang học").
@@ -68,7 +68,7 @@ def check_cv_input(raw_input: Any, context: CvContext) -> CvRecord:
     for key in ("skills", "experiences", "projects", "education", "certificates", "languages"):
         if cv.get(key) is None:
             cv[key] = []
-    _fix_dates(cv, flags, year_only)
+    fix_dates(cv, flags, year_only)
 
     if not cv["experiences"] and not cv["projects"] and not cv["skills"]:
         flags.append("low_content")      # CV gần như trống

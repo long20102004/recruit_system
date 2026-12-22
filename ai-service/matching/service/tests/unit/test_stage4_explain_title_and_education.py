@@ -6,7 +6,7 @@ import pytest
 
 from cvmatch.shared.settings import load_settings
 from cvmatch.shared.text_tools.education_and_languages import school_level
-from cvmatch.stage1_prepare_documents.cv.step07_split_bullets import _split_sentences
+from cvmatch.stage1_prepare_documents.cv.step07_split_bullets import split_sentences
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
 from cvmatch.stage1_prepare_documents.jd.jd_pipeline import build_jd_record
 from cvmatch.stage4_explain.build_explanation import title_status
@@ -23,9 +23,9 @@ DESC = ("Chúng tôi tìm Fresher Java Backend Developer làm việc toàn thờ
 
 
 def test_sentence_split_keeps_abbreviations():
-    assert _split_sentences("Làm việc tại TP. Hồ Chí Minh. Bạn sẽ code.") == [
+    assert split_sentences("Làm việc tại TP. Hồ Chí Minh. Bạn sẽ code.") == [
         "Làm việc tại TP. Hồ Chí Minh.", "Bạn sẽ code."]
-    assert _split_sentences("Dùng tool, e.g. Jira. Viết test.") == ["Dùng tool, e.g. Jira.", "Viết test."]
+    assert split_sentences("Dùng tool, e.g. Jira. Viết test.") == ["Dùng tool, e.g. Jira.", "Viết test."]
 
 
 @pytest.fixture(scope="module")

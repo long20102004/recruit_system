@@ -18,14 +18,14 @@ from cvmatch.shared.text_tools.normalize import nfc, normalize
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext, CvRecord
 
 
-def _map_strings(obj: Any, fn) -> Any:
+def map_strings(obj: Any, fn) -> Any:
     """Áp hàm `fn` cho mọi chuỗi trong dict / list lồng nhau."""
     if isinstance(obj, str):
         return fn(obj)
     if isinstance(obj, list):
-        return [_map_strings(x, fn) for x in obj]
+        return [map_strings(x, fn) for x in obj]
     if isinstance(obj, dict):
-        return {k: _map_strings(v, fn) for k, v in obj.items()}
+        return {k: map_strings(v, fn) for k, v in obj.items()}
     return obj
 
 
@@ -60,9 +60,9 @@ def free_texts(cv: dict) -> list[str]:
 
 def normalize_cv(record: CvRecord, context: CvContext) -> CvRecord:
     anonymous = record.anon_json or {}
-    record.anon_raw = _map_strings(copy.deepcopy(anonymous), nfc)
+    record.anon_raw = map_strings(copy.deepcopy(anonymous), nfc)
 
-    normalized = _map_strings(copy.deepcopy(anonymous), lambda s: normalize(s, keep_newlines=True))
+    normalized = map_strings(copy.deepcopy(anonymous), lambda s: normalize(s, keep_newlines=True))
     location_code = context.locations(anonymous.get("location"))
     if anonymous.get("location") is not None:
         normalized["location"] = location_code or normalize(anonymous["location"])

@@ -42,11 +42,11 @@ class BulletPart:
     pos: int | None      # thứ tự trong các gạch ĐƯỢC GIỮ của mục (None nếu bị bỏ)
 
 
-def _strip_marker(text: str) -> str:
+def strip_marker(text: str) -> str:
     return _LEAD_MARKER_RE.sub("", text, count=1).strip()
 
 
-def _split_sentences(text: str) -> list[str]:
+def split_sentences(text: str) -> list[str]:
     """Tách câu nhưng không cắt "v.v." / số thập phân / viết tắt: chỉ cắt khi câu sau bắt đầu bằng chữ hoa."""
     pieces = _SENT_SPLIT_RE.split(text)
     sentences: list[str] = []
@@ -58,17 +58,17 @@ def _split_sentences(text: str) -> list[str]:
     return sentences
 
 
-def _split_text(text: str, *, sentences: bool) -> list[str]:
+def split_text(text: str, *, sentences: bool) -> list[str]:
     parts: list[str] = []
     for line in text.replace("\r", "\n").split("\n"):
-        line = _strip_marker(line)
+        line = strip_marker(line)
         if not line:
             continue
         for chunk in _INLINE_SPLIT_RE.split(line):
-            chunk = _strip_marker(chunk)
+            chunk = strip_marker(chunk)
             if not chunk:
                 continue
-            parts.extend(_split_sentences(chunk) if sentences else [chunk])
+            parts.extend(split_sentences(chunk) if sentences else [chunk])
     return [p.strip() for p in parts if p.strip()]
 
 
@@ -88,9 +88,9 @@ def split_description(description, min_words: int) -> list[BulletPart]:
     if isinstance(description, list):
         for index, element in enumerate(description):
             if isinstance(element, str):
-                raw_parts.extend((f"description[{index}]", p) for p in _split_text(element, sentences=False))
+                raw_parts.extend((f"description[{index}]", p) for p in split_text(element, sentences=False))
     elif isinstance(description, str):
-        raw_parts.extend(("description", p) for p in _split_text(description, sentences=True))
+        raw_parts.extend(("description", p) for p in split_text(description, sentences=True))
 
     parts: list[BulletPart] = []
     position = 0

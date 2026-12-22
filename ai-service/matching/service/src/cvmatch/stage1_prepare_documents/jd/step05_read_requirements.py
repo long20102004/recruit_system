@@ -1,9 +1,11 @@
-"""B5. Yeu cau dang metadata + phan loai tung dong yeu cau (thiet ke 05 B5).
+"""Bước 5 của luồng JD: đọc các dòng yêu cầu -> thông tin có cấu trúc (số năm, cấp bậc, bằng cấp, GPA, ngoại ngữ...).
 
-`kind` cua mot dong (thu tu uu tien): years -> degree -> language -> skill_only -> text.
-- `skill_only`: sau khi bo cac ky nang LOAI `technology` da gan ma va cac tu noi ("thành thạo",
-  "và"...) thi khong con gi. Ky nang loai `concept` KHONG bi bo: "Hiểu biết về microservices" la
-  yeu cau ve hieu biet -> `text` (cham bang BERTScore, feature B5) - khop vi du cua thiet ke.
+Mỗi dòng được phân loại (theo thứ tự ưu tiên): years (số năm) -> degree (bằng cấp) -> language (ngoại ngữ) ->
+skill_only (chỉ liệt kê kỹ năng) -> text (câu chữ khác).
+- `skill_only`: bỏ các công nghệ đã nhận diện và các từ nối ("thành thạo", "và"...) mà không còn gì.
+  Kỹ năng loại khái niệm KHÔNG bị bỏ: "Hiểu biết về microservices" là yêu cầu hiểu biết -> `text` (so bằng BERTScore).
+
+Ví dụ: "Tối thiểu 2 năm kinh nghiệm Java" -> years, min_years = 2; "Thành thạo Java, Spring Boot" -> skill_only.
 """
 
 from __future__ import annotations
@@ -18,9 +20,11 @@ _NUM = r"(\d+(?:[.,]\d+)?)"
 _YEARS_WORD = r"(?:năm|nam|years?|yrs?)"
 _MONTHS_WORD = r"(?:tháng|thang|months?|mos?)"
 _UNIT = rf"({_YEARS_WORD}|{_MONTHS_WORD})\b"
+# "2-3 năm", "6 tháng đến 1 năm"
 _RANGE_RE = re.compile(rf"(?<![\w.,]){_NUM}\s*(?:{_UNIT}\s*)?(?:[-–—~]|đến|den|to)\s*{_NUM}\+?\s*{_UNIT}")
 _AMOUNT = rf"{_NUM}\s*\+?\s*{_UNIT}"
-_MIN_RE = re.compile(
+# "tối thiểu 2 năm", "3+ năm", "2 năm kinh nghiệm"
+MIN_YEARS_PATTERN = re.compile(
     rf"\b(?:tối thiểu|toi thieu|ít nhất|it nhat|trên|hơn|từ|tu|at least|minimum|min|over|more than)\s+{_AMOUNT}"
     rf"|(?<![\w.,]){_NUM}\s*\+\s*{_UNIT}"
     rf"|(?<![\w.,]){_AMOUNT}(?=\s+(?:kinh nghiệm|kinh nghiem|kn|experience|làm việc))")
@@ -34,6 +38,7 @@ _IT_MAJOR_RE = re.compile(r"cntt|công nghệ thông tin|khoa học máy tính|k
                           r"\bit\b|computer science|software engineering|liên quan|related")
 _LANG_RE = re.compile(r"tiếng (?:anh|nhật|hàn|trung|pháp|đức)|toeic|ielts|toefl|jlpt|topik|hsk|"
                       r"\benglish\b|japanese|ngoại ngữ")
+# Từ nối / từ bổ nghĩa không mang yêu cầu riêng (để nhận ra dòng "chỉ liệt kê kỹ năng")
 _FILLER = {
     "thành", "thạo", "sử", "dụng", "tốt", "có", "kinh", "nghiệm", "làm", "việc", "với", "và", "hoặc",
     "hay", "các", "công", "nghệ", "ngôn", "ngữ", "framework", "frameworks", "lập", "trình", "như", "là",
@@ -46,25 +51,31 @@ _WORD_RE = re.compile(r"[^\W\d_]+|\d+", re.UNICODE)
 
 
 def _in_years(value: str, unit: str) -> float:
+    """("6", "tháng") -> 0.5 năm."""
     years = float(value.replace(",", "."))
     return years / 12 if re.fullmatch(_MONTHS_WORD, unit) else years
 
 
 def parse_year_span(text_norm: str, *, bare: bool = False) -> tuple[float, float | None, int] | None:
-    """Doc khoang nam va vi tri sau don vi cuoi de tach phan mo ta kinh nghiem."""
-    if m := _RANGE_RE.search(text_norm):
-        a, first_unit, b, last_unit = m.groups()
-        lo, hi = sorted((_in_years(a, first_unit or last_unit), _in_years(b, last_unit)))
-        return lo, hi, m.end()
-    m = _MIN_RE.search(text_norm)
-    if m is None and bare:
-        m = _BARE_RE.search(text_norm)
-        if m and re.fullmatch(_MONTHS_WORD, m[2]) and not _TENURE_CUE.search(text_norm):
+    """Đọc khoảng số năm -> (tối thiểu, tối đa hoặc None, vị trí ngay sau đơn vị cuối).
+
+    Vị trí trả về để nơi gọi lấy phần chữ phía sau ("3 năm | Java backend").
+    `bare=True`: chấp nhận cả số năm đứng trơn ("2 năm") khi không có từ "tối thiểu" / "kinh nghiệm".
+    """
+    if match := _RANGE_RE.search(text_norm):
+        low_value, first_unit, high_value, last_unit = match.groups()
+        low, high = sorted((_in_years(low_value, first_unit or last_unit), _in_years(high_value, last_unit)))
+        return low, high, match.end()
+    match = MIN_YEARS_PATTERN.search(text_norm)
+    if match is None and bare:
+        match = _BARE_RE.search(text_norm)
+        # "6 tháng" đứng trơn không có từ kinh nghiệm (vd "thử việc 2 tháng") -> không phải yêu cầu kinh nghiệm
+        if match and re.fullmatch(_MONTHS_WORD, match[2]) and not _TENURE_CUE.search(text_norm):
             return None
-    if m is None:
+    if match is None:
         return None
-    value, unit = (g for g in m.groups() if g is not None)
-    return _in_years(value, unit), None, m.end()
+    value, unit = (g for g in match.groups() if g is not None)
+    return _in_years(value, unit), None, match.end()
 
 
 def parse_years(text: str, *, bare: bool = False) -> tuple[float | None, float | None]:
@@ -73,6 +84,7 @@ def parse_years(text: str, *, bare: bool = False) -> tuple[float | None, float |
 
 
 def classify(text_norm: str, context: PrepContext) -> str:
+    """Loại của một dòng yêu cầu (xem đầu file)."""
     if _YEARS_KIND_RE.search(text_norm) or _RANGE_RE.search(text_norm):
         return "years"
     if _DEGREE_RE.search(text_norm):
@@ -80,17 +92,18 @@ def classify(text_norm: str, context: PrepContext) -> str:
     if _LANG_RE.search(text_norm):
         return "language"
     matches = context.matcher.find(text_norm)
-    tech = [mt for mt in matches if context.snapshot.skills[mt.skill_id].type == "technology"]
-    if tech:
+    technologies = [m for m in matches if context.snapshot.skills[m.skill_id].type == "technology"]
+    if technologies:
         rest = text_norm
-        for mt in sorted(tech, key=lambda x: x.start, reverse=True):
-            rest = rest[:mt.start] + " " + rest[mt.end:]
-        if all(w in _FILLER for w in _WORD_RE.findall(rest)):
+        for match in sorted(technologies, key=lambda x: x.start, reverse=True):   # cắt từ cuối để vị trí không lệch
+            rest = rest[:match.start] + " " + rest[match.end:]
+        if all(word in _FILLER for word in _WORD_RE.findall(rest)):
             return "skill_only"
     return "text"
 
 
 def _level_alias(text, context: PrepContext, *, word: bool = False) -> int | None:
+    """Cấp bậc theo bảng `level_aliases` của cấu hình. `word=True`: tìm trong chuỗi thay vì so cả chuỗi."""
     aliases = context.settings.prep.level_aliases
     folded = normalize(str(text or "")).strip()
     if not word:
@@ -102,7 +115,7 @@ def _level_alias(text, context: PrepContext, *, word: bool = False) -> int | Non
 
 
 def read_jd_requirements(record: JdRecord, context: PrepContext) -> JdRecord:
-    raw, norm = record.raw_json, record.norm_json or {}
+    raw, normalized = record.raw_json, record.norm_json or {}
     items = []
     for line in raw.get("requirements") or []:
         text_raw = to_raw(line, keep_newlines=False)
@@ -113,20 +126,21 @@ def read_jd_requirements(record: JdRecord, context: PrepContext) -> JdRecord:
     record.requirement_items = items
 
     meta = record.meta
-    meta.location = norm.get("location") if raw.get("location") else None
-    meta.work_mode = norm.get("work_mode") or None
+    meta.location = normalized.get("location") if raw.get("location") else None
+    meta.work_mode = normalized.get("work_mode") or None
+    # số năm: trường riêng của JD được ưu tiên; thiếu thì đọc từ dòng yêu cầu loại "years"
     meta.min_years, meta.max_years = raw.get("min_years"), raw.get("max_years")
     if meta.min_years is None or meta.max_years is None:
-        for it in items:
-            if it.kind != "years":
+        for item in items:
+            if item.kind != "years":
                 continue
-            lo, hi = parse_years(it.text)
-            if meta.min_years is None and lo is not None:
-                meta.min_years = lo
-            if meta.max_years is None and hi is not None:
-                meta.max_years = hi
+            low, high = parse_years(item.text)
+            if meta.min_years is None and low is not None:
+                meta.min_years = low
+            if meta.max_years is None and high is not None:
+                meta.max_years = high
     level, role, _ = context.lookup.parse_title(raw.get("title"))
-    # M12 D-2: cap bac gui rieng truoc, chuc danh sau; alias ngoai KB (prep.level_aliases) cho ca hai
+    # cấp bậc: trường `level` gửi riêng được ưu tiên, sau đó mới tới chức danh; bảng level_aliases dùng cho cả hai
     explicit = _level_alias(raw.get("level"), context) if raw.get("level") else None
     if raw.get("level") and explicit is None:
         explicit, _ = context.lookup.split_title(raw["level"])
@@ -137,41 +151,41 @@ def read_jd_requirements(record: JdRecord, context: PrepContext) -> JdRecord:
     meta.level_rank = level
     meta.role_group = raw.get("role_group") or role
 
-    edu = normalize(raw.get("edu_required") or "") or None
-    if edu in ("none", "it_related", "any_degree"):
-        meta.edu_required = edu
+    education = normalize(raw.get("edu_required") or "") or None
+    if education in ("none", "it_related", "any_degree"):
+        meta.edu_required = education
     else:
-        degree_lines = [it.text for it in items if it.kind == "degree"]
+        degree_lines = [item.text for item in items if item.kind == "degree"]
         if degree_lines:
             meta.edu_required = "it_related" if any(_IT_MAJOR_RE.search(t) for t in degree_lines) else "any_degree"
-    _credentials(record, context, [it.text_raw for it in items])
+    _credentials(record, context, [item.text_raw for item in items])
     return record
 
 
-def _as_lines(v) -> list[str]:
-    if v is None:
+def _as_lines(value) -> list[str]:
+    if value is None:
         return []
-    return [str(x) for x in v] if isinstance(v, list) else [str(v)]
+    return [str(x) for x in value] if isinstance(value, list) else [str(value)]
 
 
 def _credentials(record: JdRecord, context: PrepContext, lines: list[str]) -> None:
-    """S09: truong uu tien, GPA toi thieu, ngoai ngu. Truong rieng cua JD duoc uu tien hon dong yeu cau."""
+    """Trường ưu tiên, GPA tối thiểu, ngoại ngữ. Trường riêng của JD được ưu tiên hơn dòng yêu cầu."""
     raw, meta = record.raw_json, record.meta
     if context.schools is not None:
-        # Phia JD khong mo rong truong sang nhom: "Bách khoa Hà Nội" chi la hust. Dong yeu cau tu do chi doc khi co tu
-        # ngu canh truong hoc ("Kinh nghiệm lĩnh vực bưu chính viễn thông" khong phai "ưu tiên PTIT").
+        # Phía JD không mở rộng trường sang nhóm: "Bách khoa Hà Nội" chỉ là hust. Dòng yêu cầu tự do chỉ được đọc khi có
+        # từ gợi ý trường học ("Kinh nghiệm lĩnh vực bưu chính viễn thông" không phải "ưu tiên PTIT").
         explicit = _as_lines(raw.get("school_required"))
         tags: list[str] = []
         for line in explicit or [x for x in lines if school_context(x)]:
-            if line.strip() in context.schools.names:          # gui thang ma truong / nhom, vd "hust"
+            if line.strip() in context.schools.names:          # gửi thẳng mã trường / nhóm, vd "hust"
                 tags.append(line.strip())
             tags += context.schools.tags(line, expand_groups=False)
         meta.school_tags = list(dict.fromkeys(tags)) or None
-        g = raw.get("gpa_min")
-        gpa = parse_gpa(g) if g not in (None, "") else next(
+        gpa_field = raw.get("gpa_min")
+        gpa = parse_gpa(gpa_field) if gpa_field not in (None, "") else next(
             (x for x in (gpa_requirement(line) for line in lines) if x), None)
         meta.gpa_min, meta.gpa_min_scale = gpa if gpa else (None, None)
     if context.language_tests is not None:
-        req = language_requirements(_as_lines(raw.get("language_required")) or
-                                    [line for line in lines if context.language_tests.scores(line)], context.language_tests)
-        meta.lang_req = req or None
+        explicit_languages = _as_lines(raw.get("language_required"))
+        language_lines = explicit_languages or [line for line in lines if context.language_tests.scores(line)]
+        meta.lang_req = language_requirements(language_lines, context.language_tests) or None

@@ -1,4 +1,4 @@
-"""B8. Kiem tra (canh bao HR, khong chan) va ghi mot giao dich (thiet ke 05 B8)."""
+"""Bước 9 của luồng JD: cảnh báo cho HR (không chặn) và ghi JD vào database trong một giao dịch."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from cvmatch.stage1_prepare_documents.save_helpers import halfvec, jsonb, log_in
 from cvmatch.stage1_prepare_documents.jd.jd_record import JdRecord, PrepContext
 
 
-# V-18: goi y cho recruiter (backend hien tren form dang tin), theo `code` on dinh
+# Gợi ý cho recruiter (backend hiện trên form đăng tin), theo mã cảnh báo cố định
 HINTS = {
     "no_required_skill": "Đánh dấu ít nhất 2–3 kỹ năng là bắt buộc để hệ thống lọc đúng ứng viên.",
     "no_responsibility": "Thêm 3–5 dòng trách nhiệm cụ thể (mỗi dòng một việc) để so khớp với kinh nghiệm ứng viên.",
@@ -19,10 +19,11 @@ HINTS = {
 
 
 def compute_warnings(record: JdRecord, context: PrepContext) -> list[dict]:
-    w = _warnings(record, context)
-    for x in w:
-        x.setdefault("hint", HINTS.get(x["code"]))
-    return w
+    """Các cảnh báo về chất lượng JD, kèm gợi ý sửa."""
+    warnings = _warnings(record, context)
+    for warning in warnings:
+        warning.setdefault("hint", HINTS.get(warning["code"]))
+    return warnings
 
 
 def _warnings(record: JdRecord, context: PrepContext) -> list[dict]:
@@ -45,11 +46,12 @@ def _warnings(record: JdRecord, context: PrepContext) -> list[dict]:
 
 
 def write_jd(db_connection: psycopg.Connection, record: JdRecord, *, duration_ms: int | None = None) -> None:
-    v = record.vectors
-    if v is None:
-        raise ValueError("JdRecord chua co vector (B7)")
+    vectors = record.vectors
+    if vectors is None:
+        raise ValueError("JdRecord chưa có vector (chưa qua bước 8)")
     key = (record.jd_id, record.version)
     with transaction(db_connection) as cur:
+        # phiên bản cũ của JD không còn là bản mới nhất
         cur.execute("UPDATE jd SET is_latest = false, updated_at = now() WHERE jd_id = %s AND is_latest",
                     (record.jd_id,))
         cur.execute(
@@ -57,7 +59,7 @@ def write_jd(db_connection: psycopg.Connection, record: JdRecord, *, duration_ms
             " ontology_version, pipeline_version, embed_model)"
             " VALUES (%s, %s, true, %s, %s, %s, %s, %s, %s, %s, %s)",
             (*key, record.status, jsonb(record.raw_json), jsonb(record.norm_json), record.query_text,
-             jsonb(record.warnings), record.ontology_version, record.pipeline_version, v["embed_model"]))
+             jsonb(record.warnings), record.ontology_version, record.pipeline_version, vectors["embed_model"]))
         m = record.meta
         cur.execute(
             "INSERT INTO jd_meta(jd_id, version, location, work_mode, min_years, max_years, level_rank,"
@@ -77,14 +79,15 @@ def write_jd(db_connection: psycopg.Connection, record: JdRecord, *, duration_ms
                     [(*key, r.idx, r.text, r.text_raw, r.context_text, r.is_generic)
                      for r in record.responsibilities], chunk=200)
         cur.execute("INSERT INTO jd_vector(jd_id, version, dense, embed_model) VALUES (%s, %s, %s, %s)",
-                    (*key, halfvec(v["dense"]), v["embed_model"]))
-        _write_v2(cur, record)
+                    (*key, halfvec(vectors["dense"]), vectors["embed_model"]))
+        _write_matching_tables(cur, record)
         upsert_unknown_skills(cur, record.unknown_skills, "jd")
         log_ingest(cur, "jd", record.jd_id, "ok", version=record.version,
                    flags=[w["code"] for w in record.warnings], duration_ms=duration_ms)
 
 
-def _write_v2(cur, record: JdRecord) -> None:
+def _write_matching_tables(cur, record: JdRecord) -> None:
+    """Các bảng dùng cho tìm ứng viên và chấm điểm: truy vấn, tiêu chí, kỹ năng theo nhóm, vector token."""
     key = (record.jd_id, record.version)
     insert_rows(cur, "jd_query", ("jd_id", "version", "target_groups", "query_text"),
                 [(*key, jsonb(record.target_groups), record.query_text_v2)])

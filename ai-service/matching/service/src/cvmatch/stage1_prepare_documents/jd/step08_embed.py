@@ -1,4 +1,10 @@
-"""B7 (phan vector). Embedding van ban truy van va tung trach nhiem cua JD, theo LO (thiet ke 05 B7)."""
+"""Bước 8 của luồng JD: tính vector (cần model bge-m3).
+
+- Một vector cho cả JD (từ `query_text_v2`), dùng ở nhánh semantic của bước tìm ứng viên.
+- Vector từng token cho chức danh và các tiêu chí được chấm bằng BERTScore, lưu sẵn cho bước chấm điểm.
+- Bỏ trách nhiệm gần như trùng nhau (BERTScore F1 giữa hai câu >= `criterion_dedup_f1`), giữ câu dài hơn.
+- JD chưa có nhóm nghề -> đoán bằng độ giống vector với tâm nhóm.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +18,7 @@ from cvmatch.shared.ai_models import Encoder
 from cvmatch.shared.bertscore.stored_tokens import encode_token_matrices, token_matrix_version, pack_tokens
 from cvmatch.stage1_prepare_documents.jd.jd_record import CriterionTokens, JdRecord
 from cvmatch.shared.bertscore.prepare_text import prepare_for_bertscore
+# loại tiêu chí được chấm bằng BERTScore (định nghĩa ở bước chấm điểm, dùng ở đây để biết tiêu chí nào cần vector)
 from cvmatch.stage3_score_and_rank.step2_bertscore import SCORED_TYPES
 
 
@@ -27,29 +34,34 @@ def embed_jd_records(records: list[JdRecord], encoder: Encoder, settings: Settin
 
 
 def role_fallback(records: list[JdRecord], encoder: Encoder, settings: Settings) -> int:
-    """M12 D-2 buoc 5: JD khong co nhom dich (alias + tu khoa truot) -> cosine bge-m3 (chuc danh + trach nhiem) voi
-    tam nhom nghe; JD lai nhan them nhom nhi trong `second_margin`. Cap nhat ca tieu chi `title_level`."""
+    """JD chưa có nhóm nghề (chức danh và từ khoá đều không ra) -> đoán bằng độ giống vector (chức danh + trách nhiệm)
+    với tâm các nhóm; JD lai nhận thêm nhóm thứ hai nếu sát nhóm thứ nhất. Cập nhật cả tiêu chí `title_level`."""
     from cvmatch.shared.knowledge_base.role_group_by_embedding import experience_text, load_centroids
 
-    cents = load_centroids(settings, encoder.key())
-    todo = [r for r in records if not r.target_groups] if cents is not None else []
+    centroids = load_centroids(settings, encoder.key())
+    todo = [r for r in records if not r.target_groups] if centroids is not None else []
     if not todo:
         return 0
     texts = [experience_text(r.raw_json.get("title"), [x.text_raw for x in r.responsibilities]) for r in todo]
-    n = 0
-    for record, row in zip(todo, cents.scores(encoder.encode(texts, max_tokens=512).dense)):
-        groups = [{"group": g, "conf": c} for g, c in cents.top(row, hybrid=True)]
+    assigned = 0
+    for record, similarity_row in zip(todo, centroids.scores(encoder.encode(texts, max_tokens=512).dense)):
+        groups = [{"group": group, "conf": confidence} for group, confidence in centroids.top(similarity_row,
+                                                                                               hybrid=True)]
         if groups:
             record.target_groups = groups
-            for c in record.criteria:
-                if c.type == "title_level":
-                    c.fields = {**c.fields, "target_groups": groups}
-            n += 1
-    return n
+            for criterion in record.criteria:
+                if criterion.type == "title_level":
+                    criterion.fields = {**criterion.fields, "target_groups": groups}
+            assigned += 1
+    return assigned
 
 
 def _f1(a: np.ndarray, b: np.ndarray) -> float:
-    """BERTScore tren token da chuan L2, khong IDF va khong rescale."""
+    """BERTScore F1 của hai câu từ ma trận vector token (đã chuẩn hoá độ dài 1).
+
+    Recall = trung bình theo hàng của cosine lớn nhất (mỗi token của a giống token nào của b nhất);
+    Precision = như vậy theo chiều ngược lại; F1 = trung bình điều hoà. Tính theo khối 512 hàng để đỡ tốn bộ nhớ.
+    """
     if not len(a) or not len(b):
         return 0.0
     recall_sum = 0.0
@@ -64,38 +76,42 @@ def _f1(a: np.ndarray, b: np.ndarray) -> float:
 
 def embed_criterion_tokens(records: list[JdRecord], encoder: Encoder, settings: Settings,
                            matcher: SkillMatcher | None) -> None:
-    bertscore_settings, v2 = settings.bertscore, settings.rerank.bertscore
-    rev = token_matrix_version(encoder, bertscore_settings.layer, v2.max_tokens, mask_numbers=bertscore_settings.mask_numbers,
-                    canonicalize=bertscore_settings.canonicalize_aliases)
+    bertscore_settings, rerank_bertscore = settings.bertscore, settings.rerank.bertscore
+    version = token_matrix_version(encoder, bertscore_settings.layer, rerank_bertscore.max_tokens,
+                                   mask_numbers=bertscore_settings.mask_numbers,
+                                   canonicalize=bertscore_settings.canonicalize_aliases)
     items = []
-    for i, record in enumerate(records):
-        for c in record.criteria:
-            if c.type in ("title_level", *SCORED_TYPES):
-                p = prepare_for_bertscore(c.text_raw, matcher, canonicalize_aliases=bertscore_settings.canonicalize_aliases,
-                            mask_numbers=bertscore_settings.mask_numbers)
-                items.append((f"{i}\x1f{c.criterion_id}", p.text))
-    by_record = defaultdict(lambda: defaultdict(list))
-    for part in encode_token_matrices(encoder, items, layer=bertscore_settings.layer, max_tokens=v2.max_tokens):
-        i, key = part.key.split("\x1f", 1)
-        by_record[int(i)][key].append(part)
+    for index, record in enumerate(records):
+        for criterion in record.criteria:
+            if criterion.type in ("title_level", *SCORED_TYPES):
+                prepared = prepare_for_bertscore(criterion.text_raw, matcher,
+                                                 canonicalize_aliases=bertscore_settings.canonicalize_aliases,
+                                                 mask_numbers=bertscore_settings.mask_numbers)
+                items.append((f"{index}\x1f{criterion.criterion_id}", prepared.text))
+    parts_by_record = defaultdict(lambda: defaultdict(list))
+    for part in encode_token_matrices(encoder, items, layer=bertscore_settings.layer,
+                                      max_tokens=rerank_bertscore.max_tokens):
+        index, key = part.key.split("\x1f", 1)
+        parts_by_record[int(index)][key].append(part)
     results = []
-    for i, record in enumerate(records):
-        parts = by_record[i]
+    for index, record in enumerate(records):
+        parts = parts_by_record[index]
         responsibilities = [c for c in record.criteria if c.type == "responsibility"]
+        # Bỏ trách nhiệm gần trùng: xét câu dài trước, câu sau giống câu đã giữ quá ngưỡng thì bỏ
         kept, removed = [], set()
-        for c in sorted(responsibilities, key=lambda c: -len(c.text_raw)):
-            mat = np.concatenate([p.emb.emb for p in parts[c.criterion_id]]).astype(np.float32)
-            if any(_f1(mat, other) >= v2.criterion_dedup_f1 for other in kept):
-                removed.add(c.criterion_id)
+        for criterion in sorted(responsibilities, key=lambda c: -len(c.text_raw)):
+            matrix = np.concatenate([p.emb.emb for p in parts[criterion.criterion_id]]).astype(np.float32)
+            if any(_f1(matrix, other) >= rerank_bertscore.criterion_dedup_f1 for other in kept):
+                removed.add(criterion.criterion_id)
             else:
-                kept.append(mat)
+                kept.append(matrix)
         criteria = [c for c in record.criteria if c.criterion_id not in removed]
         tokens = []
-        for c in criteria:
-            for part in parts.get(c.criterion_id, ()):
-                n, toks, blob = pack_tokens(part.emb)
-                tokens.append(CriterionTokens(criterion_id=c.criterion_id, part=part.part, n_tokens=n,
-                                              tokens_json=toks, emb=blob))
+        for criterion in criteria:
+            for part in parts.get(criterion.criterion_id, ()):
+                n_tokens, tokens_json, blob = pack_tokens(part.emb)
+                tokens.append(CriterionTokens(criterion_id=criterion.criterion_id, part=part.part, n_tokens=n_tokens,
+                                              tokens_json=tokens_json, emb=blob))
         results.append((criteria, tokens))
     for record, (criteria, tokens) in zip(records, results):
-        record.criteria, record.criterion_tokens, record.token_model_rev = criteria, tokens, rev
+        record.criteria, record.criterion_tokens, record.token_model_rev = criteria, tokens, version

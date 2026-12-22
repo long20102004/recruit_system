@@ -1,5 +1,5 @@
-"""Ma hoa bu ma tran token cho tieu chi JD thuoc `SCORED_TYPES` / chuc danh con thieu (rr-4.0 mo rong pham vi
-BERTScore sang cau ky nang va mien nghiep vu). Chi them dong thieu, khong doi tieu chi hay dong da co.
+"""Công cụ chạy tay: tính bù vector token cho tiêu chí JD còn thiếu (vd sau khi mở rộng các loại tiêu chí được chấm
+bằng BERTScore). Chỉ thêm dòng thiếu, không đổi tiêu chí hay dòng đã có.
 
     python -m cvmatch.stage1_prepare_documents.jd.fill_missing_tokens --db-url postgresql://.../cvmatch_rerank_v4
 """
@@ -20,9 +20,11 @@ from cvmatch.stage3_score_and_rank.step2_bertscore import SCORED_TYPES
 
 
 def backfill(db_connection, settings, encoder, matcher) -> int:
-    bertscore_settings, v2 = settings.bertscore, settings.rerank.bertscore
-    rev = token_matrix_version(encoder, bertscore_settings.layer, v2.max_tokens, mask_numbers=bertscore_settings.mask_numbers,
-                    canonicalize=bertscore_settings.canonicalize_aliases)
+    """Trả về số tiêu chí đã tính bù."""
+    bertscore_settings, rerank_bertscore = settings.bertscore, settings.rerank.bertscore
+    rev = token_matrix_version(encoder, bertscore_settings.layer, rerank_bertscore.max_tokens,
+                               mask_numbers=bertscore_settings.mask_numbers,
+                               canonicalize=bertscore_settings.canonicalize_aliases)
     rows = db_connection.execute("""
         SELECT c.jd_id, c.version, c.criterion_id, c.text_raw FROM jd_criterion c JOIN jd USING (jd_id, version)
         WHERE jd.is_latest AND c.type = ANY(%s)
@@ -33,7 +35,8 @@ def backfill(db_connection, settings, encoder, matcher) -> int:
               prepare_for_bertscore(r["text_raw"], matcher, canonicalize_aliases=bertscore_settings.canonicalize_aliases,
                       mask_numbers=bertscore_settings.mask_numbers).text) for r in rows]
     out = defaultdict(list)
-    for part in encode_token_matrices(encoder, items, layer=bertscore_settings.layer, max_tokens=v2.max_tokens):
+    for part in encode_token_matrices(encoder, items, layer=bertscore_settings.layer,
+                                      max_tokens=rerank_bertscore.max_tokens):
         jd_id, version, cid = part.key.split("\x1f")
         n, toks, blob = pack_tokens(part.emb)
         out[jd_id].append((jd_id, int(version), cid, part.part, rev, n, toks, blob))
@@ -45,15 +48,15 @@ def backfill(db_connection, settings, encoder, matcher) -> int:
 
 
 def main(argv=None) -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--db-url", default=None)
-    a = ap.parse_args(argv)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--db-url", default=None)
+    args = parser.parse_args(argv)
     settings = load_settings()
-    url = a.db_url or db_url()
+    url = args.db_url or db_url()
     with connect(url) as db_connection:
         kb_snapshot = load_snapshot_db(db_connection, settings.ontology_version)
         n = backfill(db_connection, settings, get_encoder(settings, fake=False), SkillMatcher(kb_snapshot))
-    print(f"{url.rsplit('/', 1)[-1]}: ma hoa bu {n} tieu chi")
+    print(f"{url.rsplit('/', 1)[-1]}: đã tính bù {n} tiêu chí")
 
 
 if __name__ == "__main__":

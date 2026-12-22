@@ -22,12 +22,12 @@ import yaml
 
 from cvmatch.shared.text_tools.vietnamese_diacritics import no_diacritics
 from cvmatch.shared.text_tools.normalize import _MONTHS_EN, normalize
-from cvmatch.stage1_prepare_documents.cv.step01_check_input import _fix_dates
+from cvmatch.stage1_prepare_documents.cv.step01_check_input import fix_dates
 from cvmatch.stage1_prepare_documents.cv.step04_normalize import free_texts
 from cvmatch.stage1_prepare_documents.cv.step07_split_bullets import n_words, split_description
 from cvmatch.stage1_prepare_documents.cv.step01_unwrap_input import adapt_cv
 from cvmatch.stage1_prepare_documents.cv.cv_input_schema import InvalidCV, validate_cv
-from cvmatch.stage1_prepare_documents.jd.jd_input_schema import InvalidJD, _as_list, adapt_jd, validate_jd
+from cvmatch.stage1_prepare_documents.jd.jd_input_schema import InvalidJD, as_list, adapt_jd, validate_jd
 
 # Nhan hien thi cua tung dong (thu tu = thu tu trong bao cao)
 CV_ROWS = {
@@ -111,7 +111,7 @@ def cv_stats(raw: Any, *, min_words: int, no_diac_threshold: float, tokenizer=No
             if isinstance(it, dict):
                 st.date_shapes.extend(date_shape(it[k]) for k in ("start", "end") if _filled(it.get(k)))
     flags: list[str] = []
-    _fix_dates(cv, flags, [])                                   # A1: sua ngay ve YYYY-MM
+    fix_dates(cv, flags, [])                                   # A1: sua ngay ve YYYY-MM
 
     exps = [e for e in cv.get("experiences") or [] if isinstance(e, dict)]
     projs = [p for p in cv.get("projects") or [] if isinstance(p, dict)]
@@ -151,11 +151,11 @@ def jd_stats(raw: Any) -> JdStats:
         validate_jd(adapted)
     except InvalidJD as e:
         return JdStats(valid=False, errors=e.errors)
-    skills = [s for s in _as_list(adapted.get("skills")) if s]
+    skills = [s for s in as_list(adapted.get("skills")) if s]
     dict_sk = [s for s in skills if isinstance(s, dict)]
     st = JdStats(valid=True)
     st.has = {
-        "jd_responsibilities": bool([r for r in _as_list(adapted.get("responsibilities")) if str(r).strip()]),
+        "jd_responsibilities": bool([r for r in as_list(adapted.get("responsibilities")) if str(r).strip()]),
         "jd_skills": bool(skills),
         # "kem required/importance": MOI ky nang dang object co truong do (thieu -> w_imp = 1, bat buoc)
         "jd_skill_required": bool(skills) and len(dict_sk) == len(skills) and all("required" in s for s in dict_sk),
