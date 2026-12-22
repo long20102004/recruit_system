@@ -1,8 +1,13 @@
-"""Tu dien cua matching v2: dong tu dau cau (chi de tach cau trach nhiem JD), the boi canh, mien nghiep vu, ky hieu
-cong nghe. Khong con lop / muc so huu de cham diem CV (plan F02).
+"""Các từ điển nhỏ dùng khi đọc CV / JD:
 
-Moi tu dien la mot file YAML trong `config/patterns/` (duong dan trong `retrieve` / `rerank`). So khop tren
-van ban da `normalize` (chu thuong, NFC), theo ranh gioi tu, ca dang co dau va bo dau - giong `PatternList`.
+- `ActionLexicon`: động từ đầu câu ("xây dựng", "thiết kế", "kiểm thử"...) xếp theo loại hành động. Chỉ dùng để tách
+  câu trách nhiệm trong JD, không dùng để chấm điểm CV.
+- `TagLexicon`: thẻ bối cảnh (môi trường production, startup...) và miền nghiệp vụ (ngân hàng, thương mại điện tử...).
+- `TechSymbols`: đổi tên công nghệ có ký hiệu thành một từ ("C++" -> "cplusplus") để tìm kiếm toàn văn của
+  PostgreSQL không cắt mất ký hiệu.
+
+Mỗi từ điển là một file YAML trong `config/patterns/`. So khớp trên văn bản đã `normalize`, khớp trọn từ, nhận cả
+dạng có dấu và không dấu.
 """
 
 from __future__ import annotations
@@ -15,19 +20,22 @@ import yaml
 
 from cvmatch.shared.text_tools.normalize import normalize, strip_diacritics
 
+# Các loại hành động (LEAD: dẫn dắt, DESIGN: thiết kế, BUILD: xây dựng, OPERATE: vận hành, TEST: kiểm thử,
+# ANALYZE: phân tích, SUPPORT: hỗ trợ)
 ACTIONS = ("LEAD", "DESIGN", "BUILD", "OPERATE", "TEST", "ANALYZE", "SUPPORT")
 
 
 def _read(path: str | Path) -> dict:
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, dict):
-        raise ValueError(f"{path}: noi dung YAML phai la mapping")
+        raise ValueError(f"{path}: nội dung YAML phải là mapping")
     return data
 
 
 def _forms(phrases: list[str]) -> list[str]:
-    out = {f for p in phrases for f in (normalize(p), strip_diacritics(normalize(p))) if f}
-    return sorted(out, key=lambda form: (-len(form), form))
+    """Mỗi cụm thành hai dạng (có dấu, không dấu), sắp cụm dài trước."""
+    forms = {form for p in phrases for form in (normalize(p), strip_diacritics(normalize(p))) if form}
+    return sorted(forms, key=lambda form: (-len(form), form))
 
 
 def _regex(phrases: list[str]) -> re.Pattern | None:
@@ -38,22 +46,24 @@ def _regex(phrases: list[str]) -> re.Pattern | None:
 
 
 class _MultiClass:
-    """Nhieu lop, moi lop mot danh sach cum. `find_all` tra ve (vi tri dau tien, lop) cua moi lop khop."""
+    """Nhiều nhóm, mỗi nhóm một danh sách cụm từ. Cho biết nhóm nào xuất hiện và xuất hiện sớm nhất ở đâu."""
 
     def __init__(self, classes: dict[str, list[str]]):
         self.res = {name: _regex(phrases) for name, phrases in classes.items()}
 
     def first_matches(self, text: str) -> dict[str, tuple[int, int]]:
-        t = normalize(text or "")
-        alt = strip_diacritics(t)
-        out: dict[str, tuple[int, int]] = {}
-        for name, rx in self.res.items():
-            if rx is None:
+        """{nhóm: (vị trí khớp đầu tiên, -độ dài cụm)}; cùng vị trí thì cụm dài hơn thắng."""
+        normalized = normalize(text or "")
+        without_diacritics = strip_diacritics(normalized)
+        result: dict[str, tuple[int, int]] = {}
+        for name, pattern in self.res.items():
+            if pattern is None:
                 continue
-            hits = [(m.start(), -len(m.group())) for s in (t, alt) if (m := rx.search(s))]
+            hits = [(m.start(), -len(m.group())) for form in (normalized, without_diacritics)
+                    if (m := pattern.search(form))]
             if hits:
-                out[name] = min(hits)
-        return out
+                result[name] = min(hits)
+        return result
 
     def first_positions(self, text: str) -> dict[str, int]:
         return {name: match[0] for name, match in self.first_matches(text).items()}
@@ -65,7 +75,7 @@ class ActionLexicon:
                  head_classes: dict[str, list[str]] | None = None):
         unknown = (set(classes) | set(head_classes or {})) - set(ACTIONS)
         if unknown or set(priority) != set(ACTIONS):
-            raise ValueError(f"action_lexicon: lop phai dung {ACTIONS} (thua {sorted(unknown)})")
+            raise ValueError(f"action_lexicon: các nhóm phải đúng {ACTIONS} (thừa {sorted(unknown)})")
         self.priority = priority
         self.window_words = window_words
         self.modifier = modifier
@@ -75,55 +85,58 @@ class ActionLexicon:
 
     @classmethod
     def from_file(cls, path: str | Path) -> "ActionLexicon":
-        d = _read(path)
-        return cls(d["classes"], d["priority"], int(d.get("window_words", 8)), d.get("modifier"),
-                   d.get("standalone"), d.get("head_classes"))
+        data = _read(path)
+        return cls(data["classes"], data["priority"], int(data.get("window_words", 8)), data.get("modifier"),
+                   data.get("standalone"), data.get("head_classes"))
 
     def classify(self, text: str) -> str:
-        """Lop hanh dong cua mot cau / gach: dau hieu xuat hien som nhat trong `window_words` tu dau; 'none' neu khong co."""
+        """Loại hành động của một câu: dấu hiệu xuất hiện sớm nhất trong `window_words` từ đầu câu; 'none' nếu không có.
+
+        classify("Xây dựng REST API cho hệ thống thanh toán") -> "BUILD"
+        """
         head = " ".join(normalize(text or "").split()[: self.window_words])
         if self.modifier and self._standalone.first_positions(head).get(self.modifier) == 0:
             return self.modifier
-        pos = self._mc.first_matches(head)
+        positions = self._mc.first_matches(head)
         for name, match in self._head.first_matches(head).items():
             if match[0] == 0:
-                pos[name] = min(pos.get(name, match), match)
-        if not pos:
+                positions[name] = min(positions.get(name, match), match)
+        if not positions:
             return "none"
-        # lop `modifier` (SUPPORT: "hỗ trợ", "tham gia") dung truoc dong tu cua lop khac chi muc so huu:
-        # "Hỗ trợ kiểm thử ..." -> TEST, khong phai SUPPORT
-        if self.modifier and len(pos) > 1:
-            pos.pop(self.modifier, None)
-        return min(pos, key=lambda c: (*pos[c], self.priority.index(c)))
+        # nhóm `modifier` (SUPPORT: "hỗ trợ", "tham gia") đứng trước động từ của nhóm khác chỉ là từ bổ nghĩa:
+        # "Hỗ trợ kiểm thử ..." -> TEST, không phải SUPPORT
+        if self.modifier and len(positions) > 1:
+            positions.pop(self.modifier, None)
+        return min(positions, key=lambda name: (*positions[name], self.priority.index(name)))
 
 
 class TagLexicon:
-    """The boi canh (env_tags.yaml: khoa `tags`) hoac mien nghiep vu (domains.yaml: khoa `domains`, `adjacent`)."""
+    """Thẻ bối cảnh (env_tags.yaml, khoá `tags`) hoặc miền nghiệp vụ (domains.yaml, khoá `domains` và `adjacent`)."""
 
     def __init__(self, tags: dict[str, list[str]], adjacent: list[list[str]] | None = None):
         self.names = list(tags)
         self._mc = _MultiClass(tags)
         self.adjacent = {frozenset(p) for p in (adjacent or [])}
-        for p in self.adjacent:
-            if not p <= set(self.names) or len(p) != 2:
-                raise ValueError(f"adjacent khong hop le: {sorted(p)}")
+        for pair in self.adjacent:
+            if not pair <= set(self.names) or len(pair) != 2:
+                raise ValueError(f"adjacent không hợp lệ: {sorted(pair)}")
 
     @classmethod
     def from_file(cls, path: str | Path, key: str) -> "TagLexicon":
-        d = _read(path)
-        return cls(d[key], d.get("adjacent"))
+        data = _read(path)
+        return cls(data[key], data.get("adjacent"))
 
     def find(self, text: str) -> list[str]:
-        """Moi the khop, theo vi tri xuat hien."""
-        pos = self._mc.first_positions(text)
-        return sorted(pos, key=lambda n: (pos[n], self.names.index(n)))
+        """Mọi thẻ khớp, theo thứ tự xuất hiện."""
+        positions = self._mc.first_positions(text)
+        return sorted(positions, key=lambda name: (positions[name], self.names.index(name)))
 
     def is_adjacent(self, a: str, b: str) -> bool:
         return frozenset((a, b)) in self.adjacent
 
 
 class TechSymbols:
-    """Doi ten cong nghe co ky hieu thanh mot token (C++ -> cplusplus) truoc khi dung tsvector."""
+    """Đổi tên công nghệ có ký hiệu thành một từ ("C++" -> "cplusplus") trước khi đưa vào tìm kiếm toàn văn."""
 
     def __init__(self, pairs: list[list[str]]):
         self.pairs = sorted(((normalize(a), b) for a, b in pairs), key=lambda p: len(p[0]), reverse=True)
@@ -135,25 +148,25 @@ class TechSymbols:
         return cls(_read(path)["symbols"])
 
     def apply(self, text: str) -> str:
-        t = normalize(text or "")
-        return self._re.sub(lambda m: self._map[m.group(0)], t)
+        return self._re.sub(lambda m: self._map[m.group(0)], normalize(text or ""))
 
 
 @dataclass(frozen=True)
-class LexiconsV2:
-    action: ActionLexicon       # chi ingest JD dung: nhan cau bat dau bang dong tu de tach / nhan trach nhiem
+class Lexicons:
+    """Gom các từ điển để truyền đi một lần."""
+
+    action: ActionLexicon       # chỉ dùng lúc nạp JD: nhận câu bắt đầu bằng động từ để tách trách nhiệm
     env: TagLexicon
     domains: TagLexicon
     symbols: TechSymbols
 
     @classmethod
-    def from_config(cls, settings) -> "LexiconsV2":
-        """`cfg`: AppConfig co `retrieve` va `rerank`."""
-        d = settings.config_dir
-        r = settings.rerank
+    def from_config(cls, settings) -> "Lexicons":
+        folder = settings.config_dir
+        rerank = settings.rerank
         return cls(
-            action=ActionLexicon.from_file(d / r.responsibility.action_lexicon_file),
-            env=TagLexicon.from_file(d / r.context.env_tags_file, "tags"),
-            domains=TagLexicon.from_file(d / r.context.domains_file, "domains"),
-            symbols=TechSymbols.from_file(d / settings.retrieve.skill.symbols_file),
+            action=ActionLexicon.from_file(folder / rerank.responsibility.action_lexicon_file),
+            env=TagLexicon.from_file(folder / rerank.context.env_tags_file, "tags"),
+            domains=TagLexicon.from_file(folder / rerank.context.domains_file, "domains"),
+            symbols=TechSymbols.from_file(folder / settings.retrieve.skill.symbols_file),
         )

@@ -1,7 +1,8 @@
-"""Phat hien CV tieng Viet go khong dau (thiet ke 04 A4, nguong `no_diacritics.threshold`).
+"""Phát hiện CV tiếng Việt gõ không dấu.
 
-BERTScore rat nhay voi dau (test T11, F05) nen CV go khong dau duoc gan co `no_diacritics`
-va Rerank coi la thieu du lieu phia CV thay vi cham diem thap.
+BERTScore rất nhạy với dấu: "thiết kế cơ sở dữ liệu" và "thiet ke co so du lieu" bị coi là khác nhau nhiều.
+Vì vậy CV gõ không dấu được gắn cờ `no_diacritics`, và bước chấm điểm coi là thiếu dữ liệu phía CV thay vì
+chấm điểm thấp (không phạt ứng viên chỉ vì cách gõ).
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from collections.abc import Iterable
 
 _SYLLABLE_RE = re.compile(r"[^\W\d_]+", re.UNICODE)
 
-# Tu chuc nang tieng Viet thuong gap, o dang KHONG dau: dung de nhan ra tieng Viet go khong dau.
+# Từ tiếng Việt thường gặp, viết KHÔNG dấu: dùng để nhận ra tiếng Việt gõ không dấu.
 _VN_NOACC = {
     "va", "cua", "cac", "trong", "nhung", "duoc", "khong", "nguoi", "lam", "viec", "cho", "voi",
     "mot", "nhieu", "phat", "trien", "kinh", "nghiem", "du", "an", "xay", "dung", "he", "thong",
@@ -21,7 +22,7 @@ _VN_NOACC = {
     "hieu", "biet", "tot", "nghiep", "dai", "hoc", "chuyen", "nganh", "lap", "trinh", "vien",
     "giam", "thoi", "gian", "bang", "tai", "da", "co", "la", "nay", "theo", "tu", "den",
 }
-# Tu chuc nang tieng Anh: de khong nham CV tieng Anh la "tieng Viet khong dau".
+# Từ tiếng Anh thường gặp: để không nhầm CV tiếng Anh là "tiếng Việt không dấu".
 _EN = {
     "the", "and", "of", "to", "in", "for", "with", "on", "a", "an", "is", "by", "using",
     "developed", "built", "designed", "implemented", "experience", "project", "team", "system",
@@ -36,39 +37,40 @@ def _has_diacritic(word: str) -> bool:
 
 
 def syllables(texts: Iterable[str]) -> list[str]:
-    out: list[str] = []
-    for t in texts:
-        if t:
-            out.extend(m.group(0).lower() for m in _SYLLABLE_RE.finditer(t))
-    return out
+    """Mọi âm tiết (chuỗi chữ cái liền nhau), chữ thường."""
+    result: list[str] = []
+    for text in texts:
+        if text:
+            result.extend(m.group(0).lower() for m in _SYLLABLE_RE.finditer(text))
+    return result
 
 
 def diacritic_ratio(texts: Iterable[str]) -> float:
-    """Ti le am tiet co dau tren tong am tiet (chu cai) cua cac o chu tu do."""
-    syl = syllables(texts)
-    if not syl:
+    """Tỉ lệ âm tiết có dấu trên tổng số âm tiết."""
+    all_syllables = syllables(texts)
+    if not all_syllables:
         return 0.0
-    return sum(_has_diacritic(w) for w in syl) / len(syl)
+    return sum(_has_diacritic(w) for w in all_syllables) / len(all_syllables)
 
 
 def is_vietnamese(texts: Iterable[str], *, min_syllables: int = 20) -> bool:
-    """CV viet tieng Viet (co dau hoac khong dau)?
+    """CV viết bằng tiếng Việt (có dấu hoặc không dấu)?
 
-    Co dau du nhieu -> tieng Viet. Neu gan nhu khong co dau: so tu chuc nang tieng Viet (dang
-    khong dau) phai nhieu hon tu chuc nang tieng Anh va chiem >= 15% am tiet.
+    Có từ 5% âm tiết có dấu -> tiếng Việt. Nếu gần như không có dấu: số từ tiếng Việt thường gặp (dạng không dấu)
+    phải nhiều hơn số từ tiếng Anh thường gặp và chiếm >= 15% số âm tiết.
     """
-    syl = syllables(texts)
-    if len(syl) < min_syllables:
+    all_syllables = syllables(texts)
+    if len(all_syllables) < min_syllables:
         return False
-    if sum(_has_diacritic(w) for w in syl) / len(syl) >= 0.05:
+    if sum(_has_diacritic(w) for w in all_syllables) / len(all_syllables) >= 0.05:
         return True
-    vn = sum(w in _VN_NOACC for w in syl)
-    en = sum(w in _EN for w in syl)
-    return vn > en and vn / len(syl) >= 0.15
+    vietnamese_words = sum(w in _VN_NOACC for w in all_syllables)
+    english_words = sum(w in _EN for w in all_syllables)
+    return vietnamese_words > english_words and vietnamese_words / len(all_syllables) >= 0.15
 
 
 def no_diacritics(texts: Iterable[str], threshold: float = 0.05, *, min_syllables: int = 20) -> bool:
-    """Co `no_diacritics`: CV tieng Viet ma ti le am tiet co dau < threshold."""
+    """Cờ `no_diacritics`: CV tiếng Việt mà tỉ lệ âm tiết có dấu < threshold (mặc định 5%)."""
     texts = list(texts)
     if not is_vietnamese(texts, min_syllables=min_syllables):
         return False

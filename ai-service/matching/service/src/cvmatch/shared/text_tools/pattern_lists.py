@@ -1,7 +1,8 @@
-"""Danh sach mau (thiet ke 04 A7, 05 B6, 08 muc 6): phu dinh, hoc tap, trach nhiem chung chung,
-chuoi dang ngo prompt injection. Moi file mot cum mot dong, `#` la chu thich.
+"""Danh sách cụm từ mẫu dùng để nhận diện: phủ định ("chưa từng"), học tập ("bài tập lớn"), trách nhiệm chung
+chung ("làm việc nhóm"), câu nghi chèn lệnh cho AI. Mỗi file trong `config/patterns/` ghi một cụm mỗi dòng,
+dòng bắt đầu bằng `#` là chú thích.
 
-So khop tren van ban da `normalize`, theo ranh gioi tu, ca dang co dau va khong dau.
+So khớp trên văn bản đã `normalize`, khớp trọn từ, nhận cả dạng có dấu và không dấu.
 """
 
 from __future__ import annotations
@@ -13,29 +14,30 @@ from cvmatch.shared.text_tools.normalize import normalize, strip_diacritics
 
 
 def read_pattern_file(path: str | Path) -> list[str]:
-    out = []
+    patterns = []
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if line and not line.startswith("#"):
-            out.append(normalize(line))
-    return out
+            patterns.append(normalize(line))
+    return patterns
 
 
 class PatternList:
     def __init__(self, patterns: list[str]):
         self.patterns = patterns
-        forms = sorted({f for p in patterns for f in (p, strip_diacritics(p))}, key=len, reverse=True)
+        # mỗi cụm có hai dạng: có dấu và không dấu; cụm dài đứng trước để được ưu tiên
+        forms = sorted({form for p in patterns for form in (p, strip_diacritics(p))}, key=len, reverse=True)
         self._re = (
             re.compile(r"(?<!\w)(?:" + "|".join(re.escape(f) for f in forms) + r")(?!\w)")
             if forms else None
         )
 
     def search(self, text: str) -> str | None:
-        """Tra ve cum mau khop dau tien (hoac None). `text` nen da chuan hoa."""
+        """Trả về cụm mẫu khớp đầu tiên, hoặc None."""
         if self._re is None or not text:
             return None
-        m = self._re.search(normalize(text))
-        return m.group(0) if m else None
+        match = self._re.search(normalize(text))
+        return match.group(0) if match else None
 
     def __contains__(self, text: str) -> bool:
         return self.search(text) is not None
@@ -51,8 +53,8 @@ class Patterns:
 
     @classmethod
     def from_config(cls, settings) -> "Patterns":
-        return cls(**{n: PatternList(read_pattern_file(settings.pattern_path(n)))
-                      for n in ("negation", "coursework", "generic_resp", "injection")})
+        return cls(**{name: PatternList(read_pattern_file(settings.pattern_path(name)))
+                      for name in ("negation", "coursework", "generic_resp", "injection")})
 
     def has_negation(self, text: str) -> bool:
         return text in self.negation
@@ -72,6 +74,8 @@ _REFERENTIAL_ROLE = re.compile(
 
 
 def refers_to_jd_role(text: str) -> bool:
-    """"N nam o vi tri tuong duong", "experience in a similar role": dong yeu cau tro ve chuc danh cua chinh JD,
-    khong ghi ten vai tro rieng."""
+    """Dòng yêu cầu chỉ nói "vị trí tương đương" mà không ghi tên vai trò, tức là trỏ về chức danh của chính JD.
+
+    Vd "2 năm ở vị trí tương đương", "experience in a similar role".
+    """
     return bool(_REFERENTIAL_ROLE.search(strip_diacritics(normalize(text or ""))))

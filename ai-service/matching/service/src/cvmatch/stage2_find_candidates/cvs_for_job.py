@@ -3,7 +3,7 @@
 from functools import partial
 from typing import Literal
 
-from cvmatch.shared.text_tools.word_lists import LexiconsV2
+from cvmatch.shared.text_tools.word_lists import Lexicons
 from cvmatch.stage2_find_candidates.find_candidates import QueryNotFound, _run
 from cvmatch.stage2_find_candidates import step2_branch_role as branch_role
 from cvmatch.stage2_find_candidates import step2_branch_skills as branch_skill
@@ -40,7 +40,7 @@ def retrieve_jd_to_cvs(conn_or_pool, settings, snapshot, jd_id, *, mode: Literal
                        rng=config.role.target_range)
 
         def skill(cur, scope, limit):
-            symbols = LexiconsV2.from_config(settings).symbols
+            symbols = Lexicons.from_config(settings).symbols
             return branch_skill.jd_to_cvs(cur, scope, limit, jd_key, snapshot, symbols, config.skill.evidence_level)
 
         unknown = set()

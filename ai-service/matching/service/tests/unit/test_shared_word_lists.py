@@ -3,7 +3,7 @@
 import pytest
 
 from cvmatch.shared.settings import load_settings
-from cvmatch.shared.text_tools.word_lists import LexiconsV2
+from cvmatch.shared.text_tools.word_lists import Lexicons
 
 
 @pytest.fixture(scope="module")
@@ -13,7 +13,7 @@ def settings():
 
 @pytest.fixture(scope="module")
 def lex(settings):
-    return LexiconsV2.from_config(settings)
+    return Lexicons.from_config(settings)
 
 
 def test_v2_config_loaded(settings):

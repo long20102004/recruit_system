@@ -8,7 +8,7 @@ from pathlib import Path
 from cvmatch.shared.settings import load_settings
 from cvmatch.shared.database import DEFAULT_DB_URL, connect
 from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
-from cvmatch.shared.text_tools.word_lists import LexiconsV2
+from cvmatch.shared.text_tools.word_lists import Lexicons
 from cvmatch.evaluation.confidence_interval import paired_bootstrap
 from cvmatch.stage2_find_candidates.find_candidates import retrieve_jd_to_cvs
 from cvmatch.stage2_find_candidates import step2_branch_role as branch_role
@@ -189,7 +189,7 @@ def collect(jd_sources, cv_sources, url=TRAIN_DB, kb_url=DEFAULT_DB_URL, config_
     settings = load_settings(config_dir)
     with connect(kb_url) as kb_conn:
         snapshot = load_snapshot_db(kb_conn, settings.ontology_version)
-    symbols = LexiconsV2.from_config(settings).symbols
+    symbols = Lexicons.from_config(settings).symbols
     config = settings.retrieve
     depth = config.modes.sourcing.L
     if depth < max(POOL_DEPTH, *CUTS):

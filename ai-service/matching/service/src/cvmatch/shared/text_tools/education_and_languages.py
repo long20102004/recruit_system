@@ -1,19 +1,19 @@
-"""Hoc van (truong, GPA) va ngoai ngu - doc tu CV va JD (S09, feature C2, C3, C4).
+"""Đọc học vấn (bậc học, trường, GPA, chứng chỉ) và ngoại ngữ từ CV và JD.
 
-Dung chung cho Luong A (CV) va Luong B (JD) de hai phia CUNG cach doc:
+Dùng chung cho cả CV và JD để hai phía được đọc CÙNG một cách:
 
-- Truong hoc: `schools.yaml` (ma truong + nhom, vd `hust` thuoc nhom `bach_khoa`). Van ban -> tap the (ma truong va
-  nhom cua no). JD ghi "Bách khoa" -> {bach_khoa}; CV ghi "ĐH Bách khoa Hà Nội" -> {hust, bach_khoa} -> khop.
-  JD ghi ten TRUONG thi chi truong do dat (phia JD khong mo rong sang nhom); dong yeu cau JD chi duoc doc truong khi
-  co tu ngu canh ("ưu tiên", "tốt nghiệp", "trường", ...).
-- GPA: quy ve [0, 1] = GPA thang 4 / 4. Thang 10 (va 100) doi sang thang 4 theo moc xep loai cua quy che dao tao
-  (TB 5,0 = 2,0 · Kha 7,0 = 2,5 · Gioi 8,0 = 3,2 · Xuat sac 9,0 = 3,6), khong chia tuyen tinh. Khong ghi thang ->
-  doan: <= 4 la thang 4, <= 10 la thang 10, <= 100 la thang 100. Xep loai ("loại Khá", "Giỏi", "Very good") -> can
-  duoi cua loai do tren thang 4, `scale = 0` (hien thi lai bang ten loai).
-- Ngoai ngu: diem tung ky thi (TOEIC, IELTS, TOEFL, JLPT, ...) quy ve MOT thang chung theo khung CEFR
-  (A1 = 1 ... C2 = 6), noi suy tuyen tinh giua cac moc trong `language_tests.yaml`. Nho vay JD can "TOEIC 550"
-  (B1 = 3,0) thi CV co "IELTS 6.0" (~4,3) van dat. JD ghi lua chon giua NHIEU ngon ngu ("TOEIC 600 hoặc tiếng Nhật
-  N3") -> cac yeu cau cung nhom `alt`, dat mot trong so do la du.
+- Trường học: bảng `schools.yaml` (mã trường + nhóm, vd `hust` thuộc nhóm `bach_khoa`). Văn bản -> tập thẻ (mã
+  trường và nhóm của nó). JD ghi "Bách khoa" -> {bach_khoa}; CV ghi "ĐH Bách khoa Hà Nội" -> {hust, bach_khoa} -> khớp.
+  JD ghi tên một TRƯỜNG cụ thể thì chỉ trường đó đạt (phía JD không mở rộng sang nhóm). Dòng yêu cầu JD chỉ được đọc
+  tên trường khi có từ gợi ý ("ưu tiên", "tốt nghiệp", "trường"...).
+- GPA: quy về khoảng [0, 1] = GPA thang 4 chia 4. Thang 10 (và 100) đổi sang thang 4 theo mốc xếp loại của quy chế
+  đào tạo (Trung bình 5,0 = 2,0 · Khá 7,0 = 2,5 · Giỏi 8,0 = 3,2 · Xuất sắc 9,0 = 3,6), không chia tỉ lệ thẳng.
+  Không ghi thang thì đoán: <= 4 là thang 4, <= 10 là thang 10, <= 100 là thang 100. Chỉ ghi xếp loại ("loại Khá",
+  "Very good") -> lấy mức thấp nhất của loại đó trên thang 4, ghi `scale = 0` (hiển thị lại bằng tên loại).
+- Ngoại ngữ: điểm từng kỳ thi (TOEIC, IELTS, TOEFL, JLPT...) quy về MỘT thang chung theo khung CEFR (A1 = 1 ... C2 = 6),
+  nội suy giữa các mốc trong `language_tests.yaml`. Nhờ vậy JD cần "TOEIC 550" (B1 = 3,0) thì CV có "IELTS 6.0" (~4,3)
+  vẫn đạt. JD cho chọn giữa NHIỀU ngôn ngữ ("TOEIC 600 hoặc tiếng Nhật N3") -> các yêu cầu cùng nhóm `alt`, đạt một
+  trong số đó là đủ.
 """
 
 from __future__ import annotations
@@ -26,9 +26,11 @@ import yaml
 
 from cvmatch.shared.text_tools.normalize import nfc, normalize, strip_diacritics
 
+# Cấp CEFR viết tắt: "b2", "c 1"... -> (chữ, số)
 _CEFR_RE = re.compile(r"(?<![a-z0-9])([abc])\s?([12])(?![a-z0-9])")
-_CEFR_BASE = {"a": 1, "b": 3, "c": 5}
+_CEFR_BASE = {"a": 1, "b": 3, "c": 5}     # A1 = 1, A2 = 2, B1 = 3, B2 = 4, C1 = 5, C2 = 6
 _NUM_RE = r"(\d+(?:[.,]\d+)?)"
+# Bậc học -> mẫu nhận diện (trên văn bản đã bỏ dấu)
 _DEGREES = {
     "phd": r"tien si|ph\.?d\.?|doctorate|doctor(?: of\b|$)",
     "master": r"thac si|master(?:['’]s)?",
@@ -39,26 +41,29 @@ IT_MAJOR = re.compile(r"\b(?:cntt|it|cong nghe thong tin|khoa hoc may tinh|k[yĩ
                       r"information technology|computer science|software engineering)\b")
 _BUSINESS_MAJOR = re.compile(r"\b(?:business administration|quan tri kinh doanh)\b")
 CERT_WORD = r"chung chi|certifications?|certificates?"
+# Từ thừa ở đầu / cuối tên chứng chỉ
 _CERT_PREFIX = re.compile(rf"^(?:(?:uu tien|co|hold|have|must|valid|current|an?|the|{CERT_WORD})\s+)+")
 _CERT_SUFFIX = re.compile(rf"(?:\s+(?:{CERT_WORD}|accepted|required|preferred))+$")
+# Tên viết tắt -> tên đầy đủ
 _CERT_ALIAS = {"aws saa": "aws solutions architect associate", "aws certified solutions architect associate":
                "aws solutions architect associate"}
 
 
 def degree_level(text: str | None) -> str | None:
+    """Bậc học ghi trong văn bản: "Cử nhân CNTT" -> "bachelor"; không thấy -> None."""
     folded = strip_diacritics(normalize(text)).rstrip(".")
-    return next((level for level, pat in _DEGREES.items() if re.search(rf"\b(?:{pat})\b", folded)), None)
+    return next((level for level, pattern in _DEGREES.items() if re.search(rf"\b(?:{pattern})\b", folded)), None)
 
 
-# Loai co so dao tao doc tu TEN TRUONG khi CV khong ghi bac hoc ("Information Technology — PTIT"): moi truong dai hoc /
-# hoc vien deu co mot trong cac tu nay trong ten, khong can danh sach truong.
+# Bậc học suy từ TÊN TRƯỜNG khi CV không ghi bậc ("Information Technology — PTIT"): tên mọi trường đại học / học viện
+# đều có một trong các từ này, nên không cần danh sách trường.
 _UNIVERSITY = re.compile(r"\b(?:dai hoc|truong dh|hoc vien|university|universite|institute|polytechnic university|"
                          r"academy)\b|^dh\b")
 _COLLEGE = re.compile(r"\b(?:cao dang|college|polytechnic)\b")
 
 
 def school_level(school: str | None) -> str | None:
-    """Bac hoc suy tu ten truong: dai hoc / hoc vien -> bachelor; cao dang -> college; khong ro -> None."""
+    """Bậc học suy từ tên trường: đại học / học viện -> bachelor; cao đẳng -> college; không rõ -> None."""
     if not school or not str(school).strip():
         return None
     folded = strip_diacritics(normalize(str(school)))
@@ -68,6 +73,10 @@ def school_level(school: str | None) -> str | None:
 
 
 def certificate_name(text: str) -> str:
+    """Tên chứng chỉ gọn để so: bỏ dấu, bỏ từ thừa ("chứng chỉ", "ưu tiên", "required"), đổi tên viết tắt.
+
+    certificate_name("Ưu tiên chứng chỉ AWS SAA") -> "aws solutions architect associate"
+    """
     name = strip_diacritics(normalize(text)).strip(" .,:;-")
     name = " ".join(re.sub(r"[:;,‐‑–—-]", " ", name).split())
     name = _CERT_SUFFIX.sub("", _CERT_PREFIX.sub("", name))
@@ -75,6 +84,7 @@ def certificate_name(text: str) -> str:
 
 
 def education_major_group(major: str, lookup) -> str | None:
+    """Nhóm ngành: "it" (CNTT), "related", "other" hoặc None nếu không rõ."""
     folded = strip_diacritics(normalize(major))
     if IT_MAJOR.search(folded):
         return "it"
@@ -82,33 +92,37 @@ def education_major_group(major: str, lookup) -> str | None:
 
 
 def fold(s: str | None) -> str:
-    """So khop alias: NFC, chu thuong, bo dau, moi ky tu khong phai chu / so -> mot khoang trang."""
+    """Dạng gọn để so khớp: chữ thường, bỏ dấu, mọi ký tự không phải chữ / số thành một khoảng trắng.
+
+    Có thêm khoảng trắng ở hai đầu để tìm " từ " là khớp trọn từ: fold("ĐH Bách khoa!") -> " dh bach khoa ".
+    """
     if not s:
         return ""
-    t = re.sub(r"[^a-z0-9.,+]+", " ", strip_diacritics(nfc(str(s)).lower()))
-    t = re.sub(r"(?<!\d)[.,]|[.,](?!\d)", " ", t)          # giu dau thap phan "6.5", bo dau cau
-    return " " + re.sub(r"\s+", " ", t).strip() + " "
+    text = re.sub(r"[^a-z0-9.,+]+", " ", strip_diacritics(nfc(str(s)).lower()))
+    text = re.sub(r"(?<!\d)[.,]|[.,](?!\d)", " ", text)      # giữ dấu thập phân "6.5", bỏ dấu câu
+    return " " + re.sub(r"\s+", " ", text).strip() + " "
 
 
-def _num(s: str) -> float:
-    return float(s.replace(",", "."))
+def _num(text: str) -> float:
+    """ "6,5" hoặc "6.5" -> 6.5"""
+    return float(text.replace(",", "."))
 
 
-# --------------------------------------------------------------------------- truong hoc
+# --------------------------------------------------------------------------- trường học
 
 
 @dataclass(frozen=True)
 class _Alias:
-    folded: str            # da fold, co khoang trang hai dau de so khop ca tu
-    tag: str               # ma truong hoac ma nhom
+    folded: str            # tên đã fold (có khoảng trắng hai đầu để khớp trọn từ)
+    tag: str               # mã trường hoặc mã nhóm
     is_school: bool
 
 
 @dataclass
 class SchoolCatalog:
-    names: dict[str, str]                    # ma truong / nhom -> ten hien thi
-    groups_of: dict[str, list[str]]          # ma truong -> cac nhom
-    aliases: list[_Alias]                    # truong truoc nhom, dai truoc ngan
+    names: dict[str, str]                    # mã trường / nhóm -> tên hiển thị
+    groups_of: dict[str, list[str]]          # mã trường -> các nhóm của nó
+    aliases: list[_Alias]                    # tên trường trước tên nhóm, tên dài trước tên ngắn
 
     @classmethod
     def from_file(cls, path: str | Path) -> "SchoolCatalog":
@@ -117,44 +131,46 @@ class SchoolCatalog:
         names: dict[str, str] = {}
         groups_of: dict[str, list[str]] = {}
         aliases: list[_Alias] = []
-        for gid, g in (data.get("groups") or {}).items():
-            names[gid] = g["name"]
-            aliases += [_Alias(fold(a), gid, False) for a in g.get("aliases") or []]
-        for sid, s in (data.get("schools") or {}).items():
-            names[sid] = s["name"]
-            groups_of[sid] = list(s.get("groups") or [])
-            for g in groups_of[sid]:
-                if g not in names:
-                    raise ValueError(f"{path}: truong {sid} thuoc nhom {g} chua khai bao")
-            aliases += [_Alias(fold(a), sid, True) for a in [s["name"], *(s.get("aliases") or [])]]
+        for group_id, group in (data.get("groups") or {}).items():
+            names[group_id] = group["name"]
+            aliases += [_Alias(fold(a), group_id, False) for a in group.get("aliases") or []]
+        for school_id, school in (data.get("schools") or {}).items():
+            names[school_id] = school["name"]
+            groups_of[school_id] = list(school.get("groups") or [])
+            for group_id in groups_of[school_id]:
+                if group_id not in names:
+                    raise ValueError(f"{path}: trường {school_id} thuộc nhóm {group_id} chưa khai báo")
+            aliases += [_Alias(fold(a), school_id, True) for a in [school["name"], *(school.get("aliases") or [])]]
         aliases.sort(key=lambda a: (not a.is_school, -len(a.folded)))
         return cls(names, groups_of, aliases)
 
     def tags(self, text: str | None, expand_groups: bool = True) -> list[str]:
-        """Van ban -> the truong (ma truong + nhom cua no; chi nhom khi van ban khong noi ro truong nao).
+        """Văn bản -> thẻ trường (mã trường + nhóm của nó; chỉ có nhóm khi văn bản không nói rõ trường nào).
 
-        `expand_groups=False` (phia JD): khong them nhom cua truong - JD "ưu tiên Bách khoa Hà Nội" chi la `hust`,
-        CV Bach khoa TP.HCM khong dat. Phia CV giu mac dinh de JD ghi ten nhom van khop.
+        `expand_groups=False` (phía JD): không thêm nhóm của trường. JD "ưu tiên Bách khoa Hà Nội" chỉ là `hust`, CV
+        Bách khoa TP.HCM không đạt. Phía CV giữ mặc định để JD ghi tên nhóm ("Bách khoa") vẫn khớp.
 
-        Alias cap truong duoc xet truoc: "Đại học Bách khoa Hà Nội" -> `hust` (+ `bach_khoa`), alias nhom
-        "đại học bách khoa" nam chong len doan da khop nen bi bo qua."""
-        t = fold(text)
-        if not t.strip():
+        Tên trường được xét trước: "Đại học Bách khoa Hà Nội" -> `hust` (+ `bach_khoa`); tên nhóm "đại học bách khoa"
+        nằm chồng lên đoạn đã khớp nên bị bỏ qua.
+        """
+        folded = fold(text)
+        if not folded.strip():
             return []
-        taken: list[tuple[int, int]] = []
-        out: list[str] = []
-        for a in self.aliases:
-            start = 0
-            while (i := t.find(a.folded, start)) >= 0:
-                j = i + len(a.folded)
-                start = i + 1
-                if any(i < b and a0 < j - 1 for a0, b in taken):    # chong len doan da khop (bo khoang trang bien)
+        taken: list[tuple[int, int]] = []        # các đoạn đã khớp (đầu, cuối)
+        tags: list[str] = []
+        for alias in self.aliases:
+            search_from = 0
+            while (start := folded.find(alias.folded, search_from)) >= 0:
+                end = start + len(alias.folded)
+                search_from = start + 1
+                # chồng lên đoạn đã khớp (không tính khoảng trắng ở hai đầu) -> bỏ
+                if any(start < taken_end and taken_start < end - 1 for taken_start, taken_end in taken):
                     continue
-                taken.append((i + 1, j - 1))
-                for tag in [a.tag, *(self.groups_of.get(a.tag, []) if expand_groups else [])]:
-                    if tag not in out:
-                        out.append(tag)
-        return out
+                taken.append((start + 1, end - 1))
+                for tag in [alias.tag, *(self.groups_of.get(alias.tag, []) if expand_groups else [])]:
+                    if tag not in tags:
+                        tags.append(tag)
+        return tags
 
     def name(self, tag: str) -> str:
         return self.names.get(tag, tag)
@@ -165,7 +181,7 @@ _SCHOOL_CTX_RE = re.compile(r" (?:uu tien|tot nghiep|sinh vien|cuu sinh vien|tru
 
 
 def school_context(text: str | None) -> bool:
-    """Dong yeu cau JD co noi ve truong hoc khong ("Kinh nghiệm lĩnh vực bưu chính viễn thông" -> khong)."""
+    """Dòng yêu cầu JD có nói về trường học không ("Kinh nghiệm lĩnh vực bưu chính viễn thông" -> không)."""
     return bool(_SCHOOL_CTX_RE.search(fold(text)))
 
 
@@ -175,35 +191,39 @@ def school_context(text: str | None) -> bool:
 _GPA_WORD_RE = re.compile(r"\b(?:gpa|cpa|diem trung binh(?: tich luy)?|diem tb|dtb)\b")
 
 
-# Thang 10 -> thang 4 theo moc xep loai (quy che dao tao dai hoc; TB kha 6,0 nam giua TB va Kha).
+# Thang 10 -> thang 4 theo mốc xếp loại của quy chế đào tạo đại học; giữa hai mốc thì nội suy.
+# Vd 7,5/10 nằm giữa (7,0 -> 2,5) và (8,0 -> 3,2) -> 2,85/4.
 _TEN_TO_FOUR = ((0.0, 0.0), (5.0, 2.0), (7.0, 2.5), (8.0, 3.2), (9.0, 3.6), (10.0, 4.0))
 _FOUR_TO_TEN = tuple((y, x) for x, y in _TEN_TO_FOUR)
-# Xep loai -> can duoi tren thang 4.
+# Xếp loại -> mức thấp nhất trên thang 4.
 _GRADES = {"xuat sac": 3.6, "excellent": 3.6, "gioi": 3.2, "very good": 3.2, "kha": 2.5, "good": 2.5,
            "trung binh kha": 2.25, "fairly good": 2.25, "average good": 2.25, "trung binh": 2.0, "average": 2.0}
 _GRADE_NAMES = ((3.6, "Xuất sắc"), (3.2, "Giỏi"), (2.5, "Khá"), (2.25, "Trung bình khá"), (2.0, "Trung bình"))
 _GRADE_RE = re.compile(rf"(?<![a-z])({'|'.join(sorted(_GRADES, key=len, reverse=True))})(?![a-z])")
-# Van ban tu do: chi doc xep loai co tu dan ("loại Khá", "bằng Giỏi") - tranh "tiếng Anh khá".
+# Câu văn tự do: chỉ đọc xếp loại có từ dẫn ("loại Khá", "bằng Giỏi"), để không nhầm "tiếng Anh khá".
 _GRADE_CTX_RE = re.compile(r"(?<![a-z])(?:xep loai|loai|bang|hang)\s*:?\s*(xuat sac|trung binh kha|trung binh|gioi|kha)"
                            r"(?![a-z])")
 
 
-def _interp(pts, x: float) -> float:
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+def _interp(points, x: float) -> float:
+    """Nội suy tuyến tính: tìm đoạn [x0, x1] chứa x trong bảng mốc, lấy giá trị nằm giữa y0 và y1 theo tỉ lệ."""
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
         if x0 <= x <= x1:
             return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
-    return pts[-1][1] if x > pts[-1][0] else pts[0][1]
+    return points[-1][1] if x > points[-1][0] else points[0][1]
 
 
-def _to_frac(v: float, scale: float) -> float:
+def _to_frac(value: float, scale: float) -> float:
+    """GPA trên thang `scale` -> khoảng [0, 1]."""
     if scale == 10.0:
-        return _interp(_TEN_TO_FOUR, v) / 4.0
+        return _interp(_TEN_TO_FOUR, value) / 4.0
     if scale == 100.0:
-        return _interp(_TEN_TO_FOUR, v / 10.0) / 4.0
-    return v / scale
+        return _interp(_TEN_TO_FOUR, value / 10.0) / 4.0
+    return value / scale
 
 
 def _from_frac(frac: float, scale: float) -> float:
+    """Ngược lại với `_to_frac`."""
     if scale == 10.0:
         return _interp(_FOUR_TO_TEN, frac * 4.0)
     if scale == 100.0:
@@ -211,44 +231,49 @@ def _from_frac(frac: float, scale: float) -> float:
     return frac * scale
 
 
-def _grade(m: re.Match | None) -> tuple[float, float] | None:
-    return (round(_GRADES[m.group(1)] / 4.0, 4), 0.0) if m else None
+def _grade(match: re.Match | None) -> tuple[float, float] | None:
+    return (round(_GRADES[match.group(1)] / 4.0, 4), 0.0) if match else None
 
 
 def gpa_from_text(text: str | None) -> tuple[float, float] | None:
-    """Van ban tu do (mo ta hoc van CV, dong yeu cau JD): 'Tốt nghiệp loại Giỏi' -> (0.8, 0)."""
+    """Câu văn tự do (mô tả học vấn CV, dòng yêu cầu JD): 'Tốt nghiệp loại Giỏi' -> (0.8, 0)."""
     return _grade(_GRADE_CTX_RE.search(strip_diacritics(nfc(text or "").lower())))
 
 
 def parse_gpa(value) -> tuple[float, float] | None:
-    """'3.2/4' -> (0.8, 4); '8,5' -> (0.85, 10); 3.6 -> (0.9, 4); 'Giỏi' -> (0.8, 0). Khong doc duoc -> None."""
+    """Đọc GPA -> (giá trị trong [0, 1], thang). Không đọc được -> None.
+
+    '3.2/4' -> (0.8, 4); '8,5' -> (0.85, 10); 3.6 -> (0.9, 4); 'Giỏi' -> (0.8, 0).
+    """
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        v, scale = float(value), None
+        number, scale = float(value), None
     else:
-        m = re.search(rf"{_NUM_RE}\s*(?:/|tren|trên|out of)\s*{_NUM_RE}", str(value), re.I)
-        if m:
-            v, scale = _num(m.group(1)), _num(m.group(2))
+        match = re.search(rf"{_NUM_RE}\s*(?:/|tren|trên|out of)\s*{_NUM_RE}", str(value), re.I)   # "3.2/4"
+        if match:
+            number, scale = _num(match.group(1)), _num(match.group(2))
         else:
-            m = re.search(_NUM_RE, str(value))
-            if not m:
+            match = re.search(_NUM_RE, str(value))
+            if not match:      # không có số -> thử đọc xếp loại
                 return _grade(_GRADE_RE.search(strip_diacritics(nfc(str(value)).lower())))
-            v, scale = _num(m.group(1)), None
-    if scale is None:
-        scale = 4.0 if v <= 4.0 else 10.0 if v <= 10.0 else 100.0 if v <= 100.0 else None
-    if not scale or scale <= 0 or not 0 <= v <= scale:
+            number, scale = _num(match.group(1)), None
+    if scale is None:          # không ghi thang -> đoán theo độ lớn
+        scale = 4.0 if number <= 4.0 else 10.0 if number <= 10.0 else 100.0 if number <= 100.0 else None
+    if not scale or scale <= 0 or not 0 <= number <= scale:
         return None
-    return round(_to_frac(v, scale), 4), scale
+    return round(_to_frac(number, scale), 4), scale
 
 
 def gpa_requirement(text: str) -> tuple[float, float] | None:
-    """Dong yeu cau JD: 'GPA từ 3.0/4 trở lên' -> (0.75, 4); 'Tốt nghiệp loại Khá trở lên' -> (0.625, 0).
-    Dong khong nhac GPA / xep loai -> None."""
-    t = strip_diacritics(nfc(text).lower())
-    m = _GPA_WORD_RE.search(t)
-    if m and (g := parse_gpa(t[m.end(): m.end() + 40])):
-        return g
+    """Dòng yêu cầu JD: 'GPA từ 3.0/4 trở lên' -> (0.75, 4); 'Tốt nghiệp loại Khá trở lên' -> (0.625, 0).
+
+    Dòng không nhắc GPA / xếp loại -> None.
+    """
+    folded = strip_diacritics(nfc(text).lower())
+    match = _GPA_WORD_RE.search(folded)
+    if match and (gpa := parse_gpa(folded[match.end(): match.end() + 40])):   # đọc 40 ký tự sau chữ "GPA"
+        return gpa
     return gpa_from_text(text)
 
 
@@ -257,14 +282,14 @@ def format_gpa(frac: float | None, scale: float | None) -> str | None:
     if frac is None or scale is None:
         return None
     if scale == 0:
-        v4 = frac * 4.0 + 1e-6
-        return "loại " + next((n for g, n in _GRADE_NAMES if v4 >= g), _GRADE_NAMES[-1][1])
-    v = _from_frac(frac, scale)
-    s = (f"{v:.2f}".rstrip("0").rstrip(".") if scale <= 10 else f"{v:.0f}").replace(".", ",")
-    return f"{s}/{scale:g}"
+        four_scale = frac * 4.0 + 1e-6      # + 1e-6 để 3.2 không bị làm tròn thành 3.1999 rồi rơi xuống loại dưới
+        return "loại " + next((name for minimum, name in _GRADE_NAMES if four_scale >= minimum), _GRADE_NAMES[-1][1])
+    value = _from_frac(frac, scale)
+    text = (f"{value:.2f}".rstrip("0").rstrip(".") if scale <= 10 else f"{value:.0f}").replace(".", ",")
+    return f"{text}/{scale:g}"
 
 
-# --------------------------------------------------------------------------- ngoai ngu
+# --------------------------------------------------------------------------- ngoại ngữ
 
 
 @dataclass(frozen=True)
@@ -273,7 +298,7 @@ class LangScore:
     test: str           # toeic | ielts | ... | cefr
     score: float
     cefr: float         # thang chung A1 = 1 ... C2 = 6
-    text: str           # cach ghi de hien thi, vd "TOEIC 550"
+    text: str           # cách ghi để hiển thị, vd "TOEIC 550"
 
 
 @dataclass(frozen=True)
@@ -282,17 +307,17 @@ class _Test:
     label: str
     lang: str
     pattern: re.Pattern
-    lo: float
-    hi: float
-    anchors: tuple[tuple[float, float], ...]
-    bare: re.Pattern | None = None     # cach ghi khong ten ky thi ("N2", "bậc 4"): chi doc khi dong noi ro ngon ngu
-    alias: re.Pattern | None = None    # ten ky thi - de tim vi tri nhac den ngon ngu (lua chon "hoặc")
+    lo: float                          # điểm thấp nhất có thể của kỳ thi
+    hi: float                          # điểm cao nhất có thể
+    anchors: tuple[tuple[float, float], ...]   # các mốc (điểm kỳ thi, mức CEFR)
+    bare: re.Pattern | None = None     # cách ghi không tên kỳ thi ("N2", "bậc 4"): chỉ đọc khi dòng nói rõ ngôn ngữ
+    alias: re.Pattern | None = None    # tên kỳ thi, để tìm vị trí nhắc tới ngôn ngữ (cho lựa chọn "hoặc")
 
 
 @dataclass
 class LanguageTests:
     tests: list[_Test]
-    lang_words: dict[str, list[str]]          # ma ngon ngu -> tu chi ngon ngu da fold ("tieng anh", "english")
+    lang_words: dict[str, list[str]]          # mã ngôn ngữ -> từ chỉ ngôn ngữ đã fold ("tieng anh", "english")
     lang_names: dict[str, str] = field(default_factory=dict)
 
     @classmethod
@@ -300,67 +325,80 @@ class LanguageTests:
         with Path(path).open(encoding="utf-8") as f:
             data = yaml.safe_load(f) or {}
         tests = []
-        for key, t in (data.get("tests") or {}).items():
-            alias = "|".join(re.escape(fold(a).strip()) for a in t["aliases"])
-            num = t.get("number", r"\d+(?:[.,]\d+)?")
-            # "toeic 550", "toeic tu 550 tro len", "ielts >= 6.0", "jlpt n2", "550 toeic", "toeic 2023: 750" (bo nam)
-            pat = re.compile(rf"(?<![a-z0-9])(?:{alias})(?:\s+(?:[a-z]+\s+){{0,3}}?)?\s*"
-                             rf"(?:(?:19|20)\d\d\s+(?:[a-z]+\s+){{0,2}})?({num})(?![0-9])"
-                             rf"|(?<![0-9.,])({num})\s+(?:diem\s+)?(?:{alias})(?![a-z0-9])")
-            anchors = tuple(sorted((float(x), float(y)) for x, y in t["anchors"]))
-            lo, hi = (float(x) for x in t["range"])
-            bare = re.compile(rf"(?<![a-z0-9]){t['bare']}(?![a-z0-9])") if t.get("bare") else None
-            tests.append(_Test(key, t.get("label", key.upper()), t["language"], pat, lo, hi, anchors, bare,
+        for key, test in (data.get("tests") or {}).items():
+            alias = "|".join(re.escape(fold(a).strip()) for a in test["aliases"])
+            number = test.get("number", r"\d+(?:[.,]\d+)?")
+            # Đọc được: "toeic 550", "toeic từ 550 trở lên", "ielts >= 6.0", "jlpt n2", "550 toeic",
+            # "toeic 2023: 750" (bỏ qua số năm thi)
+            pattern = re.compile(rf"(?<![a-z0-9])(?:{alias})(?:\s+(?:[a-z]+\s+){{0,3}}?)?\s*"
+                                 rf"(?:(?:19|20)\d\d\s+(?:[a-z]+\s+){{0,2}})?({number})(?![0-9])"
+                                 rf"|(?<![0-9.,])({number})\s+(?:diem\s+)?(?:{alias})(?![a-z0-9])")
+            anchors = tuple(sorted((float(x), float(y)) for x, y in test["anchors"]))
+            lo, hi = (float(x) for x in test["range"])
+            bare = re.compile(rf"(?<![a-z0-9]){test['bare']}(?![a-z0-9])") if test.get("bare") else None
+            tests.append(_Test(key, test.get("label", key.upper()), test["language"], pattern, lo, hi, anchors, bare,
                                re.compile(rf"(?<![a-z0-9])(?:{alias})(?![a-z])")))
-        words = {k: [fold(w).strip() for w in v["words"]] for k, v in (data.get("languages") or {}).items()}
-        names = {k: v.get("name", k) for k, v in (data.get("languages") or {}).items()}
+        languages = data.get("languages") or {}
+        words = {lang: [fold(w).strip() for w in info["words"]] for lang, info in languages.items()}
+        names = {lang: info.get("name", lang) for lang, info in languages.items()}
         return cls(tests, words, names)
 
     @staticmethod
-    def _to_cefr(t: _Test, v: float) -> float:
-        pts = ((t.lo, 0.0), *t.anchors, (t.hi, 6.0)) if t.anchors[0][1] < t.anchors[-1][1] else \
-            ((t.lo, 6.0), *t.anchors, (t.hi, 0.0))
-        pts = tuple(sorted(set(pts)))
-        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-            if x0 <= v <= x1:
-                return round(y0 + (y1 - y0) * (v - x0) / (x1 - x0), 4) if x1 > x0 else y1
-        return pts[-1][1] if v > pts[-1][0] else pts[0][1]
+    def _to_cefr(test: _Test, value: float) -> float:
+        """Điểm kỳ thi -> thang CEFR bằng nội suy giữa các mốc.
+
+        Kỳ thi có điểm càng thấp càng giỏi (vd JLPT: N1 giỏi hơn N5) có mốc giảm dần -> đặt hai đầu ngược lại.
+        """
+        points = ((test.lo, 0.0), *test.anchors, (test.hi, 6.0)) if test.anchors[0][1] < test.anchors[-1][1] else \
+            ((test.lo, 6.0), *test.anchors, (test.hi, 0.0))
+        points = tuple(sorted(set(points)))
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            if x0 <= value <= x1:
+                return round(y0 + (y1 - y0) * (value - x0) / (x1 - x0), 4) if x1 > x0 else y1
+        return points[-1][1] if value > points[-1][0] else points[0][1]
 
     def langs_in(self, text_folded: str) -> list[str]:
-        return [k for k, ws in self.lang_words.items() if any(f" {w} " in text_folded for w in ws)]
+        """Các ngôn ngữ được nhắc tên trong văn bản."""
+        return [lang for lang, words in self.lang_words.items() if any(f" {w} " in text_folded for w in words)]
 
     def mentions(self, text_folded: str) -> list[tuple[int, str]]:
-        """Vi tri nhac den ngon ngu (tu chi ngon ngu hoac ten ky thi) trong van ban da fold, theo thu tu."""
-        out = [(m.start(), k) for k, ws in self.lang_words.items() for w in ws
-               for m in re.finditer(re.escape(f" {w} "), text_folded)]
-        out += [(m.start(), t.lang) for t in self.tests if t.alias for m in t.alias.finditer(text_folded)]
-        return sorted(out)
+        """Các vị trí nhắc tới ngôn ngữ (từ chỉ ngôn ngữ hoặc tên kỳ thi), theo thứ tự trong văn bản."""
+        positions = [(m.start(), lang) for lang, words in self.lang_words.items() for w in words
+                     for m in re.finditer(re.escape(f" {w} "), text_folded)]
+        positions += [(m.start(), test.lang) for test in self.tests if test.alias
+                      for m in test.alias.finditer(text_folded)]
+        return sorted(positions)
 
     def scores(self, text: str | None, lang_hint: str | None = None) -> list[LangScore]:
-        """Moi diem ngoai ngu doc duoc trong van ban. `lang_hint`: ngon ngu cua dong (vd truong `language` cua CV)
-        - can cho cach ghi CEFR tron ("B2"); khong co thi lay tu chi ngon ngu trong chinh van ban."""
-        t = fold(text)
-        if not t.strip():
+        """Mọi điểm ngoại ngữ đọc được trong văn bản.
+
+        `lang_hint`: ngôn ngữ của dòng (vd trường `language` của CV), cần cho cách ghi CEFR trơn ("B2"); không có thì
+        lấy từ chỉ ngôn ngữ trong chính văn bản.
+        """
+        folded = fold(text)
+        if not folded.strip():
             return []
-        out: list[LangScore] = []
-        langs = [lang_hint] if lang_hint else self.langs_in(t)
+        results: list[LangScore] = []
+        langs = [lang_hint] if lang_hint else self.langs_in(folded)
         for test in self.tests:
-            hits = [m.group(1) or m.group(2) for m in test.pattern.finditer(t)]
+            hits = [m.group(1) or m.group(2) for m in test.pattern.finditer(folded)]
             if not hits and test.bare is not None and test.lang in langs:
-                hits = [m.group(1) for m in test.bare.finditer(t)]
+                hits = [m.group(1) for m in test.bare.finditer(folded)]
             for raw in hits:
-                v = _num(raw)
-                if not test.lo <= v <= test.hi:
+                value = _num(raw)
+                if not test.lo <= value <= test.hi:       # điểm ngoài thang của kỳ thi -> đọc nhầm, bỏ
                     continue
                 label = test.label.format(raw) if "{}" in test.label else f"{test.label} {raw}"
-                out.append(LangScore(test.lang, test.key, v, self._to_cefr(test, v), label))
-        if len(langs) == 1:
-            for m in _CEFR_RE.finditer(t):
-                level = _CEFR_BASE[m.group(1)] + int(m.group(2)) - 1
-                out.append(LangScore(langs[0], "cefr", float(level), float(level), (m.group(1) + m.group(2)).upper()))
-        return out
+                results.append(LangScore(test.lang, test.key, value, self._to_cefr(test, value), label))
+        if len(langs) == 1:   # "B2" chỉ có nghĩa khi biết là ngôn ngữ nào
+            for match in _CEFR_RE.finditer(folded):
+                level = _CEFR_BASE[match.group(1)] + int(match.group(2)) - 1
+                results.append(LangScore(langs[0], "cefr", float(level), float(level),
+                                         (match.group(1) + match.group(2)).upper()))
+        return results
 
     def lang_of(self, text: str | None) -> str | None:
+        """Ngôn ngữ duy nhất được nhắc tên trong văn bản; không có hoặc nhiều hơn một -> None."""
         langs = self.langs_in(fold(text))
         return langs[0] if len(langs) == 1 else None
 
@@ -372,65 +410,75 @@ _OR_RE = re.compile(r" (?:hoac|or|hay) ")
 
 
 def _alt_links(line: str, tests: LanguageTests) -> list[tuple[str, str]]:
-    """Cap ngon ngu thay the nhau tren mot dong: ngon ngu nhac CUOI truoc "hoặc" khac ngon ngu nhac DAU sau no.
-    "TOEIC 600 hoặc tiếng Nhật N3" -> (en, ja); "TOEIC 550 hoặc IELTS 5.0, tiếng Nhật N3 là lợi thế" -> khong."""
-    t = fold(line)
-    ms = tests.mentions(t)
-    out = []
-    for m in _OR_RE.finditer(t):
-        left = [lang for pos, lang in ms if pos <= m.start()]
-        right = [lang for pos, lang in ms if pos >= m.end() - 1]
+    """Các cặp ngôn ngữ thay thế nhau trên một dòng: ngôn ngữ nhắc CUỐI trước "hoặc" khác ngôn ngữ nhắc ĐẦU sau nó.
+
+    "TOEIC 600 hoặc tiếng Nhật N3" -> [(en, ja)]; "TOEIC 550 hoặc IELTS 5.0, tiếng Nhật N3 là lợi thế" -> [] (cùng en).
+    """
+    folded = fold(line)
+    mentions = tests.mentions(folded)
+    pairs = []
+    for match in _OR_RE.finditer(folded):
+        left = [lang for position, lang in mentions if position <= match.start()]
+        right = [lang for position, lang in mentions if position >= match.end() - 1]
         if left and right and left[-1] != right[0]:
-            out.append((left[-1], right[0]))
-    return out
+            pairs.append((left[-1], right[0]))
+    return pairs
 
 
 def language_requirements(lines: list[str], tests: LanguageTests) -> list[dict]:
-    """Dong yeu cau JD -> [{lang, cefr, text[, alt]}], moi ngon ngu mot muc. Nhieu cach dat cung ngon ngu
-    ("TOEIC 550 hoặc IELTS 5.0") -> lay muc THAP nhat trong cac lua chon. Lua chon giua cac ngon ngu ("TOEIC 600 hoặc
-    tiếng Nhật N3") -> cac muc mang cung `alt` (so nhom); C4 lay muc tot nhat trong nhom."""
-    best: dict[str, LangScore] = {}
-    groups: list[set[str]] = []
+    """Các dòng yêu cầu JD -> [{lang, cefr, text[, alt]}], mỗi ngôn ngữ một mục.
+
+    Nhiều cách đạt cùng ngôn ngữ ("TOEIC 550 hoặc IELTS 5.0") -> lấy mức THẤP nhất trong các lựa chọn.
+    Chọn giữa các ngôn ngữ ("TOEIC 600 hoặc tiếng Nhật N3") -> các mục mang cùng số nhóm `alt`; đạt một là đủ.
+    """
+    lowest_by_lang: dict[str, LangScore] = {}
+    groups: list[set[str]] = []        # các nhóm ngôn ngữ thay thế nhau
     for line in lines:
-        for s in tests.scores(line):
-            if s.lang not in best or s.cefr < best[s.lang].cefr:
-                best[s.lang] = s
-        for a, b in _alt_links(line, tests):
-            merged, rest = {a, b}, []
-            for g in groups:
-                if g & merged:
-                    merged |= g
+        for score in tests.scores(line):
+            if score.lang not in lowest_by_lang or score.cefr < lowest_by_lang[score.lang].cefr:
+                lowest_by_lang[score.lang] = score
+        for lang_a, lang_b in _alt_links(line, tests):
+            # gộp nhóm: cặp mới dính tới nhóm cũ thì nhập chung
+            merged, others = {lang_a, lang_b}, []
+            for group in groups:
+                if group & merged:
+                    merged |= group
                 else:
-                    rest.append(g)
-            groups = [*rest, merged]
-    groups = [g for g in (g & set(best) for g in groups) if len(g) > 1]
-    out = []
-    for s in best.values():
-        d = {"lang": s.lang, "cefr": s.cefr, "text": s.text}
-        k = next((i for i, g in enumerate(groups) if s.lang in g), None)
-        if k is not None:
-            d["alt"] = k
-        out.append(d)
-    return out
+                    others.append(group)
+            groups = [*others, merged]
+    groups = [group for group in (g & set(lowest_by_lang) for g in groups) if len(group) > 1]
+    requirements = []
+    for score in lowest_by_lang.values():
+        item = {"lang": score.lang, "cefr": score.cefr, "text": score.text}
+        group_number = next((i for i, group in enumerate(groups) if score.lang in group), None)
+        if group_number is not None:
+            item["alt"] = group_number
+        requirements.append(item)
+    return requirements
 
 
 def cv_language_scores(cv: dict, tests: LanguageTests) -> list[LangScore]:
-    """CV: `languages[{language, note}]` (hoac chuoi) + `certificates[]`. Bo trung (cung ky thi, cung diem)."""
-    out: list[LangScore] = []
+    """Điểm ngoại ngữ của CV, đọc từ `languages` ({language, note} hoặc chuỗi) và `certificates`.
+
+    Bỏ bản trùng (cùng ngôn ngữ, cùng kỳ thi, cùng điểm).
+    """
+    found: list[LangScore] = []
     for item in cv.get("languages") or []:
         if isinstance(item, dict):
             lang_text = item.get("language") or item.get("name") or ""
             rest = " ".join(str(v) for k, v in item.items() if k not in ("language", "name") and v)
-            hint = tests.lang_of(lang_text)
-            out += tests.scores(f"{lang_text} {rest}", hint)
+            found += tests.scores(f"{lang_text} {rest}", tests.lang_of(lang_text))
         elif isinstance(item, str):
-            out += tests.scores(item)
-    for c in cv.get("certificates") or []:
-        text = " ".join(str(v) for v in c.values() if v) if isinstance(c, dict) else str(c)
-        out += [s for s in tests.scores(text) if s.test != "cefr" or tests.lang_of(text)]
-    seen, uniq = set(), []
-    for s in out:
-        if (s.lang, s.test, s.score) not in seen:
-            seen.add((s.lang, s.test, s.score))
-            uniq.append(s)
-    return uniq
+            found += tests.scores(item)
+    for certificate in cv.get("certificates") or []:
+        if isinstance(certificate, dict):
+            text = " ".join(str(v) for v in certificate.values() if v)
+        else:
+            text = str(certificate)
+        found += [score for score in tests.scores(text) if score.test != "cefr" or tests.lang_of(text)]
+    seen, unique = set(), []
+    for score in found:
+        if (score.lang, score.test, score.score) not in seen:
+            seen.add((score.lang, score.test, score.score))
+            unique.append(score)
+    return unique

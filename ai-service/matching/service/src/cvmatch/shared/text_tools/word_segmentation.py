@@ -1,7 +1,10 @@
-"""Tach tu tieng Viet (A9, B7) sau mot interface de doi cong cu duoc (diem mo 10).
+"""Tách từ tiếng Việt: "thiết kế cơ sở dữ liệu" -> ["thiết_kế", "cơ_sở", "dữ_liệu"] (từ ghép nối bằng "_").
 
-Cong cu tach tu hay cat sai ten cong nghe (pyvi: `c++` -> `c + +`, `node.js` -> `node . js`),
-nen token duoc bao ve duoc thay bang placeholder chi gom chu cai truoc khi tach va tra lai sau.
+Tiếng Việt viết cách từng âm tiết nên cần công cụ (pyvi) để biết âm tiết nào ghép thành một từ.
+
+Vấn đề: công cụ tách từ hay cắt sai tên công nghệ (pyvi: `c++` -> `c + +`, `node.js` -> `node . js`).
+Cách xử lý: trước khi tách, thay mỗi tên cần bảo vệ bằng một chuỗi chỉ gồm chữ cái (vd "zzptokazz") mà pyvi giữ
+nguyên; tách xong thì đổi ngược lại.
 """
 
 from __future__ import annotations
@@ -13,73 +16,72 @@ from typing import Protocol
 
 class Segmenter(Protocol):
     def segment(self, text: str) -> list[str]:
-        """Van ban (da chuan hoa) -> danh sach token; tu ghep noi bang '_'."""
+        """Văn bản (đã chuẩn hoá) -> danh sách từ; từ ghép nối bằng '_'."""
         ...
 
 
-def _alpha_code(i: int) -> str:
-    s = ""
-    i += 1
-    while i:
-        i, r = divmod(i - 1, 26)
-        s = chr(97 + r) + s
-    return s
+def _alpha_code(index: int) -> str:
+    """Đánh số bằng chữ cái: 0 -> "a", 25 -> "z", 26 -> "aa"... (để chuỗi thay thế không chứa chữ số)."""
+    code = ""
+    index += 1
+    while index:
+        index, remainder = divmod(index - 1, 26)
+        code = chr(97 + remainder) + code
+    return code
 
 
 class _Protector:
-    """Thay token bao ve bang placeholder `zzptok<abc>zz` (pyvi giu nguyen chuoi chu cai)."""
+    """Thay tên cần bảo vệ bằng chuỗi thay thế `zzptok<abc>zz` (pyvi giữ nguyên chuỗi chỉ có chữ cái)."""
 
     def __init__(self, protected: Iterable[str]):
-        toks = sorted({t for t in protected if t}, key=len, reverse=True)
-        self._tokens = toks
-        self._ph = {t: f"zzptok{_alpha_code(i)}zz" for i, t in enumerate(toks)}
-        self._back = {v: k for k, v in self._ph.items()}
+        tokens = sorted({t for t in protected if t}, key=len, reverse=True)   # tên dài thay trước
+        self._tokens = tokens
+        self._placeholder = {t: f"zzptok{_alpha_code(i)}zz" for i, t in enumerate(tokens)}
+        self._back = {v: k for k, v in self._placeholder.items()}
         self._re = (
-            re.compile(r"(?<!\w)(" + "|".join(re.escape(t) for t in toks) + r")(?![\w+#])")
-            if toks else None
+            re.compile(r"(?<!\w)(" + "|".join(re.escape(t) for t in tokens) + r")(?![\w+#])")
+            if tokens else None
         )
 
     def protect(self, text: str) -> str:
         if self._re is None:
             return text
-        return self._re.sub(lambda m: f" {self._ph[m.group(1)]} ", text)
+        return self._re.sub(lambda m: f" {self._placeholder[m.group(1)]} ", text)
 
     def restore(self, token: str) -> str:
         return self._back.get(token, token)
 
 
 class WhitespaceSegmenter:
-    """Tach theo khoang trang + tach dau cau ra rieng; khong ghep tu. Dung cho test / du phong."""
+    """Tách theo khoảng trắng và tách dấu câu ra riêng; không ghép từ. Dùng cho test / dự phòng."""
 
     _TOKEN_RE = re.compile(r"\w+|[^\w\s]")
 
     def __init__(self, protected: Iterable[str] = ()):
-        self._p = _Protector(protected)
+        self._protector = _Protector(protected)
 
     def segment(self, text: str) -> list[str]:
-        out = []
-        for tok in self._TOKEN_RE.findall(self._p.protect(text)):
-            out.append(self._p.restore(tok))
-        return out
+        return [self._protector.restore(token) for token in self._TOKEN_RE.findall(self._protector.protect(text))]
 
 
 class PyViSegmenter:
-    """Tach tu bang pyvi (CRF). Giu nguyen token bao ve."""
+    """Tách từ bằng pyvi. Giữ nguyên các tên được bảo vệ."""
 
     def __init__(self, protected: Iterable[str] = ()):
-        from pyvi import ViTokenizer  # import tre: thu vien nang
+        from pyvi import ViTokenizer  # import khi cần: thư viện nặng
 
-        self._tok = ViTokenizer
-        self._p = _Protector(protected)
+        self._tokenizer = ViTokenizer
+        self._protector = _Protector(protected)
 
     def segment(self, text: str) -> list[str]:
         if not text.strip():
             return []
-        out: list[str] = []
+        words: list[str] = []
         for line in text.split("\n"):
             if line.strip():
-                out.extend(self._p.restore(t) for t in self._tok.tokenize(self._p.protect(line)).split())
-        return out
+                tokenized = self._tokenizer.tokenize(self._protector.protect(line))
+                words.extend(self._protector.restore(token) for token in tokenized.split())
+        return words
 
 
 def make_segmenter(name: str, protected: Iterable[str] = ()) -> Segmenter:
@@ -87,4 +89,4 @@ def make_segmenter(name: str, protected: Iterable[str] = ()) -> Segmenter:
         return PyViSegmenter(protected)
     if name == "whitespace":
         return WhitespaceSegmenter(protected)
-    raise ValueError(f"segmenter chua ho tro: {name}")
+    raise ValueError(f"chưa hỗ trợ công cụ tách từ: {name}")
