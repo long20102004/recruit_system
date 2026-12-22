@@ -1,5 +1,15 @@
-"""Hop nhat ba nhanh bang RRF va mo rong Semantic khi thieu ung vien. CV dong diem trong mot nhanh nhan hang
-trung binh cua khoi (retrieve-2.1); `rank_<nhanh>` luu hang thi dau (so nguyen)."""
+"""Bước 2.3: gộp 3 danh sách của 3 nhánh bằng RRF (Reciprocal Rank Fusion).
+
+    điểm RRF của một CV = tổng qua các nhánh có CV đó của: trọng số / (k + thứ hạng trong nhánh)      (k = 60)
+
+Ví dụ: CV đứng hạng 1 nhánh Role, hạng 3 nhánh Skill, không có trong nhánh Semantic:
+    1/(60+1) + 1/(60+3) = 0,0164 + 0,0159 = 0,0323
+RRF chỉ dùng THỨ HẠNG, không dùng điểm, nên không cần quy đổi điểm của 3 nhánh về cùng thang. CV xuất hiện ở nhiều
+nhánh được cộng dồn nên lên trên.
+
+Nhiều CV bằng điểm trong một nhánh: cả khối nhận thứ hạng trung bình (vd 3 CV đồng hạng 2, 3, 4 -> mỗi CV hạng 3),
+để thứ tự mã CV trong khối không ảnh hưởng tới RRF. Cột `rank_<nhánh>` vẫn lưu hạng kiểu thi đấu (số nguyên).
+"""
 
 from fractions import Fraction
 
@@ -7,9 +17,10 @@ BRANCHES = ("role", "skill", "sem")
 
 
 def tie_ranks(rows):
-    """M12 D-2 buoc 4: (hang thi dau, hang trung binh cua khoi dong diem) cho tung dong theo thu tu nhanh tra ve.
+    """(hạng kiểu thi đấu, hạng trung bình của khối bằng điểm) cho từng dòng, theo thứ tự nhánh trả về.
 
-    Dong diem = cung `score` va cung khoa pha hoa co nghia `tie` (neu nhanh co); thu tu ID trong khoi khong lot vao RRF.
+    Bằng điểm = cùng `score` và cùng khoá phá hoà `tie` (nếu nhánh có). Dùng Fraction (phân số chính xác) để
+    hạng trung bình như 2,5 không bị sai số.
     """
     out, start = [], 0
     rows = list(rows)
@@ -24,7 +35,8 @@ def tie_ranks(rows):
 
 
 def fuse(branches, limit, *, k=60, weights=(1, 1, 1)):
-    entries = {}
+    """Gộp các nhánh -> `limit` ứng viên đầu, xếp theo RRF giảm dần, bằng nhau thì theo hạng tốt nhất rồi theo mã."""
+    entries = {}            # mã CV -> {nhánh: (hạng, điểm, hạng trung bình)}
     for branch in BRANCHES:
         rows = branches.get(branch, ())
         for row, (rank, mean_rank) in zip(rows, tie_ranks(rows)):
@@ -48,6 +60,7 @@ def fuse(branches, limit, *, k=60, weights=(1, 1, 1)):
 
 
 def fuse_with_backfill(branches, limit, n_pool, fill_semantic, *, k=60, weights=(1, 1, 1)):
+    """Gộp; nếu còn thiếu ứng viên so với `limit` thì lấy thêm từ nhánh Semantic rồi gộp lại."""
     candidates = fuse(branches, limit, k=k, weights=weights)
     if len(candidates) < min(limit, n_pool):
         candidates = fuse({**branches, "sem": fill_semantic()}, limit, k=k, weights=weights)
@@ -55,6 +68,7 @@ def fuse_with_backfill(branches, limit, n_pool, fill_semantic, *, k=60, weights=
 
 
 def append_unscored(candidates, eligible_ids):
+    """Thêm vào cuối các CV qua điều kiện loại cứng nhưng không nhánh nào tìm thấy (không có điểm RRF)."""
     scored = {row["item_id"] for row in candidates}
     for item_id in sorted(set(map(str, eligible_ids)) - scored):
         candidates.append({

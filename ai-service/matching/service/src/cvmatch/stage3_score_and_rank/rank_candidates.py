@@ -24,7 +24,7 @@ from cvmatch.stage3_score_and_rank.step5_ranker_model import Contributions, Rank
 from cvmatch.stage3_score_and_rank.step3_responsibility_status import SpanMeta, responsibility_status
 from cvmatch.stage3_score_and_rank.feature_list import Model
 from cvmatch.stage3_score_and_rank.step6_final_score import Scored, order, score
-from cvmatch.stage2_find_candidates.find_candidates import RetrieveResultV2, retrieve_cv_to_jds, retrieve_jd_to_cvs
+from cvmatch.stage2_find_candidates.find_candidates import RetrievalResult, retrieve_cv_to_jds, retrieve_jd_to_cvs
 
 _LOG = logging.getLogger(__name__)
 _BERT_WORKERS = ThreadPoolExecutor(max_workers=2, thread_name_prefix="rerank-bert")
@@ -52,7 +52,7 @@ class RerankResult:
     timings: dict[str, float]
     results: list[PairResult]
     top: list[PairResult]
-    retrieval: RetrieveResultV2 | None
+    retrieval: RetrievalResult | None
     criteria: dict
 
 

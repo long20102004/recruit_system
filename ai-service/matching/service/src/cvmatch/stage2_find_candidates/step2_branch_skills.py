@@ -1,4 +1,16 @@
-"""Do phu trung binh cua cac nhom AND, moi nhom lay bang chung OR cao nhat."""
+"""Bước 2.2, nhánh Skill: xếp CV theo mức phủ các nhóm kỹ năng BẮT BUỘC của JD.
+
+    điểm = trung bình qua các nhóm bắt buộc của: bằng chứng tốt nhất trong nhóm
+
+Mỗi nhóm là "A hoặc B" (đạt một là đủ) nên lấy bằng chứng CAO NHẤT trong nhóm; các nhóm với nhau là "và" nên lấy
+trung bình. Mức bằng chứng (bảng `cv_skill_evidence` tính sẵn ở bước 1): 1,0 dùng trong công việc · 0,8 có kỹ năng con
+dùng trong công việc (JD cần Spring, CV có Spring Boot) · 0,6 chỉ liệt kê.
+
+Ví dụ: JD cần {Java}, {MySQL hoặc PostgreSQL}, {Docker}; CV dùng Java trong công việc, liệt kê PostgreSQL, không có
+Docker -> (1,0 + 0,6 + 0) / 3 = 0,53.
+
+Kỹ năng không có trong KB (`raw_term`) được tìm bằng tìm kiếm toàn văn của PostgreSQL trên chữ của CV.
+"""
 
 from collections.abc import Iterable
 
@@ -6,11 +18,13 @@ from psycopg.types.json import Jsonb
 
 
 def coverage(groups: Iterable[Iterable[float]]) -> float:
+    """Bản Python của công thức điểm (dùng cho test): mỗi nhóm lấy max, rồi lấy trung bình các nhóm."""
     best = [max(options, default=0.0) for options in groups]
     return sum(best) / len(best) if best else 0.0
 
 
 def jd_to_cvs(cur, scope, limit, jd_key, snapshot, symbols, levels):
+    """Chiều JD -> CV. Trả về (các dòng {item_id, score, tie}, lý do bỏ qua hoặc None)."""
     groups = cur.execute("""
         SELECT group_no, fields->'options' AS options FROM jd_criterion
         WHERE (jd_id, version) = (%s, %s) AND type = 'skill_group' AND required
@@ -18,6 +32,7 @@ def jd_to_cvs(cur, scope, limit, jd_key, snapshot, symbols, levels):
     if not groups:
         return [], "no_required_skill_groups"
 
+    # Danh sách (nhóm, kỹ năng) cần tìm, kèm các kỹ năng con của mỗi kỹ năng (tính 0,8 nếu dùng trong công việc)
     concepts, raw = [], []
     children = {}
     for skill in snapshot.skills.values():
@@ -34,6 +49,8 @@ def jd_to_cvs(cur, scope, limit, jd_key, snapshot, symbols, levels):
                 raw.append({"group_no": group_no, "term": symbols.apply(term)})
 
     cte, params = scope
+    # postings: mỗi dòng là (CV, nhóm, mức bằng chứng) từ ba nguồn: bảng bằng chứng kỹ năng, chữ công việc, chữ kỹ năng
+    # group_scores: mỗi (CV, nhóm) lấy mức cao nhất; điểm CV = tổng / số nhóm; "tie" = số nhóm đạt mức 1,0 (phá hoà)
     rows = cur.execute(cte + """,
         raw_queries AS (
             SELECT group_no, phraseto_tsquery('simple', term) AS query
@@ -79,6 +96,7 @@ _REQUIRED = """,
 
 
 def cv_to_jds(cur, scope, limit, cv_id, snapshot, symbols, levels):
+    """Chiều CV -> JD: cùng công thức, mỗi JD có bộ nhóm bắt buộc riêng."""
     concepts = cur.execute(
         "SELECT concept_id, level FROM cv_skill_evidence WHERE cv_id = %s", (cv_id,)
     ).fetchall()

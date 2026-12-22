@@ -1,4 +1,4 @@
-"""Chay retrieval cho mot JD hoac CV."""
+"""Lệnh `cvmatch retrieve jd|cv <mã>`: chạy riêng bước 2 cho một JD hoặc CV và in danh sách ứng viên."""
 
 import json
 
