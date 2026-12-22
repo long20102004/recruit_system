@@ -1,19 +1,19 @@
-"""Chay lai Luong A / B cho toan kho khi KB / ham chuan hoa / model doi (thiet ke 03 "Khi co thay doi").
+"""Xử lý lại toàn bộ kho CV / JD khi knowledge base, cách chuẩn hoá hoặc model thay đổi.
 
-`cvmatch reprocess cv --from A5|A8|A10` va `cvmatch reprocess jd`.
+Lệnh: `cvmatch reprocess cv --from A5|A8|A10` và `cvmatch reprocess jd`.
 
-| --from | Khi nao                                    | Lam gi                                                      |
-| A5     | KB co ban chup moi                         | Dung lai vector tai lieu neu cung mau va encoder |
-| A8     | doi ham chuan hoa / mau ghep van ban        | Tinh lai vector tai lieu    |
-| A10    | doi model embedding                         | Tinh lai toan bo vector va token                           |
+| --from | Khi nào                               | Làm gì                                                  |
+| A5     | nạp bản chụp KB mới                    | dùng lại vector cả CV nếu cùng cách ghép văn bản và model |
+| A8     | đổi hàm chuẩn hoá / cách ghép văn bản  | tính lại vector cả CV                                   |
+| A10    | đổi model                              | tính lại toàn bộ vector và vector token                 |
+(A5, A8, A10 là mã bước theo tài liệu thiết kế: A5 = tìm kỹ năng, A8 = ghép văn bản, A10 = tính vector.)
 
-Ban moi ghi SONG SONG (cv_id moi, cung candidate_key / version / content_hash, bo khoa phien ban MOI); ban cu
-giu nguyen va van match duoc voi cau hinh cu. Doi `active.yaml` = chuyen CUNG LUC CV lan JD sang phien ban
-moi (quy trinh chuyen phien ban day du - danh gia truoc khi chuyen - de T17).
-Vector chi dung lai khi CUNG embed_model (khong bao gio so vector cua hai model).
+Bản mới được ghi SONG SONG (cv_id mới, cùng người / phiên bản / mã băm nội dung, nhưng bộ phiên bản cấu hình MỚI);
+bản cũ giữ nguyên và vẫn match được với cấu hình cũ. Đổi `active.yaml` = chuyển CÙNG LÚC cả CV lẫn JD sang phiên
+bản mới. Vector chỉ được dùng lại khi CÙNG model (không bao giờ so vector của hai model khác nhau).
 
-Dau vao la `cv.raw_json` da luu (A1 da adapter + sua ngay): chay lai A1 la idempotent, rieng thong tin
-"ngay chi co nam" (`date_year_only`) cua lan nap dau khong con -> `dates_quality` co the thanh `ok`.
+Đầu vào là `cv.raw_json` đã lưu (đã đổi tên trường và sửa ngày), nên chạy lại bước 1 cho ra cùng kết quả; riêng
+thông tin "ngày chỉ ghi năm" của lần nạp đầu không còn, nên chất lượng ngày có thể thành `ok`.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ class ReprocessReport:
     n_failed: int = 0
     reused_doc_vectors: int = 0
     embedded_texts: int = 0
-    embedded_token_spans: int = 0          # matching v2: ma tran token BERTScore (luon tinh lai)
+    embedded_token_spans: int = 0          # số câu được tính lại vector token BERTScore (luôn tính lại)
     errors: list[dict] = field(default_factory=list)
     duration_s: float = 0.0
 
@@ -56,8 +56,8 @@ def reprocess_cvs(db_connection: psycopg.Connection, context: CvContext, encoder
         raise ValueError(f"--from phai thuoc {FROM_STEPS}")
     keys = (context.snapshot.ontology_version, context.settings.prep.version, encoder.key())
     rep = ReprocessReport("cv", from_step, keys)
-    t0 = time.perf_counter()
-    # CV dang dung (moi bo khoa cu) chua co ban song song o bo khoa moi
+    started = time.perf_counter()
+    # CV đang dùng (ở bộ phiên bản cũ) mà chưa có bản song song ở bộ phiên bản mới
     rows = db_connection.execute(
         "SELECT c.cv_id::text AS cv_id, c.raw_json, c.content_hash, c.candidate_key, c.version, c.embed_model, c.pipeline_version"
         " FROM cv c WHERE c.status = 'active' AND c.is_latest AND c.raw_json IS NOT NULL"
@@ -69,13 +69,13 @@ def reprocess_cvs(db_connection: psycopg.Connection, context: CvContext, encoder
         rows = rows[:limit]
     rep.n_candidates = len(rows)
     saved = context.dedup
-    context.dedup = None                                       # khong dedup: day la ban song song co chu dich
+    context.dedup = None                                       # không chống trùng: đây là bản song song có chủ đích
     try:
-        for s in range(0, len(rows), batch_size):
-            _batch(db_connection, context, encoder, rows[s:s + batch_size], from_step, rep)
+        for start in range(0, len(rows), batch_size):
+            _batch(db_connection, context, encoder, rows[start:start + batch_size], from_step, rep)
     finally:
         context.dedup = saved
-    rep.duration_s = round(time.perf_counter() - t0, 3)
+    rep.duration_s = round(time.perf_counter() - started, 3)
     return rep
 
 
@@ -84,11 +84,11 @@ def _batch(db_connection, context: CvContext, encoder: Encoder, rows: list[dict]
     for r in rows:
         try:
             record = build_cv_record(r["raw_json"], context)
-        except Exception as e:  # noqa: BLE001 - JSON da luu khong qua A1 cua pipeline moi
+        except Exception as error:  # noqa: BLE001 - JSON đã lưu không qua được bước kiểm tra của cấu hình mới
             rep.n_failed += 1
-            rep.errors.append({"cv_id": r["cv_id"], "error": f"{type(e).__name__}: {e}"})
+            rep.errors.append({"cv_id": r["cv_id"], "error": f"{type(error).__name__}: {error}"})
             continue
-        record.content_hash = r["content_hash"]               # giu dinh danh noi dung cua lan nap goc
+        record.content_hash = r["content_hash"]               # giữ mã băm nội dung của lần nạp gốc
         record.candidate_key = r["candidate_key"]
         record.version = int(r["version"])
         record.replaces_cv_id = None
@@ -99,7 +99,7 @@ def _batch(db_connection, context: CvContext, encoder: Encoder, rows: list[dict]
         return
     need_doc = []
     for record, old in zip(recs, olds):
-        # Chi dung lai vector tao tu cung mau van ban va cung encoder.
+        # Chỉ dùng lại vector tạo từ cùng cách ghép văn bản và cùng model.
         doc = None
         if from_step == "A5" and old["embed_model"] == encoder.key() and old["pipeline_version"] == context.settings.prep.version:
             doc = db_connection.execute("SELECT dense FROM cv_vector WHERE cv_id = %s", (old["cv_id"],)).fetchone()
@@ -122,15 +122,15 @@ def _batch(db_connection, context: CvContext, encoder: Encoder, rows: list[dict]
 
 
 def reprocess_jds(db_connection: psycopg.Connection, context, encoder: Encoder, *, limit: int | None = None) -> ReprocessReport:
-    """JD: Luong B lai tren raw_json cua ban moi nhat -> version moi o bo khoa moi (ban cu giu de cau hinh cu
-    van chon duoc theo bo khoa). Trang thai tin giu nguyen."""
+    """Chạy lại luồng JD trên raw_json của bản mới nhất -> phiên bản mới ở bộ phiên bản mới (bản cũ giữ để cấu hình cũ
+    vẫn chọn được). Trạng thái tin tuyển dụng giữ nguyên."""
     from cvmatch.stage1_prepare_documents.jd.step08_embed import embed_jd_records
     from cvmatch.stage1_prepare_documents.jd.step09_save import write_jd
     from cvmatch.stage1_prepare_documents.jd.jd_pipeline import PgJdVersions, build_jd_record
 
     keys = (context.snapshot.ontology_version, context.settings.prep.version, encoder.key())
     rep = ReprocessReport("jd", None, keys)
-    t0 = time.perf_counter()
+    started = time.perf_counter()
     rows = db_connection.execute(
         "SELECT j.jd_id, j.version, j.status, j.raw_json FROM jd j WHERE j.is_latest"
         " AND (j.ontology_version, j.pipeline_version, j.embed_model) <> (%s, %s, %s) ORDER BY j.jd_id",
@@ -147,8 +147,8 @@ def reprocess_jds(db_connection: psycopg.Connection, context, encoder: Encoder, 
             rep.n_done += 1
             rep.embedded_texts += 1 + len(record.responsibilities)
             events.emit("jd_committed", events.JdCommitted(record.jd_id, record.version))
-        except Exception as e:  # noqa: BLE001
+        except Exception as error:  # noqa: BLE001
             rep.n_failed += 1
-            rep.errors.append({"jd_id": r["jd_id"], "error": f"{type(e).__name__}: {e}"})
-    rep.duration_s = round(time.perf_counter() - t0, 3)
+            rep.errors.append({"jd_id": r["jd_id"], "error": f"{type(error).__name__}: {error}"})
+    rep.duration_s = round(time.perf_counter() - started, 3)
     return rep
