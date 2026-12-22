@@ -11,7 +11,7 @@ from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
 from cvmatch.stage1_prepare_documents.cv.cv_import_service import CvIngestor
 from cvmatch.stage1_prepare_documents.jd.jd_pipeline import JdIngestor
 from cvmatch.stage3_score_and_rank.criteria import load_criteria
-from cvmatch.stage3_score_and_rank.step3_criterion_status import hard_status
+from cvmatch.stage3_score_and_rank.step3_criterion_status import status_of_structured_criteria
 from cvmatch.stage3_score_and_rank.step1_load_cv_facts import load_cv_facts, raw_terms_for
 
 pytestmark = pytest.mark.db
@@ -72,7 +72,7 @@ def test_load_and_score_ingested_criteria(fresh_db_url, kb_mini):
     assert (facts.total_exp_months, facts.total_exp_dated) == (6, True)
     assert facts.experiences[0].bullets[0].span_id == "E0-b0"
     assert facts.experiences[1].bullets[0].span_id == "P0-b0"
-    statuses = hard_status(criteria, facts, settings=settings, snapshot=kb_mini, reference_month="2025-10")
+    statuses = status_of_structured_criteria(criteria, facts, settings=settings, snapshot=kb_mini, reference_month="2025-10")
 
     def result(kind, **fields):
         (criterion,) = [c for c in criteria if c.type == kind and all(c.fields.get(k) == v for k, v in fields.items())]

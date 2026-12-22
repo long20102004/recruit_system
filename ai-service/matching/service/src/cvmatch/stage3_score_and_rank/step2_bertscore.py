@@ -1,14 +1,23 @@
-"""Loi BERTScore cua rerank v2 (thiet ke rerank muc 6, 15.2-15.4; plan M05).
+"""Bước 3.2: tính BERTScore giữa từng tiêu chí JD và từng câu kinh nghiệm của CV, từ vector token ĐÃ LƯU sẵn.
 
-Doc ma tran token DA LUU (`jd_criterion_tokens`, `cv_span_tokens`) -> moi CV mot phep nhan ma tran:
+Với mỗi CV chỉ cần MỘT phép nhân ma trận:
 
-    S = X . Y^T     X: token moi tieu chi trach nhiem (ghep), Y: token moi span cua CV do (ghep)
-    R[i, j] = mean_{a in i} max_{b in j} S[a, b]      (Recall, tieu chi JD la tham chieu)
-    P[i, j] = mean_{b in j} max_{a in i} S[a, b]      (Precision, dung cho phan tich bullet lac de)
+    S = X · Yᵀ      X: vector mọi token của mọi tiêu chí (xếp chồng), Y: vector mọi token của mọi câu CV (xếp chồng)
+                    S[a, b] = cosine giữa token a (của JD) và token b (của CV), vì mọi vector có độ dài 1
 
-Span chia nhieu `part` (> 512 token) duoc ghep lai thanh mot span (cung span_id). Tieu chi cung vay.
-title_match = max F1 giua token chuc danh JD ('T') va chuc danh 3 kinh nghiem gan nhat (`title:E0..E2`).
-CV thieu ma tran token (loi luc nap) -> `ensure_cv_tokens` ma hoa ngay va ghi lai (muc 15.4).
+    R[i, j] = trung bình theo token a của tiêu chí i, của: max theo token b của câu j, của S[a, b]
+              (Recall: câu CV j "phủ" được bao nhiêu ý của tiêu chí i)
+    P[i, j] = trung bình theo token b của câu j, của: max theo token a của tiêu chí i, của S[a, b]
+              (Precision: câu CV j có bao nhiêu phần nói đúng về tiêu chí i)
+
+Ví dụ nhỏ: tiêu chí "xây dựng API" có 2 token, câu CV có 3 token, S là ma trận 2 x 3:
+    S = [[0,9  0,2  0,3],      max theo hàng = [0,9; 0,8]  -> R = (0,9 + 0,8) / 2 = 0,85
+         [0,1  0,8  0,4]]      max theo cột  = [0,9; 0,8; 0,4] -> P = 0,70
+
+Mỗi tiêu chí chọn câu CV có R cao nhất làm "câu bằng chứng" (`pick_evidence`).
+Câu / tiêu chí dài bị chia nhiều phần khi lưu thì được ghép lại thành một khối.
+title_match = F1 lớn nhất giữa chức danh JD (khoá 'T') và chức danh của 3 công việc gần nhất ('title:E0'..'title:E2').
+CV thiếu vector token (lỗi lúc nạp) -> `ensure_cv_tokens` tính ngay và ghi lại.
 """
 
 from __future__ import annotations
@@ -25,60 +34,64 @@ from cvmatch.shared.ai_models.encoder_interface import TokenEmb
 from cvmatch.shared.text_tools.normalize import normalize, strip_diacritics
 from cvmatch.shared.bertscore.stored_tokens import unpack_tokens
 
-TITLE = "T"
-# Loai tieu chi JD duoc cham BERTScore voi span CV (rr-4.0): trach nhiem (responsibility_coverage,
-# responsibility_in_role, trang thai), cau ky nang va mien nghiep vu (criteria_coverage, domain_match). Chuc danh cham
-# rieng voi chuc danh tung cong viec (title_match, rel(job)).
+TITLE = "T"          # mã tiêu chí chức danh
+# Loại tiêu chí JD được so bằng BERTScore với câu CV: trách nhiệm, câu kỹ năng, miền nghiệp vụ.
+# Chức danh được so riêng với chức danh từng công việc (title_match, mức liên quan của công việc).
 SCORED_TYPES = ("responsibility", "skill_group", "domain")
 
 
 def scored_ids(criteria) -> list[str]:
+    """Mã các tiêu chí được so bằng BERTScore."""
     return [c.criterion_id for c in criteria if c.type in SCORED_TYPES]
 
 
 @dataclass
 class TokenBlock:
+    """Vector token của một câu / tiêu chí (đã ghép các phần)."""
+
     key: str
-    emb: np.ndarray                     # (n, dim) float32, chuan L2
+    emb: np.ndarray                     # (số token, số chiều) float32, mỗi hàng độ dài 1
     tokens: list[str]
     offsets: list[tuple[int, int]]
 
 
 @dataclass
 class CvScores:
-    """Ket qua cho mot CV. Hang = tieu chi (thu tu `crit_ids`), cot = span (thu tu `span_ids`)."""
+    """Kết quả cho một CV. Ma trận R, P: hàng = tiêu chí (theo `crit_ids`), cột = câu CV (theo `span_ids`)."""
 
     span_ids: list[str]
     R: np.ndarray
     P: np.ndarray
-    title_f1: float | None = None                          # title_match: max tren `title_last_n` cong viec gan nhat
-    best: dict[str, dict] = field(default_factory=dict)   # criterion_id -> {span_id, R, P, F1, align}
-    job_title_f1: dict[int, float] = field(default_factory=dict)   # idx cong viec -> F1 chuc danh (rel(job))
+    title_f1: float | None = None                          # title_match: max trên `title_last_n` công việc gần nhất
+    best: dict[str, dict] = field(default_factory=dict)   # mã tiêu chí -> câu bằng chứng {span_id, R, P, F1, R2, align}
+    job_title_f1: dict[int, float] = field(default_factory=dict)   # vị trí công việc -> F1 chức danh với JD
 
 
 def _merge(parts: list[tuple[int, TokenEmb]], key: str) -> TokenBlock:
+    """Ghép các phần (theo số thứ tự phần) thành một khối, chuẩn hoá lại độ dài từng vector."""
     parts = sorted(parts, key=lambda x: x[0])
     embs = [p.emb for _, p in parts if len(p.tokens)]
     emb = np.concatenate(embs).astype(np.float32) if embs else np.zeros((0, 1024), np.float32)
-    # fp16 storage perturbs unit norms. Restore cosine geometry in scoring precision.
+    # Lưu dạng float16 làm độ dài vector lệch khỏi 1 chút -> chia lại cho độ dài để tích vô hướng đúng là cosine
     norms = np.linalg.norm(emb, axis=1, keepdims=True)
     np.divide(emb, norms, out=emb, where=norms > 0)
     return TokenBlock(key, emb, [t for _, p in parts for t in p.tokens], [o for _, p in parts for o in p.offsets])
 
 
 def _unpack_rows(rows) -> list[TokenEmb]:
-    with ThreadPoolExecutor(max_workers=8) as ex:      # zstd nha GIL
+    with ThreadPoolExecutor(max_workers=8) as ex:      # giải nén zstd chạy song song được (không bị khoá GIL)
         return list(ex.map(lambda r: unpack_tokens(r["n_tokens"], r["tokens_json"], r["emb"]), rows))
 
 
 def _fetch(db_connection, sql: str, params) -> list:
-    """Doc dang nhi phan: bytea khong bi ma hex (nhanh gap doi qua mang Docker Desktop, do o plan M05)."""
+    """Đọc dạng nhị phân: cột bytea không bị đổi sang chuỗi hex, nhanh gấp đôi qua mạng Docker Desktop (đã đo)."""
     with db_connection.cursor(binary=True) as cur:
         cur.execute(sql, params)
         return cur.fetchall()
 
 
 def load_jd_tokens(db_connection, jd_id: str, version: int, token_matrix_version: str) -> dict[str, TokenBlock]:
+    """Mã tiêu chí -> khối token, cho một phiên bản JD."""
     rows = _fetch(db_connection, "SELECT criterion_id, part, n_tokens, tokens_json, emb FROM jd_criterion_tokens"
                   " WHERE jd_id = %s AND version = %s AND model_rev = %s", (jd_id, version, token_matrix_version))
     parts: dict[str, list] = defaultdict(list)
@@ -152,7 +165,7 @@ def load_jd_tokens_many(db_connection, versions: dict[str, int], token_matrix_ve
 
 
 def load_cv_tokens(db_connection, cv_ids: list[str], token_matrix_version: str, tick=None) -> dict[str, dict[str, TokenBlock]]:
-    """cv_id -> span_key -> khoi token (gom ca 'title:E{i}')."""
+    """cv_id -> mã câu -> khối token (gồm cả chức danh 'title:E{i}')."""
     def read(ids):
         rows = _fetch(db_connection, "SELECT cv_id::text AS cv_id, span_key, part, n_tokens, tokens_json, emb"
                       " FROM cv_span_tokens WHERE cv_id = ANY(%s::uuid[]) AND model_rev = %s", (ids, token_matrix_version))
@@ -168,11 +181,12 @@ def _group(rows, owner: str, name: str) -> dict[str, dict[str, TokenBlock]]:
     return {i: {k: _merge(v, k) for k, v in blocks.items()} for i, blocks in parts.items()}
 
 
-# --------------------------------------------------------------------------- phep tinh
+# --------------------------------------------------------------------------- phép tính
 
 
 def _matmul(X: np.ndarray, Y: np.ndarray, device: str | None) -> np.ndarray:
-    # fp32 ca tren GPU (tat TF32): fp16 lech R toi ~4e-4 so voi CPU va doi cau bang chung.
+    """X · Yᵀ, trên GPU nếu có. Dùng float32 đầy đủ (tắt TF32) để GPU và CPU cho cùng kết quả: độ chính xác thấp hơn
+    làm R lệch tới ~4e-4 và có thể đổi câu bằng chứng được chọn."""
     if device and device.startswith("cuda"):
         import torch
 
@@ -189,18 +203,20 @@ def _matmul(X: np.ndarray, Y: np.ndarray, device: str | None) -> np.ndarray:
     return X @ Y.T
 
 
-# Hai span giong het nhau van cho R / P lech vai ulp tuy vi tri cot trong phep nhan; coi chenh <= TIE_TOL la hoa.
+# Hai câu giống hệt nhau vẫn có thể cho R / P lệch nhau ở chữ số cuối tuỳ vị trí cột trong phép nhân;
+# chênh lệch <= TIE_TOL coi là bằng nhau.
 TIE_TOL = 1e-6
 
 
 def pick_evidence(R_i: np.ndarray, P_i: np.ndarray, tol: float = TIE_TOL) -> int:
-    """j*: R lon nhat; hoa (trong dung sai) -> P lon nhat; van hoa -> span dau theo thu tu span_id da sap xep."""
+    """Chọn câu bằng chứng cho một tiêu chí: R lớn nhất; bằng nhau -> P lớn nhất; vẫn bằng -> câu đầu theo mã câu."""
     cand = np.flatnonzero(R_i >= R_i.max() - tol)
     cand = cand[P_i[cand] >= P_i[cand].max() - tol]
     return int(cand[0])
 
 
 def _stack(blocks: list[TokenBlock]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Xếp chồng các khối thành một ma trận -> (ma trận, số token mỗi khối, vị trí bắt đầu mỗi khối)."""
     lens = np.array([len(b.emb) for b in blocks], dtype=np.int64)
     mat = np.concatenate([b.emb for b in blocks]) if lens.sum() else np.zeros((0, 1024), np.float32)
     starts = np.concatenate([[0], np.cumsum(lens)[:-1]]).astype(np.int64)
@@ -208,25 +224,31 @@ def _stack(blocks: list[TokenBlock]) -> tuple[np.ndarray, np.ndarray, np.ndarray
 
 
 def _block_scores(S: np.ndarray, rl, rs, cl, cs) -> tuple[np.ndarray, np.ndarray]:
-    """S (tong token hang x tong token cot) -> R, P theo khoi. Khoi rong -> 0."""
+    """Từ ma trận S (mọi token JD x mọi token CV) tính R, P cho từng cặp (tiêu chí, câu). Khối rỗng -> 0.
+
+    `rl`, `rs`: số token và vị trí bắt đầu của từng tiêu chí (hàng); `cl`, `cs`: như vậy cho từng câu (cột).
+    Mẹo tăng tốc: `np.maximum.reduceat(S, starts, axis=1)` lấy max trên từng đoạn cột [starts[k], starts[k+1]) trong
+    một lệnh, tức là "max theo token b của câu j" cho mọi câu cùng lúc, không cần vòng lặp Python.
+    """
     R = np.zeros((len(rl), len(cl)), np.float32)
     P = np.zeros_like(R)
-    rok, cok = np.flatnonzero(rl > 0), np.flatnonzero(cl > 0)
+    rok, cok = np.flatnonzero(rl > 0), np.flatnonzero(cl > 0)      # chỉ các khối có token
     if not len(rok) or not len(cok):
         return R, P
-    rowmax = np.maximum.reduceat(S, cs[cok], axis=1)                    # (token hang, khoi cot)
-    R[np.ix_(rok, cok)] = np.add.reduceat(rowmax, rs[rok], axis=0) / rl[rok, None]
-    colmax = np.maximum.reduceat(S, rs[rok], axis=0)                    # (khoi hang, token cot)
-    P[np.ix_(rok, cok)] = np.add.reduceat(colmax, cs[cok], axis=1) / cl[None, cok]
+    rowmax = np.maximum.reduceat(S, cs[cok], axis=1)                    # (token JD, câu): max trong từng câu
+    R[np.ix_(rok, cok)] = np.add.reduceat(rowmax, rs[rok], axis=0) / rl[rok, None]   # trung bình trong từng tiêu chí
+    colmax = np.maximum.reduceat(S, rs[rok], axis=0)                    # (tiêu chí, token CV): max trong từng tiêu chí
+    P[np.ix_(rok, cok)] = np.add.reduceat(colmax, cs[cok], axis=1) / cl[None, cok]   # trung bình trong từng câu
     return R, P
 
 
 def f1(r: float, p: float) -> float:
+    """Trung bình điều hoà của Recall và Precision."""
     return 0.0 if r + p <= 0 else 2 * r * p / (r + p)
 
 
 def _word_spans(tokens: list[str]) -> list[tuple[int, int, str]]:
-    """Gom token sentencepiece ('▁' mo dau tu moi) thanh tu -> [(dau, cuoi, tu da chuan hoa)]."""
+    """Gom token của bge-m3 thành từ (token bắt đầu bằng '▁' là đầu một từ mới) -> [(token đầu, token cuối, từ)]."""
     out: list[tuple[int, int, str]] = []
     for i, tok in enumerate(tokens):
         if not out or tok.startswith("▁"):
@@ -238,7 +260,11 @@ def _word_spans(tokens: list[str]) -> list[tuple[int, int, str]]:
 
 
 def without_phrases(block: TokenBlock, phrases: frozenset[tuple[str, ...]]) -> TokenBlock:
-    """Bo cac hang token thuoc mot cum tu trong `phrases` (moi cum la tuple tu da chuan hoa). Bo het -> giu nguyen."""
+    """Bỏ các token thuộc một cụm từ trong `phrases` (mỗi cụm là tuple các từ đã chuẩn hoá). Bỏ hết thì giữ nguyên.
+
+    Dùng để bỏ từ cấp bậc khỏi chức danh trước khi so: without_phrases("Senior Java Developer", {("senior",)})
+    -> chỉ còn token của "Java Developer".
+    """
     if not phrases or not len(block.emb):
         return block
     words = _word_spans(block.tokens)
@@ -257,7 +283,7 @@ def without_phrases(block: TokenBlock, phrases: frozenset[tuple[str, ...]]) -> T
 
 
 def level_phrases(snapshot=None, prep=None) -> frozenset[tuple[str, ...]]:
-    """Tu / cum tu chi cap bac (KB level_map + prep.level_aliases + prep.entry_level_keywords), da chuan hoa."""
+    """Các từ / cụm từ chỉ cấp bậc ("senior", "fresher", "mới tốt nghiệp"...) từ KB và cấu hình, đã chuẩn hoá."""
     raw: set[str] = set()
     if snapshot is not None:
         raw.update(snapshot.level_map)
@@ -268,17 +294,18 @@ def level_phrases(snapshot=None, prep=None) -> frozenset[tuple[str, ...]]:
 
 
 def title_level_words(settings, snapshot=None) -> frozenset[tuple[str, ...]]:
-    """Cum tu cap bac can bo khi so chuc danh, theo `rerank.relevance.title_drop_level`."""
+    """Cụm từ cấp bậc cần bỏ khi so chức danh (chỉ khi bật `rerank.relevance.title_drop_level`)."""
     return level_phrases(snapshot, settings.prep) if settings.rerank.relevance.title_drop_level else frozenset()
 
 
 def score_top_k(jd: dict[str, TokenBlock], crit_ids: list[str], cvs: dict[str, dict[str, TokenBlock]], *,
                 title_last_n: int = 3, device: str | None = None, align: bool = True,
                 level_words: frozenset[tuple[str, ...]] = frozenset()) -> dict[str, CvScores]:
-    """BERTScore moi cap (tieu chi trach nhiem, span) cho moi CV trong Top K.
+    """BERTScore mọi cặp (tiêu chí, câu CV) cho mọi CV trong danh sách.
 
-    Moi CV mot phep nhan ma tran rieng: ket qua cua mot cap khong phu thuoc cac CV khac trong pool (thiet ke rerank
-    muc 1), va chieu JD -> CV trung chieu CV -> JD."""
+    Mỗi CV một phép nhân ma trận riêng, nên điểm của một cặp KHÔNG phụ thuộc các CV khác trong danh sách, và chiều
+    JD -> CV cho đúng cùng điểm với chiều CV -> JD.
+    """
     crit = [jd[c] if c in jd else TokenBlock(c, np.zeros((0, 1024), np.float32), [], []) for c in crit_ids]
     X, xl, xs = _stack(crit)
     out: dict[str, CvScores] = {}
@@ -298,18 +325,19 @@ def score_top_k(jd: dict[str, TokenBlock], crit_ids: list[str], cvs: dict[str, d
                 continue
             j = pick_evidence(R[i], P[i])
             r, p = float(R[i, j]), float(P[i, j])
-            # R2: Recall cua span nhi (M13 D-5: khoang cach j* voi span nhi la dau vao cua mo hinh trang thai)
+            # R2: Recall của câu tốt thứ nhì (khoảng cách giữa câu tốt nhất và câu nhì cho biết bằng chứng có nổi bật không)
             r2 = float(np.partition(R[i], n - 2)[n - 2]) if n > 1 else 0.0
             best = {"span_id": keys[j], "R": r, "P": p, "F1": f1(r, p), "R2": r2}
-            if align and S is not None:      # moi token JD -> token CV tot nhat trong span j* (to sang, M09)
+            if align and S is not None:      # mỗi token JD -> token CV giống nhất trong câu bằng chứng (để tô màu)
                 blk = S[xs[i]:xs[i] + xl[i], ys[j]:ys[j] + yl[j]]
                 if blk.size:
                     b = blk.argmax(axis=1)
                     best["align"] = [[int(x), round(float(blk[a, x]), 4)] for a, x in enumerate(b)]
             sc.best[cid] = best
         out[cv] = sc
-    # Chuc danh JD voi chuc danh tung cong viec (rieng vi so khoi nho): title_match va rel(job). Bo token tu cap bac
-    # ("Senior", "Fresher"...): cap bac do level_fit do rieng; de lai thi "Senior QA" khop "Senior Java" chi nho chu Senior.
+    # Chức danh JD với chức danh từng công việc (tính riêng vì khối nhỏ): cho title_match và mức liên quan của công việc.
+    # Bỏ token từ cấp bậc ("Senior", "Fresher"...): cấp bậc do level_fit đo riêng; để lại thì "Senior QA" khớp
+    # "Senior Java" chỉ nhờ chữ "Senior".
     t = jd.get(TITLE)
     t = without_phrases(t, level_words) if t is not None else None
     for cv, spans in cvs.items():
@@ -331,19 +359,19 @@ def score_top_k(jd: dict[str, TokenBlock], crit_ids: list[str], cvs: dict[str, d
 
 
 def criteria_f1(a: TokenBlock, b: TokenBlock) -> float:
-    """BERTScore F1 giua hai tieu chi (gop trung, muc 2 vai tro 6)."""
+    """BERTScore F1 giữa hai tiêu chí (dùng để gộp tiêu chí trùng)."""
     if not len(a.emb) or not len(b.emb):
         return 0.0
     S = a.emb @ b.emb.T
     return f1(float(S.max(axis=1).mean()), float(S.max(axis=0).mean()))
 
 
-# --------------------------------------------------------------------------- du phong: CV thieu token
+# --------------------------------------------------------------------------- dự phòng: CV thiếu vector token
 
 
 def ensure_cv_tokens(db_connection, cv_ids: list[str], token_matrix_version: str, encoder, settings, matcher) -> list[str]:
-    """Ma hoa ngay span + chuc danh cua cac CV chua co token `model_rev` va ghi vao `cv_span_tokens`.
-    Tra ve cv_id da bo sung."""
+    """Tính ngay vector token cho câu + chức danh của các CV chưa có (theo phiên bản `token_matrix_version`) và ghi
+    vào `cv_span_tokens`. Trả về các cv_id đã bổ sung."""
     from cvmatch.shared.database import insert_rows
     from cvmatch.shared.bertscore.stored_tokens import encode_token_matrices, pack_tokens
     from cvmatch.shared.bertscore.prepare_text import prepare_for_bertscore
@@ -379,8 +407,9 @@ def ensure_cv_tokens(db_connection, cv_ids: list[str], token_matrix_version: str
 
 
 class StoredTokenScorer:
-    """Bo boc golden test (plan M05 muc 7): cung giao dien `recall_matrix` voi `BertScorer` v1 nhung moi ma tran
-    token di qua dinh dang luu (float16 + zstd, `core.tokens.pack/unpack`) va diem tinh bang `score_top_k`."""
+    """Dùng cho bộ test chuẩn (golden test): cùng cách gọi `recall_matrix` với bản tính trực tiếp
+    (`evaluation/golden/reference.py`), nhưng vector token đi qua đúng định dạng lưu (float16 + zstd) và điểm tính bằng
+    `score_top_k`, để kiểm việc lưu / đọc không làm lệch điểm."""
 
     def __init__(self, scorer):
         self.v1 = scorer
@@ -396,7 +425,7 @@ class StoredTokenScorer:
         jd = blocks(jd_texts, "R")
         cv = blocks(cv_texts, "S")
         sc = score_top_k(jd, list(jd), {"cv": cv}, align=False)["cv"]
-        order = [int(k[1:]) for k in sc.span_ids]          # span_ids sap theo chuoi -> doi ve thu tu goc
+        order = [int(k[1:]) for k in sc.span_ids]          # span_ids sắp theo chuỗi -> đổi về thứ tự gốc
         R = np.zeros((len(jd_texts), len(cv_texts)), np.float32)
         P = np.zeros_like(R)
         R[:, order], P[:, order] = sc.R, sc.P

@@ -1,4 +1,16 @@
-"""Tinh trang thai tieu chi cung (thiet ke rerank muc 8 va 9)."""
+"""Bước 3.3b: trạng thái của các tiêu chí CÓ CẤU TRÚC (kỹ năng, số năm, miền, học vấn, chứng chỉ, ngoại ngữ).
+
+Khác trách nhiệm (so chữ bằng BERTScore), các tiêu chí này so bằng dữ kiện:
+    skill_group        nhóm "A hoặc B": lấy lựa chọn tốt nhất. Bằng chứng 1,0 / 0,8 -> đạt, 0,6 (chỉ liệt kê) -> một
+                       phần, chỉ có câu phủ định -> không đạt, không thấy -> không rõ.
+    *_duration, experience_*   số tháng trên lưới tháng (không cộng trùng) so với ngưỡng
+    domain             miền nghiệp vụ của các công việc; miền kề cận -> một phần
+    education          bậc học và ngành; có "hoặc kinh nghiệm tương đương" thì số năm đúng nghề có thể thay bằng cấp
+    certification      có chứng chỉ (hoặc chứng chỉ tương đương) -> đạt; không thấy -> không rõ (không phạt)
+    language           điểm CEFR so với ngưỡng; thiếu tối đa 1 bậc -> một phần
+
+Nguyên tắc: "không rõ" khi CV thiếu thông tin, "không đạt" chỉ khi có dữ liệu chứng minh thiếu.
+"""
 
 from __future__ import annotations
 
@@ -13,26 +25,30 @@ from cvmatch.stage3_score_and_rank.criteria import STATUS_ORDER, Criterion, Crit
 from cvmatch.stage3_score_and_rank.step1_load_cv_facts import CvFacts
 
 _DURATION = {"experience_total", "experience_relevant", "skill_duration", "context_duration"}
-_WORK = {"job", "intern"}
+WORK_KINDS = {"job", "intern"}
+# bậc học -> thứ hạng (cao đẳng 1 < đại học 2 < thạc sĩ 3 < tiến sĩ 4)
 _DEGREES = {name: i for i, name in enumerate(("college", "bachelor", "master", "phd"), 1)}
 
 
 def _evidence(span_ids):
+    """Danh sách bằng chứng [{span_id}] từ các mã câu (bỏ trùng, bỏ rỗng)."""
     return [{"span_id": s} for s in dict.fromkeys(s for s in span_ids if s)]
 
 
 def _and_status(statuses):
+    """Gộp kiểu "và": lấy trạng thái KÉM nhất."""
     return min(statuses, key=STATUS_ORDER.__getitem__, default="unknown")
 
 
 def skill_and_status(criteria: list[Criterion], statuses: dict[str, CriterionStatus], *,
                      required: bool = True) -> Status:
-    """Gop AND cac nhom ky nang cung loai bat buoc hoac uu tien."""
+    """Trạng thái chung của mọi nhóm kỹ năng bắt buộc (hoặc ưu tiên): nhóm kém nhất quyết định."""
     return _and_status(statuses[c.criterion_id].status for c in criteria
                        if c.type == "skill_group" and c.required == required and c.criterion_id in statuses)
 
 
 def _skill_option(option, facts, rel):
+    """Một lựa chọn trong nhóm kỹ năng -> (trạng thái, mức bằng chứng tốt nhất, bằng chứng)."""
     concept = option.get("concept_id")
     raw = option.get("raw_term")
     matches: list[tuple[float, str | None]] = []
@@ -46,6 +62,7 @@ def _skill_option(option, facts, rel):
     elif raw:
         matches.append((facts.raw_skill_levels.get(raw, 0.0), None))
 
+    # Duyệt từng gạch đầu dòng: câu nhắc kỹ năng (không phủ định) là bằng chứng; câu phủ định ghi riêng
     negated = []
     for exp in facts.experiences:
         for b in exp.bullets:
@@ -70,42 +87,50 @@ def _skill_option(option, facts, rel):
 
 
 def informative(facts: CvFacts, min_bullets: int) -> bool:
-    """CV co du mo ta kinh nghiem / du an de viec 'khong thay ky nang' mang thong tin."""
+    """CV có đủ mô tả kinh nghiệm / dự án để việc "không thấy kỹ năng" mang ý nghĩa (không phải do CV sơ sài)."""
     return sum(1 for e in facts.experiences for b in e.bullets if b.text_raw.strip()) >= min_bullets
 
 
 def _skill_group(c, facts, rel, min_bullets=2):
+    """Nhóm "A hoặc B": lấy lựa chọn có trạng thái tốt nhất."""
     options = [_skill_option(o, facts, rel) for o in c.fields.get("options", [])]
     status, level, evidence = max(options, key=lambda o: (STATUS_ORDER[o[0]], o[1]),
                                   default=("unknown", 0.0, []))
     value = {"level": level}
     if status == "unknown":
-        # not_found: CV du thong tin ma khong thay o muc ky nang, technologies hay gach nao; sparse: CV qua so sai.
-        # Ca hai van la "chua thay", khong phai bang chung ung vien khong co ky nang.
+        # not_found: CV đủ thông tin mà không thấy kỹ năng ở mục kỹ năng, công nghệ hay gạch nào; sparse: CV quá sơ sài.
+        # Cả hai vẫn là "chưa thấy", không phải bằng chứng ứng viên không có kỹ năng.
         value["reason"] = "not_found" if informative(facts, min_bullets) else "sparse"
     return CriterionStatus(c.criterion_id, status, value, evidence)
 
 
-def _role_weight(exp, targets, rel):
-    if exp.kind not in _WORK:
+def role_weight(exp, targets, rel):
+    """Trọng số "đúng nghề" của một mục: 0 nếu không phải đi làm; cùng nhóm 1,0; nhóm kề 0,6; khác 0."""
+    if exp.kind not in WORK_KINDS:
         return 0.0
     return max((rel(g, exp.role_group) for g in targets), default=0.0)
 
 
 def _duration(c, facts, role_rel, reference_month, skill_rel=None, targets=()):
+    """Tiêu chí thời gian: cộng số tháng của các mục thoả điều kiện trên lưới tháng, so với `min_months`.
+
+    experience_total: mọi việc làm (trừ bài tập, dự án cá nhân) · experience_relevant: theo trọng số đúng nghề ·
+    skill_duration: mục có câu nhắc kỹ năng · context_duration: mục có thẻ bối cảnh.
+    """
     f = c.fields
     threshold = f["min_months"]
-    # "N nam o vi tri tuong duong": dong yeu cau tro ve chuc danh JD ma khong ghi nhom nghe -> dung nhom nghe cua chuc
-    # danh JD (JD nap truoc khi bo doc sua van co role_groups rong). Vai tro ghi rieng ma chua phan loai -> giu unknown.
+    # "N năm ở vị trí tương đương": trỏ về chức danh JD mà không ghi nhóm nghề -> dùng nhóm nghề của chức danh JD.
+    # Vai trò ghi riêng mà chưa phân loại được -> giữ "không rõ".
     role_groups = list(f.get("role_groups") or (targets if refers_to_jd_role(c.text_raw) else ()))
     if c.type == "experience_relevant" and not role_groups:
         return CriterionStatus(c.criterion_id, "unknown", {"months": 0, "threshold": threshold,
                                                            "has_undated": False})
     concept, raw, tag = f.get("concept_id"), f.get("raw_term"), f.get("env_tag")
-    # "Kubernetes or EKS" -> any_of; cau nhac concept con (ASP.NET Core cho .NET Core) cung tinh (R-real, 2026-12-13)
+    # "Kubernetes or EKS" -> any_of; câu nhắc kỹ năng con (ASP.NET Core cho .NET Core) cũng tính
     wanted = list(dict.fromkeys([*([concept] if concept else []), *(f.get("any_of") or [])]))
 
     def mentions(b):
+        """Gạch đầu dòng có nhắc kỹ năng được hỏi không."""
         if not wanted:
             return raw in b.raw_terms
         if skill_rel is None:
@@ -116,12 +141,12 @@ def _duration(c, facts, role_rel, reference_month, skill_rel=None, targets=()):
     for e in facts.experiences:
         bullets = [b for b in e.bullets if not b.has_negation]
         if c.type == "experience_total":
-            weight = float(e.kind in _WORK and not {"course", "personal"}.intersection(e.env_tags))
+            weight = float(e.kind in WORK_KINDS and not {"course", "personal"}.intersection(e.env_tags))
         elif c.type == "experience_relevant":
-            weight = _role_weight(e, role_groups, role_rel)
+            weight = role_weight(e, role_groups, role_rel)
         else:
             if concept or raw:
-                # Bang skill_evidence chi giu mot dong moi concept, khong co khoa cua muc technologies.
+                # Phải duyệt từng gạch: bảng skill_evidence chỉ giữ MỘT bằng chứng mỗi kỹ năng, không biết mục nào.
                 bullets = [b for b in bullets if mentions(b)]
             weight = float((tag is None or tag in e.env_tags) and
                            (bool(bullets) if concept or raw or c.type == "skill_duration" else True))
@@ -130,6 +155,7 @@ def _duration(c, facts, role_rel, reference_month, skill_rel=None, targets=()):
             span_ids.extend(b.span_id for b in bullets)
     result = weighted_months(facts.experiences, lambda e: e.period, lambda e: weights.get(e.idx, 0.0),
                              reference_month=reference_month)
+    # thiếu tháng nhưng có mục thiếu ngày (có thể bù được) -> không rõ thay vì không đạt
     status = "met" if result.months >= threshold else "unknown" if result.undated else "not_met"
     value = {"months": result.months, "threshold": threshold, "has_undated": bool(result.undated)}
     return CriterionStatus(c.criterion_id, status, value, _evidence(span_ids))
@@ -141,7 +167,7 @@ def _domain_lexicon(path):
 
 
 def _domain(c, facts, settings):
-    """Mien khac hoac khong co mien deu chua xac nhan duoc mien JD."""
+    """Miền nghiệp vụ: đúng miền -> đạt; miền kề cận -> một phần; miền khác hoặc không có -> không rõ."""
     target = c.fields["domain"]
     lex = _domain_lexicon(settings.config_dir / settings.rerank.context.domains_file)
     domains = {e.domain for e in facts.experiences if e.domain}
@@ -154,6 +180,7 @@ def _domain(c, facts, settings):
 
 
 def _education(c, facts, targets, role_rel, reference_month):
+    """Học vấn: lấy mục học vấn tốt nhất; JD cho "hoặc kinh nghiệm tương đương" thì số tháng đúng nghề có thể thay."""
     f = c.fields
     level, majors = f.get("level"), f.get("majors") or ["any"]
     rank = _DEGREES.get(level, 0)
@@ -161,8 +188,8 @@ def _education(c, facts, targets, role_rel, reference_month):
     for edu in facts.education:
         if not edu.level and not edu.major_group:
             continue
-        # CV khong ghi bac ("Information Technology, PTIT") nhung truong nam trong schools.yaml (deu la dai hoc /
-        # hoc vien) -> bac dai hoc
+        # CV không ghi bậc ("Information Technology, PTIT") nhưng trường có trong schools.yaml (đều là đại học /
+        # học viện) -> bậc đại học
         canonical = degree_level(edu.level) or ("bachelor" if getattr(edu, "school_tags", None) else None)
         actual = _DEGREES.get(canonical, 0)
         studying = getattr(edu, "status", None) == "studying"
@@ -171,7 +198,7 @@ def _education(c, facts, targets, role_rel, reference_month):
         elif actual < rank:
             status = "not_met"
         elif "any" in majors or edu.major_group in majors:
-            # dang hoc dung bac / nganh: chua tot nghiep -> mot phan (khong phai "chua thay")
+            # đang học đúng bậc / ngành: chưa tốt nghiệp -> một phần (không phải "chưa thấy")
             status = "partial" if studying and rank else "met"
         else:
             status = "partial" if edu.major_group else "unknown"
@@ -184,16 +211,16 @@ def _education(c, facts, targets, role_rel, reference_month):
     if studying:
         value.update(studying=True, expected_end_ym=expected_end)
     evidence = []
-    # M03 ghi equivalent_default_months tu config neu JD cho tuong duong; null la khong cho.
+    # equivalent_months có giá trị khi JD cho "hoặc kinh nghiệm tương đương"; None là không cho.
     threshold = f.get("equivalent_months")
     if threshold is not None and status != "met":
         result = weighted_months(facts.experiences, lambda e: e.period,
-                                 lambda e: _role_weight(e, targets, role_rel), reference_month=reference_month)
+                                 lambda e: role_weight(e, targets, role_rel), reference_month=reference_month)
         value.update(months=result.months, threshold=threshold, has_undated=bool(result.undated))
         if result.months >= threshold:
             status = "met"
             value["equivalent"] = True
-            evidence = _evidence(b.span_id for e in facts.experiences if _role_weight(e, targets, role_rel)
+            evidence = _evidence(b.span_id for e in facts.experiences if role_weight(e, targets, role_rel)
                                  for b in e.bullets if not b.has_negation)
         elif status == "not_met" and (result.undated or not targets):
             status = "unknown"
@@ -201,6 +228,7 @@ def _education(c, facts, targets, role_rel, reference_month):
 
 
 def _cert_names(certificates):
+    """Tên chứng chỉ đã chuẩn hoá từ danh sách (chuỗi hoặc dict)."""
     names = set()
     for cert in certificates:
         if isinstance(cert, dict):
@@ -215,8 +243,8 @@ def _cert(c, facts):
     names = _cert_names(facts.certificates)
     required = _cert_names([c.fields["name"], *c.fields.get("equivalents", [])])
     matched = sorted(names & required)
-    # rr-4.0 (F10): co chung chi KHAC khong chung minh la khong co chung chi can -> xac minh nhu khi CV khong ghi gi
-    # (truoc day: not_met -> bi chan, khai them thong tin lai bi phat nang hon).
+    # Có chứng chỉ KHÁC không chứng minh là không có chứng chỉ cần -> "không rõ" (cần xác minh), giống khi CV không
+    # ghi gì. Nếu coi là "không đạt" thì ứng viên khai thêm thông tin lại bị phạt nặng hơn người không khai.
     status = "met" if matched else "unknown"
     return CriterionStatus(c.criterion_id, status, {"name": c.fields["name"], "matched": matched})
 
@@ -224,7 +252,7 @@ def _cert(c, facts):
 def _language(c, facts):
     lang, threshold = c.fields["lang"], c.fields["cefr"]
     best = max((l for l in facts.languages if l.lang == lang), key=lambda l: l.cefr, default=None)
-    # cv_language da quy doi diem thi sang CEFR (A1=1 .. C2=6); real co sai so khi doc lai.
+    # điểm ngoại ngữ đã quy đổi sang CEFR (A1 = 1 .. C2 = 6) lúc nạp CV; làm tròn vì số thực đọc lại có sai số nhỏ
     cefr = round(best.cefr, 4) if best else None
     if cefr is None:
         status = "unknown"
@@ -236,9 +264,9 @@ def _language(c, facts):
                                                     "text": best.text if best else None})
 
 
-def hard_status(criteria: list[Criterion], facts: CvFacts, *, settings, snapshot, reference_month: str,
-                role_rel=None, skill_rel=None) -> dict[str, CriterionStatus]:
-    """Cham cac tieu chi cung; bo qua trach nhiem va chuc danh/cap bac."""
+def status_of_structured_criteria(criteria: list[Criterion], facts: CvFacts, *, settings, snapshot,
+                                  reference_month: str, role_rel=None, skill_rel=None) -> dict[str, CriterionStatus]:
+    """Trạng thái mọi tiêu chí có cấu trúc của một CV (bỏ qua trách nhiệm và chức danh)."""
     role_rel = role_rel if role_rel is not None else RoleGroupRelatedness.from_config(snapshot, settings.retrieve.role)
     skill_rel = skill_rel if skill_rel is not None else SkillRelations(snapshot)
     title_groups = {g["group"] for c in criteria if c.type == "title_level" for g in c.fields.get("target_groups", [])}

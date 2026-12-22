@@ -59,9 +59,9 @@ def feature_rows(db_connection, settings, snapshot, pairs, reference_month):
     """Dung cung loi tinh trang thai va feature nhu rerank v2."""
     from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness, SkillRelations
     from cvmatch.stage3_score_and_rank.criteria import load_criteria
-    from cvmatch.stage3_score_and_rank.step3_criterion_status import hard_status
+    from cvmatch.stage3_score_and_rank.step3_criterion_status import status_of_structured_criteria
     from cvmatch.stage3_score_and_rank.step1_load_cv_facts import load_cv_facts, raw_terms_for
-    from cvmatch.stage3_score_and_rank.step4_features import extract
+    from cvmatch.stage3_score_and_rank.step4_features import compute_features
     from cvmatch.stage3_score_and_rank.step3_responsibility_status import load_span_meta, responsibility_status
     from cvmatch.stage3_score_and_rank.rank_candidates import _cosines, _latest_jds
 
@@ -85,10 +85,10 @@ def feature_rows(db_connection, settings, snapshot, pairs, reference_month):
         sims = _cosines(db_connection, [(cv, jd_id, jd["version"], cv) for cv in cv_ids])
         for row in rows:
             cv = row["cv_id"]
-            status = hard_status(criteria, facts[cv], settings=settings, snapshot=snapshot, reference_month=reference_month,
+            status = status_of_structured_criteria(criteria, facts[cv], settings=settings, snapshot=snapshot, reference_month=reference_month,
                                  role_rel=role_rel, skill_rel=skill_rel)
             status.update(responsibility_status(criteria, scores.get(cv), spans.get(cv, {}), settings=settings))
-            feature = extract(criteria, facts[cv], scores.get(cv), status, reference_month, settings=settings, role_rel=role_rel,
+            feature = compute_features(criteria, facts[cv], scores.get(cv), status, reference_month, settings=settings, role_rel=role_rel,
                               skill_rel=skill_rel, dense_similarity=sims[cv])
             yield {**row, **feature.values,
                    "missing_reason": json.dumps(feature.missing_reason, sort_keys=True, separators=(",", ":"))}

@@ -204,7 +204,7 @@ def test_critical_skill_not_found_blocks_sparse_only_verifies(settings):
 def test_skill_unknown_reason_and_equivalent_position(settings, kb_mini):
     """reason not_found / sparse; 'N nam o vi tri tuong duong' (role_groups rong) dung nhom nghe cua chuc danh JD."""
     from cvmatch.shared.work_timeline import Period
-    from cvmatch.stage3_score_and_rank.step3_criterion_status import hard_status
+    from cvmatch.stage3_score_and_rank.step3_criterion_status import status_of_structured_criteria
     from cvmatch.stage3_score_and_rank.step1_load_cv_facts import Bullet, CvFacts, Experience
 
     def cv(n_bullets, group="Backend", start="2023-01"):
@@ -219,12 +219,12 @@ def test_skill_unknown_reason_and_equivalent_position(settings, kb_mini):
                       fields={"min_months": 48, "max_months": None, "role_groups": []}),
             Criterion("XR02", "experience_relevant", True, text_raw="At least 2 years of experience in a Steward role.",
                       fields={"min_months": 24, "max_months": None, "role_groups": []})]
-    st = hard_status(crit, cv(3, group), settings=settings, snapshot=kb_mini, reference_month="2026-12")
+    st = status_of_structured_criteria(crit, cv(3, group), settings=settings, snapshot=kb_mini, reference_month="2026-12")
     assert st["S01"].status == "unknown" and st["S01"].value["reason"] == "not_found"
-    assert hard_status(crit, cv(1, group), settings=settings, snapshot=kb_mini, reference_month="2026-12")["S01"].value["reason"] == "sparse"
+    assert status_of_structured_criteria(crit, cv(1, group), settings=settings, snapshot=kb_mini, reference_month="2026-12")["S01"].value["reason"] == "sparse"
     assert st["XR01"].status == "not_met" and st["XR01"].value["months"] == 47     # truoc day: unknown, months 0
     assert st["XR02"].status == "unknown"            # vai tro ghi rieng nhung chua phan loai -> khong doan
-    long = hard_status(crit, cv(3, group, "2020-01"), settings=settings, snapshot=kb_mini, reference_month="2026-12")
+    long = status_of_structured_criteria(crit, cv(3, group, "2020-01"), settings=settings, snapshot=kb_mini, reference_month="2026-12")
     assert long["XR01"].status == "met"
 
 

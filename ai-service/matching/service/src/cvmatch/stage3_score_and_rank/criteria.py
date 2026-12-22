@@ -1,9 +1,13 @@
-"""Rerank matching v2 (plan M05-M06, thiet ke rerank chot): loi BERTScore tren ma tran token luu san, trang thai
-tieu chi, rerank-12 / rerank-L8, LambdaMART.
+"""Tiêu chí JD, trạng thái của từng tiêu chí với một CV, và cổng yêu cầu bắt buộc. Dùng chung trong bước 3 và 4.
 
-- `bertscore_core`: doc token JD / CV, R / P / F1 theo khoi (tieu chi, span), title_match chuc danh, to sang.
-- `responsibility`: chon bang chung j*, trang thai tieu chi trach nhiem theo nguong R.
-- `facts` + `criteria_status`: du lieu co cau truc cua CV va trang thai tieu chi cung (muc 8, 9).
+Trạng thái một tiêu chí với một CV:
+    met      đạt
+    partial  một phần (vd yêu cầu 3 năm, CV có 2 năm)
+    not_met  không đạt (có dữ liệu chứng minh thiếu)
+    unknown  không rõ (CV thiếu thông tin để kết luận)
+
+Cổng yêu cầu bắt buộc (`gate_detail`) chạy SAU model xếp hạng: CV không đạt một yêu cầu bắt buộc bị "chặn mềm" (điểm
+tối đa ở nhóm giữa, xếp sau mọi CV qua cổng), thay vì chỉ bị trừ điểm.
 """
 
 from __future__ import annotations
@@ -12,12 +16,13 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 Status = Literal["met", "partial", "not_met", "unknown"]
-STATUS_ORDER = {"met": 3, "partial": 2, "unknown": 1, "not_met": 0}   # OR: lay tot nhat theo thu tu nay
+# Thứ tự từ tốt tới kém; nhóm "A hoặc B" lấy trạng thái tốt nhất theo thứ tự này
+STATUS_ORDER = {"met": 3, "partial": 2, "unknown": 1, "not_met": 0}
 
 
 @dataclass
 class Criterion:
-    """Mot dong `jd_criterion` (dinh dang chot o plan M03)."""
+    """Một tiêu chí JD (một dòng bảng `jd_criterion`, tạo ở bước 1)."""
 
     criterion_id: str
     type: str
@@ -31,15 +36,16 @@ class Criterion:
 
 @dataclass
 class CriterionStatus:
-    """Trang thai mot tieu chi cho mot CV (bang `rerank_criterion`)."""
+    """Trạng thái một tiêu chí với một CV (bảng `rerank_criterion`)."""
 
     criterion_id: str
     status: Status
-    value: dict[str, Any] = field(default_factory=dict)       # so lieu: R, fit, months, threshold, level...
-    evidence: list[dict[str, Any]] = field(default_factory=list)   # [{span_id, quote?, highlight?, ...}]
+    value: dict[str, Any] = field(default_factory=dict)       # số liệu: R, months, threshold, level...
+    evidence: list[dict[str, Any]] = field(default_factory=list)   # câu CV làm bằng chứng: [{span_id, quote, ...}]
 
 
 def load_criteria(db_connection, jd_id: str, version: int) -> list[Criterion]:
+    """Đọc mọi tiêu chí của một phiên bản JD, theo mã tiêu chí."""
     rows = db_connection.execute(
         "SELECT criterion_id, type, required, critical, group_no, text_raw, object_concepts, fields"
         " FROM jd_criterion WHERE jd_id = %s AND version = %s ORDER BY criterion_id", (jd_id, version)).fetchall()
@@ -65,40 +71,40 @@ def _criterion(r) -> Criterion:
 
 
 def gated(criteria: list[Criterion], statuses: dict[str, CriterionStatus], gate=None) -> tuple[bool, list[str]]:
-    """-> (co bi chan khong, tieu chi can xac minh). Xem `gate_detail`."""
+    """-> (có bị chặn không, các tiêu chí cần xác minh). Xem `gate_detail`."""
     block, verify = gate_detail(criteria, statuses, gate)
     return bool(block), verify
 
 
 def gate_detail(criteria: list[Criterion], statuses: dict[str, CriterionStatus], gate=None
                 ) -> tuple[list[str], list[str]]:
-    """Cong dieu kien quyet dinh (muc 9) -> (tieu chi chan, tieu chi can xac minh).
+    """Cổng yêu cầu bắt buộc -> (tiêu chí chặn, tiêu chí cần xác minh).
 
-    critical + not_met -> chan; critical + partial/unknown -> xac minh. Ngoai le: ky nang critical `unknown` voi ly do
-    `not_found` (CV du thong tin ma khong thay ky nang) -> chan mem khi `gate.critical_not_found_blocks`.
-    M15 (`gate`, cach B mem): tieu chi bat buoc thuoc `gate.hard_types` duoc coi nhu critical. Thoi luong thieu
-    khong qua `gate.duration_tolerance_months` thang -> xac minh thay vi chan.
+    Xét các tiêu chí recruiter đánh dấu critical, và các tiêu chí bắt buộc thuộc loại "cứng" (`gate.hard_types`: bằng
+    cấp, chứng chỉ, ngoại ngữ, số năm...):
+    - không đạt -> chặn. Ngoại lệ (chỉ xác minh): thiếu thời gian không quá `duration_tolerance_months` tháng
+      (vd cần 36, có 30); bằng cấp mà JD cho "hoặc kinh nghiệm tương đương".
+    - một phần / không rõ -> cần xác minh.
+    - kỹ năng critical "không rõ" vì CV đủ thông tin mà không thấy kỹ năng ở đâu (`not_found`) -> chặn.
+    Tiêu chí critical luôn chặn khi không đạt, không có ngoại lệ.
     """
-    hard = set(gate.hard_types) if gate is not None else set()
+    hard_types = set(gate.hard_types) if gate is not None else set()
     block, verify = [], []
-    for c in criteria:
-        st = statuses.get(c.criterion_id)
-        if st is None or not (c.critical or (c.required and c.type in hard)):
+    for criterion in criteria:
+        status = statuses.get(criterion.criterion_id)
+        if status is None or not (criterion.critical or (criterion.required and criterion.type in hard_types)):
             continue
-        if (c.critical and c.type == "skill_group" and st.status == "unknown" and gate is not None
-                and gate.critical_not_found_blocks and (st.value or {}).get("reason") == "not_found"):
-            block.append(c.criterion_id)
-        elif st.status == "not_met":
-            v = st.value or {}
-            short = (v.get("threshold") or 0) - (v.get("months") or 0)
-            # critical do recruiter danh dau: chan ngay; yeu cau cung thuong: thieu it thoi luong -> xac minh
-            minor = (not c.critical and gate is not None and "threshold" in v
-                     and short <= gate.duration_tolerance_months and c.type != "education")
-            # bang cap JD cho "hoac tuong duong" (equivalent_months co gia tri): chua du duong thay the -> xac minh,
-            # khong chan (chot 2026-12-11)
-            minor = minor or (not c.critical and gate is not None and c.type == "education"
-                              and c.fields.get("equivalent_months") is not None)
-            (verify if minor else block).append(c.criterion_id)
-        elif st.status in ("partial", "unknown"):
-            verify.append(c.criterion_id)
+        if (criterion.critical and criterion.type == "skill_group" and status.status == "unknown" and gate is not None
+                and gate.critical_not_found_blocks and (status.value or {}).get("reason") == "not_found"):
+            block.append(criterion.criterion_id)
+        elif status.status == "not_met":
+            value = status.value or {}
+            shortfall = (value.get("threshold") or 0) - (value.get("months") or 0)
+            minor = (not criterion.critical and gate is not None and "threshold" in value
+                     and shortfall <= gate.duration_tolerance_months and criterion.type != "education")
+            minor = minor or (not criterion.critical and gate is not None and criterion.type == "education"
+                              and criterion.fields.get("equivalent_months") is not None)
+            (verify if minor else block).append(criterion.criterion_id)
+        elif status.status in ("partial", "unknown"):
+            verify.append(criterion.criterion_id)
     return block, verify

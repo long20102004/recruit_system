@@ -466,7 +466,7 @@ def replacement_features(db_connection, settings, snapshot, rows, token_loader, 
     from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness, SkillRelations
     from cvmatch.stage3_score_and_rank.step2_bertscore import score_top_k, scored_ids, title_level_words
     from cvmatch.stage3_score_and_rank.step1_load_cv_facts import load_cv_facts
-    from cvmatch.stage3_score_and_rank.step4_features import extract
+    from cvmatch.stage3_score_and_rank.step4_features import compute_features
     from cvmatch.stage3_score_and_rank.feature_list import BERT_FEATURES
     from cvmatch.stage3_score_and_rank.rank_candidates import _latest_jds
 
@@ -493,7 +493,7 @@ def replacement_features(db_connection, settings, snapshot, rows, token_loader, 
                 values = dict(row)
                 missing = json.loads(values["missing_reason"])
 
-                variant = extract(criteria, facts[cv], scores.get(cv), {}, reference_month, settings=settings,
+                variant = compute_features(criteria, facts[cv], scores.get(cv), {}, reference_month, settings=settings,
                                   role_rel=role_rel, skill_rel=skill_rel)
                 for key in BERT_FEATURES:
                     values[key] = variant.values[key]

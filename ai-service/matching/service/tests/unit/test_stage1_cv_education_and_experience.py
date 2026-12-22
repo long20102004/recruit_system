@@ -6,7 +6,7 @@ from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
 from cvmatch.stage1_prepare_documents.jd.jd_pipeline import build_jd_record
 from cvmatch.stage3_score_and_rank.criteria import Criterion
-from cvmatch.stage3_score_and_rank.step3_criterion_status import hard_status
+from cvmatch.stage3_score_and_rank.step3_criterion_status import status_of_structured_criteria
 from cvmatch.stage3_score_and_rank.step1_load_cv_facts import Bullet, CvFacts, Education, Experience
 
 
@@ -25,7 +25,7 @@ def requirement(context, line, title="Backend Developer"):
 
 def assess(context, heading, row, facts):
     criteria = [Criterion(c.criterion_id, c.type, c.required, fields=c.fields) for c in (heading, row)]
-    return hard_status(criteria, facts, settings=context.settings, snapshot=context.snapshot, reference_month="2026-01")[row.criterion_id]
+    return status_of_structured_criteria(criteria, facts, settings=context.settings, snapshot=context.snapshot, reference_month="2026-01")[row.criterion_id]
 
 
 @pytest.mark.parametrize("line", [

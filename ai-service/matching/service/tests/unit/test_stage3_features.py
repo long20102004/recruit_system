@@ -8,9 +8,9 @@ from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness, Skil
 from cvmatch.shared.work_timeline import Period
 from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus
 from cvmatch.stage3_score_and_rank.step2_bertscore import CvScores
-from cvmatch.stage3_score_and_rank.step3_criterion_status import hard_status
+from cvmatch.stage3_score_and_rank.step3_criterion_status import status_of_structured_criteria
 from cvmatch.stage3_score_and_rank.step1_load_cv_facts import Bullet, CvFacts, Education, Experience, Language, SkillEvidence
-from cvmatch.stage3_score_and_rank.step4_features import extract
+from cvmatch.stage3_score_and_rank.step4_features import compute_features
 from cvmatch.stage3_score_and_rank.feature_list import ALL_FEATURES, FEATURES_F, FEATURES_L, MONOTONE_F, MONOTONE_L
 
 
@@ -30,9 +30,9 @@ def compute(kb_mini):
     skills = SkillRelations(kb_mini)
 
     def run(criteria, facts, *, bert=None, overrides=None, **features):
-        statuses = hard_status(criteria, facts, settings=settings, snapshot=kb_mini, reference_month="2025-07")
+        statuses = status_of_structured_criteria(criteria, facts, settings=settings, snapshot=kb_mini, reference_month="2025-07")
         statuses.update(overrides or {})
-        return extract(criteria, facts, bert, statuses, "2025-07", settings=settings, role_rel=roles,
+        return compute_features(criteria, facts, bert, statuses, "2025-07", settings=settings, role_rel=roles,
                        skill_rel=skills, **features)
     return run
 

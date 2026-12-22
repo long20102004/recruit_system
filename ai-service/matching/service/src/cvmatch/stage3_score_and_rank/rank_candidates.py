@@ -17,9 +17,9 @@ from cvmatch.shared.ai_models import get_encoder
 from cvmatch.shared.bertscore.stored_tokens import token_matrix_version
 from cvmatch.stage3_score_and_rank.criteria import CriterionStatus, load_criteria_many
 from cvmatch.stage3_score_and_rank import step2_bertscore as bertscore_core
-from cvmatch.stage3_score_and_rank.step3_criterion_status import hard_status
+from cvmatch.stage3_score_and_rank.step3_criterion_status import status_of_structured_criteria
 from cvmatch.stage3_score_and_rank.step1_load_cv_facts import load_cv_facts, raw_terms_for
-from cvmatch.stage3_score_and_rank.step4_features import FeatureRow, extract
+from cvmatch.stage3_score_and_rank.step4_features import FeatureRow, compute_features
 from cvmatch.stage3_score_and_rank.step5_ranker_model import Contributions, Ranker
 from cvmatch.stage3_score_and_rank.step3_responsibility_status import SpanMeta, responsibility_status
 from cvmatch.stage3_score_and_rank.feature_list import Model
@@ -280,7 +280,7 @@ def _run(db_connection, settings, snapshot, query_id, item_ids, mode, K, N, refe
         statuses, spans = {}, {}
         for item, jd, _, cv in pairs:
             cs = criteria[jd]
-            st = hard_status(cs, facts[cv], settings=settings, snapshot=snapshot, reference_month=reference_month,
+            st = status_of_structured_criteria(cs, facts[cv], settings=settings, snapshot=snapshot, reference_month=reference_month,
                              role_rel=role_rel, skill_rel=skill_rel)
             if model == "F":
                 if cv not in spans:
@@ -294,7 +294,7 @@ def _run(db_connection, settings, snapshot, query_id, item_ids, mode, K, N, refe
         timings["statuses"] += perf_counter() - start
 
         start = perf_counter()
-        features = [extract(criteria[jd], facts[cv], bert.get(jd, {}).get(cv), statuses[item], reference_month,
+        features = [compute_features(criteria[jd], facts[cv], bert.get(jd, {}).get(cv), statuses[item], reference_month,
                             settings=settings, role_rel=role_rel, skill_rel=skill_rel, dense_similarity=similarities[item],
                             bert_error=bool(degraded)) for item, jd, _, cv in pairs]
         timings["features"] = perf_counter() - start

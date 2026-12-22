@@ -1,27 +1,29 @@
-"""Trich feature cua mot cap JD/CV, doc lap voi cac cap khac (rr-4.0, plan F02-F05).
+"""Bước 3.4b: tính các feature (con số đầu vào của model xếp hạng) cho MỘT cặp JD - CV, độc lập với các cặp khác.
 
-So chu voi chu -> BERTScore:
-    title_match              F1 chuc danh JD voi chuc danh 3 cong viec gan nhat (max)
-    responsibility_coverage  trung binh co trong so (bat buoc 1, uu tien `preferred_weight`) cua R cau bang chung
-                             tot nhat moi trach nhiem
-    responsibility_in_role   nhu responsibility_coverage, nhan them g(cong viec chua cau bang chung):
-                             rel(job) / `b_role.project` / `b_role.other`
-    criteria_coverage        trung binh R tot nhat tren moi tieu chi duoc cham (trach nhiem, cau ky nang, mien
-                             nghiep vu)
-    domain_match             max R cua tieu chi mien nghiep vu (chi de giai thich, khong vao model)
-    relevant_experience      min(sum thang x rel(job), 60) / 60  (khu chong, khong chia nguong JD)
-    months_since_relevant    so thang tu lan cuoi lam cong viec co rel >= tau_rel (0 dang lam, 120 chua tung)
-Su kien co cau truc:
-    required_skill_coverage  trung binh muc bang chung cac nhom ky nang bat buoc: cong viec 1,0 · du an hoac khai niem
-                             con trong cong viec 0,8 · chi liet ke 0,5 · khong co 0
-    preferred_skill_coverage nhu tren cho nhom ky nang uu tien
-    core_tech_evidence       muc bang chung cua cong nghe chu dao (nhac nhieu nhat trong JD, chuc danh tinh 3 lan)
-    required_skill_depth     trung binh min(thang dung nhom bat buoc, 36) / 36; thang trong 36 thang gan nhat x1,
-                             cu hon x0,5
-    level_fit                khop cap; JD khong ghi cap -> suy tu nguong nam hoac tu khoa thuc tap / moi tot nghiep
-    relevant_experience_kb   nhu relevant_experience / months_since_relevant nhung rel theo nhom nghe KB (Model L)
+So chữ bằng BERTScore:
+    title_match              F1 lớn nhất giữa chức danh JD và chức danh 3 công việc gần nhất
+    responsibility_coverage  trung bình có trọng số (bắt buộc 1,0, ưu tiên 0,5) của R câu bằng chứng tốt nhất của mỗi
+                             trách nhiệm. Vd 3 trách nhiệm bắt buộc có R = 0,8; 0,7; 0,6 -> 0,70
+    responsibility_in_role   như trên, nhân thêm trọng số nơi chứa câu bằng chứng (rel của công việc / 0,6 dự án /
+                             0,5 nơi khác): bằng chứng nằm trong công việc đúng nghề có giá trị hơn
+    criteria_coverage        trung bình R tốt nhất trên mọi tiêu chí được so (trách nhiệm, câu kỹ năng, miền)
+    domain_match             R lớn nhất của tiêu chí miền nghiệp vụ (chỉ để giải thích, không vào model)
+    relevant_experience      min(tổng tháng x rel(công việc), 60) / 60   (lưới tháng, không cộng trùng)
+    months_since_relevant    số tháng từ lần cuối làm công việc có rel >= 0,5 (0 = đang làm, 120 = chưa từng)
+Dữ kiện có cấu trúc:
+    required_skill_coverage  trung bình mức bằng chứng của các nhóm kỹ năng bắt buộc: dùng trong công việc 1,0 ·
+                             trong dự án hoặc kỹ năng con trong công việc 0,8 · chỉ liệt kê 0,5 · không có 0
+    preferred_skill_coverage như trên cho nhóm kỹ năng ưu tiên
+    core_tech_evidence       mức bằng chứng của công nghệ chủ đạo (nhắc nhiều nhất trong JD, chức danh tính 3 lần)
+    required_skill_depth     trung bình min(tháng dùng nhóm bắt buộc, 36) / 36; tháng trong 36 tháng gần nhất tính đủ,
+                             cũ hơn tính một nửa
+    level_fit                độ khớp cấp bậc; JD không ghi cấp -> suy từ số năm yêu cầu hoặc từ khoá "thực tập"
+    relevant_experience_kb   như relevant_experience / months_since_relevant nhưng rel theo nhóm nghề KB (model L)
     months_since_relevant_kb
-    document_similarity      cosine tai lieu (ca hai model)
+    document_similarity      cosine giữa vector cả CV và vector cả JD
+
+Feature không tính được thì để None kèm lý do (`missing_reason`): not_applicable (JD không có tiêu chí liên quan),
+insufficient (CV thiếu dữ liệu), error (BERTScore lỗi). LightGBM tự xử lý giá trị thiếu.
 """
 
 import re
@@ -34,7 +36,7 @@ from cvmatch.shared.text_tools.normalize import normalize, strip_diacritics
 from cvmatch.shared.work_timeline import months_since, weighted_months
 from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus
 from cvmatch.stage3_score_and_rank.step2_bertscore import SCORED_TYPES, CvScores
-from cvmatch.stage3_score_and_rank.step3_criterion_status import _WORK
+from cvmatch.stage3_score_and_rank.step3_criterion_status import WORK_KINDS
 from cvmatch.stage3_score_and_rank.step1_load_cv_facts import CvFacts
 from cvmatch.stage3_score_and_rank.step4_job_relevance import (
     dictionary_relevance, evidence_role_weight, job_relevance, role_targets, span_jobs,
@@ -43,6 +45,7 @@ from cvmatch.stage3_score_and_rank.feature_list import ALL_FEATURES
 
 MissingReason = Literal["not_applicable", "insufficient", "error"]
 MONTH_FEATURES = frozenset(("months_since_relevant", "months_since_relevant_kb"))
+# Mức bằng chứng kỹ năng dùng trong feature: dùng trong công việc / trong dự án / chỉ liệt kê
 LEVEL_WORK, LEVEL_PROJECT, LEVEL_LISTED = 1.0, 0.8, 0.5
 
 
@@ -53,20 +56,23 @@ class FeatureRow:
 
 
 def _mean(values):
+    """Trung bình; danh sách rỗng hoặc có giá trị thiếu -> None."""
     return None if not values or None in values else mean(values)
 
 
 def _unit(value):
+    """Kẹp vào [0, 1]."""
     return min(1.0, max(0.0, float(value)))
 
 
-# --------------------------------------------------------------------------------------------- ky nang (su kien)
+# --------------------------------------------------------------------------------------------- kỹ năng
 
 def _option_level(option, cv: CvFacts, skill_rel) -> float:
+    """Mức bằng chứng tốt nhất của CV cho một lựa chọn kỹ năng."""
     concept, raw = option.get("concept_id"), option.get("raw_term")
     if raw and not concept:
-        lv = cv.raw_skill_levels.get(raw, 0.0)
-        return LEVEL_WORK if lv >= 1.0 else LEVEL_LISTED if lv > 0 else 0.0
+        level = cv.raw_skill_levels.get(raw, 0.0)
+        return LEVEL_WORK if level >= 1.0 else LEVEL_LISTED if level > 0 else 0.0
     best = 0.0
     for ev in cv.skill_evidence:
         relation = skill_rel.relation(concept, ev.concept_id)
@@ -83,13 +89,16 @@ def _option_level(option, cv: CvFacts, skill_rel) -> float:
 
 
 def _group_level(c: Criterion, cv: CvFacts, skill_rel) -> float:
+    """Nhóm "A hoặc B": mức của lựa chọn tốt nhất."""
     return max((_option_level(o, cv, skill_rel) for o in c.fields.get("options", [])), default=0.0)
 
 
 def _core_option(jd: list[Criterion], required: list[Criterion], types=None, allowed=()):
-    """Cong nghe chu dao: concept bat buoc nhac nhieu nhat trong JD (chuc danh tinh 3 lan); hoa -> None.
-    `allowed` (vd ["technology"]): chi xet concept co loai KB thuoc tap nay ("English", "Communication" khong phai
-    cong nghe chu dao)."""
+    """Công nghệ chủ đạo: kỹ năng bắt buộc được nhắc nhiều nhất trong JD (nhắc trong chức danh tính 3 lần); hoà -> None.
+
+    `allowed` (vd ["technology"]): chỉ xét kỹ năng có loại KB trong tập này ("English", "Communication" không phải
+    công nghệ chủ đạo).
+    """
     options = {o["concept_id"]: o for c in required for o in c.fields.get("options", []) if o.get("concept_id")
                and (not allowed or (types or {}).get(o["concept_id"]) in allowed)}
     if not options:
@@ -106,6 +115,7 @@ def _core_option(jd: list[Criterion], required: list[Criterion], types=None, all
 
 
 def _uses(e, option, skill_rel) -> bool:
+    """Công việc có câu (không phủ định) nhắc kỹ năng này (hoặc kỹ năng con)."""
     concept, raw = option.get("concept_id"), option.get("raw_term")
     for b in e.bullets:
         if b.has_negation:
@@ -118,28 +128,35 @@ def _uses(e, option, skill_rel) -> bool:
 
 
 def _skill_depth(c: Criterion, cv: CvFacts, skill_rel, reference_month, window) -> float | None:
-    jobs = [e for e in cv.experiences if e.kind in _WORK
+    """Độ sâu một nhóm kỹ năng: tháng gần đây tính đủ, tháng cũ tính một nửa, chia cho `window` (36) và kẹp ở 1.
+
+    Vd 24 tháng gần đây + 20 tháng cũ hơn -> (24 + 10) / 36 = 0,94. Thiếu ngày mà chưa đủ 36 -> None (không rõ).
+    """
+    jobs = [e for e in cv.experiences if e.kind in WORK_KINDS
             and any(_uses(e, o, skill_rel) for o in c.fields.get("options", []))]
     if not jobs:
         return 0.0
     full = weighted_months(jobs, lambda e: e.period, lambda e: 1.0, reference_month=reference_month)
     recent = weighted_months(jobs, lambda e: e.period, lambda e: 1.0, reference_month=reference_month, window_months=window)
-    m = recent.months + 0.5 * (full.months - recent.months)
-    if full.undated and m < window:
+    months = recent.months + 0.5 * (full.months - recent.months)
+    if full.undated and months < window:
         return None
-    return min(m, window) / window
+    return min(months, window) / window
 
 
-# --------------------------------------------------------------------------------------------- thoi gian dung nghe
+# --------------------------------------------------------------------------------------------- thời gian đúng nghề
 
 def _relevant_months(cv, rel, reference_month, cap):
-    res = weighted_months(cv.experiences, lambda e: e.period, lambda e: rel.get(e.idx, 0.0), reference_month=reference_month)
-    if res.undated and res.months < cap:
-        return None, res.months
-    return min(res.months, cap) / cap, res.months
+    """(số tháng đúng nghề / cap kẹp ở 1, số tháng) — thiếu ngày mà chưa đủ cap thì phần đầu là None."""
+    result = weighted_months(cv.experiences, lambda e: e.period, lambda e: rel.get(e.idx, 0.0),
+                             reference_month=reference_month)
+    if result.undated and result.months < cap:
+        return None, result.months
+    return min(result.months, cap) / cap, result.months
 
 
 def _recency(cv, rel, tau, reference_month, never):
+    """Số tháng từ lần cuối làm công việc có rel >= tau: 0 nếu đang làm; None nếu có việc thiếu ngày kết thúc."""
     exact = [e.period for e in cv.experiences if rel.get(e.idx, 0.0) >= tau]
     if any(p.is_current for p in exact):
         return 0
@@ -150,6 +167,7 @@ def _recency(cv, rel, tau, reference_month, never):
 
 
 def _level_fit(jd_level, cv_level):
+    """Độ khớp cấp bậc: thiếu cấp bị trừ gấp đôi thừa cấp. Vd JD cấp 3: CV cấp 3 -> 1; cấp 4 -> 0,875; cấp 2 -> 0,75."""
     if jd_level is None or cv_level is None:
         return None
     delta = max(-4, min(4, cv_level - jd_level))
@@ -157,10 +175,12 @@ def _level_fit(jd_level, cv_level):
 
 
 def _years_level(months, table):
+    """Cấp bậc suy từ số tháng kinh nghiệm theo bảng `level_from_years`."""
     return max((level for years, level in table if years * 12 <= months), default=0)
 
 
 def _jd_level(title, by_type, prep):
+    """Cấp bậc JD: ghi trong chức danh; không có thì suy từ số năm yêu cầu; không có nữa thì từ khoá "thực tập"..."""
     level = title.fields.get("level") if title else None
     if level is not None:
         return level
@@ -177,6 +197,7 @@ def _jd_level(title, by_type, prep):
 # --------------------------------------------------------------------------------------------- BERTScore
 
 def _bert_features(put, jd, by_type, cv, bert_out, rel, settings, bert_error):
+    """Các feature dựa trên BERTScore. Thiếu điểm của bất kỳ trách nhiệm nào -> feature trách nhiệm để None."""
     rerank_settings = settings.rerank
     reason = "error" if bert_error else "insufficient"
     resp = by_type.get("responsibility", [])
@@ -202,10 +223,10 @@ def _bert_features(put, jd, by_type, cv, bert_out, rel, settings, bert_error):
     put("title_match", bert_out.title_f1 if bert_out else None, applies=bool(by_type.get("title_level")), reason=reason)
 
 
-def extract(jd: list[Criterion], cv: CvFacts, bert_out: CvScores | None, statuses: dict[str, CriterionStatus],
-            reference_month: str, *, settings, role_rel, skill_rel, dense_similarity: float | None = None,
-            bert_error: bool = False) -> FeatureRow:
-    """Tinh feature tu tieu chi, du lieu CV va trang thai da cham cua mot cap."""
+def compute_features(jd: list[Criterion], cv: CvFacts, bert_out: CvScores | None,
+                     statuses: dict[str, CriterionStatus], reference_month: str, *, settings, role_rel, skill_rel,
+                     dense_similarity: float | None = None, bert_error: bool = False) -> FeatureRow:
+    """Tính mọi feature của một cặp từ tiêu chí JD, dữ liệu CV và điểm BERTScore."""
     rerank_settings = settings.rerank
     values: dict[str, float | None] = {}
     missing: dict[str, MissingReason] = {}
@@ -214,6 +235,7 @@ def extract(jd: list[Criterion], cv: CvFacts, bert_out: CvScores | None, statuse
         by_type.setdefault(c.type, []).append(c)
 
     def put(key, value, *, applies=True, reason="insufficient"):
+        """Ghi một feature (kẹp [0, 1], trừ feature số tháng); None thì ghi lý do thiếu."""
         values[key] = None if value is None else float(value) if key in MONTH_FEATURES else _unit(value)
         if value is None:
             missing[key] = reason if applies else "not_applicable"
@@ -241,6 +263,7 @@ def extract(jd: list[Criterion], cv: CvFacts, bert_out: CvScores | None, statuse
     jd_level = _jd_level(title, by_type, settings.prep)
     years_level = _years_level(kb_months, settings.prep.level_from_years)
     title_level = cv.level_rank if cv.level_source in (None, "title") else None
+    # cấp của CV: theo chức danh nhưng không thấp hơn cấp theo số năm, và không cao hơn quá 1 cấp so với số năm
     cv_level = min(max(title_level if title_level is not None else years_level, years_level), years_level + 1)
     put("level_fit", _level_fit(jd_level, cv_level), applies=jd_level is not None)
 

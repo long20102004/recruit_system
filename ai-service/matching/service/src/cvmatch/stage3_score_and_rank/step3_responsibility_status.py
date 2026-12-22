@@ -1,13 +1,14 @@
-"""Trang thai tieu chi trach nhiem: chi dua tren BERTScore Recall cua cau bang chung (rr-4.0, plan F02).
+"""Bước 3.3a: trạng thái của từng tiêu chí TRÁCH NHIỆM, chỉ dựa trên BERTScore Recall của câu bằng chứng.
 
-    s_i = max_j R_ij, j* = argmax  -> span bang chung
-    not_met : s_i >= partial va span j* phu dinh
-    met     : s_i >= met
-    partial : partial <= s_i < met
-    unknown : s_i < partial, hoac CV khong co span
-Nguong `rerank.responsibility.status_thresholds` chon tren E-dev (rieng voi tau_hi / tau_lo cua bang chung).
+    s = R của câu CV tốt nhất (câu bằng chứng, chọn ở step2_bertscore)
+    không đạt : s >= partial nhưng câu bằng chứng là câu phủ định ("chưa từng làm ...")
+    đạt       : s >= met                (0,775)
+    một phần  : partial <= s < met      (0,71 .. 0,775)
+    không rõ  : s < partial, hoặc CV không có câu nào
 
-Khong dung dong tu / muc so huu: cach viet moi nguoi mot kieu, bo phan loai sai nhieu (ra soat 2026-12-14).
+Ngưỡng ở `rerank.responsibility.status_thresholds`, chọn trên tập dữ liệu có nhãn (khác hai ngưỡng tau_hi / tau_lo
+dùng để chọn bằng chứng và tô màu).
+Không dựa vào động từ đầu câu: mỗi người viết một kiểu, phân loại theo động từ sai nhiều.
 """
 
 from __future__ import annotations
@@ -20,12 +21,14 @@ from cvmatch.stage3_score_and_rank.step2_bertscore import CvScores
 
 @dataclass(frozen=True)
 class SpanMeta:
+    """Thông tin một câu CV cần cho trạng thái: chữ gốc (để trích dẫn) và có phủ định không."""
     span_id: str
     text_raw: str
     negated: bool
 
 
 def load_span_meta(db_connection, cv_ids: list[str]) -> dict[str, dict[str, SpanMeta]]:
+    """cv_id -> mã câu -> SpanMeta."""
     out: dict[str, dict[str, SpanMeta]] = {}
     for r in db_connection.execute("SELECT cv_id::text AS cv_id, span_id, text_raw, has_negation FROM cv_bullet"
                           " WHERE cv_id = ANY(%s::uuid[]) AND span_id IS NOT NULL", (list(cv_ids),)):
@@ -34,7 +37,7 @@ def load_span_meta(db_connection, cv_ids: list[str]) -> dict[str, dict[str, Span
 
 
 def recall_status(s: float, negated: bool, th) -> str:
-    """`th`: StatusThresholds (partial, met)."""
+    """Trạng thái từ điểm Recall `s`. `th`: ngưỡng (partial, met)."""
     if s < th.partial:
         return "unknown"
     if negated:
@@ -44,22 +47,23 @@ def recall_status(s: float, negated: bool, th) -> str:
 
 def responsibility_status(criteria: list[Criterion], scores: CvScores | None, spans: dict[str, SpanMeta], *,
                           settings) -> dict[str, CriterionStatus]:
-    """`cfg`: AppConfig (doc `rerank`). Tieu chi khong co ma tran token / CV khong co span -> unknown."""
-    th = settings.rerank.responsibility.status_thresholds
-    out: dict[str, CriterionStatus] = {}
-    for c in criteria:
-        if c.type != "responsibility":
+    """Trạng thái mọi tiêu chí trách nhiệm của một CV. Tiêu chí không có vector token / CV không có câu -> không rõ."""
+    thresholds = settings.rerank.responsibility.status_thresholds
+    statuses: dict[str, CriterionStatus] = {}
+    for criterion in criteria:
+        if criterion.type != "responsibility":
             continue
-        best = scores.best.get(c.criterion_id) if scores else None
+        best = scores.best.get(criterion.criterion_id) if scores else None
         if not best:
-            out[c.criterion_id] = CriterionStatus(c.criterion_id, "unknown", {"R": 0.0})
+            statuses[criterion.criterion_id] = CriterionStatus(criterion.criterion_id, "unknown", {"R": 0.0})
             continue
-        sp = spans.get(best["span_id"])
-        st = recall_status(best["R"], bool(sp and sp.negated), th)
+        span = spans.get(best["span_id"])
+        status = recall_status(best["R"], bool(span and span.negated), thresholds)
         value = {"R": round(best["R"], 4), "P": round(best["P"], 4), "F1": round(best["F1"], 4)}
-        ev = {"span_id": best["span_id"], "quote": sp.text_raw if sp else None}
+        evidence = {"span_id": best["span_id"], "quote": span.text_raw if span else None}
         if "align" in best:
-            ev["align"] = best["align"]
-        # unknown: span tot nhat chi de tham khao, khong phai bang chung
-        out[c.criterion_id] = CriterionStatus(c.criterion_id, st, value, [ev] if st != "unknown" else [])
-    return out
+            evidence["align"] = best["align"]
+        # không rõ: câu tốt nhất chỉ để tham khảo, không đưa ra làm bằng chứng
+        statuses[criterion.criterion_id] = CriterionStatus(criterion.criterion_id, status, value,
+                                                           [evidence] if status != "unknown" else [])
+    return statuses
