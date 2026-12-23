@@ -1,15 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ApplyModal, Button, EmptyNote, JobCard, JobLogo, LoginPromptModal, SiteHeader } from "../components/common";
+import { ApplyModal, Button, EmptyNote, JobCard, JobLogo, LoadMoreSentinel, Loading, LoginPromptModal, SiteHeader } from "../components/common";
 import { MAX_PAGE_SIZE, jobsApi, matchingApi, type JobDto, type MatchDto } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { mapJob, mapMatch } from "../utils/mappers";
-import { filterJobs, jobById, matchForJob } from "../utils/jobs";
+import { jobById, matchForJob } from "../utils/jobs";
 import { pct } from "../utils/format";
 import { accountPath } from "../utils/account";
+import { filterValues, useJobFilters } from "../utils/useJobFilters";
 
-type SortMode = "newest" | "match";
+const PAGE_SIZE = 10;
+
+interface ListState { items: JobDto[]; page: number; last: boolean; total: number; loading: boolean; loaded: boolean }
+const EMPTY_LIST: ListState = { items: [], page: 0, last: false, total: 0, loading: false, loaded: false };
 
 export function PublicHomePage() {
   const { toast } = useToast();
@@ -20,23 +24,45 @@ export function PublicHomePage() {
   const [city, setCity] = useState(() => searchParams.get("city") || "all");
   const [level, setLevel] = useState(() => searchParams.get("level") || "all");
   const [workType, setWorkType] = useState(() => searchParams.get("workType") || "all");
-  const [sort, setSort] = useState<SortMode>("newest");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [remoteJobs, setRemoteJobs] = useState<JobDto[]>([]);
+  // Lướt vô hạn như trang ứng viên: mỗi lần tải PAGE_SIZE việc, lọc ở server (mới nhất trước).
+  const [list, setList] = useState<ListState>(EMPTY_LIST);
+  const listReq = useRef(0);
+  const [debouncedKeyword, setDebouncedKeyword] = useState(keyword);
+  const filters = useJobFilters();
   const [matches, setMatches] = useState<ReturnType<typeof mapMatch>[]>([]);
 
   const queryString = searchParams.toString();
 
   useEffect(() => {
-    jobsApi
-      .list({ size: MAX_PAGE_SIZE })
-      .then((page) => {
-        setRemoteJobs(page.content);
+    const t = setTimeout(() => setDebouncedKeyword(keyword), 300);
+    return () => clearTimeout(t);
+  }, [keyword]);
+
+  /** Tải trang `page` theo bộ lọc; page 0 thay danh sách, page > 0 nối thêm. */
+  const loadPage = useCallback((page: number) => {
+    const req = ++listReq.current;
+    setList((s) => ({ ...(page === 0 ? EMPTY_LIST : s), loading: true }));
+    jobsApi.list({ keyword: debouncedKeyword, city, level, workType, page, size: PAGE_SIZE })
+      .then((p) => {
+        if (req !== listReq.current) return;
+        setList((s) => ({
+          items: page === 0 ? p.content : [...s.items, ...p.content.filter((j) => !s.items.some((x) => x.id === j.id))],
+          page, last: p.last, total: p.totalElements, loading: false, loaded: true,
+        }));
       })
       .catch(() => {
+        if (req !== listReq.current) return;
+        setList((s) => ({ ...s, loading: false, loaded: true, last: true }));
         toast("Không tải được danh sách việc làm. Thử lại sau.");
       });
-  }, [toast]);
+  }, [debouncedKeyword, city, level, workType, toast]);
+
+  useEffect(() => { loadPage(0); }, [loadPage]);
+
+  const loadMore = useCallback(() => {
+    if (!list.loading && !list.last) loadPage(list.page + 1);
+  }, [list.loading, list.last, list.page, loadPage]);
 
   useEffect(() => {
     if (!user || user.accountType !== "CANDIDATE") return;
@@ -46,66 +72,22 @@ export function PublicHomePage() {
       .catch(() => undefined);
   }, [user]);
 
-  const allJobs = useMemo(
-    () => (remoteJobs.length ? remoteJobs.map(mapJob) : []),
-    [remoteJobs]
-  );
-
-  const postedAtById = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const j of remoteJobs) {
-      map.set(String(j.id), j.postedAt ? Date.parse(j.postedAt) || 0 : 0);
-    }
-    return map;
-  }, [remoteJobs]);
+  const jobs = useMemo(() => list.items.map(mapJob), [list.items]);
 
   const isCandidate = user?.accountType === "CANDIDATE";
   const isRecruiter = user?.accountType === "COMPANY" || user?.accountType === "SYSTEM";
-  const hasMatches = isCandidate && matches.length > 0;
-  const effectiveSort: SortMode = sort === "match" && hasMatches ? "match" : "newest";
-
-  const jobs = useMemo(() => {
-    const base = filterJobs(allJobs, { keyword, city });
-    const filtered = base.filter(
-      (j) =>
-        (level === "all" || j.level === level) &&
-        (workType === "all" || j.workType === workType)
-    );
-    return [...filtered].sort((a, b) => {
-      if (effectiveSort === "match") {
-        const sa = matchForJob(matches, a.id)?.score ?? -1;
-        const sb = matchForJob(matches, b.id)?.score ?? -1;
-        if (sb !== sa) return sb - sa;
-      }
-      return (postedAtById.get(b.id) ?? 0) - (postedAtById.get(a.id) ?? 0);
-    });
-  }, [allJobs, keyword, city, level, workType, effectiveSort, matches, postedAtById]);
 
   const activeId =
     selectedId && jobs.some((j) => j.id === selectedId)
       ? selectedId
       : jobs[0]?.id ?? null;
-  const selected = activeId ? jobById(allJobs, activeId) : undefined;
+  const selected = activeId ? jobById(jobs, activeId) : undefined;
   const match = activeId ? matchForJob(matches, activeId) : undefined;
 
-  /** Kỹ năng xuất hiện nhiều nhất trong các tin đang mở: dùng làm "Từ khóa phổ biến". */
-  const popular = useMemo(() => {
-    const count = new Map<string, number>();
-    for (const j of allJobs) for (const k of j.requiredSkills) count.set(k, (count.get(k) ?? 0) + 1);
-    return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k]) => k);
-  }, [allJobs]);
-  const cities = useMemo(
-    () => [...new Set(allJobs.map((j) => j.city).filter(Boolean))].sort(),
-    [allJobs]
-  );
-  const levels = useMemo(
-    () => [...new Set(allJobs.map((j) => j.level).filter(Boolean))].sort(),
-    [allJobs]
-  );
-  const workTypes = useMemo(
-    () => [...new Set(allJobs.map((j) => j.workType).filter(Boolean))].sort(),
-    [allJobs]
-  );
+  const popular = filters?.skills.map((s) => s.value) ?? [];
+  const cities = filterValues(filters?.cities, jobs.map((j) => j.city), city);
+  const levels = filterValues(filters?.levels, jobs.map((j) => j.level), level);
+  const workTypes = filterValues(filters?.workTypes, jobs.map((j) => j.workType), workType);
 
   const hasActiveFilters = Boolean(keyword) || city !== "all" || level !== "all" || workType !== "all";
 
@@ -142,7 +124,7 @@ export function PublicHomePage() {
 
       <section style={{ padding: "56px 0 32px", borderBottom: "1px solid var(--line)" }}>
         <div className="wrap" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <p className="kicker">{allJobs.length} việc làm IT đang tuyển</p>
+          <p className="kicker">{filters ? `${filters.total} việc làm` : "Việc làm"} IT đang tuyển</p>
           <h1 style={{ maxWidth: 820, fontSize: 52 }}>Việc làm IT hợp với bạn, xếp theo kỹ năng và CV.</h1>
           <p className="muted" style={{ maxWidth: 640, fontSize: 17 }}>
             Tìm theo vị trí, kỹ năng hoặc công ty. Tải CV lên để xem mức phù hợp và luyện phỏng vấn cho đúng tin bạn
@@ -230,24 +212,12 @@ export function PublicHomePage() {
           <div style={{ flex: "999 1 520px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
             <div className="between">
               <p>
-                <strong className="disp" style={{ fontSize: 22 }}>{jobs.length}</strong>{" "}
+                <strong className="disp" style={{ fontSize: 22 }}>{list.loaded ? list.total : "…"}</strong>{" "}
                 <span className="muted">
                   việc làm{keyword ? ` "${keyword}"` : ""}{city !== "all" ? ` tại ${city}` : ""}
                 </span>
               </p>
-              <label className="row small" style={{ gap: 8 }}>
-                <span className="muted">Sắp xếp</span>
-                <select
-                  className="input"
-                  aria-label="Sắp xếp"
-                  style={{ height: 38, width: "auto" }}
-                  value={effectiveSort}
-                  onChange={(e) => setSort(e.target.value === "match" ? "match" : "newest")}
-                >
-                  <option value="newest">Mới nhất</option>
-                  {hasMatches ? <option value="match">Phù hợp CV nhất</option> : null}
-                </select>
-              </label>
+              <span className="small muted">Mới nhất trước</span>
             </div>
             {!user ? (
               <div className="note small">
@@ -255,20 +225,25 @@ export function PublicHomePage() {
                 <Link to="/login" style={{ fontWeight: 700, textDecoration: "underline" }}>Đăng nhập</Link>
               </div>
             ) : null}
-            {jobs.length === 0 ? (
+            {jobs.length === 0 && !list.loaded ? (
+              <Loading variant="block" label="Đang tải việc làm…" />
+            ) : jobs.length === 0 ? (
               <EmptyNote>Chưa có tin phù hợp với bộ lọc hiện tại. Thử đổi thành phố hoặc từ khóa.</EmptyNote>
             ) : (
-              jobs.map((job, i) => (
+              <>
+              {jobs.map((job, i) => (
                 <JobCard
                   key={job.id}
                   job={job}
                   match={matchForJob(matches, job.id)}
                   showMatch={isCandidate}
                   active={job.id === activeId}
-                  delayMs={i * 40}
+                  delayMs={(i % PAGE_SIZE) * 40}
                   onClick={() => setSelectedId(job.id)}
                 />
-              ))
+              ))}
+              <LoadMoreSentinel hasMore={!list.last} loading={list.loading} onLoadMore={loadMore} />
+              </>
             )}
           </div>
 

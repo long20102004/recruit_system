@@ -3,6 +3,7 @@ package recruit.demo.service.impl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,8 @@ public class JobServiceImpl implements JobService {
     /** Khớp giới hạn số câu của một phiên phỏng vấn (InterviewServiceImpl). */
     private static final int MAX_INTERVIEW_QUESTIONS = 12;
     private static final BigDecimal MAX_SALARY = new BigDecimal("999999999999");
+    /** Số từ khóa phổ biến trả về cho trang tìm việc. */
+    private static final int POPULAR_SKILLS = 8;
     private static final BigDecimal MAX_YEARS = BigDecimal.valueOf(50);
 
     private final JobRepository jobRepository;
@@ -366,6 +369,37 @@ public class JobServiceImpl implements JobService {
                 .map(row -> Map.of("id", row[0], "name", row[1])).toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public JobDtos.JobFilters filters() {
+        // Suy giá trị bằng đúng các hàm của toResponse để ô lọc khớp với thẻ việc làm và câu tìm kiếm.
+        Map<String, Long> cities = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        Map<String, Long> levels = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        Map<String, Long> workTypes = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        long total = 0;
+        for (Object[] row : jobRepository.openFilterRows()) {
+            long count = ((Number) row[5]).longValue();
+            total += count;
+            String city = firstNonBlank((String) row[0], deriveCity((String) row[1]));
+            if (city != null && !city.isBlank()) {
+                cities.merge(city, count, Long::sum);
+            }
+            String level = firstNonBlank((String) row[2], deriveLevel((String) row[3]));
+            levels.merge(level == null || level.isBlank() ? "Junior" : level, count, Long::sum);
+            workTypes.merge(workTypeLabel((String) row[4]), count, Long::sum);
+        }
+        List<JobDtos.FilterOption> skills = jobRepository.openPopularSkills(PageRequest.of(0, POPULAR_SKILLS)).stream()
+                .map(row -> new JobDtos.FilterOption((String) row[0], ((Number) row[1]).longValue()))
+                .toList();
+        return new JobDtos.JobFilters(total, filterOptions(cities), filterOptions(levels), filterOptions(workTypes), skills);
+    }
+
+    private List<JobDtos.FilterOption> filterOptions(Map<String, Long> counts) {
+        return counts.entrySet().stream()
+                .map(e -> new JobDtos.FilterOption(e.getKey(), e.getValue()))
+                .toList();
+    }
+
     private Map<String, Long> jobCounts(List<Object[]> rows, List<String> keys) {
         Map<String, Long> counts = new LinkedHashMap<>();
         counts.put("ALL", 0L);
@@ -596,6 +630,24 @@ public class JobServiceImpl implements JobService {
             } catch (NumberFormatException ignored) {
             }
         }
+    }
+
+    /** Nhãn hình thức như ô lọc hiển thị; phải khớp với JobRepository.SEARCH_WHERE và workTypeLabel ở frontend. */
+    private String workTypeLabel(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "Hybrid";
+        }
+        return switch (raw.trim().toUpperCase(Locale.ROOT)) {
+            case "FULL_TIME" -> "Toàn thời gian";
+            case "PART_TIME" -> "Bán thời gian";
+            case "INTERNSHIP" -> "Thực tập";
+            case "CONTRACT" -> "Hợp đồng";
+            case "FREELANCE" -> "Freelance";
+            case "REMOTE" -> "Remote";
+            case "HYBRID" -> "Hybrid";
+            case "ONSITE" -> "Tại văn phòng";
+            default -> raw;
+        };
     }
 
     private String deriveCity(String workLocation) {

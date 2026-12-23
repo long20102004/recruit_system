@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ApplyModal, Button, EmptyNote, JobCard, JobLogo, SiteHeader, type ApplyTarget, Loading } from "../../components/common";
+import { ApplyModal, Button, EmptyNote, JobCard, JobLogo, LoadMoreSentinel, SiteHeader, type ApplyTarget, Loading } from "../../components/common";
 import {
   MAX_PAGE_SIZE,
   applicationsApi,
@@ -15,6 +15,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { mapJob, mapMatch } from "../../utils/mappers";
 import { matchForJob } from "../../utils/jobs";
+import { filterValues, useJobFilters } from "../../utils/useJobFilters";
 import { applicationBadge, pct, shortDate } from "../../utils/format";
 import { Link, useSearchParams } from "react-router-dom";
 import type { Job } from "../../types";
@@ -27,28 +28,6 @@ const WORK_TYPE_OPTIONS = ["Hybrid", "Tại văn phòng", "Remote", "Toàn thờ
 interface NearState { items: JobDto[]; page: number; last: boolean; total: number; loading: boolean; loaded: boolean }
 const EMPTY_NEAR: NearState = { items: [], page: 0, last: false, total: 0, loading: false, loaded: false };
 
-/** Mốc cuối danh sách: lọt vào khung nhìn (trước 400px) thì gọi tải tiếp, kiểu lướt bảng tin. */
-function LoadMoreSentinel({ hasMore, loading, onLoadMore }: { hasMore: boolean; loading: boolean; onLoadMore: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !hasMore || loading) return;
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) onLoadMore();
-    }, { rootMargin: "400px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [hasMore, loading, onLoadMore]);
-  if (!hasMore && !loading) return null;
-  return (
-    <div ref={ref} className="small muted" style={{ textAlign: "center", padding: "12px 0" }} aria-live="polite">
-      {loading ? "Đang tải thêm việc làm…" : (
-        <button type="button" className="btn btn-g btn-sm" onClick={onLoadMore}>Xem thêm việc làm</button>
-      )}
-    </div>
-  );
-}
-
 export function CandidateHomePage() {
   const { user, can } = useAuth();
   const { toast } = useToast();
@@ -58,6 +37,7 @@ export function CandidateHomePage() {
   const [city, setCity] = useState(() => searchParams.get("city") || "all");
   const [level, setLevel] = useState("all");
   const [workType, setWorkType] = useState("all");
+  const filters = useJobFilters();
   const [mode, setMode] = useState<"near" | "match">("near");
   // Lướt vô hạn: mỗi lần tải PAGE_SIZE việc, cuộn gần cuối danh sách thì tải trang tiếp.
   const [near, setNear] = useState<NearState>(EMPTY_NEAR);
@@ -184,9 +164,10 @@ export function CandidateHomePage() {
     else if (!near.loading && !near.last) loadNear(near.page + 1);
   }, [showingMatches, loadMoreMatches, near.loading, near.last, near.page, loadNear]);
 
-  // Lựa chọn trong ô lọc: danh sách cố định + giá trị gặp trong các việc đã tải.
-  const options = (base: readonly string[], pick: (j: Job) => string) =>
-    [...new Set([...base, ...nearJobs.map(pick).filter(Boolean)])].sort((a, b) => a.localeCompare(b, "vi"));
+  // Lựa chọn trong ô lọc lấy từ server; API lỗi thì dùng danh sách cố định + giá trị trong các việc đã tải.
+  const cityOptions = filterValues(filters?.cities, [...CITY_OPTIONS, ...nearJobs.map((j) => j.city)], city);
+  const levelOptions = filterValues(filters?.levels, [...LEVEL_OPTIONS, ...nearJobs.map((j) => j.level)], level);
+  const workTypeOptions = filterValues(filters?.workTypes, [...WORK_TYPE_OPTIONS, ...nearJobs.map((j) => j.workType)], workType);
 
   const top = rankedMatches[0];
   const topJob = top ? knownJobs.get(top.jobId) : undefined;
@@ -306,7 +287,7 @@ export function CandidateHomePage() {
                   <label className="seg" style={{ flex: "1 1 200px" }}>
                     <select aria-label="Thành phố" value={city} onChange={(e) => setCity(e.target.value)}>
                       <option value="all">Tất cả thành phố</option>
-                      {options(CITY_OPTIONS, (j) => j.city).map((c) => <option key={c} value={c}>{c}</option>)}
+                      {cityOptions.map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </label>
                   <button type="submit" className="btn btn-p">Tìm việc</button>
@@ -314,11 +295,11 @@ export function CandidateHomePage() {
                 <div className="row small" style={{ gap: 8 }}>
                   <select className="input" aria-label="Cấp bậc" style={{ height: 38, width: "auto", paddingRight: 28, fontSize: 13.5, fontWeight: 600, borderRadius: 19 }} value={level} onChange={(e) => setLevel(e.target.value)}>
                     <option value="all">Cấp bậc: Tất cả</option>
-                    {options(LEVEL_OPTIONS, (j) => j.level).map((c) => <option key={c} value={c}>{c}</option>)}
+                    {levelOptions.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                   <select className="input" aria-label="Hình thức" style={{ height: 38, width: "auto", paddingRight: 28, fontSize: 13.5, fontWeight: 600, borderRadius: 19 }} value={workType} onChange={(e) => setWorkType(e.target.value)}>
                     <option value="all">Hình thức: Tất cả</option>
-                    {options(WORK_TYPE_OPTIONS, (j) => j.workType).map((c) => <option key={c} value={c}>{c}</option>)}
+                    {workTypeOptions.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                   {keyword || city !== "all" || level !== "all" || workType !== "all" ? (
                     <button type="button" className="btn btn-link small"

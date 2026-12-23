@@ -160,6 +160,30 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
     @Query("SELECT DISTINCT c.id, c.name FROM Job j JOIN j.company c ORDER BY c.name, c.id")
     List<Object[]> adminCompanyOptions();
 
+    /**
+     * Các cột để dựng bộ lọc của trang tìm việc: city, workLocation, level, title, employmentType, số tin.
+     * Điều kiện tin đang tuyển phải khớp với SEARCH_WHERE.
+     */
+    @Query("""
+            SELECT j.city, j.workLocation, j.level, j.title, j.employmentType, count(j) FROM Job j
+            WHERE j.status = recruit.demo.enums.JobStatus.PUBLISHED AND j.lockedAt IS NULL
+              AND j.company.status <> recruit.demo.enums.CompanyStatus.LOCKED
+              AND (j.deadline IS NULL OR j.deadline > CURRENT_TIMESTAMP)
+            GROUP BY j.city, j.workLocation, j.level, j.title, j.employmentType
+            """)
+    List<Object[]> openFilterRows();
+
+    /** Kỹ năng bắt buộc xuất hiện nhiều nhất trong các tin đang tuyển: tên, số tin. */
+    @Query("""
+            SELECT js.skill.name, count(j) FROM JobSkill js JOIN js.job j
+            WHERE js.required = true AND j.status = recruit.demo.enums.JobStatus.PUBLISHED AND j.lockedAt IS NULL
+              AND j.company.status <> recruit.demo.enums.CompanyStatus.LOCKED
+              AND (j.deadline IS NULL OR j.deadline > CURRENT_TIMESTAMP)
+            GROUP BY js.skill.name
+            ORDER BY count(j) DESC, js.skill.name
+            """)
+    List<Object[]> openPopularSkills(Pageable pageable);
+
     @Query("""
             SELECT js.job.id FROM JobSkill js
             WHERE js.job.id <> :jobId AND js.job.status = :status AND js.job.lockedAt IS NULL

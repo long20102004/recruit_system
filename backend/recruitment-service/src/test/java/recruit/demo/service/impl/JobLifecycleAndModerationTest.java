@@ -13,6 +13,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import recruit.demo.client.IdentityClient;
 import recruit.demo.dto.JobDtos.CreateJobRequest;
+import recruit.demo.dto.JobDtos.FilterOption;
 import recruit.demo.entity.Company;
 import recruit.demo.entity.Job;
 import recruit.demo.enums.CompanyStatus;
@@ -81,6 +82,27 @@ class JobLifecycleAndModerationTest {
         var p = new UserPrincipal(id, "u" + id + "@x.test", "", "User " + id, role, UserStatus.ACTIVE).withCompany(role == AccountType.COMPANY ? 1 : null);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(p, null, p.getAuthorities()));
+    }
+
+    @Test
+    void filtersDeriveSameValuesAsJobResponseAndMergeCounts() {
+        when(jobRepo.openFilterRows()).thenReturn(List.of(
+                new Object[]{"Hà Nội", null, "Senior", "Backend", "FULL_TIME", 2L},
+                new Object[]{null, "Cầu Giấy, Hà Nội", null, "Senior Java", "Toàn thời gian", 1L},
+                new Object[]{null, "Quận 1, HCM", null, "Backend Engineer", null, 3L},
+                new Object[]{"Cần Thơ", null, "senior", "Tester", "ONSITE", 1L},
+                new Object[]{null, null, null, null, " ", 1L}));
+        when(jobRepo.openPopularSkills(PageRequest.of(0, 8))).thenReturn(List.<Object[]>of(new Object[]{"Java", 4L}));
+
+        var filters = service.filters();
+
+        assertEquals(8, filters.total());
+        assertEquals(List.of(new FilterOption("Cần Thơ", 1), new FilterOption("Hà Nội", 3),
+                new FilterOption("TP. Hồ Chí Minh", 3)), filters.cities());
+        assertEquals(List.of(new FilterOption("Junior", 4), new FilterOption("Senior", 4)), filters.levels());
+        assertEquals(List.of(new FilterOption("Hybrid", 4), new FilterOption("Toàn thời gian", 3),
+                new FilterOption("Tại văn phòng", 1)), filters.workTypes());
+        assertEquals(List.of(new FilterOption("Java", 4)), filters.skills());
     }
 
     @Test
