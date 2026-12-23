@@ -1,7 +1,7 @@
-"""Kho du lieu de sinh CV / JD tong hop "giong that" (du lieu GIA - khong phai cua nguoi that).
+"""Kho dữ liệu để sinh CV / JD tổng hợp "giống thật" (dữ liệu GIẢ, không phải của người thật).
 
-Moi vai tro: chuc danh (Viet / Anh), nhom vai tro (theo KB), ky nang cot loi / phu (ten co trong KB
-kb-2026-11-21-4), gach mo ta (Viet + Anh), ten du an, nganh hoc phu hop. `{n}` trong gach duoc thay bang so.
+Mỗi vai trò: chức danh (Việt / Anh), nhóm nghề (theo KB), kỹ năng cốt lõi / phụ (tên có trong KB), gạch mô tả
+(Việt + Anh), tên dự án, ngành học phù hợp. `{n}` trong gạch được thay bằng số.
 """
 
 from __future__ import annotations

@@ -1,13 +1,14 @@
-"""Chay golden test BERTScore (thiet ke 09 muc 4.2, G1/G2) va in bang nhu file 10.
+"""Chạy bộ cặp câu chuẩn BERTScore và in bảng kết quả.
 
-- S1: nguyen JD (noi cac cau) x nguyen CV (noi cac gach).
-- S2: moi cau JD x moi gach CV -> max theo CV -> trung binh qua cau JD   (cach dung o Rerank)
-- S3: moi gach CV x nguyen JD -> max.
-- % span = chenh lech / (diem T23 trung hoan toan − diem T10 khong lien quan), tinh rieng moi cach chia.
+Ba cách chia văn bản:
+- S1: nguyên JD (nối các câu) x nguyên CV (nối các gạch).
+- S2: mỗi câu JD x mỗi gạch CV -> max theo CV -> trung bình qua câu JD   (cách bước 3 đang dùng)
+- S3: mỗi gạch CV x nguyên JD -> max.
+"% span" = chênh lệch / (điểm T23 trùng hoàn toàn − điểm T10 không liên quan), tính riêng mỗi cách chia.
 
-`bare=True`: mo hinh tran (tat doi alias, tat che so) -> phai tai tao so lieu file 10.
-`bare=False`: qua buoc chuan bi dau vao cua pipeline (G2).
-Dieu kien giu cau hinh (G1): S2 dat >= 25/26 va khong test nao tu Dat chuyen Khong dat.
+`bare=True`: model trần (tắt đổi tên gọi khác, tắt che số) -> phải ra đúng số liệu trong tài liệu.
+`bare=False`: qua bước chuẩn bị câu thật của hệ thống.
+Điều kiện giữ cấu hình: S2 đạt >= 25/26 và không test nào đổi từ đạt sang không đạt.
 """
 
 from __future__ import annotations

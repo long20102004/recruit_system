@@ -1,19 +1,19 @@
-"""Bo nhan chung cho Retrieve va Rerank (thiet ke 09 muc 2).
+"""Đọc / ghi file nhãn dùng chung cho đánh giá bước 2 và bước 3.
 
-Dinh dang file (CSV UTF-8, co dong tieu de):
+Định dạng file (CSV UTF-8, có dòng tiêu đề):
 
-1. Nhan muc (truy van, muc) - `graded.csv`:
+1. Nhãn mức (truy vấn, mục) - `graded.csv`:
        query_id,item_id,grade,rater[,note]
-   - Luong C: query_id = jd_id, item_id = cv_id. Luong D: query_id = cv_id, item_id = jd_id.
-   - grade in {0, 1, 2}: 0 khong phu hop, 1 mot phan, 2 phu hop. Moi cap 2 nguoi cham (`rater` khac nhau);
-     ban da thong nhat ghi them mot dong `rater = final` (thao luan / nguoi thu ba).
-   - Nhan cuoi: `final` neu co; khong thi cac nguoi cham trung nhau -> gia tri do; lech -> lam tron XUONG
-     trung binh (than trong) va dem vao `n_disagree`.
-2. Nhan muc cap cau (trach nhiem x gach) - `pairs.csv`:
+   - Chiều JD -> CV: query_id = jd_id, item_id = cv_id. Chiều CV -> JD: ngược lại.
+   - grade thuộc {0, 1, 2}: 0 không phù hợp, 1 một phần, 2 phù hợp. Mỗi cặp 2 người chấm (`rater` khác nhau); bản đã
+     thống nhất ghi thêm một dòng `rater = final`.
+   - Nhãn cuối: `final` nếu có; không thì hai người trùng nhau -> giá trị đó; lệch -> làm tròn XUỐNG trung bình (thận
+     trọng) và đếm vào `n_disagree`.
+2. Nhãn mức cặp câu (trách nhiệm x gạch) - `pairs.csv`:
        pair_id,jd_text,cv_text,label,rater[,jd_id,resp_idx,cv_id,evidence_id]
-   - label in {khop, mot_phan, khong}. Co san van ban de hieu chuan khong can DB.
+   - label thuộc {khop, mot_phan, khong}. Có sẵn văn bản nên dùng được không cần database.
 
-Chia dev/test 50/50 phan tang theo nhom vai tro (seed co dinh). Moi tinh chinh chi lam tren dev.
+Chia dev / test 50/50, phân tầng theo nhóm nghề (hạt giống cố định). Mọi tinh chỉnh chỉ làm trên dev.
 """
 
 from __future__ import annotations

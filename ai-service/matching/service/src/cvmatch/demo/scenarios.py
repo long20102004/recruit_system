@@ -1,11 +1,11 @@
-"""Bo kich ban goi API THAT qua HTTP (server dang chay tren DB demo), ghi ket qua + do tre tung endpoint.
+"""Bộ kịch bản gọi API THẬT qua HTTP (server đang chạy trên database demo), ghi kết quả + độ trễ từng endpoint.
 
-    cvmatch demo serve                      # cua so 1
-    cvmatch demo scenarios [--only a,b]     # cua so 2 -> bang ket qua + research/reports/demo/scenarios.md
+    cvmatch demo serve                      # cửa sổ 1
+    cvmatch demo scenarios [--only a,b]     # cửa sổ 2 -> bảng kết quả + research/reports/demo/scenarios.md
 
-Kich ban thay doi du lieu (CV moi / ban moi / xoa / JD moi / dong JD) dung du lieu RIENG cua lan chay va
-don dep o cuoi, nen kho CV demo giu nguyen giua cac lan chay. Doc `state.json` de biet vai tro / nhom that
-cua tung CV / JD (de kiem do hop ly cua ket qua, khong chi kiem ma HTTP).
+Kịch bản thay đổi dữ liệu (CV mới / bản mới / xoá / JD mới / đóng JD) dùng dữ liệu RIÊNG của lần chạy và dọn dẹp ở
+cuối, nên kho CV demo giữ nguyên giữa các lần chạy. Đọc `state.json` để biết vai trò / nhóm thật của từng CV / JD (để
+kiểm độ hợp lý của kết quả, không chỉ kiểm mã HTTP).
 """
 
 from __future__ import annotations

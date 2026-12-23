@@ -1,11 +1,11 @@
-"""Dung moi truong demo "nhu that": DB Postgres rieng (`cvmatch_demo`), KB that, vai tram CV + 30 JD da nap san
-qua dung Luong A / B (bge-m3 that tren GPU, hoac FakeEncoder), roi chay API tren DB do.
+"""Dựng môi trường demo "như thật": database PostgreSQL riêng (`cvmatch_demo`), KB thật, vài trăm CV + 30 JD nạp sẵn
+qua đúng luồng bước 1 (bge-m3 thật trên GPU, hoặc encoder giả), rồi chạy API trên database đó.
 
-    cvmatch demo seed     -> sinh du lieu (data/demo/) + tao DB + migrate + nap KB + nap CV, ban CV moi, JD
-    cvmatch demo serve    -> chay API tren DB demo (cung KB, cung khoa HMAC, cung encoder)
-    cvmatch demo scenarios-> chay bo kich ban HTTP vao API dang chay
+    cvmatch demo seed      -> sinh dữ liệu (data/demo/) + tạo database + migration + nạp KB + nạp CV, bản CV mới, JD
+    cvmatch demo serve     -> chạy API trên database demo (cùng KB, cùng khoá HMAC, cùng encoder)
+    cvmatch demo scenarios -> chạy bộ kịch bản HTTP vào API đang chạy
 
-`data/demo/state.json` (khong commit) ghi DB, KB, encoder, khoa HMAC cuc bo va anh xa file -> cv_id / jd_id.
+`data/demo/state.json` (không commit) ghi database, KB, encoder, khoá HMAC cục bộ và ánh xạ file -> cv_id / jd_id.
 """
 
 from __future__ import annotations

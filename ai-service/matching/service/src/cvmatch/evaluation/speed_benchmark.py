@@ -1,4 +1,4 @@
-"""Do thoi gian hai lan match tren cung pool voi token luu san."""
+"""Đo thời gian hai lượt match liên tiếp trên cùng danh sách ứng viên (dùng vector token lưu sẵn)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Lenh `cvmatch eval ...`."""
+"""Lệnh `cvmatch eval ...`: chạy các công cụ đánh giá."""
 
 from __future__ import annotations
 

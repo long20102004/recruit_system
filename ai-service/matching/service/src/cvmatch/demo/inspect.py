@@ -1,12 +1,11 @@
-"""Doi chieu ket qua API voi JSON GOC cua CV / JD demo (data/demo/), de tu danh gia loc co tot khong.
+"""Đối chiếu kết quả API với JSON GỐC của CV / JD demo (data/demo/), để tự đánh giá kết quả có hợp lý không.
 
-    cvmatch demo show <cv_id | jd_id | ten file>     -> JSON goc + vai tro / cap bac / so nam "that" (manifest)
-    cvmatch demo inspect <run_id>                    -> bang top N cua mot lan match (run_id tra ve tu API):
-                                                        moi dong kem file goc, vai tro that, so nam, dia diem,
-                                                        ky nang trong CV, diem tung feature; cuoi bang thong ke
-                                                        dung nhom va CV dung nhom bi xep ngoai top N.
+    cvmatch demo show <cv_id | jd_id | tên file>     -> JSON gốc + vai trò / cấp bậc / số năm "thật" (manifest)
+    cvmatch demo inspect <run_id>                    -> bảng top N của một lượt match: mỗi dòng kèm file gốc, vai trò
+                                                        thật, số năm, địa điểm, kỹ năng, điểm từng feature; cuối bảng
+                                                        thống kê đúng nhóm và CV đúng nhóm bị xếp ngoài top N.
 
-Doc ket qua tu Postgres (rerank_run / rerank_result / rerank_feature) - khong goi lai API, khong thay doi gi.
+Đọc kết quả từ PostgreSQL (rerank_run / rerank_result / rerank_feature): không gọi lại API, không thay đổi gì.
 """
 
 from __future__ import annotations

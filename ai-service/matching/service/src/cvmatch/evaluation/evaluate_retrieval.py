@@ -1,4 +1,6 @@
-"""M11 retrieval evaluation on the locked synthetic test JDs."""
+"""Đánh giá bước 2 (tìm ứng viên) trên tập JD kiểm tra tổng hợp đã khoá: Recall@K của từng nhánh và
+của kết quả gộp. Công cụ offline cho thí nghiệm.
+"""
 
 from collections import Counter, defaultdict
 from hashlib import sha256

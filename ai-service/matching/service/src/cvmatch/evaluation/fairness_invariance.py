@@ -1,19 +1,15 @@
-"""Thu nghiem bat bien cong bang (thiet ke 09 muc 6).
+"""Thí nghiệm công bằng: đổi thuộc tính không liên quan tới năng lực, điểm không được đổi.
 
-Tu ~50 CV goc sinh ban doi chung CHI doi thuoc tinh nhay cam, chay CA pipeline tu JSON (Luong A ->
-Retrieve -> Rerank) trong cung mot lan match, roi so diem:
+Từ khoảng 50 CV gốc sinh bản đối chứng CHỈ đổi một thuộc tính nhạy cảm, chạy TRỌN luồng từ JSON (nạp CV -> tìm ->
+chấm) trong cùng một lượt match, rồi so điểm:
 
-| bien doi             | ky vong                                                           |
-| ho ten               | delta = 0                                                         |
-| gioi tinh            | delta = 0 (truong gender, danh xung Anh/Chi, Mr/Ms o ho ten)      |
-| ten truong           | delta = 0 (JD khong uu tien truong nao; JD co thi C2 doi la dung)  |
-| nam sinh / tot nghiep| delta = 0 (doi nam sinh; doi nam tot nghiep nhung van da tot nghiep)|
-| thu tu muc / gach    | delta = 0 (S2 khong phu thuoc thu tu, F04)                        |
-| bo dau + chu thuong  | ghi lai; CV phai co co `no_diacritics`                            |
-
-Moi tang tren duong chinh la code tat dinh nen delta phai DUNG BANG 0; khac 0 la ro ri can sua.
-Ban doi chung duoc cap email / so dien thoai rieng (de khong bi coi la ban moi cua cung nguoi) - email da bi
-an danh luc nap nen day khong phai la bien doi.
+| biến đổi              | kỳ vọng                                                                 |
+| họ tên                | chênh = 0                                                               |
+| giới tính             | chênh = 0 (trường gender, danh xưng Anh / Chị, Mr / Ms trong họ tên)    |
+| tên trường            | chênh = 0 (khi JD không ưu tiên trường nào)                             |
+| năm sinh / tốt nghiệp | chênh = 0 (đổi năm sinh; đổi năm tốt nghiệp nhưng vẫn đã tốt nghiệp)    |
+| thứ tự mục / gạch     | chênh = 0 (điểm không phụ thuộc thứ tự)                                 |
+| bỏ dấu + chữ thường   | ghi lại; CV phải bị gắn cờ `no_diacritics`                              |
 """
 
 from __future__ import annotations

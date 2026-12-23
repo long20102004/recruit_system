@@ -1,4 +1,8 @@
-"""Huan luyen LambdaMART F/L va hieu chinh isotonic tren dev."""
+"""Train hai model LightGBM LambdaRank (F và L) và bảng hiệu chỉnh isotonic trên tập dev.
+
+Đầu vào: file feature của các cặp có nhãn (từ export_features.py). Đầu ra: `lgbm-<F|L>-<phiên bản>.txt` và
+`iso-<F|L>-<phiên bản>.json` trong `config/models/`.
+"""
 
 import csv
 import json

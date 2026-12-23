@@ -1,12 +1,12 @@
-"""Do chat luong tien xu ly (thiet ke 03 "Do chat luong tien xu ly", 09 muc 1 tang 0).
+"""Đo chất lượng bước 1 bằng kiểm tay.
 
-1. `export_sample`: lay mau 50 CV + 30 JD tu DB -> file JSONL cho nguoi kiem tay. Moi dong co phan
-   `system` (he thong trich ra) va phan `gold` de TRONG cho nguoi kiem dien:
-     CV: skills (ten ky nang KB), years_experience, role_group, level_rank
-     JD: skills (bat buoc), min_years, role_group, level_rank
-   Van ban dua cho nguoi kiem la ban DA AN DANH (anon_json / norm_json), khong lay raw_json.
-2. `score_sample`: doc file da dien -> precision / recall ky nang (vi mo tren tat ca tai lieu), sai so
-   tuyet doi trung binh `years_experience` / `min_years`, ti le dung `role_group` va `level_rank`.
+1. `export_sample`: lấy mẫu 50 CV + 30 JD từ database -> file JSONL cho người kiểm. Mỗi dòng có phần `system`
+   (hệ thống đọc ra) và phần `gold` để TRỐNG cho người kiểm điền:
+     CV: kỹ năng (tên trong KB), số năm kinh nghiệm, nhóm nghề, cấp bậc
+     JD: kỹ năng bắt buộc, số năm tối thiểu, nhóm nghề, cấp bậc
+   Văn bản đưa người kiểm là bản ĐÃ ẨN DANH, không lấy JSON gốc.
+2. `score_sample`: đọc file đã điền -> precision / recall kỹ năng, sai số trung bình số năm, tỉ lệ đúng nhóm nghề
+   và cấp bậc.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Xuat feature rerank v2 cho dung cac cap co nhan trong JSONL."""
+"""Xuất feature của bước 3 cho đúng các cặp (JD, CV) có nhãn trong file JSONL, để train model."""
 
 import csv
 import json

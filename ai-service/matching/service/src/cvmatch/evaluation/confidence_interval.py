@@ -1,7 +1,7 @@
-"""Bootstrap ghep cap theo truy van (JD), khoang tin cay 95% cho chenh lech hai cau hinh (thiet ke 09 muc 4.5).
+"""Bootstrap ghép cặp theo JD: khoảng tin cậy 95% cho chênh lệch giữa hai cấu hình.
 
-Lay mau co hoan lai tren TAP JD (giu nguyen cap A/B cua cung JD) -> phan phoi cua mean(B - A).
-Chenh lech nho hon khoang tin cay (CI chua 0) thi coi la nhieu, trinh bay nhu xu huong.
+Lấy mẫu có hoàn lại trên TẬP JD (giữ nguyên cặp kết quả A / B của cùng một JD) -> phân phối của trung bình (B - A).
+Khoảng tin cậy chứa 0 thì chênh lệch chưa chắc là thật, chỉ trình bày như xu hướng.
 """
 
 from __future__ import annotations

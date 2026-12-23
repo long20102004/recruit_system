@@ -1,8 +1,7 @@
-"""Chon muc de cham bang gop (pooling, thiet ke 09 muc 2).
+"""Chọn các cặp cần chấm nhãn bằng cách gộp (pooling).
 
-Hop cua top-300 Retrieve cua MOI cau hinh RT-*, top-60 Rerank cua MOI cau hinh R-*, va 20 muc ngau nhien
-tu phan con lai cua kho -> danh sach can cham (CSV cho nguoi cham, kem cot nguon de biet vi sao duoc chon).
-Cap da cham roi (file nhan cu) duoc bo qua.
+Hợp của top-300 bước tìm kiếm của MỌI cấu hình, top-60 bước xếp hạng của MỌI cấu hình, và 20 mục ngẫu nhiên từ phần
+còn lại của kho -> danh sách cần chấm (CSV, kèm cột nguồn để biết vì sao được chọn). Cặp đã chấm rồi được bỏ qua.
 """
 
 from __future__ import annotations

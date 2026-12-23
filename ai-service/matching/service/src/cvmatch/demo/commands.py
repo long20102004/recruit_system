@@ -1,4 +1,4 @@
-"""Lenh `cvmatch demo generate|seed|serve|scenarios` (moi truong thu API nhu that)."""
+"""Lệnh `cvmatch demo generate|seed|serve|scenarios|show|inspect|postman` (môi trường thử API như thật)."""
 
 from __future__ import annotations
 

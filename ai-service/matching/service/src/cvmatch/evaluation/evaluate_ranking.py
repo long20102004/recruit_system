@@ -1,4 +1,8 @@
-"""Evaluate matching v2 on the locked M11 shortlists."""
+"""Đánh giá bước 3 (xếp hạng) trên các danh sách ứng viên đã khoá của tập kiểm tra.
+
+Chạy các phương án so sánh, tính nDCG@10 / Recall@N, khoảng tin cậy bootstrap, kiểm bất biến, rồi ghi báo cáo.
+Công cụ offline cho thí nghiệm, không chạy khi phục vụ API.
+"""
 
 from __future__ import annotations
 

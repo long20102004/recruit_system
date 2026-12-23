@@ -1,10 +1,10 @@
-"""Chi so danh gia (thiet ke 09 muc 1, 3.1, 4.1). Ham thuan, khong DB.
+"""Công thức các chỉ số đánh giá. Hàm thuần, không đụng database.
 
-- Retrieve: Recall@K (K = 50/100/200/300) tren MOI muc phu hop da cham cua truy van.
-- Rerank: tinh trong so muc phu hop CO MAT trong pool (~200):
-  nDCG@10 (gain = 2^nhan - 1, chiet khau log2), Recall@N, Recall@N / min(N, so phu hop).
-- AUC muc cap (R_ij phan biet `khop` voi `khong`), hoa tinh 0,5.
-- Tong hop: trung binh theo truy van, truy van te nhat, tach theo nhom; ti le cap chua cham.
+- Bước 2: Recall@K (K = 50 / 100 / 200 / 300) trên mọi mục phù hợp đã chấm của truy vấn.
+- Bước 3: chỉ tính trên các mục phù hợp CÓ MẶT trong danh sách được chấm:
+  nDCG@10 (lợi ích = 2^nhãn - 1, chiết khấu log2), Recall@N, Recall@N / min(N, số mục phù hợp).
+- AUC ở mức cặp câu (điểm R có tách được cặp "khớp" khỏi cặp "không" không), hoà tính 0,5.
+- Tổng hợp: trung bình theo truy vấn, truy vấn tệ nhất, tách theo nhóm; tỉ lệ cặp chưa chấm.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Phep tinh BERTScore tham chieu cho danh gia golden va fp16."""
+"""Phép tính BERTScore tham chiếu (tính trực tiếp từ model), dùng cho bộ cặp câu chuẩn và kiểm fp16."""
 
 from __future__ import annotations
 

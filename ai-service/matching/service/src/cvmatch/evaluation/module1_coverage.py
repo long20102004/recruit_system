@@ -1,10 +1,8 @@
-"""T07: script do phu Module 1 (thiet ke 11 muc 2.1, 3.1).
+"""Đo độ phủ dữ liệu của module bóc tách CV: với dữ liệu thật, trường nào đủ để bật feature nào.
 
-Tra loi bang so: voi du lieu that, truong nao du de BAT feature nao. Feature chua dat nguong thi
-tat trong config, khong doan bu. Bao cao chi DE XUAT sua `config/rr.yaml`, khong tu sua.
-
-Doc JSON qua adapter + schema cua T04/T06 (khong viet parser rieng) va chi chay A1 (adapter,
-kiem kieu, sua ngay) - khong chay pipeline day du, khong can DB / KB / GPU.
+Feature chưa đủ dữ liệu thì tắt trong cấu hình, không đoán bù. Báo cáo chỉ ĐỀ XUẤT sửa `config/rerank.yaml`, không tự
+sửa. Đọc JSON qua đúng bước đổi tên trường + kiểm kiểu của bước 1 (không viết bộ đọc riêng); không cần database,
+KB hay GPU.
 """
 
 from __future__ import annotations

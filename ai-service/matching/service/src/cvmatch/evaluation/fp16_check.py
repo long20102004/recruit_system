@@ -1,9 +1,8 @@
-"""T17 - fp16 cho BERTScore: chi chuyen khi lech so voi fp32 < 0,001 tren golden (thiet ke 07 muc 2, 11 muc 1.3).
+"""Kiểm có nên tính BERTScore bằng số thực 16 bit (fp16, nhanh hơn, tốn ít bộ nhớ GPU) thay vì 32 bit.
 
-Chay golden (qua buoc chuan bi cua pipeline) hai lan - fp32 roi fp16, NAP TUNG MODEL MOT (GPU 4 GB) - so moi
-diem Recall cua moi bien the, moi cach chia S1/S2/S3. Ket luan: max |fp16 - fp32| < nguong va G1 fp16 khong
-co test nao tu Dat -> Khong dat. Chi IN ket luan; doi `bertscore.dtype` + `models.embed.dtype` la viec cua nguoi dung
-(doi dtype -> doi `bertscore_config` -> cache token cu khong dung nua).
+Chạy bộ cặp câu chuẩn hai lần (fp32 rồi fp16, nạp từng model một vì GPU chỉ 4 GB), so mọi điểm Recall. Kết luận
+"được" khi chênh lệch lớn nhất < 0,001 và không cặp nào đổi từ đạt sang không đạt. Chỉ IN kết luận; việc đổi
+`bertscore.dtype` là của người dùng (đổi kiểu số -> phiên bản vector token đổi -> phải tính lại vector token).
 """
 
 from __future__ import annotations

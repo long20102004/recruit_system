@@ -1,16 +1,16 @@
-"""Trang web local de chay thu cvmatch: dan / chon 1 JD + vai CV, xem diem, tung feature, tung cau, tung ky nang.
+"""Trang web local để chạy thử cvmatch: dán / chọn 1 JD + vài CV, xem điểm, từng feature, từng câu, từng kỹ năng.
 
-Chi de chay tren may dev. KHONG nam trong image production:
-- Dockerfile chi COPY pyproject.toml, README.md, config/, migrations/, src/;
-- .dockerignore loai them tools/;
-- pyproject chi dong goi src/.
+Chỉ để chạy trên máy phát triển. KHÔNG nằm trong image production:
+- Dockerfile chỉ COPY pyproject.toml, README.md, config/, migrations/, src/;
+- .dockerignore loại thêm tools/;
+- pyproject chỉ đóng gói src/.
 
-Du lieu nam trong mot database RIENG tren cung Postgres (mac dinh `cvmatch_sandbox`), khong dung DB chinh.
+Dữ liệu nằm trong một database RIÊNG trên cùng PostgreSQL (mặc định `cvmatch_sandbox`), không dùng database chính.
 
-Chay (tu thu muc ai-service/matching/service, env conda `cvmatch`, Postgres dang chay):
-    python tools/sandbox/server.py --fake-encoder      # nhanh, khong GPU (diem B4 khong co y nghia ngu nghia)
-    python tools/sandbox/server.py                     # bge-m3 that (CVMATCH_DEVICE=cuda|cpu)
-roi mo http://127.0.0.1:8765
+Chạy (từ thư mục ai-service/matching/service, env conda `cvmatch`, PostgreSQL đang chạy):
+    python tools/sandbox/server.py --fake-encoder      # nhanh, không cần GPU (điểm BERTScore không có ý nghĩa)
+    python tools/sandbox/server.py                     # bge-m3 thật (CVMATCH_DEVICE=cuda|cpu)
+rồi mở http://127.0.0.1:8765
 """
 
 from __future__ import annotations

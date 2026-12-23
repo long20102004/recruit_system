@@ -1,11 +1,11 @@
-"""Logic cua sandbox: chay 1 JD + vai CV qua DUNG duong `Services` cua API, roi gom moi chi tiet de hien thi.
+"""Logic của sandbox: chạy 1 JD + vài CV qua ĐÚNG đường `MatchingService` của API, rồi gom mọi chi tiết để hiển thị.
 
-Khong co duong code rieng cho test: nap CV / JD, Retrieve, Rerank, Explain deu la ham that cua cvmatch.
-Sandbox chi lam them 3 viec:
-- doi `jd_id` va email cua moi CV thanh gia tri rieng cho tung lan chay (moi lan chay la ung vien / tin moi,
-  khong bi coi la "ban moi" hay "trung" voi lan truoc);
-- match bang `include_cv_ids` = dung cac CV vua nap (giong HR xem nguoi da nop, pool <= 300 -> cham het);
-- doc lai cac bang `rerank_feature`, `cv_*`, `jd_*` cua lan chay de hien thi tung cau, tung ky nang.
+Không có đường code riêng cho thử nghiệm: nạp CV / JD, tìm, chấm, giải thích đều là hàm thật của cvmatch.
+Sandbox chỉ làm thêm 3 việc:
+- đổi `jd_id` và email của mỗi CV thành giá trị riêng cho từng lần chạy (mỗi lần là ứng viên / tin mới, không bị coi là
+  "bản mới" hay "trùng" với lần trước);
+- match với `include_cv_ids` = đúng các CV vừa nạp (giống HR xem người đã nộp, nhóm <= 300 -> chấm hết);
+- đọc lại các bảng `rerank_feature`, `cv_*`, `jd_*` của lần chạy để hiển thị từng câu, từng kỹ năng.
 """
 
 from __future__ import annotations
