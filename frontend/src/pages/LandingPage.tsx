@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button, EmptyNote, JobCard, SiteHeader, Loading } from "../components/common";
-import { MAX_PAGE_SIZE, jobsApi, type JobDto } from "../api/client";
+import { MAX_PAGE_SIZE, jobsApi, type FilterOptionDto, type JobDto } from "../api/client";
 import { useToast } from "../context/ToastContext";
 import { mapJob } from "../utils/mappers";
+import { filterValues, useJobFilters } from "../utils/useJobFilters";
 
 const CANDIDATE_STEPS = [
   {
@@ -23,17 +24,9 @@ const CANDIDATE_STEPS = [
   },
 ];
 
-function countBy(items: string[], limit = 4): Array<{ label: string; count: number }> {
-  const counts = new Map<string, number>();
-  for (const item of items) {
-    const key = item.trim();
-    if (!key) continue;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, limit)
-    .map(([label, count]) => ({ label, count }));
+/** Các giá trị có nhiều tin nhất. */
+function topOptions(options: FilterOptionDto[] | undefined, limit = 4): FilterOptionDto[] {
+  return [...(options ?? [])].sort((a, b) => b.count - a.count).slice(0, limit);
 }
 
 export function LandingPage() {
@@ -43,6 +36,8 @@ export function LandingPage() {
   const [city, setCity] = useState("all");
   const [remoteJobs, setRemoteJobs] = useState<JobDto[]>([]);
   const [loading, setLoading] = useState(true);
+  // Tổng số tin, lựa chọn thành phố, từ khóa và số tin theo nhóm: tính trên mọi tin đang tuyển.
+  const filters = useJobFilters();
 
   useEffect(() => {
     let active = true;
@@ -67,11 +62,6 @@ export function LandingPage() {
     [remoteJobs]
   );
 
-  const publishedJobs = useMemo(
-    () => publishedDtos.map(mapJob),
-    [publishedDtos]
-  );
-
   const featuredJobs = useMemo(() => {
     const sorted = [...publishedDtos].sort((a, b) => {
       if (a.hot !== b.hot) return Number(b.hot) - Number(a.hot);
@@ -82,36 +72,11 @@ export function LandingPage() {
     return sorted.slice(0, 6).map(mapJob);
   }, [publishedDtos]);
 
-  const cities = useMemo(
-    () => [...new Set(publishedJobs.map((j) => j.city).filter(Boolean))].sort(),
-    [publishedJobs]
-  );
-
-  const popularKeywords = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const j of publishedJobs) {
-      for (const skill of j.requiredSkills) {
-        counts.set(skill, (counts.get(skill) ?? 0) + 1);
-      }
-    }
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 8)
-      .map(([k]) => k);
-  }, [publishedJobs]);
-
-  const cityCounts = useMemo(
-    () => countBy(publishedJobs.map((j) => j.city)),
-    [publishedJobs]
-  );
-  const levelCounts = useMemo(
-    () => countBy(publishedJobs.map((j) => j.level)),
-    [publishedJobs]
-  );
-  const workTypeCounts = useMemo(
-    () => countBy(publishedJobs.map((j) => j.workType)),
-    [publishedJobs]
-  );
+  const cities = filterValues(filters?.cities, publishedDtos.map((j) => mapJob(j).city), city);
+  const popularKeywords = filters?.skills.map((k) => k.value) ?? [];
+  const cityCounts = topOptions(filters?.cities);
+  const levelCounts = topOptions(filters?.levels);
+  const workTypeCounts = topOptions(filters?.workTypes);
 
   function handleSearch(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -131,7 +96,7 @@ export function LandingPage() {
         <section style={{ padding: "64px 0 40px", borderBottom: "1px solid var(--line)" }}>
           <div className="wrap" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             <p className="kicker">
-              {loading ? "Đang tải việc làm IT…" : `${publishedJobs.length} việc làm IT đang tuyển`}
+              {filters ? `${filters.total} việc làm IT đang tuyển` : "Việc làm IT đang tuyển"}
             </p>
             <h1 style={{ maxWidth: 820, fontSize: 52 }}>
               Việc làm IT hợp với bạn, xếp theo kỹ năng và CV.
@@ -290,7 +255,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        {publishedJobs.length > 0 ? (
+        {filters && filters.total > 0 ? (
           <section style={{ padding: "0 0 56px" }}>
             <div
               className="wrap"
@@ -305,12 +270,12 @@ export function LandingPage() {
                 <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0, display: "grid", gap: 4 }}>
                   {cityCounts.map((item) => (
                     <li
-                      key={item.label}
+                      key={item.value}
                       className="between"
                       style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}
                     >
-                      <Link to={`/jobs?city=${encodeURIComponent(item.label)}`} style={{ fontWeight: 600 }}>
-                        {item.label}
+                      <Link to={`/jobs?city=${encodeURIComponent(item.value)}`} style={{ fontWeight: 600 }}>
+                        {item.value}
                       </Link>
                       <span className="small muted">{item.count} việc</span>
                     </li>
@@ -322,12 +287,12 @@ export function LandingPage() {
                 <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0, display: "grid", gap: 4 }}>
                   {levelCounts.map((item) => (
                     <li
-                      key={item.label}
+                      key={item.value}
                       className="between"
                       style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}
                     >
-                      <Link to={`/jobs?level=${encodeURIComponent(item.label)}`} style={{ fontWeight: 600 }}>
-                        {item.label}
+                      <Link to={`/jobs?level=${encodeURIComponent(item.value)}`} style={{ fontWeight: 600 }}>
+                        {item.value}
                       </Link>
                       <span className="small muted">{item.count} việc</span>
                     </li>
@@ -339,12 +304,12 @@ export function LandingPage() {
                 <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0, display: "grid", gap: 4 }}>
                   {workTypeCounts.map((item) => (
                     <li
-                      key={item.label}
+                      key={item.value}
                       className="between"
                       style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}
                     >
-                      <Link to={`/jobs?workType=${encodeURIComponent(item.label)}`} style={{ fontWeight: 600 }}>
-                        {item.label}
+                      <Link to={`/jobs?workType=${encodeURIComponent(item.value)}`} style={{ fontWeight: 600 }}>
+                        {item.value}
                       </Link>
                       <span className="small muted">{item.count} việc</span>
                     </li>
