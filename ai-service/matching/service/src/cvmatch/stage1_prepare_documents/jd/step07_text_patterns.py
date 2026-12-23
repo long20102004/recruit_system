@@ -63,6 +63,8 @@ SKILL_SUFFIX = re.compile(
 # Chuỗi trông như tên công nghệ viết bằng chữ Latin (1-4 từ, có thể có . + # & / -): "Node.js", "CI/CD", "Unity 3D"
 RAW_SKILL = re.compile(r"(?=[.A-Za-z0-9+#&/ -]*[A-Za-z])\.?[A-Za-z0-9][A-Za-z0-9.+#&-]*"
                        r"(?:[/ ]+[A-Za-z0-9][A-Za-z0-9.+#&-]*){0,3}")
+# Chữ Latin nhưng không phải tên công nghệ: điểm học tập ("GPA cao", "CPA 3.2") là yêu cầu học vấn, không thành kỹ năng
+NOT_A_SKILL = re.compile(r"^(?:gpa|cpa)\b", re.I)
 
 # ---------------------------------------------------------------- dòng mô tả hoạt động
 

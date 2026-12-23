@@ -153,6 +153,19 @@ def test_degraded_analysis_keeps_hard_criteria(kafka):
     assert candidate["sections"]["off_topic"] == []
 
 
+def test_undated_experience_is_not_reported_as_zero_months(kafka):
+    """CV có mục không ghi ngày: không viết "chưa thấy bằng chứng · 0 tháng" cạnh các bằng chứng."""
+    c = Criterion("XR01", "experience_relevant", True, text_raw="Tối thiểu 1,5 năm lập trình Backend")
+    kafka["criteria"].append(c)
+    kafka["statuses"][c.criterion_id] = CriterionStatus(
+        c.criterion_id, "unknown", {"months": 0, "threshold": 18, "has_undated": True}, [{"span_id": "E2-b3"}])
+    text = build_hr_explanation(**kafka)["text"]
+    line = next(x for x in text.splitlines() if "[XR01]" in x)
+    assert "chưa xác định được thời gian vì CV có mục không ghi ngày" in line
+    assert "tính được 0 tháng có ghi ngày / 18 tháng yêu cầu" in line
+    assert "chưa thấy bằng chứng" not in line
+
+
 @pytest.mark.parametrize("builder", [build_hr_explanation, build_candidate_analysis])
 def test_explain_checks_and_quoting(kafka, builder, monkeypatch):
     c = kafka["criteria"][0]
@@ -233,4 +246,4 @@ def test_explain_from_run_recovers_alignment_and_caches(fresh_db_url, kb_mini, m
         assert explain_from_run(db, run.run_id, cv.cv_id, settings=settings, matcher=matcher) == out
         saved = db.execute("SELECT explanation_json FROM rerank_result WHERE run_id = %s",
                            (run.run_id,)).fetchone()["explanation_json"]
-        assert saved == {"legacy": "preserved", "explain-2.3": out}
+        assert saved == {"legacy": "preserved", "explain-2.4": out}

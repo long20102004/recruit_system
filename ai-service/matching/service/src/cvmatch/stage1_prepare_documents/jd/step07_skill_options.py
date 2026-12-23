@@ -11,7 +11,7 @@ from cvmatch.shared.text_tools.normalize import normalize
 from cvmatch.stage1_prepare_documents.jd.jd_record import PrepContext
 from cvmatch.stage1_prepare_documents.jd.step04_find_skills import option_groups
 from cvmatch.stage1_prepare_documents.jd.step07_text_patterns import (
-    PREFERRED_PREFIX, RAW_SKILL, SKILL_INTRO, SKILL_SEPARATOR, SKILL_SUFFIX,
+    NOT_A_SKILL, PREFERRED_PREFIX, RAW_SKILL, SKILL_INTRO, SKILL_SEPARATOR, SKILL_SUFFIX,
 )
 
 
@@ -37,7 +37,7 @@ def skill_options(raw: str, context: PrepContext, *, explicit: bool):
         chunk = raw[begin:end].strip(" \t,;:()").rstrip(".")
         chunk = PREFERRED_PREFIX.sub("", chunk)
         chunk = SKILL_SUFFIX.sub("", SKILL_INTRO.sub("", chunk)).strip().rstrip(".")
-        if chunk and (explicit or RAW_SKILL.fullmatch(chunk)):
+        if chunk and not NOT_A_SKILL.match(chunk) and (explicit or RAW_SKILL.fullmatch(chunk)):
             position = raw.find(chunk, begin, end)
             overlaps_known = any(position < m.end and m.start < position + len(chunk) for m in matches)
             if position >= 0 and not overlaps_known:

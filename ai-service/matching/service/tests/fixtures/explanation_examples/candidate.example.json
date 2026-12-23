@@ -1,5 +1,5 @@
 {
-  "template_version": "explain-2.3",
+  "template_version": "explain-2.4",
   "mode": "template",
   "audience": "candidate",
   "text": "Đã đáp ứng\n• \"Vận hành pipeline Kafka trên production\" · [E2-b3] \"Trực và xử lý sự cố cụm Kafka phục vụ production cho hệ thống thanh toán\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Dẫn dắt diễn tập khôi phục sau thảm họa\".\n\nPhần chưa thấy bằng chứng\n• \"Thiết kế schema dữ liệu cho luồng sự kiện\" · \"Thiết kế schema\".\n\nBằng chứng nằm ở công việc khác nghề\n• \"Vận hành pipeline Kafka trên production\" · [E2-b3] \"Trực và xử lý sự cố cụm Kafka phục vụ production cho hệ thống thanh toán\" · công việc \"Chuyên viên kiểm thử\".\n• \"Thiết kế schema dữ liệu cho luồng sự kiện\" · [E2-b4] \"Kiểm thử dữ liệu cho luồng sự kiện\" · công việc \"Chuyên viên kiểm thử\".\n\nBullet ít liên quan tới vị trí\n• [E2-b5] \"Biên tập ấn phẩm nội bộ\".\n",

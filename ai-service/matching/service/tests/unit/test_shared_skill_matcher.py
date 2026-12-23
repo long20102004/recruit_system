@@ -100,3 +100,25 @@ def test_major_group(lookup):
     assert lookup.major_group_of("Toán - Tin") == "related"
     assert lookup.major_group_of("Quan tri kinh doanh") == "other"    # khong dau
     assert lookup.major_group_of("Triết học") is None
+
+
+@pytest.mark.parametrize("typed,known,expected", [
+    ("spring boots", "spring boot", 1),          # số nhiều
+    ("spring sercuity", "spring security", 2),   # đổi chỗ chữ trong từ dài
+    ("boostrap", "bootstrap", 1),
+    ("tailwindcss", "tailwind css", 0.5),        # chỉ khác dấu cách
+    ("jenkin", "jenkins", 1),
+    ("stripe", "stride", None),                  # thay ký tự trong từ ngắn: từ khác
+    ("computer", "composer", None),              # thay 2 ký tự: từ khác
+    ("html3", "html5", None),                    # chỉ khác chữ số
+    ("ux design", "ui design", None),            # từ dưới 5 ký tự phải trùng
+    ("youtube ad", "youtrack", None),            # khác số từ
+])
+def test_typo_rules(typed, known, expected):
+    from cvmatch.shared.knowledge_base.skill_matcher import _typos
+    assert _typos(typed, known) == expected
+
+
+def test_list_item_typo_falls_back_to_closest_alias(matcher):
+    assert [m.skill_id for m in matcher.match_list_item("Spring Boots")] == ["S0002"]
+    assert matcher.match_list_item("Lava") == []

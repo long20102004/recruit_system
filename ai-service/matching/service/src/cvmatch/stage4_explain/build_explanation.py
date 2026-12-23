@@ -14,7 +14,7 @@ from jinja2 import Environment, StrictUndefined
 from cvmatch.stage4_explain.highlight_words import highlight_alignment, prepare_text
 from cvmatch.stage3_score_and_rank.criteria import CriterionStatus
 
-VERSION = "explain-2.3"      # đổi khi đổi cách dựng / mẫu: lời giải thích đã lưu đệm sẽ được dựng lại
+VERSION = "explain-2.4"      # đổi khi đổi cách dựng / mẫu: lời giải thích đã lưu đệm sẽ được dựng lại
 
 # Nhóm nghề bao trùm nhóm khác: Fullstack làm cả Backend lẫn Frontend.
 _COVERS = {"Fullstack": {"Backend", "Frontend"}}

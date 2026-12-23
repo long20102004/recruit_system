@@ -1010,7 +1010,7 @@
        }
       ]
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\nĐã đáp ứng\n• \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\".\n• \"Java\".\n• \"Spring Boot\".\n• \"Fresher Java Backend Developer\" · [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng REST API bằng Spring Boot\".\n\nPhần chưa thấy bằng chứng\n• \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\" · \"Thiết kế, quả\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n• [E0-b1] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\".\n• [E0-b2] \"Triển khai microservices lên Docker và Kubernetes\".\n• [E0-b3] \"Thiết kế cache Redis cho các API có tải cao\".\n"
     },
     {
@@ -1405,7 +1405,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\nĐã đáp ứng\n• \"Kafka\" · [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng pipeline ETL xử lý dữ liệu lớn\".\n• CV của bạn chưa nói tới \"Xử lý dữ liệu luồng thời gian thực\".\n• CV của bạn chưa nói tới \"Thiết kế kho dữ liệu phục vụ báo cáo\".\n• CV của bạn chưa nói tới \"Kinh nghiệm xây dựng pipeline dữ liệu\".\n• CV của bạn chưa nói tới \"Python\".\n• CV của bạn chưa nói tới \"SQL\".\n• CV của bạn chưa nói tới \"AWS\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n• [E0-b1] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\".\n• [E0-b2] \"Triển khai microservices lên Docker và Kubernetes\".\n• [E0-b3] \"Thiết kế cache Redis cho các API có tải cao\".\n"
     },
     {
@@ -1745,7 +1745,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng giao diện quản trị bằng React\".\n• CV của bạn chưa nói tới \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\".\n• CV của bạn chưa nói tới \"Phát triển các component dùng chung\".\n• CV của bạn chưa nói tới \"Có kinh nghiệm làm việc với REST API\".\n• CV của bạn chưa nói tới \"React\".\n• CV của bạn chưa nói tới \"TypeScript\".\n• CV của bạn chưa nói tới \"JavaScript\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n• [E0-b1] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\".\n• [E0-b2] \"Triển khai microservices lên Docker và Kubernetes\".\n• [E0-b3] \"Thiết kế cache Redis cho các API có tải cao\".\n"
     },
     {
@@ -2311,7 +2311,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\nĐã đáp ứng\n• \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\" · [E0-b1] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\".\n• \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\" · [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n• \"Java\".\n• \"Spring Boot\".\n• \"PostgreSQL\" · [E0-b1] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\".\n• \"Kafka\" · [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n• \"Senior Backend Developer (Java)\" · [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Thiết kế và phát triển API cho hệ thống thanh toán\".\n• CV của bạn chưa nói tới \"Hiểu biết về microservices\".\n\nBằng chứng nằm ở công việc khác nghề\n• \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\" · [E0-b1] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\" · công việc \"fresher java developer\".\n• \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\" · [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\" · công việc \"fresher java developer\".\n\nBullet ít liên quan tới vị trí\n• [E0-b1] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\".\n• [E0-b2] \"Triển khai microservices lên Docker và Kubernetes\".\n• [E0-b3] \"Thiết kế cache Redis cho các API có tải cao\".\n"
     }
    ],
@@ -2843,7 +2843,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\nĐã đáp ứng\n• \"Java\".\n• \"Spring Boot\".\n• \"PostgreSQL\".\n• \"Senior Backend Developer (Java)\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Thiết kế và phát triển API cho hệ thống thanh toán\".\n• CV của bạn chưa nói tới \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\".\n• CV của bạn chưa nói tới \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\".\n• CV của bạn chưa nói tới \"Hiểu biết về microservices\".\n"
     },
     {
@@ -3120,7 +3120,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\nĐã đáp ứng\n• \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\".\n• \"Java\".\n• \"Spring Boot\".\n• \"Fresher Java Backend Developer\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng REST API bằng Spring Boot\".\n• CV của bạn chưa nói tới \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\".\n"
     },
     {
@@ -3470,7 +3470,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng pipeline ETL xử lý dữ liệu lớn\".\n• CV của bạn chưa nói tới \"Xử lý dữ liệu luồng thời gian thực\".\n• CV của bạn chưa nói tới \"Thiết kế kho dữ liệu phục vụ báo cáo\".\n• CV của bạn chưa nói tới \"Kinh nghiệm xây dựng pipeline dữ liệu\".\n• CV của bạn chưa nói tới \"Python\".\n• CV của bạn chưa nói tới \"SQL\".\n• CV của bạn chưa nói tới \"AWS\".\n"
     },
     {
@@ -3793,7 +3793,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng giao diện quản trị bằng React\".\n• CV của bạn chưa nói tới \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\".\n• CV của bạn chưa nói tới \"Phát triển các component dùng chung\".\n• CV của bạn chưa nói tới \"Có kinh nghiệm làm việc với REST API\".\n• CV của bạn chưa nói tới \"React\".\n• CV của bạn chưa nói tới \"TypeScript\".\n• CV của bạn chưa nói tới \"JavaScript\".\n"
     }
    ],
@@ -4346,7 +4346,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\nĐã đáp ứng\n• \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\".\n• \"MySQL\" · [E0-b3] \"Tối ưu truy vấn MySQL cho các báo cáo doanh thu hàng ngày\".\n• \"Fresher Java Backend Developer\" · [E0-b0] \"Viết tác vụ nền xử lý dữ liệu với Celery và Redis\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng REST API bằng Spring Boot\".\n• CV của bạn chưa nói tới \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\".\n• CV của bạn chưa nói tới \"Java\".\n• CV của bạn chưa nói tới \"Spring Boot\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Viết tác vụ nền xử lý dữ liệu với Celery và Redis\".\n• [E0-b1] \"Tích hợp cổng thanh toán và dịch vụ gửi email cho khách hàng\".\n• [E0-b2] \"Phát triển API quản lý đơn hàng bằng Django REST framework\".\n• [E0-b3] \"Tối ưu truy vấn MySQL cho các báo cáo doanh thu hàng ngày\".\n• [E1-b0] \"Phát triển API quản lý đơn hàng bằng Django REST framework\".\n• [E1-b1] \"Viết tác vụ nền xử lý dữ liệu với Celery và Redis\".\n"
     },
     {
@@ -4761,7 +4761,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\nĐã đáp ứng\n• \"Python\" · [E0-b2] \"Phát triển API quản lý đơn hàng bằng Django REST framework\" · [E1-b0] \"Phát triển API quản lý đơn hàng bằng Django REST framework\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng pipeline ETL xử lý dữ liệu lớn\".\n• CV của bạn chưa nói tới \"Xử lý dữ liệu luồng thời gian thực\".\n• CV của bạn chưa nói tới \"Thiết kế kho dữ liệu phục vụ báo cáo\".\n• CV của bạn chưa nói tới \"Kinh nghiệm xây dựng pipeline dữ liệu\".\n• CV của bạn chưa nói tới \"SQL\".\n• CV của bạn chưa nói tới \"Kafka\".\n• CV của bạn chưa nói tới \"AWS\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Viết tác vụ nền xử lý dữ liệu với Celery và Redis\".\n• [E0-b1] \"Tích hợp cổng thanh toán và dịch vụ gửi email cho khách hàng\".\n• [E0-b2] \"Phát triển API quản lý đơn hàng bằng Django REST framework\".\n• [E0-b3] \"Tối ưu truy vấn MySQL cho các báo cáo doanh thu hàng ngày\".\n• [E1-b0] \"Phát triển API quản lý đơn hàng bằng Django REST framework\".\n• [E1-b1] \"Viết tác vụ nền xử lý dữ liệu với Celery và Redis\".\n"
     },
     {
@@ -5270,7 +5270,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\nĐã đáp ứng\n• \"Senior Backend Developer (Java)\" · [E0-b0] \"Viết tác vụ nền xử lý dữ liệu với Celery và Redis\".\n• \"Tối thiểu 4 năm kinh nghiệm phát triển backend\" · [E0-b0] \"Viết tác vụ nền xử lý dữ liệu với Celery và Redis\" · [E0-b1] \"Tích hợp cổng thanh toán và dịch vụ gửi email cho khách hàng\" · [E0-b2] \"Phát triển API quản lý đơn hàng bằng Django REST framework\" · [E0-b3] \"Tối ưu truy vấn MySQL cho các báo cáo doanh thu hàng ngày\" · [E1-b0] \"Phát triển API quản lý đơn hàng bằng Django REST framework\" · [E1-b1] \"Viết tác vụ nền xử lý dữ liệu với Celery và Redis\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Thiết kế và phát triển API cho hệ thống thanh toán\".\n• CV của bạn chưa nói tới \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\".\n• CV của bạn chưa nói tới \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\".\n• CV của bạn chưa nói tới \"Hiểu biết về microservices\".\n• CV của bạn chưa nói tới \"Java\".\n• CV của bạn chưa nói tới \"Spring Boot\".\n• CV của bạn chưa nói tới \"PostgreSQL\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Viết tác vụ nền xử lý dữ liệu với Celery và Redis\".\n• [E0-b1] \"Tích hợp cổng thanh toán và dịch vụ gửi email cho khách hàng\".\n• [E0-b2] \"Phát triển API quản lý đơn hàng bằng Django REST framework\".\n• [E0-b3] \"Tối ưu truy vấn MySQL cho các báo cáo doanh thu hàng ngày\".\n• [E1-b0] \"Phát triển API quản lý đơn hàng bằng Django REST framework\".\n• [E1-b1] \"Viết tác vụ nền xử lý dữ liệu với Celery và Redis\".\n"
     },
     {
@@ -5618,7 +5618,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng giao diện quản trị bằng React\".\n• CV của bạn chưa nói tới \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\".\n• CV của bạn chưa nói tới \"Phát triển các component dùng chung\".\n• CV của bạn chưa nói tới \"Có kinh nghiệm làm việc với REST API\".\n• CV của bạn chưa nói tới \"React\".\n• CV của bạn chưa nói tới \"TypeScript\".\n• CV của bạn chưa nói tới \"JavaScript\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Viết tác vụ nền xử lý dữ liệu với Celery và Redis\".\n• [E0-b1] \"Tích hợp cổng thanh toán và dịch vụ gửi email cho khách hàng\".\n• [E0-b2] \"Phát triển API quản lý đơn hàng bằng Django REST framework\".\n• [E0-b3] \"Tối ưu truy vấn MySQL cho các báo cáo doanh thu hàng ngày\".\n• [E1-b0] \"Phát triển API quản lý đơn hàng bằng Django REST framework\".\n• [E1-b1] \"Viết tác vụ nền xử lý dữ liệu với Celery và Redis\".\n"
     }
    ],
@@ -6214,7 +6214,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\nĐã đáp ứng\n• \"Phát triển các component dùng chung\" · [E1-b1] \"Phát triển thư viện component dùng chung cho nhiều dự án\".\n• \"React\".\n• \"JavaScript\".\n• \"Frontend Developer (React)\" · [E0-b0] \"Tối ưu tốc độ tải trang, cải thiện điểm Lighthouse từ 60 lên 90\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng giao diện quản trị bằng React\".\n• CV của bạn chưa nói tới \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\".\n• CV của bạn chưa nói tới \"Có kinh nghiệm làm việc với REST API\".\n\nBằng chứng nằm ở công việc khác nghề\n• \"Phát triển các component dùng chung\" · [E1-b1] \"Phát triển thư viện component dùng chung cho nhiều dự án\" · công việc \"frontend developer\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Tối ưu tốc độ tải trang, cải thiện điểm Lighthouse từ 60 lên 90\".\n• [E0-b1] \"Kết nối giao diện với REST API và xử lý trạng thái bằng Redux\".\n• [E1-b0] \"Tối ưu tốc độ tải trang, cải thiện điểm Lighthouse từ 60 lên 90\".\n• [E1-b1] \"Phát triển thư viện component dùng chung cho nhiều dự án\".\n"
     },
     {
@@ -6590,7 +6590,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng pipeline ETL xử lý dữ liệu lớn\".\n• CV của bạn chưa nói tới \"Xử lý dữ liệu luồng thời gian thực\".\n• CV của bạn chưa nói tới \"Thiết kế kho dữ liệu phục vụ báo cáo\".\n• CV của bạn chưa nói tới \"Kinh nghiệm xây dựng pipeline dữ liệu\".\n• CV của bạn chưa nói tới \"Python\".\n• CV của bạn chưa nói tới \"SQL\".\n• CV của bạn chưa nói tới \"Kafka\".\n• CV của bạn chưa nói tới \"AWS\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Tối ưu tốc độ tải trang, cải thiện điểm Lighthouse từ 60 lên 90\".\n• [E0-b1] \"Kết nối giao diện với REST API và xử lý trạng thái bằng Redux\".\n• [E1-b0] \"Tối ưu tốc độ tải trang, cải thiện điểm Lighthouse từ 60 lên 90\".\n• [E1-b1] \"Phát triển thư viện component dùng chung cho nhiều dự án\".\n"
     },
     {
@@ -6888,7 +6888,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\nĐã đáp ứng\n• \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng REST API bằng Spring Boot\".\n• CV của bạn chưa nói tới \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\".\n• CV của bạn chưa nói tới \"Java\".\n• CV của bạn chưa nói tới \"Spring Boot\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Tối ưu tốc độ tải trang, cải thiện điểm Lighthouse từ 60 lên 90\".\n• [E0-b1] \"Kết nối giao diện với REST API và xử lý trạng thái bằng Redux\".\n• [E1-b0] \"Tối ưu tốc độ tải trang, cải thiện điểm Lighthouse từ 60 lên 90\".\n• [E1-b1] \"Phát triển thư viện component dùng chung cho nhiều dự án\".\n"
     },
     {
@@ -7263,7 +7263,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Thiết kế và phát triển API cho hệ thống thanh toán\".\n• CV của bạn chưa nói tới \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\".\n• CV của bạn chưa nói tới \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\".\n• CV của bạn chưa nói tới \"Hiểu biết về microservices\".\n• CV của bạn chưa nói tới \"Java\".\n• CV của bạn chưa nói tới \"Spring Boot\".\n• CV của bạn chưa nói tới \"PostgreSQL\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Tối ưu tốc độ tải trang, cải thiện điểm Lighthouse từ 60 lên 90\".\n• [E0-b1] \"Kết nối giao diện với REST API và xử lý trạng thái bằng Redux\".\n• [E1-b0] \"Tối ưu tốc độ tải trang, cải thiện điểm Lighthouse từ 60 lên 90\".\n• [E1-b1] \"Phát triển thư viện component dùng chung cho nhiều dự án\".\n"
     }
    ],
@@ -7726,7 +7726,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\nĐã đáp ứng\n• \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng REST API bằng Spring Boot\".\n• CV của bạn chưa nói tới \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\".\n• CV của bạn chưa nói tới \"Spring Boot\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Phát triển ứng dụng Android bán hàng bằng Kotlin\".\n• [E0-b1] \"Tối ưu bộ nhớ và thời gian khởi động ứng dụng di động\".\n"
     },
     {
@@ -8094,7 +8094,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng pipeline ETL xử lý dữ liệu lớn\".\n• CV của bạn chưa nói tới \"Xử lý dữ liệu luồng thời gian thực\".\n• CV của bạn chưa nói tới \"Thiết kế kho dữ liệu phục vụ báo cáo\".\n• CV của bạn chưa nói tới \"Kinh nghiệm xây dựng pipeline dữ liệu\".\n• CV của bạn chưa nói tới \"Python\".\n• CV của bạn chưa nói tới \"SQL\".\n• CV của bạn chưa nói tới \"Kafka\".\n• CV của bạn chưa nói tới \"AWS\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Phát triển ứng dụng Android bán hàng bằng Kotlin\".\n• [E0-b1] \"Tối ưu bộ nhớ và thời gian khởi động ứng dụng di động\".\n"
     },
     {
@@ -8426,7 +8426,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng giao diện quản trị bằng React\".\n• CV của bạn chưa nói tới \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\".\n• CV của bạn chưa nói tới \"Phát triển các component dùng chung\".\n• CV của bạn chưa nói tới \"Có kinh nghiệm làm việc với REST API\".\n• CV của bạn chưa nói tới \"React\".\n• CV của bạn chưa nói tới \"TypeScript\".\n• CV của bạn chưa nói tới \"JavaScript\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Phát triển ứng dụng Android bán hàng bằng Kotlin\".\n• [E0-b1] \"Tối ưu bộ nhớ và thời gian khởi động ứng dụng di động\".\n"
     },
     {
@@ -8784,7 +8784,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Thiết kế và phát triển API cho hệ thống thanh toán\".\n• CV của bạn chưa nói tới \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\".\n• CV của bạn chưa nói tới \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\".\n• CV của bạn chưa nói tới \"Hiểu biết về microservices\".\n• CV của bạn chưa nói tới \"Spring Boot\".\n• CV của bạn chưa nói tới \"PostgreSQL\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Phát triển ứng dụng Android bán hàng bằng Kotlin\".\n• [E0-b1] \"Tối ưu bộ nhớ và thời gian khởi động ứng dụng di động\".\n"
     }
    ],
@@ -9503,7 +9503,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: phù hợp cao.\n\nĐã đáp ứng\n• \"Xử lý dữ liệu luồng thời gian thực\" · [E0-b1] \"Xử lý dữ liệu luồng thời gian thực với Kafka\".\n• \"Thiết kế kho dữ liệu phục vụ báo cáo\" · [E0-b0] \"Thiết kế kho dữ liệu và các bảng tổng hợp phục vụ báo cáo\".\n• \"Python\" · [E0-b3] \"Xây dựng pipeline ETL xử lý hàng triệu bản ghi mỗi ngày bằng Python\".\n• \"Kafka\" · [E0-b1] \"Xử lý dữ liệu luồng thời gian thực với Kafka\".\n• \"AWS\" · [E0-b2] \"Triển khai các job xử lý dữ liệu trên AWS\".\n• \"Data Engineer\" · [E0-b0] \"Thiết kế kho dữ liệu và các bảng tổng hợp phục vụ báo cáo\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng pipeline ETL xử lý dữ liệu lớn\".\n• CV của bạn chưa nói tới \"Kinh nghiệm xây dựng pipeline dữ liệu\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Thiết kế kho dữ liệu và các bảng tổng hợp phục vụ báo cáo\".\n• [E0-b2] \"Triển khai các job xử lý dữ liệu trên AWS\".\n• [E0-b3] \"Xây dựng pipeline ETL xử lý hàng triệu bản ghi mỗi ngày bằng Python\".\n"
     },
     {
@@ -9843,7 +9843,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng giao diện quản trị bằng React\".\n• CV của bạn chưa nói tới \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\".\n• CV của bạn chưa nói tới \"Phát triển các component dùng chung\".\n• CV của bạn chưa nói tới \"Có kinh nghiệm làm việc với REST API\".\n• CV của bạn chưa nói tới \"React\".\n• CV của bạn chưa nói tới \"TypeScript\".\n• CV của bạn chưa nói tới \"JavaScript\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Thiết kế kho dữ liệu và các bảng tổng hợp phục vụ báo cáo\".\n• [E0-b1] \"Xử lý dữ liệu luồng thời gian thực với Kafka\".\n• [E0-b2] \"Triển khai các job xử lý dữ liệu trên AWS\".\n• [E0-b3] \"Xây dựng pipeline ETL xử lý hàng triệu bản ghi mỗi ngày bằng Python\".\n"
     },
     {
@@ -10141,7 +10141,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\nĐã đáp ứng\n• \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng REST API bằng Spring Boot\".\n• CV của bạn chưa nói tới \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\".\n• CV của bạn chưa nói tới \"Java\".\n• CV của bạn chưa nói tới \"Spring Boot\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Thiết kế kho dữ liệu và các bảng tổng hợp phục vụ báo cáo\".\n• [E0-b1] \"Xử lý dữ liệu luồng thời gian thực với Kafka\".\n• [E0-b2] \"Triển khai các job xử lý dữ liệu trên AWS\".\n• [E0-b3] \"Xây dựng pipeline ETL xử lý hàng triệu bản ghi mỗi ngày bằng Python\".\n"
     },
     {
@@ -10539,7 +10539,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\nĐã đáp ứng\n• \"PostgreSQL\".\n• \"Kafka\" · [E0-b1] \"Xử lý dữ liệu luồng thời gian thực với Kafka\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Thiết kế và phát triển API cho hệ thống thanh toán\".\n• CV của bạn chưa nói tới \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\".\n• CV của bạn chưa nói tới \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\".\n• CV của bạn chưa nói tới \"Hiểu biết về microservices\".\n• CV của bạn chưa nói tới \"Java\".\n• CV của bạn chưa nói tới \"Spring Boot\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Thiết kế kho dữ liệu và các bảng tổng hợp phục vụ báo cáo\".\n• [E0-b1] \"Xử lý dữ liệu luồng thời gian thực với Kafka\".\n• [E0-b2] \"Triển khai các job xử lý dữ liệu trên AWS\".\n• [E0-b3] \"Xây dựng pipeline ETL xử lý hàng triệu bản ghi mỗi ngày bằng Python\".\n"
     }
    ],
@@ -11054,7 +11054,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\nĐã đáp ứng\n• \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\".\n• \"Java\".\n• \"Fresher Java Backend Developer\" · [P0-b0] \"Kiểm thử API và kiểm tra dữ liệu trong cơ sở dữ liệu bằng SQL\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng REST API bằng Spring Boot\".\n• CV của bạn chưa nói tới \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\".\n• CV của bạn chưa nói tới \"Spring Boot\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Báo cáo lỗi và theo dõi chất lượng phát hành mỗi sprint\".\n• [E0-b1] \"Viết kịch bản kiểm thử tự động cho ứng dụng web bằng Selenium\".\n• [E1-b0] \"Kiểm thử API và kiểm tra dữ liệu trong cơ sở dữ liệu bằng SQL\".\n• [E1-b1] \"Viết kịch bản kiểm thử tự động cho ứng dụng web bằng Selenium\".\n• [P0-b0] \"Kiểm thử API và kiểm tra dữ liệu trong cơ sở dữ liệu bằng SQL\".\n"
     },
     {
@@ -11465,7 +11465,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\nĐã đáp ứng\n• \"SQL\" · [E1-b0] \"Kiểm thử API và kiểm tra dữ liệu trong cơ sở dữ liệu bằng SQL\" · [P0-b0] \"Kiểm thử API và kiểm tra dữ liệu trong cơ sở dữ liệu bằng SQL\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng pipeline ETL xử lý dữ liệu lớn\".\n• CV của bạn chưa nói tới \"Xử lý dữ liệu luồng thời gian thực\".\n• CV của bạn chưa nói tới \"Thiết kế kho dữ liệu phục vụ báo cáo\".\n• CV của bạn chưa nói tới \"Kinh nghiệm xây dựng pipeline dữ liệu\".\n• CV của bạn chưa nói tới \"Python\".\n• CV của bạn chưa nói tới \"Kafka\".\n• CV của bạn chưa nói tới \"AWS\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Báo cáo lỗi và theo dõi chất lượng phát hành mỗi sprint\".\n• [E0-b1] \"Viết kịch bản kiểm thử tự động cho ứng dụng web bằng Selenium\".\n• [E1-b0] \"Kiểm thử API và kiểm tra dữ liệu trong cơ sở dữ liệu bằng SQL\".\n• [E1-b1] \"Viết kịch bản kiểm thử tự động cho ứng dụng web bằng Selenium\".\n• [P0-b0] \"Kiểm thử API và kiểm tra dữ liệu trong cơ sở dữ liệu bằng SQL\".\n"
     },
     {
@@ -11809,7 +11809,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Xây dựng giao diện quản trị bằng React\".\n• CV của bạn chưa nói tới \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\".\n• CV của bạn chưa nói tới \"Phát triển các component dùng chung\".\n• CV của bạn chưa nói tới \"Có kinh nghiệm làm việc với REST API\".\n• CV của bạn chưa nói tới \"React\".\n• CV của bạn chưa nói tới \"TypeScript\".\n• CV của bạn chưa nói tới \"JavaScript\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Báo cáo lỗi và theo dõi chất lượng phát hành mỗi sprint\".\n• [E0-b1] \"Viết kịch bản kiểm thử tự động cho ứng dụng web bằng Selenium\".\n• [E1-b0] \"Kiểm thử API và kiểm tra dữ liệu trong cơ sở dữ liệu bằng SQL\".\n• [E1-b1] \"Viết kịch bản kiểm thử tự động cho ứng dụng web bằng Selenium\".\n• [P0-b0] \"Kiểm thử API và kiểm tra dữ liệu trong cơ sở dữ liệu bằng SQL\".\n"
     },
     {
@@ -12218,7 +12218,7 @@
       },
       "uncovered": []
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Mức phù hợp với vị trí này: thấp.\n\nĐã đáp ứng\n• \"Java\".\n• \"Senior Backend Developer (Java)\" · [P0-b0] \"Kiểm thử API và kiểm tra dữ liệu trong cơ sở dữ liệu bằng SQL\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Thiết kế và phát triển API cho hệ thống thanh toán\".\n• CV của bạn chưa nói tới \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\".\n• CV của bạn chưa nói tới \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\".\n• CV của bạn chưa nói tới \"Hiểu biết về microservices\".\n• CV của bạn chưa nói tới \"Spring Boot\".\n• CV của bạn chưa nói tới \"PostgreSQL\".\n\nBullet ít liên quan tới vị trí\n• [E0-b0] \"Báo cáo lỗi và theo dõi chất lượng phát hành mỗi sprint\".\n• [E0-b1] \"Viết kịch bản kiểm thử tự động cho ứng dụng web bằng Selenium\".\n• [E1-b0] \"Kiểm thử API và kiểm tra dữ liệu trong cơ sở dữ liệu bằng SQL\".\n• [E1-b1] \"Viết kịch bản kiểm thử tự động cho ứng dụng web bằng Selenium\".\n• [P0-b0] \"Kiểm thử API và kiểm tra dữ liệu trong cơ sở dữ liệu bằng SQL\".\n"
     }
    ],
@@ -12747,7 +12747,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 1/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng pipeline ETL xử lý dữ liệu lớn\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4692.\n• [R02] \"Xử lý dữ liệu luồng thời gian thực\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.5314.\n• [R03] \"Thiết kế kho dữ liệu phục vụ báo cáo\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2698.\n• [R04] \"Kinh nghiệm xây dựng pipeline dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3218.\n• [S01] \"Python\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"SQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"Kafka\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n• [S04] \"AWS\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Data Engineer\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02] [S03] [S04].\n• Thời gian dùng các kỹ năng bắt buộc, nghiêng về gần đây đóng góp dương qua tiêu chí [S01] [S02] [S03] [S04].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -13096,7 +13096,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 1/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng pipeline ETL xử lý dữ liệu lớn\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4692.\n• [R02] \"Xử lý dữ liệu luồng thời gian thực\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.5314.\n• [R03] \"Thiết kế kho dữ liệu phục vụ báo cáo\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2698.\n• [R04] \"Kinh nghiệm xây dựng pipeline dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3218.\n• [S01] \"Python\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"SQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"Kafka\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\" · bằng chứng [E1-b1] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n• [S04] \"AWS\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Data Engineer\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02] [S03] [S04].\n• Thời gian dùng các kỹ năng bắt buộc, nghiêng về gần đây đóng góp dương qua tiêu chí [S01] [S02] [S03] [S04].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -13413,7 +13413,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 1/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng pipeline ETL xử lý dữ liệu lớn\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2617.\n• [R02] \"Xử lý dữ liệu luồng thời gian thực\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.5314.\n• [R03] \"Thiết kế kho dữ liệu phục vụ báo cáo\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2698.\n• [R04] \"Kinh nghiệm xây dựng pipeline dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3218.\n• [S01] \"Python\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"SQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"Kafka\" · kỹ năng · bắt buộc · đã đáp ứng.\n• [S04] \"AWS\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Data Engineer\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02] [S03] [S04].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -13756,7 +13756,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 1/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng pipeline ETL xử lý dữ liệu lớn\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4682.\n• [R02] \"Xử lý dữ liệu luồng thời gian thực\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.5212.\n• [R03] \"Thiết kế kho dữ liệu phục vụ báo cáo\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3602.\n• [R04] \"Kinh nghiệm xây dựng pipeline dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3132.\n• [S01] \"Python\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E0-b3] \"Phát triển API quản lý đơn hàng bằng Django REST framework\".\n• [S02] \"SQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"Kafka\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S04] \"AWS\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Data Engineer\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02] [S03] [S04].\n• Thời gian dùng các kỹ năng bắt buộc, nghiêng về gần đây đóng góp dương qua tiêu chí [S01] [S02] [S03] [S04].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -14071,7 +14071,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng pipeline ETL xử lý dữ liệu lớn\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2577.\n• [R02] \"Xử lý dữ liệu luồng thời gian thực\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2826.\n• [R03] \"Thiết kế kho dữ liệu phục vụ báo cáo\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0491.\n• [R04] \"Kinh nghiệm xây dựng pipeline dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0499.\n• [S01] \"Python\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"SQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"Kafka\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S04] \"AWS\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Data Engineer\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -14386,7 +14386,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng pipeline ETL xử lý dữ liệu lớn\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2577.\n• [R02] \"Xử lý dữ liệu luồng thời gian thực\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2826.\n• [R03] \"Thiết kế kho dữ liệu phục vụ báo cáo\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0491.\n• [R04] \"Kinh nghiệm xây dựng pipeline dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.059.\n• [S01] \"Python\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"SQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"Kafka\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S04] \"AWS\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Data Engineer\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -14701,7 +14701,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng pipeline ETL xử lý dữ liệu lớn\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2614.\n• [R02] \"Xử lý dữ liệu luồng thời gian thực\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2881.\n• [R03] \"Thiết kế kho dữ liệu phục vụ báo cáo\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4689.\n• [R04] \"Kinh nghiệm xây dựng pipeline dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3227.\n• [S01] \"Python\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"SQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"Kafka\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S04] \"AWS\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Data Engineer\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -15016,7 +15016,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng pipeline ETL xử lý dữ liệu lớn\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0529.\n• [R02] \"Xử lý dữ liệu luồng thời gian thực\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2905.\n• [R03] \"Thiết kế kho dữ liệu phục vụ báo cáo\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1568.\n• [R04] \"Kinh nghiệm xây dựng pipeline dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0615.\n• [S01] \"Python\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"SQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"Kafka\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S04] \"AWS\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Data Engineer\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -15434,7 +15434,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 70/100 · phù hợp cao\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng pipeline ETL xử lý dữ liệu lớn\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.6814.\n• [R02] \"Xử lý dữ liệu luồng thời gian thực\" · trách nhiệm · bắt buộc · đã đáp ứng · độ bao phủ BERTScore 1.0 · bằng chứng [E0-b2] \"Xử lý dữ liệu luồng thời gian thực với Kafka\" · công việc fresher data engineer · mức liên quan 1.0.\n• [R03] \"Thiết kế kho dữ liệu phục vụ báo cáo\" · trách nhiệm · bắt buộc · đã đáp ứng · độ bao phủ BERTScore 1.0 · bằng chứng [E0-b1] \"Thiết kế kho dữ liệu và các bảng tổng hợp phục vụ báo cáo\" · công việc fresher data engineer · mức liên quan 1.0.\n• [R04] \"Kinh nghiệm xây dựng pipeline dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4609.\n• [S01] \"Python\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Xây dựng pipeline ETL xử lý hàng triệu bản ghi mỗi ngày bằng Python\".\n• [S02] \"SQL\" · kỹ năng · bắt buộc · đã đáp ứng.\n• [S03] \"Kafka\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E0-b2] \"Xử lý dữ liệu luồng thời gian thực với Kafka\".\n• [S04] \"AWS\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Data Engineer\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Xây dựng pipeline ETL xử lý hàng triệu bản ghi mỗi ngày bằng Python\".\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp dương qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02] [S03] [S04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n• Mức phù hợp của cấp bậc đóng góp âm qua tiêu chí [T].\n• Thời gian làm công việc đúng nghề đóng góp âm qua tiêu chí [T].\n"
     },
     {
@@ -15785,7 +15785,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 1/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng pipeline ETL xử lý dữ liệu lớn\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4682.\n• [R02] \"Xử lý dữ liệu luồng thời gian thực\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.5212.\n• [R03] \"Thiết kế kho dữ liệu phục vụ báo cáo\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3602.\n• [R04] \"Kinh nghiệm xây dựng pipeline dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4539.\n• [S01] \"Python\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E1-b1] \"Phát triển API quản lý đơn hàng bằng Django REST framework\".\n• [S02] \"SQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"Kafka\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S04] \"AWS\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E0-b2] \"Tự động hoá hạ tầng AWS bằng Terraform\".\n• [T] \"Data Engineer\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02] [S03] [S04].\n• Thời gian dùng các kỹ năng bắt buộc, nghiêng về gần đây đóng góp dương qua tiêu chí [S01] [S02] [S03] [S04].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -16125,7 +16125,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 1/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng pipeline ETL xử lý dữ liệu lớn\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2657.\n• [R02] \"Xử lý dữ liệu luồng thời gian thực\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2938.\n• [R03] \"Thiết kế kho dữ liệu phục vụ báo cáo\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2636.\n• [R04] \"Kinh nghiệm xây dựng pipeline dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3261.\n• [S01] \"Python\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"SQL\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E1-b0] \"Kiểm thử API và kiểm tra dữ liệu trong cơ sở dữ liệu bằng SQL\" · bằng chứng [P0-b0] \"Kiểm thử API và kiểm tra dữ liệu trong cơ sở dữ liệu bằng SQL\".\n• [S03] \"Kafka\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S04] \"AWS\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Data Engineer\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02] [S03] [S04].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -16433,7 +16433,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng pipeline ETL xử lý dữ liệu lớn\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0606.\n• [R02] \"Xử lý dữ liệu luồng thời gian thực\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0509.\n• [R03] \"Thiết kế kho dữ liệu phục vụ báo cáo\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3744.\n• [R04] \"Kinh nghiệm xây dựng pipeline dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0532.\n• [S01] \"Python\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"SQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"Kafka\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S04] \"AWS\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Data Engineer\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     }
    ],
@@ -18124,7 +18124,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng giao diện quản trị bằng React\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2922.\n• [R02] \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2311.\n• [R03] \"Phát triển các component dùng chung\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2002.\n• [R04] \"Có kinh nghiệm làm việc với REST API\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2777.\n• [S01] \"React\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"TypeScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"JavaScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Frontend Developer (React)\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03].\n"
     },
     {
@@ -18413,7 +18413,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng giao diện quản trị bằng React\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2922.\n• [R02] \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2311.\n• [R03] \"Phát triển các component dùng chung\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2002.\n• [R04] \"Có kinh nghiệm làm việc với REST API\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2777.\n• [S01] \"React\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"TypeScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"JavaScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Frontend Developer (React)\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03].\n"
     },
     {
@@ -18702,7 +18702,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng giao diện quản trị bằng React\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0585.\n• [R02] \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2311.\n• [R03] \"Phát triển các component dùng chung\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1982.\n• [R04] \"Có kinh nghiệm làm việc với REST API\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2953.\n• [S01] \"React\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"TypeScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"JavaScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Frontend Developer (React)\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03].\n"
     },
     {
@@ -18991,7 +18991,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng giao diện quản trị bằng React\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2875.\n• [R02] \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2196.\n• [R03] \"Phát triển các component dùng chung\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3627.\n• [R04] \"Có kinh nghiệm làm việc với REST API\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2934.\n• [S01] \"React\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"TypeScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"JavaScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Frontend Developer (React)\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03].\n"
     },
     {
@@ -19332,7 +19332,7 @@
        ]
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 3/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng giao diện quản trị bằng React\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4141.\n• [R02] \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.142.\n• [R03] \"Phát triển các component dùng chung\" · trách nhiệm · bắt buộc · đã đáp ứng · độ bao phủ BERTScore 0.8433 · bằng chứng [E0-b1] \"Phát triển thư viện component dùng chung cho nhiều dự án\" · công việc fresher frontend developer · mức liên quan 0.0.\n• [R04] \"Có kinh nghiệm làm việc với REST API\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4152.\n• [S01] \"React\" · kỹ năng · bắt buộc · đáp ứng một phần.\n• [S02] \"TypeScript\" · kỹ năng · bắt buộc · đã đáp ứng.\n• [S03] \"JavaScript\" · kỹ năng · bắt buộc · đã đáp ứng.\n• [T] \"Frontend Developer (React)\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Kết nối giao diện với REST API và xử lý trạng thái bằng Redux\".\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Mức bằng chứng cho công nghệ chủ đạo của vị trí đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03].\n"
     },
     {
@@ -19673,7 +19673,7 @@
        ]
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 3/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng giao diện quản trị bằng React\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4141.\n• [R02] \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.5735.\n• [R03] \"Phát triển các component dùng chung\" · trách nhiệm · bắt buộc · đã đáp ứng · độ bao phủ BERTScore 0.8433 · bằng chứng [E1-b1] \"Phát triển thư viện component dùng chung cho nhiều dự án\" · công việc frontend developer · mức liên quan 0.0.\n• [R04] \"Có kinh nghiệm làm việc với REST API\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4152.\n• [S01] \"React\" · kỹ năng · bắt buộc · đã đáp ứng.\n• [S02] \"TypeScript\" · kỹ năng · bắt buộc · đáp ứng một phần.\n• [S03] \"JavaScript\" · kỹ năng · bắt buộc · đã đáp ứng.\n• [T] \"Frontend Developer (React)\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Tối ưu tốc độ tải trang, cải thiện điểm Lighthouse từ 60 lên 90\".\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Mức bằng chứng cho công nghệ chủ đạo của vị trí đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03].\n"
     },
     {
@@ -20040,7 +20040,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 3/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng giao diện quản trị bằng React\" · trách nhiệm · bắt buộc · đáp ứng một phần · độ bao phủ BERTScore 0.7638 · bằng chứng [E0-b0] \"Phát triển API bằng Node.js và giao diện quản trị bằng React\" · công việc fullstack developer · mức liên quan 0.0 · Phần chưa thấy bằng chứng \"Xây dựng\".\n• [R02] \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1378.\n• [R03] \"Phát triển các component dùng chung\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3615.\n• [R04] \"Có kinh nghiệm làm việc với REST API\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1739.\n• [S01] \"React\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Phát triển API bằng Node.js và giao diện quản trị bằng React\" · bằng chứng [E1-b0] \"Phát triển API bằng Node.js và giao diện quản trị bằng React\".\n• [S02] \"TypeScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"JavaScript\" · kỹ năng · bắt buộc · đã đáp ứng.\n• [T] \"Frontend Developer (React)\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Phát triển API bằng Node.js và giao diện quản trị bằng React\".\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Mức bằng chứng cho công nghệ chủ đạo của vị trí đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Thời gian dùng các kỹ năng bắt buộc, nghiêng về gần đây đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03].\n"
     },
     {
@@ -20329,7 +20329,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng giao diện quản trị bằng React\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1736.\n• [R02] \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.302.\n• [R03] \"Phát triển các component dùng chung\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3611.\n• [R04] \"Có kinh nghiệm làm việc với REST API\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0591.\n• [S01] \"React\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"TypeScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"JavaScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Frontend Developer (React)\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03].\n"
     },
     {
@@ -20618,7 +20618,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng giao diện quản trị bằng React\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4119.\n• [R02] \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1323.\n• [R03] \"Phát triển các component dùng chung\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2094.\n• [R04] \"Có kinh nghiệm làm việc với REST API\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1683.\n• [S01] \"React\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"TypeScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"JavaScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Frontend Developer (React)\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03].\n"
     },
     {
@@ -20907,7 +20907,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng giao diện quản trị bằng React\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4132.\n• [R02] \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1328.\n• [R03] \"Phát triển các component dùng chung\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3627.\n• [R04] \"Có kinh nghiệm làm việc với REST API\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2934.\n• [S01] \"React\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"TypeScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"JavaScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Frontend Developer (React)\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03].\n"
     },
     {
@@ -21196,7 +21196,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng giao diện quản trị bằng React\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1696.\n• [R02] \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1383.\n• [R03] \"Phát triển các component dùng chung\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2037.\n• [R04] \"Có kinh nghiệm làm việc với REST API\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1772.\n• [S01] \"React\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"TypeScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"JavaScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Frontend Developer (React)\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03].\n"
     },
     {
@@ -21478,7 +21478,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Xây dựng giao diện quản trị bằng React\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.173.\n• [R02] \"Tối ưu tốc độ tải trang và trải nghiệm người dùng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.14.\n• [R03] \"Phát triển các component dùng chung\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0559.\n• [R04] \"Có kinh nghiệm làm việc với REST API\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.048.\n• [S01] \"React\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"TypeScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"JavaScript\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [T] \"Frontend Developer (React)\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03].\n"
     }
    ],
@@ -23280,7 +23280,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 9/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Thiết kế và phát triển API cho hệ thống thanh toán\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3844.\n• [R02] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\" · trách nhiệm · bắt buộc · đã đáp ứng · độ bao phủ BERTScore 1.0 · bằng chứng [E0-b1] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\" · công việc fresher java developer · mức liên quan 0.0.\n• [R03] \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\" · trách nhiệm · bắt buộc · đã đáp ứng · độ bao phủ BERTScore 1.0 · bằng chứng [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\" · công việc fresher java developer · mức liên quan 0.0.\n• [R04] \"Hiểu biết về microservices\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.28.\n• [S01] \"Java\" · kỹ năng · bắt buộc · đã đáp ứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · đã đáp ứng.\n• [S03] \"PostgreSQL\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E0-b1] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\".\n• [S04] \"Kafka\" · kỹ năng · ưu tiên · đã đáp ứng · bằng chứng [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n• [T] \"Senior Backend Developer (Java)\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n• [XR01] \"Tối thiểu 4 năm kinh nghiệm phát triển backend\" · kinh nghiệm liên quan · bắt buộc · chưa đạt · 22.0 tháng / 48 tháng yêu cầu · bằng chứng [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\" · bằng chứng [E0-b1] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\" · bằng chứng [E0-b2] \"Triển khai microservices lên Docker và Kubernetes\" · bằng chứng [E0-b3] \"Thiết kế cache Redis cho các API có tải cao\".\nĐiểm bị giới hạn khi dùng để xếp hạng vì điều kiện quyết định chưa đạt.\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng ưu tiên đóng góp dương qua tiêu chí [S04].\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Mức bằng chứng cho công nghệ chủ đạo của vị trí đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -23765,7 +23765,7 @@
        ]
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 9/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Thiết kế và phát triển API cho hệ thống thanh toán\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3844.\n• [R02] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\" · trách nhiệm · bắt buộc · đã đáp ứng · độ bao phủ BERTScore 1.0 · bằng chứng [E0-b2] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\" · công việc senior java developer · mức liên quan 0.1742.\n• [R03] \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\" · trách nhiệm · bắt buộc · đã đáp ứng · độ bao phủ BERTScore 1.0 · bằng chứng [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\" · công việc senior java developer · mức liên quan 0.1742.\n• [R04] \"Hiểu biết về microservices\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0595.\n• [S01] \"Java\" · kỹ năng · bắt buộc · đáp ứng một phần.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · đáp ứng một phần.\n• [S03] \"PostgreSQL\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E0-b2] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\".\n• [S04] \"Kafka\" · kỹ năng · ưu tiên · đã đáp ứng · bằng chứng [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\" · bằng chứng [E1-b1] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n• [T] \"Senior Backend Developer (Java)\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n• [XR01] \"Tối thiểu 4 năm kinh nghiệm phát triển backend\" · kinh nghiệm liên quan · bắt buộc · đã đáp ứng · 149.0 tháng / 48 tháng yêu cầu · bằng chứng [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\" · bằng chứng [E0-b1] \"Thiết kế cache Redis cho các API có tải cao\" · bằng chứng [E0-b2] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\" · bằng chứng [E1-b0] \"Thiết kế cache Redis cho các API có tải cao\" · bằng chứng [E1-b1] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng ưu tiên đóng góp dương qua tiêu chí [S04].\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Mức phù hợp của cấp bậc đóng góp dương qua tiêu chí [T].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -24208,7 +24208,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 9/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Thiết kế và phát triển API cho hệ thống thanh toán\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3146.\n• [R02] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\" · trách nhiệm · bắt buộc · đã đáp ứng · độ bao phủ BERTScore 1.0 · bằng chứng [E1-b0] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\" · công việc java developer · mức liên quan 0.0.\n• [R03] \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.128.\n• [R04] \"Hiểu biết về microservices\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.28.\n• [S01] \"Java\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Thiet ke va phat trien REST API cho he thong thanh toan bang Spring Boot\".\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Thiet ke va phat trien REST API cho he thong thanh toan bang Spring Boot\".\n• [S03] \"PostgreSQL\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E0-b1] \"Toi uu truy van co so du lieu PostgreSQL cho bao cao\" · bằng chứng [E1-b0] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\".\n• [S04] \"Kafka\" · kỹ năng · ưu tiên · đã đáp ứng.\n• [T] \"Senior Backend Developer (Java)\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Thiet ke va phat trien REST API cho he thong thanh toan bang Spring Boot\".\n• [XR01] \"Tối thiểu 4 năm kinh nghiệm phát triển backend\" · kinh nghiệm liên quan · bắt buộc · đã đáp ứng · 98.0 tháng / 48 tháng yêu cầu · bằng chứng [E0-b0] \"Thiet ke va phat trien REST API cho he thong thanh toan bang Spring Boot\" · bằng chứng [E0-b1] \"Toi uu truy van co so du lieu PostgreSQL cho bao cao\" · bằng chứng [E1-b0] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\" · bằng chứng [E1-b1] \"Triển khai microservices lên Docker và Kubernetes\".\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Mức bằng chứng cho các nhóm kỹ năng ưu tiên đóng góp dương qua tiêu chí [S04].\n• Mức phù hợp của cấp bậc đóng góp dương qua tiêu chí [T].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -24570,7 +24570,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Thiết kế và phát triển API cho hệ thống thanh toán\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3911.\n• [R02] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.431.\n• [R03] \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2675.\n• [R04] \"Hiểu biết về microservices\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0554.\n• [S01] \"Java\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"PostgreSQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S04] \"Kafka\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Senior Backend Developer (Java)\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Tích hợp cổng thanh toán và dịch vụ gửi email cho khách hàng\".\n• [XR01] \"Tối thiểu 4 năm kinh nghiệm phát triển backend\" · kinh nghiệm liên quan · bắt buộc · chưa đạt · 46.0 tháng / 48 tháng yêu cầu · bằng chứng [E0-b0] \"Tích hợp cổng thanh toán và dịch vụ gửi email cho khách hàng\" · bằng chứng [E0-b1] \"Viết tác vụ nền xử lý dữ liệu với Celery và Redis\" · bằng chứng [E0-b2] \"Tối ưu truy vấn MySQL cho các báo cáo doanh thu hàng ngày\" · bằng chứng [E0-b3] \"Phát triển API quản lý đơn hàng bằng Django REST framework\".\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -24897,7 +24897,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Thiết kế và phát triển API cho hệ thống thanh toán\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3096.\n• [R02] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0474.\n• [R03] \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1975.\n• [R04] \"Hiểu biết về microservices\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0573.\n• [S01] \"Java\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"PostgreSQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S04] \"Kafka\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Senior Backend Developer (Java)\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n• [XR01] \"Tối thiểu 4 năm kinh nghiệm phát triển backend\" · kinh nghiệm liên quan · bắt buộc · chưa đạt · 0 tháng / 48 tháng yêu cầu.\nĐiểm bị giới hạn khi dùng để xếp hạng vì điều kiện quyết định chưa đạt.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -25224,7 +25224,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Thiết kế và phát triển API cho hệ thống thanh toán\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3096.\n• [R02] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2354.\n• [R03] \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1975.\n• [R04] \"Hiểu biết về microservices\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0573.\n• [S01] \"Java\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"PostgreSQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S04] \"Kafka\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Senior Backend Developer (Java)\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n• [XR01] \"Tối thiểu 4 năm kinh nghiệm phát triển backend\" · kinh nghiệm liên quan · bắt buộc · chưa đạt · 0 tháng / 48 tháng yêu cầu.\nĐiểm bị giới hạn khi dùng để xếp hạng vì điều kiện quyết định chưa đạt.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -25626,7 +25626,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 1/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Thiết kế và phát triển API cho hệ thống thanh toán\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4818.\n• [R02] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4295.\n• [R03] \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.128.\n• [R04] \"Hiểu biết về microservices\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.054.\n• [S01] \"Java\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"PostgreSQL\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E0-b1] \"Thiết kế cơ sở dữ liệu PostgreSQL cho hệ thống đặt lịch\".\n• [S04] \"Kafka\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Senior Backend Developer (Java)\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Phát triển API bằng Node.js và giao diện quản trị bằng React\".\n• [XR01] \"Tối thiểu 4 năm kinh nghiệm phát triển backend\" · kinh nghiệm liên quan · bắt buộc · đã đáp ứng · 62.4 tháng / 48 tháng yêu cầu · bằng chứng [E0-b0] \"Phát triển API bằng Node.js và giao diện quản trị bằng React\" · bằng chứng [E0-b1] \"Thiết kế cơ sở dữ liệu PostgreSQL cho hệ thống đặt lịch\" · bằng chứng [E0-b2] \"Đóng gói ứng dụng bằng Docker và cấu hình CI/CD với Jenkins\" · bằng chứng [E1-b0] \"Phát triển API bằng Node.js và giao diện quản trị bằng React\" · bằng chứng [E1-b1] \"Đóng gói ứng dụng bằng Docker và cấu hình CI/CD với Jenkins\".\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Mức phù hợp của cấp bậc đóng góp dương qua tiêu chí [T].\n• Thời gian dùng các kỹ năng bắt buộc, nghiêng về gần đây đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -25963,7 +25963,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 1/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Thiết kế và phát triển API cho hệ thống thanh toán\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3007.\n• [R02] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2403.\n• [R03] \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1239.\n• [R04] \"Hiểu biết về microservices\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0498.\n• [S01] \"Java\" · kỹ năng · bắt buộc · đã đáp ứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"PostgreSQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S04] \"Kafka\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Senior Backend Developer (Java)\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n• [XR01] \"Tối thiểu 4 năm kinh nghiệm phát triển backend\" · kinh nghiệm liên quan · bắt buộc · chưa đạt · 0 tháng / 48 tháng yêu cầu.\nĐiểm bị giới hạn khi dùng để xếp hạng vì điều kiện quyết định chưa đạt.\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Mức bằng chứng cho công nghệ chủ đạo của vị trí đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -26303,7 +26303,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 1/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Thiết kế và phát triển API cho hệ thống thanh toán\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3099.\n• [R02] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2461.\n• [R03] \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4151.\n• [R04] \"Hiểu biết về microservices\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0558.\n• [S01] \"Java\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"PostgreSQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S04] \"Kafka\" · kỹ năng · ưu tiên · đã đáp ứng · bằng chứng [E0-b2] \"Xử lý dữ liệu luồng thời gian thực với Kafka\".\n• [T] \"Senior Backend Developer (Java)\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n• [XR01] \"Tối thiểu 4 năm kinh nghiệm phát triển backend\" · kinh nghiệm liên quan · bắt buộc · chưa đạt · 0 tháng / 48 tháng yêu cầu.\nĐiểm bị giới hạn khi dùng để xếp hạng vì điều kiện quyết định chưa đạt.\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng ưu tiên đóng góp dương qua tiêu chí [S04].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -26653,7 +26653,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Thiết kế và phát triển API cho hệ thống thanh toán\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3024.\n• [R02] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.24.\n• [R03] \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.342.\n• [R04] \"Hiểu biết về microservices\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2886.\n• [S01] \"Java\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"PostgreSQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S04] \"Kafka\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Senior Backend Developer (Java)\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [E1-b0] \"Viết tác vụ nền xử lý dữ liệu với Celery và Redis\".\n• [XR01] \"Tối thiểu 4 năm kinh nghiệm phát triển backend\" · kinh nghiệm liên quan · bắt buộc · chưa đạt · 34.0 tháng / 48 tháng yêu cầu · bằng chứng [E1-b0] \"Viết tác vụ nền xử lý dữ liệu với Celery và Redis\" · bằng chứng [E1-b1] \"Phát triển API quản lý đơn hàng bằng Django REST framework\".\nĐiểm bị giới hạn khi dùng để xếp hạng vì điều kiện quyết định chưa đạt.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -27000,7 +27000,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 1/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Thiết kế và phát triển API cho hệ thống thanh toán\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2228.\n• [R02] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4314.\n• [R03] \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1268.\n• [R04] \"Hiểu biết về microservices\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0509.\n• [S01] \"Java\" · kỹ năng · bắt buộc · đã đáp ứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"PostgreSQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S04] \"Kafka\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Senior Backend Developer (Java)\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [P0-b0] \"Kiểm thử API và kiểm tra dữ liệu trong cơ sở dữ liệu bằng SQL\".\n• [XR01] \"Tối thiểu 4 năm kinh nghiệm phát triển backend\" · kinh nghiệm liên quan · bắt buộc · chưa đạt · 0 tháng / 48 tháng yêu cầu.\nĐiểm bị giới hạn khi dùng để xếp hạng vì điều kiện quyết định chưa đạt.\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Mức bằng chứng cho công nghệ chủ đạo của vị trí đóng góp dương qua tiêu chí [S01] [S02] [S03].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     },
     {
@@ -27320,7 +27320,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [R01] \"Thiết kế và phát triển API cho hệ thống thanh toán\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3116.\n• [R02] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0479.\n• [R03] \"Xây dựng luồng xử lý sự kiện bất đồng bộ cho đơn hàng\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1251.\n• [R04] \"Hiểu biết về microservices\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0601.\n• [S01] \"Java\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"PostgreSQL\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S04] \"Kafka\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Senior Backend Developer (Java)\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n• [XR01] \"Tối thiểu 4 năm kinh nghiệm phát triển backend\" · kinh nghiệm liên quan · bắt buộc · chưa đạt · 0 tháng / 48 tháng yêu cầu.\nĐiểm bị giới hạn khi dùng để xếp hạng vì điều kiện quyết định chưa đạt.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [R04] [S01] [S02] [S03] [S04].\n"
     }
    ],
@@ -29079,7 +29079,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 9/100 · thấp\n\nTiêu chí và bằng chứng\n• [E01] \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\" · học vấn · bắt buộc · đã đáp ứng.\n• [R01] \"Xây dựng REST API bằng Spring Boot\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.324.\n• [R02] \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\" · trách nhiệm · bắt buộc · đáp ứng một phần · độ bao phủ BERTScore 0.7207 · bằng chứng [E0-b1] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\" · công việc fresher java developer · mức liên quan 1.0 · Phần chưa thấy bằng chứng \"Thiết kế, quả\".\n• [R03] \"Có dự án cá nhân hoặc đồ án backend là lợi thế\" · trách nhiệm · ưu tiên · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1305.\n• [S01] \"Java\" · kỹ năng · bắt buộc · đã đáp ứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · đã đáp ứng.\n• [S03] \"MySQL\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Fresher Java Backend Developer\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02].\n• Mức tương đồng của các chức danh gần đây đóng góp dương qua tiêu chí [T].\n• Mức bằng chứng cho công nghệ chủ đạo của vị trí đóng góp dương qua tiêu chí [S01] [S02].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [S01] [S02] [S03].\n"
     },
     {
@@ -29424,7 +29424,7 @@
        ]
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 1/100 · thấp\n\nTiêu chí và bằng chứng\n• [E01] \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\" · học vấn · bắt buộc · đã đáp ứng.\n• [R01] \"Xây dựng REST API bằng Spring Boot\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.324.\n• [R02] \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\" · trách nhiệm · bắt buộc · đáp ứng một phần · độ bao phủ BERTScore 0.7207 · bằng chứng [E0-b2] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\" · công việc senior java developer · mức liên quan 0.0 · Phần chưa thấy bằng chứng \"Thiết kế, quả\".\n• [R03] \"Có dự án cá nhân hoặc đồ án backend là lợi thế\" · trách nhiệm · ưu tiên · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1305.\n• [S01] \"Java\" · kỹ năng · bắt buộc · đáp ứng một phần.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · đáp ứng một phần.\n• [S03] \"MySQL\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Fresher Java Backend Developer\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Xây dựng luồng xử lý sự kiện bất đồng bộ với Kafka cho đơn hàng\".\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02].\n• Mức bằng chứng cho công nghệ chủ đạo của vị trí đóng góp dương qua tiêu chí [S01] [S02].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [S01] [S02] [S03].\n"
     },
     {
@@ -29785,7 +29785,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 3/100 · thấp\n\nTiêu chí và bằng chứng\n• [E01] \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\" · học vấn · bắt buộc · đã đáp ứng.\n• [R01] \"Xây dựng REST API bằng Spring Boot\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.599.\n• [R02] \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\" · trách nhiệm · bắt buộc · đáp ứng một phần · độ bao phủ BERTScore 0.7207 · bằng chứng [E1-b0] \"Tối ưu hiệu năng truy vấn cơ sở dữ liệu PostgreSQL, giảm 40% thời gian phản hồi\" · công việc java developer · mức liên quan 0.0 · Phần chưa thấy bằng chứng \"Thiết kế, quả\".\n• [R03] \"Có dự án cá nhân hoặc đồ án backend là lợi thế\" · trách nhiệm · ưu tiên · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0592.\n• [S01] \"Java\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Thiet ke va phat trien REST API cho he thong thanh toan bang Spring Boot\".\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Thiet ke va phat trien REST API cho he thong thanh toan bang Spring Boot\".\n• [S03] \"MySQL\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Fresher Java Backend Developer\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Thiet ke va phat trien REST API cho he thong thanh toan bang Spring Boot\".\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02].\n• Mức bằng chứng cho công nghệ chủ đạo của vị trí đóng góp dương qua tiêu chí [S01] [S02].\n• Thời gian dùng các kỹ năng bắt buộc, nghiêng về gần đây đóng góp dương qua tiêu chí [S01] [S02].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [S01] [S02] [S03].\n"
     },
     {
@@ -30078,7 +30078,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 1/100 · thấp\n\nTiêu chí và bằng chứng\n• [E01] \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\" · học vấn · bắt buộc · đã đáp ứng.\n• [R01] \"Xây dựng REST API bằng Spring Boot\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4595.\n• [R02] \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2461.\n• [R03] \"Có dự án cá nhân hoặc đồ án backend là lợi thế\" · trách nhiệm · ưu tiên · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0506.\n• [S01] \"Java\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"MySQL\" · kỹ năng · ưu tiên · đã đáp ứng · bằng chứng [E0-b2] \"Tối ưu truy vấn MySQL cho các báo cáo doanh thu hàng ngày\".\n• [T] \"Fresher Java Backend Developer\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Tích hợp cổng thanh toán và dịch vụ gửi email cho khách hàng\".\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng ưu tiên đóng góp dương qua tiêu chí [S03].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [S01] [S02] [S03].\n"
     },
     {
@@ -30355,7 +30355,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [E01] \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\" · học vấn · bắt buộc · đã đáp ứng.\n• [R01] \"Xây dựng REST API bằng Spring Boot\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4566.\n• [R02] \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0521.\n• [R03] \"Có dự án cá nhân hoặc đồ án backend là lợi thế\" · trách nhiệm · ưu tiên · chưa thấy bằng chứng · độ bao phủ BERTScore 0.285.\n• [S01] \"Java\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"MySQL\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Fresher Java Backend Developer\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức phù hợp của cấp bậc đóng góp dương qua tiêu chí [T].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [S01] [S02] [S03].\n"
     },
     {
@@ -30625,7 +30625,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [E01] \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\" · học vấn · bắt buộc · đã đáp ứng.\n• [R01] \"Xây dựng REST API bằng Spring Boot\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4566.\n• [R02] \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0521.\n• [R03] \"Có dự án cá nhân hoặc đồ án backend là lợi thế\" · trách nhiệm · ưu tiên · chưa thấy bằng chứng · độ bao phủ BERTScore 0.285.\n• [S01] \"Java\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"MySQL\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Fresher Java Backend Developer\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [S01] [S02] [S03].\n"
     },
     {
@@ -30905,7 +30905,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [E01] \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\" · học vấn · bắt buộc · đã đáp ứng.\n• [R01] \"Xây dựng REST API bằng Spring Boot\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3254.\n• [R02] \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.6276.\n• [R03] \"Có dự án cá nhân hoặc đồ án backend là lợi thế\" · trách nhiệm · ưu tiên · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0613.\n• [S01] \"Java\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"MySQL\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Fresher Java Backend Developer\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [E0-b0] \"Phát triển API bằng Node.js và giao diện quản trị bằng React\".\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [S01] [S02] [S03].\n"
     },
     {
@@ -31183,7 +31183,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 3/100 · thấp\n\nTiêu chí và bằng chứng\n• [E01] \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\" · học vấn · bắt buộc · đã đáp ứng.\n• [R01] \"Xây dựng REST API bằng Spring Boot\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1921.\n• [R02] \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0543.\n• [R03] \"Có dự án cá nhân hoặc đồ án backend là lợi thế\" · trách nhiệm · ưu tiên · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0548.\n• [S01] \"Java\" · kỹ năng · bắt buộc · đã đáp ứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"MySQL\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Fresher Java Backend Developer\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02].\n• Mức bằng chứng cho công nghệ chủ đạo của vị trí đóng góp dương qua tiêu chí [S01] [S02].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [S01] [S02] [S03].\n"
     },
     {
@@ -31460,7 +31460,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [E01] \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\" · học vấn · bắt buộc · đã đáp ứng.\n• [R01] \"Xây dựng REST API bằng Spring Boot\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4536.\n• [R02] \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4357.\n• [R03] \"Có dự án cá nhân hoặc đồ án backend là lợi thế\" · trách nhiệm · ưu tiên · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0513.\n• [S01] \"Java\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"MySQL\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Fresher Java Backend Developer\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức phù hợp của cấp bậc đóng góp dương qua tiêu chí [T].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [S01] [S02] [S03].\n"
     },
     {
@@ -31740,7 +31740,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [E01] \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\" · học vấn · bắt buộc · đã đáp ứng.\n• [R01] \"Xây dựng REST API bằng Spring Boot\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4595.\n• [R02] \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.24.\n• [R03] \"Có dự án cá nhân hoặc đồ án backend là lợi thế\" · trách nhiệm · ưu tiên · chưa thấy bằng chứng · độ bao phủ BERTScore 0.2868.\n• [S01] \"Java\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"MySQL\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Fresher Java Backend Developer\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [E1-b0] \"Viết tác vụ nền xử lý dữ liệu với Celery và Redis\".\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [S01] [S02] [S03].\n"
     },
     {
@@ -32034,7 +32034,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 3/100 · thấp\n\nTiêu chí và bằng chứng\n• [E01] \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\" · học vấn · bắt buộc · đã đáp ứng.\n• [R01] \"Xây dựng REST API bằng Spring Boot\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.3189.\n• [R02] \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.4307.\n• [R03] \"Có dự án cá nhân hoặc đồ án backend là lợi thế\" · trách nhiệm · ưu tiên · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0534.\n• [S01] \"Java\" · kỹ năng · bắt buộc · đã đáp ứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"MySQL\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Fresher Java Backend Developer\" · chức danh và cấp bậc · bắt buộc · đã đáp ứng · bằng chứng [P0-b0] \"Kiểm thử API và kiểm tra dữ liệu trong cơ sở dữ liệu bằng SQL\".\n\nVì sao điểm như vậy\n• Mức bằng chứng cho các nhóm kỹ năng bắt buộc đóng góp dương qua tiêu chí [S01] [S02].\n• Mức phù hợp của cấp bậc đóng góp dương qua tiêu chí [T].\n• Mức bằng chứng cho công nghệ chủ đạo của vị trí đóng góp dương qua tiêu chí [S01] [S02].\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [S01] [S02] [S03].\n"
     },
     {
@@ -32304,7 +32304,7 @@
        "partial": []
       }
      },
-     "template_version": "explain-2.3",
+     "template_version": "explain-2.4",
      "text": "Điểm 0/100 · thấp\n\nTiêu chí và bằng chứng\n• [E01] \"Tốt nghiệp đại học chuyên ngành Công nghệ thông tin\" · học vấn · bắt buộc · chưa thấy bằng chứng.\n• [R01] \"Xây dựng REST API bằng Spring Boot\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.1891.\n• [R02] \"Thiết kế truy vấn cơ sở dữ liệu hiệu quả\" · trách nhiệm · bắt buộc · chưa thấy bằng chứng · độ bao phủ BERTScore 0.243.\n• [R03] \"Có dự án cá nhân hoặc đồ án backend là lợi thế\" · trách nhiệm · ưu tiên · chưa thấy bằng chứng · độ bao phủ BERTScore 0.0583.\n• [S01] \"Java\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S02] \"Spring Boot\" · kỹ năng · bắt buộc · chưa thấy bằng chứng.\n• [S03] \"MySQL\" · kỹ năng · ưu tiên · chưa thấy bằng chứng.\n• [T] \"Fresher Java Backend Developer\" · chức danh và cấp bậc · bắt buộc · chưa thấy bằng chứng.\n\nVì sao điểm như vậy\n• Mức bao phủ có trọng số của các trách nhiệm đóng góp âm qua tiêu chí [R01] [R02] [R03].\n• Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD đóng góp âm qua tiêu chí [R01] [R02] [R03] [S01] [S02] [S03].\n"
     }
    ],

@@ -32,9 +32,9 @@
 {% endif %}
 Tiêu chí và bằng chứng
 {% for c in criteria %}
-• [{{ fact(c.criterion_id) }}] "{{ fact(c.text) }}" · {{ kinds.get(c.type, "tiêu chí") }} · {{ "bắt buộc" if c.required else "ưu tiên" }}{% if c.critical %} · điều kiện quyết định{% endif %} · {{ statuses[c.status] }}
+• [{{ fact(c.criterion_id) }}] "{{ fact(c.text) }}" · {{ kinds.get(c.type, "tiêu chí") }} · {{ "bắt buộc" if c.required else "ưu tiên" }}{% if c.critical %} · điều kiện quyết định{% endif %} · {{ "chưa xác định được thời gian vì CV có mục không ghi ngày" if c.status == "unknown" and c.value.get("has_undated") else statuses[c.status] }}
 {%- if c.value.get("R") is not none %} · độ bao phủ BERTScore {{ fact(c.value.R) }}{% endif %}
-{%- if c.value.get("months") is not none %} · {{ fact(c.value.months) }} tháng{% if c.value.get("threshold") is not none %} / {{ fact(c.value.threshold) }} tháng yêu cầu{% endif %}{% endif %}
+{%- if c.value.get("months") is not none %} · {% if c.value.get("has_undated") %}tính được {% endif %}{{ fact(c.value.months) }} tháng{% if c.value.get("has_undated") %} có ghi ngày{% endif %}{% if c.value.get("threshold") is not none %} / {{ fact(c.value.threshold) }} tháng yêu cầu{% endif %}{% endif %}
 {%- for e in c.evidence %} · {{ "đoạn gần nhất" if c.type == "domain" and c.value.get("R") is not none else "bằng chứng" }} [{{ fact(e.span_id) }}] "{{ fact(e.quote) }}"
 {%- if e.get("job") %} · công việc {{ fact(e.job.title or e.job.idx + 1) }}{% if e.job.relevance is not none %} · mức liên quan {{ fact(e.job.relevance) }}{% endif %}{% endif %}
 {%- endfor %}

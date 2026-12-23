@@ -7,6 +7,8 @@ Quy tắc khớp:
   trong câu văn, chỉ khớp khi đứng NGUYÊN một mục trong danh sách kỹ năng của CV / JD;
 - kỹ năng loại khái niệm (concept) chỉ khớp trong câu văn bằng tên đủ dài (nhiều từ, hoặc >= `concept_min_len`
   ký tự): chữ "api" đứng một mình không bị hiểu là kỹ năng "REST API".
+- mục danh sách gõ sai nhẹ (JD / CV thật hay có: "spring boots", "spring sercuity", "boostrap") khớp tên gọi gần
+  nhất, luật ở `_word_typos`; chỉ dùng khi tra thẳng không ra gì.
 
 Cách làm cho nhanh: gom mọi tên gọi thành MỘT biểu thức chính quy dạng cây tiền tố (trie), vd "java", "javascript",
 "jenkins" thành `j(?:ava(?:script)?|enkins)`; quét văn bản một lượt là đủ, nhanh với 100.000 CV.
@@ -23,6 +25,73 @@ from cvmatch.shared.text_tools.normalize import normalize
 
 # Ký tự ngăn cách ở đầu / cuối một mục danh sách, bỏ đi trước khi tra nguyên mục
 _ITEM_STRIP = " \t\n,;:()[]{}\"'`*-–—•"
+
+# Khớp gần đúng mục gõ sai: mục ngắn hơn 5 ký tự không sửa (quá dễ nhầm: "java" / "lava"), dài hơn 40 ký tự là câu
+_FUZZY_MIN_LEN, _FUZZY_MAX_LEN = 5, 40
+
+
+def _edit_distance(a: str, b: str, limit: int) -> int:
+    """Số phép thêm / xoá / thay ký tự để biến a thành b; dừng sớm, trả limit + 1 khi chắc chắn vượt `limit`.
+
+    Vd "sercuity" -> "security": xoá "r" sau "e", thêm "r" sau "u" -> 2.
+    """
+    if abs(len(a) - len(b)) > limit:
+        return limit + 1
+    previous = list(range(len(b) + 1))
+    for i, char_a in enumerate(a, 1):
+        current = [i]
+        for j, char_b in enumerate(b, 1):
+            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (char_a != char_b)))
+        if min(current) > limit:
+            return limit + 1
+        previous = current
+    return previous[-1]
+
+
+def _word_typos(typed: str, known: str) -> int | None:
+    """Số ký tự lệch giữa một từ gõ và một từ trong tên gọi; None nếu lệch quá mức cho phép.
+
+    - từ dưới 5 ký tự: phải trùng ("ux" / "ui", "gin" / "guna" là khác kỹ năng);
+    - từ 5-7 ký tự: lệch 1 ký tự, và chỉ do thiếu / thừa một ký tự ("jenkin" -> "jenkins"); thay ký tự thì không
+      ("stripe" / "stride", "models" / "modems" là từ khác);
+    - từ từ 8 ký tự: lệch tối đa 2, ký tự cuối phải giống ("sercuity" -> "security"; "illustration" / "illustrator" thì
+      không); cùng độ dài mà lệch 2 thì chỉ nhận khi là đổi chỗ chữ ("computer" / "composer" thì không);
+    - thêm "s" số nhiều luôn được ("spring boots" -> "spring boot");
+    - khác nhau chỉ ở chữ số thì không ("html3" / "html5", "unity2d" / "unity3d").
+    """
+    if typed == known:
+        return 0
+    if typed == known + "s" and len(known) >= 3:  # số nhiều: "boots" -> "boot"
+        return 1
+    shortest = min(len(typed), len(known))
+    if shortest < 5 or re.sub(r"\d", "", typed) == re.sub(r"\d", "", known):
+        return None
+    if shortest < 8:
+        if abs(len(typed) - len(known)) != 1:
+            return None
+        return 1 if _edit_distance(typed, known, 1) == 1 else None
+    if typed[-1] != known[-1]:
+        return None
+    distance = _edit_distance(typed, known, 2)
+    if distance == 2 and len(typed) == len(known) and sorted(typed) != sorted(known):
+        return None  # hai ký tự bị thay là từ khác ("computer" / "composer"), trừ khi chỉ đổi chỗ chữ ("sercuity")
+    return distance if distance <= 2 else None
+
+
+def _typos(typed: str, known: str) -> int | None:
+    """So mục gõ với tên gọi: chỉ khác dấu cách -> 0,5 ("tailwindcss" / "tailwind css"); còn lại so từng từ, cùng số từ."""
+    if typed.replace(" ", "") == known.replace(" ", ""):
+        return 0 if typed == known else 0.5
+    typed_words, known_words = typed.split(), known.split()
+    if len(typed_words) != len(known_words):
+        return None
+    total = 0
+    for a, b in zip(typed_words, known_words):
+        typos = _word_typos(a, b)
+        if typos is None:
+            return None
+        total += typos
+    return total
 
 
 @dataclass(frozen=True)
@@ -76,6 +145,11 @@ class SkillMatcher:
                 continue
             free_text_aliases.append(alias)
         self.free_aliases = frozenset(free_text_aliases)
+        # Chỉ mục cho khớp gần đúng: (chữ cái đầu) -> các tên gọi đủ dài, để không phải so với cả từ điển
+        self._fuzzy_index: dict[str, list[str]] = {}
+        for alias in free_text_aliases:
+            if _FUZZY_MIN_LEN <= len(alias) <= _FUZZY_MAX_LEN:
+                self._fuzzy_index.setdefault(alias[0], []).append(alias)
         # (?<![\w.#+]) và (?![\w+#]|\.\w): trước / sau tên không được dính chữ, để khớp trọn từ
         # (".net" không khớp trong "asp.net", "java" không khớp trong "javascript")
         self._pattern = (
@@ -114,7 +188,32 @@ class SkillMatcher:
         if skill_id is not None:
             start = normalized.find(core)
             return [Match(skill_id, start, start + len(core), core)]
-        return self.find(normalized)
+        found = self.find(normalized)
+        if found:
+            return found
+        alias = self.closest_alias(core)
+        if alias is None:
+            return []
+        start = normalized.find(core)
+        return [Match(self.alias_to_skill[alias], start, start + len(core), core)]
+
+    def closest_alias(self, core: str) -> str | None:
+        """Tên gọi gần nhất cho một mục gõ sai nhẹ (luật ở `_word_typos`); hai tên cùng gần nhất mà khác kỹ năng ->
+        không chọn (None)."""
+        if not (_FUZZY_MIN_LEN <= len(core) <= _FUZZY_MAX_LEN) or not core[0].isalnum() or "…" in core or ".." in core:
+            return None
+        best, best_typos, tie = None, None, False
+        for alias in self._fuzzy_index.get(core[0], ()):
+            if abs(len(alias) - len(core)) > 4:
+                continue
+            typos = _typos(core, alias)
+            if typos is None:
+                continue
+            if best_typos is None or typos < best_typos:
+                best, best_typos, tie = alias, typos, False
+            elif typos == best_typos and self.alias_to_skill[alias] != self.alias_to_skill[best]:
+                tie = True
+        return None if best is None or tie else best
 
     # ----------------------------------------------------------------- tiện ích
 
