@@ -37,6 +37,11 @@ public class JobsController {
                 Paging.of(page, size)));
     }
 
+    @GetMapping("/filters")
+    public BaseResponse<JobDtos.JobFilters> filters() {
+        return BaseResponse.success(jobService.filters());
+    }
+
     @GetMapping("/moderation")
     @PreAuthorize("hasAuthority('SYS_JOBS:VIEW')")
     public BaseResponse<PageResponse<JobDtos.ModeratedJob>> moderation(

@@ -16,6 +16,14 @@ public final class JobDtos {
     private JobDtos() {
     }
 
+    public record FilterOption(String value, long count) {
+    }
+
+    /** Giá trị lọc của trang tìm việc, tính trên toàn bộ tin đang tuyển. */
+    public record JobFilters(long total, List<FilterOption> cities, List<FilterOption> levels,
+                             List<FilterOption> workTypes, List<FilterOption> skills) {
+    }
+
     public record JobSkillItem(String name, boolean required) {
     }
 

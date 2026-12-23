@@ -146,6 +146,15 @@ export async function openFileLink(path: string, mode: "download" | "view" = "do
 }
 
 /** Tham số phân trang (page từ 0). Backend giới hạn size tối đa {@link MAX_PAGE_SIZE}. */
+export interface FilterOptionDto { value: string; count: number }
+export interface JobFiltersDto {
+  total: number;
+  cities: FilterOptionDto[];
+  levels: FilterOptionDto[];
+  workTypes: FilterOptionDto[];
+  skills: FilterOptionDto[];
+}
+
 export interface PageParams {
   page?: number;
   size?: number;
@@ -367,6 +376,8 @@ export const jobsApi = {
   lock: (id: number, reason: string, note: string) =>
     api<ModeratedJobDto>(`/jobs/moderation/${id}/lock`, { method: "PUT", body: JSON.stringify({ reason, note }) }),
   unlock: (id: number) => api<ModeratedJobDto>(`/jobs/moderation/${id}/lock`, { method: "DELETE" }),
+  /** Giá trị lọc và từ khóa phổ biến, tính trên toàn bộ tin đang tuyển. */
+  filters: () => apiData<JobFiltersDto>("/jobs/filters"),
   similar: (id: number) => api<JobDto[]>(`/jobs/${id}/similar`),
   own: (id: number) => api<JobDto>(`/jobs/mine/${id}`),
   list: (params?: { keyword?: string; city?: string; minSalary?: number; level?: string; workType?: string } & PageParams) =>

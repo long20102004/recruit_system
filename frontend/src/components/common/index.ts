@@ -44,6 +44,7 @@ export { CompanyRow } from "./CompanyRow";
 export { GoogleSignInButton } from "./GoogleSignInButton";
 export { GoogleAuthBlock } from "./GoogleAuthBlock";
 export { Pager } from "./Pager";
+export { LoadMoreSentinel } from "./LoadMoreSentinel";
 export { ApplyModal, type ApplyTarget } from "./ApplyModal";
 export { LoginPromptModal } from "./LoginPromptModal";
 export { MockNote } from "./MockNote";
