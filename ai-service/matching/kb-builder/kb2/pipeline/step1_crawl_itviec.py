@@ -1,7 +1,7 @@
 """KB2, bước 1: lấy danh sách chức danh của ITviec (bản Việt và bản Anh) về kb2/data/itviec_titles_raw.csv.
 
 Hai bản sắp theo bảng chữ cái của từng ngôn ngữ và slug khác nhau, nên không ghép được theo vị trí.
-Cặp Việt - Anh nằm ở kb2/data/itviec_title_map.csv, s2_titles.py đối chiếu bảng đó với file này.
+Cặp Việt - Anh nằm ở kb2/data/itviec_title_map.csv, step2_titles.py đối chiếu bảng đó với file này.
 """
 import csv
 import html

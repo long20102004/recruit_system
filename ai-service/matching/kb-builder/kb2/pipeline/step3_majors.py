@@ -8,8 +8,8 @@ import collections
 from kb2.pipeline.config import (
     AMBIGUOUS_MAJOR_ALIASES, MAJOR_GROUPS, MAJOR_SOURCE_ID, MAJORS_CSV, OUT, SOURCES_CSV,
 )
-from kb2.pipeline.s2_titles import read_csv
-from shared.common import norm, strip_accents, write_jsonl  # noqa: F401  (strip_accents dùng lại ở s4_levels)
+from kb2.pipeline.step2_titles import read_csv
+from shared.common import norm, strip_accents, write_jsonl  # noqa: F401  (strip_accents dùng lại ở step4_levels)
 
 
 def build_majors(rows, source):

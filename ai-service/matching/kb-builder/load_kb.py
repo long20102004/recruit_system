@@ -3,7 +3,7 @@
 Chạy: python load_kb.py               gộp, ghi out/, nạp Neo4j   (= python -m kb_pipeline --load)
       python load_kb.py --merge-only  chỉ gộp, kiểm, ghi out/   (= python -m kb_pipeline)
 
-Trước khi gộp, mỗi nguồn phải tự đóng gói: kb1.pipeline.s7_pack, kb2.pipeline.s5_pack, kb3.pipeline.build.
+Trước khi gộp, mỗi nguồn phải tự đóng gói: kb1.pipeline.step7_pack, kb2.pipeline.step5_pack, kb3.pipeline.build.
 """
 import argparse
 

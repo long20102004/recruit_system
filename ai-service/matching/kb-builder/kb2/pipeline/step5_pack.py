@@ -2,7 +2,7 @@
 
 Chỉ đổi định dạng: đọc kb2/out/kb2_nodes.jsonl (JobTitle), kb2_major_nodes.jsonl (Major), kb2_level_nodes.jsonl
 (Level), kb2_edges.jsonl (MAPS_TO). Nguồn của mỗi thực thể là Source đi cùng file đó (W01, M01, M02).
-Chạy sau s2, s3, s4: python -m kb2.pipeline.s5_pack
+Chạy sau s2, s3, s4: python -m kb2.pipeline.step5_pack
 """
 from kb2.pipeline.config import OUT
 from kb_pipeline.packs import write_pack

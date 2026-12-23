@@ -7,8 +7,8 @@ Developer + Lead. Ghi kb2/out/kb2_level_nodes.jsonl.
 import collections
 
 from kb2.pipeline.config import AMBIGUOUS_LEVEL_ALIASES, LEVEL_RANKS, LEVEL_SOURCE_ID, LEVELS_CSV, OUT, SOURCES_CSV
-from kb2.pipeline.s2_titles import read_csv
-from kb2.pipeline.s3_majors import strip_accents
+from kb2.pipeline.step2_titles import read_csv
+from kb2.pipeline.step3_majors import strip_accents
 from shared.common import norm, write_jsonl
 
 

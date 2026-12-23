@@ -2,12 +2,12 @@
 
 Chỉ đổi định dạng, không thêm tri thức: đọc kb1/out/kb1_nodes.jsonl, kb1_edges.jsonl và kb1/data/sources.csv.
 USED_IN của s5 không mang evidence, nên lấy evidence từ EVIDENCED_BY cùng kỹ năng, cùng nguồn.
-Chạy sau s5_triples: python -m kb1.pipeline.s7_pack
+Chạy sau step5_triples: python -m kb1.pipeline.step7_pack
 """
 import collections
 
 from kb1.pipeline.config import OUT
-from kb1.pipeline.s5_triples import load_sources
+from kb1.pipeline.step5_triples import load_sources
 from kb_pipeline.packs import write_pack
 from shared.common import read_jsonl
 
