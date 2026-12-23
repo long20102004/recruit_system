@@ -257,7 +257,7 @@ python -m pytest tests
 2. `release_check.py` chặn khi một `skill_id` đổi nghĩa (cùng id, khác tên và không chung alias). `skill_id` ổn định là
    điều kiện để module match `reprocess cv --from A5` giữ vector. Đổi tên hiển thị, alias chuyển chủ chỉ báo để xem.
 3. Bên module match: `cvmatch kb import` (hoặc khởi động lại container) → `reprocess cv --from A5` + `reprocess jd` nếu
-   alias / quan hệ đổi (chỉ đổi tên hiển thị thì không cần) → sửa `ontology_version` trong `services/cvmatch-ai/config/active.yaml`
+   alias / quan hệ đổi (chỉ đổi tên hiển thị thì không cần) → sửa `ontology_version` trong `ai-service/matching/service/config/active.yaml`
    (hoặc `CVMATCH_ONTOLOGY_VERSION`) → khởi động lại.
 
 sha256 của nguồn và gói tính trên nội dung đã bỏ `\r` (checkout Windows với `core.autocrlf` không làm sinh phiên bản giả).

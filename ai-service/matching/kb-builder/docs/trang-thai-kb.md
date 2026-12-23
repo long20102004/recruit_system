@@ -8,7 +8,7 @@
 >   0 `skill_id` đổi nghĩa (`out/snapshot/kb-2026-11-24/release_check.md`).
 > - sha256 nguồn / gói tính trên nội dung đã bỏ `\r`. Lần này 4 nguồn KB3 (G03 thật sự đổi; G04, G05, G09 chỉ do
 >   checkout CRLF) đổi sha một lần; sau đó checkout Windows / Linux cho cùng sha.
-> - `services/cvmatch-ai/config/active.yaml` chuyển sang `kb-2026-11-24`. Chưa so `--policy rule` với `provisional` bằng
+> - `ai-service/matching/service/config/active.yaml` chuyển sang `kb-2026-11-24`. Chưa so `--policy rule` với `provisional` bằng
 >   ablation (Q-E của plan): cần nhãn thật; bản tích hợp giữ `provisional`.
 
 > **Cập nhật 21/11/2026 (3): nhận tạm toàn bộ + bổ sung KB3.** Phiên bản `kb-2026-11-21-4`.
