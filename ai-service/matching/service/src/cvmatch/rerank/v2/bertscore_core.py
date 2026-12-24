@@ -13,9 +13,11 @@ CV thieu ma tran token (loi luc nap) -> `ensure_cv_tokens` ma hoa ngay va ghi la
 
 from __future__ import annotations
 
-from collections import defaultdict
+import os
+from collections import OrderedDict, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from threading import Lock
 
 import numpy as np
 
@@ -84,17 +86,85 @@ def load_jd_tokens(conn, jd_id: str, version: int, model_rev: str) -> dict[str, 
     return {k: _merge(v, k) for k, v in parts.items()}
 
 
-def load_cv_tokens(conn, cv_ids: list[str], model_rev: str) -> dict[str, dict[str, TokenBlock]]:
+class TokenCache:
+    """Giu khoi token da doc, khoa (id, phien ban, model_rev): noi dung khong doi nen khong bao gio cu.
+
+    Chi can khi may AI o xa DB (GPU thue noi ve VPS: ~160 ms moi luot, ~0,1 MB/s moi ket noi, ca kho JD ~150 MB).
+    `CVMATCH_TOKEN_CACHE` = so JD / CV toi da; mac dinh 0 = tat, doc DB moi lan nhu cu.
+    """
+
+    def __init__(self, size: int):
+        self.size, self._data, self._lock = size, OrderedDict(), Lock()
+
+    def get(self, key):
+        with self._lock:
+            if key in self._data:
+                self._data.move_to_end(key)
+            return self._data.get(key)
+
+    def put(self, key, blocks: dict[str, TokenBlock]) -> None:
+        if self.size <= 0 or not blocks:      # chua co token thi khong nho, de lan sau doc lai
+            return
+        for block in blocks.values():
+            block.emb.flags.writeable = False
+        with self._lock:
+            self._data[key] = blocks
+            self._data.move_to_end(key)
+            while len(self._data) > self.size:
+                self._data.popitem(last=False)
+
+    def drop(self, item_id: str) -> None:
+        with self._lock:
+            for key in [k for k in self._data if k[0] == item_id]:
+                del self._data[key]
+
+
+TOKENS = TokenCache(int(os.environ.get("CVMATCH_TOKEN_CACHE", "0")))
+_CHUNK = 4      # doc tung nhom nho de het gio giua chung van giu duoc phan da doc
+
+
+def _cached(keys: dict[str, tuple], read, tick) -> dict[str, dict[str, TokenBlock]]:
+    out = {i: blocks for i, key in keys.items() if (blocks := TOKENS.get(key)) is not None}
+    missing = [i for i in keys if i not in out]
+    step = _CHUNK if TOKENS.size > 0 else max(1, len(missing))
+    for n in range(0, len(missing), step):
+        if n and tick:
+            tick()
+        got = read(missing[n:n + step])
+        for i, blocks in got.items():
+            TOKENS.put(keys[i], blocks)
+        out.update(got)
+    return out
+
+
+def load_jd_tokens_many(conn, versions: dict[str, int], model_rev: str, tick=None) -> dict[str, dict[str, TokenBlock]]:
+    """`load_jd_tokens` cho nhieu JD, gop truy van: jd_id -> criterion_id -> khoi token."""
+    def read(ids):
+        rows = _fetch(conn, "SELECT t.jd_id, t.criterion_id, t.part, t.n_tokens, t.tokens_json, t.emb"
+                      " FROM jd_criterion_tokens t JOIN unnest(%s::text[], %s::int[]) AS q(jd_id, version)"
+                      " ON t.jd_id = q.jd_id AND t.version = q.version WHERE t.model_rev = %s",
+                      (ids, [versions[i] for i in ids], model_rev))
+        return _group(rows, "jd_id", "criterion_id")
+
+    found = _cached({i: (i, v, model_rev) for i, v in versions.items()}, read, tick)
+    return {i: found.get(i, {}) for i in versions}
+
+
+def load_cv_tokens(conn, cv_ids: list[str], model_rev: str, tick=None) -> dict[str, dict[str, TokenBlock]]:
     """cv_id -> span_key -> khoi token (gom ca 'title:E{i}')."""
-    rows = _fetch(conn, "SELECT cv_id::text AS cv_id, span_key, part, n_tokens, tokens_json, emb FROM cv_span_tokens"
-                  " WHERE cv_id = ANY(%s::uuid[]) AND model_rev = %s", (list(cv_ids), model_rev))
-    parts: dict[tuple[str, str], list] = defaultdict(list)
+    def read(ids):
+        rows = _fetch(conn, "SELECT cv_id::text AS cv_id, span_key, part, n_tokens, tokens_json, emb"
+                      " FROM cv_span_tokens WHERE cv_id = ANY(%s::uuid[]) AND model_rev = %s", (ids, model_rev))
+        return _group(rows, "cv_id", "span_key")
+
+    return _cached({str(i): (str(i), None, model_rev) for i in cv_ids}, read, tick)
+
+
+def _group(rows, owner: str, name: str) -> dict[str, dict[str, TokenBlock]]:
+    parts: dict[str, dict[str, list]] = defaultdict(lambda: defaultdict(list))
     for r, e in zip(rows, _unpack_rows(rows)):
-        parts[(r["cv_id"], r["span_key"])].append((r["part"], e))
-    out: dict[str, dict[str, TokenBlock]] = defaultdict(dict)
-    for (cv, key), v in parts.items():
-        out[cv][key] = _merge(v, key)
-    return dict(out)
+        parts[r[owner]][r[name]].append((r["part"], e))
+    return {i: {k: _merge(v, k) for k, v in blocks.items()} for i, blocks in parts.items()}
 
 
 # --------------------------------------------------------------------------- phep tinh

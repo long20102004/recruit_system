@@ -43,10 +43,25 @@ def load_criteria(conn, jd_id: str, version: int) -> list[Criterion]:
     rows = conn.execute(
         "SELECT criterion_id, type, required, critical, group_no, text_raw, object_concepts, fields"
         " FROM jd_criterion WHERE jd_id = %s AND version = %s ORDER BY criterion_id", (jd_id, version)).fetchall()
-    return [Criterion(criterion_id=r["criterion_id"], type=r["type"], required=r["required"], critical=r["critical"],
-                      group_no=r["group_no"], text_raw=r["text_raw"],
-                      object_concepts=list(r["object_concepts"] or []), fields=dict(r["fields"] or {}))
-            for r in rows]
+    return [_criterion(r) for r in rows]
+
+
+def load_criteria_many(conn, versions: dict[str, int]) -> dict[str, list[Criterion]]:
+    """`load_criteria` cho nhieu JD bang mot truy van: may AI va DB o hai noi, moi truy van ton mot luot mang."""
+    out: dict[str, list[Criterion]] = {jd_id: [] for jd_id in versions}
+    for r in conn.execute(
+            "SELECT c.jd_id, c.criterion_id, c.type, c.required, c.critical, c.group_no, c.text_raw, c.object_concepts,"
+            " c.fields FROM jd_criterion c JOIN unnest(%s::text[], %s::int[]) AS q(jd_id, version)"
+            " ON c.jd_id = q.jd_id AND c.version = q.version ORDER BY c.jd_id, c.criterion_id",
+            (list(versions), list(versions.values()))).fetchall():
+        out[r["jd_id"]].append(_criterion(r))
+    return out
+
+
+def _criterion(r) -> Criterion:
+    return Criterion(criterion_id=r["criterion_id"], type=r["type"], required=r["required"], critical=r["critical"],
+                     group_no=r["group_no"], text_raw=r["text_raw"],
+                     object_concepts=list(r["object_concepts"] or []), fields=dict(r["fields"] or {}))
 
 
 def gated(criteria: list[Criterion], statuses: dict[str, CriterionStatus], gate=None) -> tuple[bool, list[str]]:
