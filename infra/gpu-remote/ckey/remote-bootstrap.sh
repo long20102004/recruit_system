@@ -28,9 +28,10 @@ log() { echo "$1 $2 $(( $(date +%s) - T0 ))s" >> $B; }
 step() { local n=$1; shift; if "$@" > $L/step-$n.log 2>&1; then log OK $n; else log FAIL $n; return 1; fi; }
 waitfor() { until grep -qE "^(OK|FAIL) $1 " $B 2>/dev/null; do sleep 3; done; grep -q "^OK $1 " $B; }
 
-# Khong service nao cho buoc nay (mirror apt co may rat cham); chi tien ich: psql, ss.
+# Khong service nao cho buoc nay (mirror apt co may rat cham). gcc + libc6-dev: interview can khi cham cau dau tien
+# (triton bien dich kernel), thieu thi /health van ok nhung cham diem bao loi 500.
 do_apt() {
-  apt-get update -qq && apt-get install -y -qq --no-install-recommends libgomp1 postgresql-client iproute2 && apt-get clean
+  apt-get update -qq && apt-get install -y -qq --no-install-recommends libgomp1 gcc libc6-dev postgresql-client iproute2 && apt-get clean
 }
 # Chi khi phai build llama.cpp tai cho.
 do_apt_cuda() {
