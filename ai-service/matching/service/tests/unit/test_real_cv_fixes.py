@@ -1,4 +1,4 @@
-"""Các lỗi tìm thấy khi chạy CV thật với JD nhập từ form (plan K, vòng 2). Không DB, không GPU."""
+"""Các lỗi tìm thấy khi chạy CV thật với JD nhập từ form (plan K, vòng 2 và 3). Không DB, không GPU."""
 
 from pathlib import Path
 
@@ -12,9 +12,10 @@ from cvmatch.shared.work_timeline import Period
 from cvmatch.stage1_prepare_documents.cv.cv_pipeline import build_cv_record
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
 from cvmatch.stage1_prepare_documents.jd.jd_pipeline import build_jd_record
-from cvmatch.stage3_score_and_rank.criteria import Criterion, gate_detail
+from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus, blocked_texts, gate_detail
 from cvmatch.stage3_score_and_rank.step1_load_cv_facts import Bullet, CvFacts, Experience, Language, SkillEvidence
 from cvmatch.stage3_score_and_rank.step3_criterion_status import status_of_structured_criteria
+from cvmatch.stage3_score_and_rank.step3_responsibility_status import apply_named_skills
 from cvmatch.stage3_score_and_rank.step5_ranker_model import Contributions
 from cvmatch.stage4_explain.reasons import build_reasons
 
@@ -202,3 +203,95 @@ def test_reasons_never_contradict_the_facts():
                         {"relevant_experience": 0.0, "required_skill_coverage": 0.0, "months_since_relevant": 0,
                          "level_fit": 1.0}, [row("skill_group", "React", "unknown")])
     assert out == {"pos": [], "neg": [{"text": "Chưa thấy công việc đúng nghề trong CV", "items": []}]}
+
+
+# ------------------------------------------------------------------ vòng 3: JD Business Analyst × 20 CV thật
+
+
+@pytest.mark.parametrize(("title", "groups"), [
+    ("BA", ["Business"]), ("IT Manager", ["IT Support"]), ("Account Manager", ["Other"])])
+def test_short_and_confusable_titles(context, title, groups):
+    assert context.roles.by_title(title).group == groups[0]
+
+
+def test_joint_title_keeps_every_role(context):
+    assert "Business" in context.roles.groups_in_title("System Engineer and Business Analyst")
+
+
+@pytest.mark.parametrize("text", [
+    "tích hợp hệ thống swift", "swift message mt103", "real-world use cases", "korean landmarks"])
+def test_names_that_only_look_like_skills(context, text):
+    found = {context.matcher.canonical_name(i).lower() for i in context.matcher.find_ids(text)}
+    assert not found & {"swift", "use case", "korean"}
+
+
+def test_real_skill_names_are_still_found(context):
+    assert context.matcher.find_ids("viết use case và user story")
+    assert context.matcher.find_ids("lập trình ios bằng swift")
+
+
+def test_plural_major_is_read(context):
+    singular = context.lookup.major_group_of("Management Information System")
+    assert singular and context.lookup.major_group_of("Management Information Systems") == singular
+
+
+def test_other_business_job_is_only_near(context):
+    title = Criterion("T", "title_level", True, text_raw="Business Analyst",
+                      fields={"target_groups": [{"group": "Business"}]})
+    years = Criterion("XR01", "experience_relevant", True, text_raw="2 năm BA",
+                      fields={"min_months": 24, "role_groups": ["Business"]})
+
+    def months(job, group="Business"):
+        facts = CvFacts(experiences=[Experience(0, "job", Period("2022-01", "2023-12"), role_group=group,
+                                                title_raw=job)])
+        return assess(context, facts, title, years)["XR01"].value["months"]
+
+    assert months("Business Analyst") == months("BA") == 24
+    assert months("Project Manager") == months("Product Owner") == pytest.approx(14.4)
+    assert months("Account Manager", "Other") == 0
+
+
+def named_skill_case(line_concepts, skill_status):
+    line = Criterion("R01", "responsibility", True, text_raw="Dùng Figma vẽ mockup", object_concepts=line_concepts)
+    skills = [Criterion(f"S{i}", "skill_group", True, text_raw=c, fields={"options": [{"concept_id": c}]})
+              for i, c in enumerate(("figma", "sql"))]
+    statuses = {"R01": CriterionStatus("R01", "met", {"R": 0.8}, [{"span_id": "E0-b0"}]),
+                "S0": CriterionStatus("S0", skill_status), "S1": CriterionStatus("S1", "unknown")}
+    apply_named_skills([line, *skills], statuses, str.title)
+    return statuses["R01"]
+
+
+def test_line_about_a_missing_skill_is_not_met():
+    lowered = named_skill_case(["figma"], "unknown")
+    assert (lowered.status, lowered.value["missing_skill"]) == ("partial", "Figma")
+    assert named_skill_case(["figma"], "partial").status == "met"          # CV có Figma
+    assert named_skill_case(["figma", "sql"], "unknown").status == "met"   # dòng nêu nhiều kỹ năng
+
+
+def test_blocked_texts_name_the_real_requirement(context):
+    c = Criterion("XR01", "experience_relevant", True, text_raw="Tối thiểu 2 năm BA", fields={"min_months": 24})
+    gate = context.settings.rerank.gate
+    low = {"XR01": CriterionStatus("XR01", "not_met", {"months": 7, "threshold": 24})}
+    assert blocked_texts([c], low, gate) == ["Tối thiểu 2 năm BA"]
+    assert blocked_texts([c], {"XR01": CriterionStatus("XR01", "met")}, gate) == []
+
+
+def test_reasons_agree_with_the_relevant_experience_row():
+    names = ("relevant_experience_kb", "months_since_relevant_kb", "responsibility_in_role")
+    features = {"relevant_experience_kb": 0.5, "months_since_relevant_kb": 30, "responsibility_in_role": 0.1}
+
+    def neg(status, months):
+        rows = [row("experience_relevant", "2 năm", status, threshold=24, months=months)]
+        return [r["text"] for r in build_reasons(Contributions((), names), features, rows)["neg"]]
+
+    met = " ".join(neg("met", 32))
+    assert "Mới làm" not in met and "ít nằm trong công việc đúng nghề" not in met
+    assert "Mới làm công việc đúng nghề khoảng 7 tháng (tin cần 24 tháng)" in neg("not_met", 7)
+    assert not any("Lần gần nhất" in t for t in neg("not_met", 0))
+    assert any(t.startswith("Chưa tính đủ") for t in neg("unknown", 0))
+
+
+@pytest.mark.parametrize(("gap", "text"), [(1, "cao hơn"), (-2, "thấp hơn"), (None, "chưa sát")])
+def test_level_reason_says_which_way(gap, text):
+    out = build_reasons(Contributions((), ("level_fit",)), {"level_fit": 0.5}, [], gap)
+    assert text in out["neg"][0]["text"]

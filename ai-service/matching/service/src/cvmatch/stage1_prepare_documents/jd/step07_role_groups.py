@@ -21,6 +21,8 @@ def title_group(title: str, context: PrepContext) -> tuple[str | None, float]:
     ("Senior Java Payment Developer" -> "java developer"), chỉ nhận khi ra đúng một nhóm.
     """
     lookup = context.lookup
+    if context.roles is not None and (group := context.roles.by_title(title).group):
+        return group, 1.0      # bảng KB + bảng bổ sung, chức danh đã chuẩn hoá (cùng cách xếp nhóm của CV)
     if group := lookup.parse_title(title)[1]:
         return group, 1.0
     spaced = re.sub(r"(?<=\w)[_‐‑–—-](?=\w)", " ", title)

@@ -35,6 +35,7 @@ class Experience:
     domain: str | None = None
     title_raw: str | None = None
     tech_concepts: list[str] = field(default_factory=list)   # công nghệ khai riêng ở mục này
+    title_role_groups: list[str] = field(default_factory=list)   # chức danh ghép: mọi nhóm nghề được nêu
     bullets: list[Bullet] = field(default_factory=list)
 
 
@@ -113,7 +114,7 @@ def load_cv_facts(db_connection, cv_ids: Iterable[str], *, raw_terms: Iterable[s
     exp_counts = dict.fromkeys(out, 0)
     for row in db_connection.execute("""
         SELECT cv_id::text AS cv_id, idx, kind, start_ym, end_ym, is_current,
-               role_group, dates_quality, env_tags, domain, title_raw, tech_concepts
+               role_group, dates_quality, env_tags, domain, title_raw, tech_concepts, title_role_groups
         FROM cv_experience WHERE cv_id = ANY(%s::uuid[]) ORDER BY cv_id, idx
         """, (ids,)):
         cv_id = row.pop("cv_id")

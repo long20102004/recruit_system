@@ -27,6 +27,11 @@ def _alias_regex(aliases) -> re.Pattern | None:
     return re.compile(r"(?<!\w)(" + "|".join(re.escape(a) for a in forms) + r")(?!\w)")
 
 
+def _singular(text: str) -> str:
+    """Bỏ "s" số nhiều ở cuối mỗi từ dài: "management information systems" -> "management information system"."""
+    return re.sub(r"\b(\w{4,}[^\Ws])s\b", r"\1", text)
+
+
 # "Java Intern" bỏ từ cấp bậc còn "java", không có trong bảng chức danh (bảng ghi chức danh đầy đủ)
 # -> thử thêm đuôi "java developer", "java engineer".
 FALLBACK_SUFFIXES = ("developer", "engineer")
@@ -45,6 +50,8 @@ class TitleLookup:
         self._level_re = _alias_regex(self.level_map)
         self._title_re = _alias_regex(self.title_map)
         self._major_re = _alias_regex(self.major_map)
+        self._singular_majors = {_singular(alias): value for alias, value in self.major_map.items()}
+        self._singular_major_re = _alias_regex(self._singular_majors)
 
     # ----------------------------------------------------------------- cấp bậc
 
@@ -109,4 +116,8 @@ class TitleLookup:
             match = self._major_re.search(text)
             if match:
                 return self.major_map[match.group(1)]
+        if self._singular_major_re is not None:      # KB ghi "... Systems", CV ghi "... System"
+            match = self._singular_major_re.search(_singular(text))
+            if match:
+                return self._singular_majors[match.group(1)]
         return None

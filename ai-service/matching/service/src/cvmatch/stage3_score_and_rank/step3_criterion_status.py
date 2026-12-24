@@ -14,9 +14,11 @@ Nguyên tắc: "không rõ" khi CV thiếu thông tin, "không đạt" chỉ khi
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 
 from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness, SkillRelations
+from cvmatch.shared.text_tools.normalize import normalize
 from cvmatch.shared.text_tools.education_and_languages import LanguageTests, certificate_name, degree_level
 from cvmatch.shared.text_tools.word_lists import TagLexicon
 from cvmatch.shared.text_tools.pattern_lists import refers_to_jd_role
@@ -26,6 +28,14 @@ from cvmatch.stage3_score_and_rank.step1_load_cv_facts import CvFacts
 
 _DURATION = {"experience_total", "experience_relevant", "skill_duration", "context_duration"}
 WORK_KINDS = {"job", "intern"}
+_LISTED = 0.6          # mức bằng chứng của kỹ năng chỉ được liệt kê
+# Nhóm "Business" gộp nhiều nghề. Hai chức danh cùng nhóm mà khác nghề con (quản lý dự án / phân tích nghiệp vụ) thì
+# chỉ là gần nghề. Chức danh không rõ nghề con ("ERP consultant") vẫn tính như cùng nghề.
+_BUSINESS_ROLES = {
+    "analyst": re.compile(r"business analy|system analy|phân tích nghiệp vụ|phân tích kinh doanh|(?<!\w)ba(?!\w)"),
+    "project": re.compile(r"project (?:manage|lead)|scrum master|(?:quản lý|quản trị|trưởng) dự án|(?<!\w)pm(?!\w)"),
+    "product": re.compile(r"product (?:owner|manage|lead)|quản lý sản phẩm|(?<!\w)po(?!\w)"),
+}
 # bậc học -> thứ hạng (cao đẳng 1 < đại học 2 < thạc sĩ 3 < tiến sĩ 4)
 _DEGREES = {name: i for i, name in enumerate(("college", "bachelor", "master", "phd"), 1)}
 
@@ -51,7 +61,8 @@ def _skill_option(option, facts, rel):
     """Một lựa chọn trong nhóm kỹ năng -> (trạng thái, mức bằng chứng tốt nhất, bằng chứng, nguồn).
 
     Nguồn ({"source": ...}) chỉ có khi không trích được câu nào: "tech" (khai ở danh sách công nghệ), "listed" (chỉ ở
-    mục Kỹ năng / Ngoại ngữ), "via" (suy từ kỹ năng con, kèm mã `via`).
+    mục Kỹ năng / Ngoại ngữ), "via" (suy từ kỹ năng con, kèm mã `via`), "via_listed" (kỹ năng con cũng chỉ được liệt kê:
+    CV ghi "SQL Server, MySQL" ở mục Kỹ năng thì có biết SQL, nhưng mới là một phần).
     """
     concept = option.get("concept_id")
     raw = option.get("raw_term")
@@ -66,6 +77,9 @@ def _skill_option(option, facts, rel):
             elif relation == "parent" and ev.level >= 1:
                 matches.append((0.8, ev.span_id))
                 origins.append((0.8, {"source": "via", "via": ev.concept_id}))
+            elif relation == "parent" and ev.level >= _LISTED:
+                matches.append((_LISTED, None))
+                origins.append((_LISTED, {"source": "via_listed", "via": ev.concept_id}))
     elif raw:
         level = facts.raw_skill_levels.get(raw, 0.0)
         matches.append((level, None))
@@ -120,14 +134,29 @@ def _skill_group(c, facts, rel, min_bullets=2, lang_of=None):
     return CriterionStatus(c.criterion_id, status, value, evidence)
 
 
-def role_weight(exp, targets, rel):
-    """Trọng số "đúng nghề" của một mục: 0 nếu không phải đi làm; cùng nhóm 1,0; nhóm kề 0,6; khác 0."""
+def _business_roles(title) -> set[str]:
+    text = normalize(title or "")
+    return {role for role, pattern in _BUSINESS_ROLES.items() if pattern.search(text)}
+
+
+def role_weight(exp, targets, rel, jd_title=None):
+    """Trọng số "đúng nghề" của một mục: 0 nếu không phải đi làm; cùng nhóm 1,0; nhóm kề 0,6; khác 0.
+
+    Chức danh ghép ("System Engineer and Business Analyst") lấy nghề gần JD nhất. Cùng nhóm Business nhưng khác nghề con
+    với chức danh JD (`jd_title`) -> như nhóm kề.
+    """
     if exp.kind not in WORK_KINDS:
         return 0.0
-    return max((rel(g, exp.role_group) for g in targets), default=0.0)
+    groups = (exp.role_group, *exp.title_role_groups)
+    weight = max((rel(g, group) for g in targets for group in groups), default=0.0)
+    if weight == 1.0 and "Business" in targets and "Business" in groups:
+        wanted, has = _business_roles(jd_title), _business_roles(exp.title_raw)
+        if wanted and has and not wanted & has:
+            return rel.adjacent
+    return weight
 
 
-def _duration(c, facts, role_rel, reference_month, skill_rel=None, targets=()):
+def _duration(c, facts, role_rel, reference_month, skill_rel=None, targets=(), jd_title=None):
     """Tiêu chí thời gian: cộng số tháng của các mục thoả điều kiện trên lưới tháng, so với `min_months`.
 
     experience_total: mọi việc làm (trừ bài tập, dự án cá nhân) · experience_relevant: theo trọng số đúng nghề ·
@@ -160,7 +189,7 @@ def _duration(c, facts, role_rel, reference_month, skill_rel=None, targets=()):
         if c.type == "experience_total":
             weight = float(e.kind in WORK_KINDS and not {"course", "personal"}.intersection(e.env_tags))
         elif c.type == "experience_relevant":
-            weight = role_weight(e, role_groups, role_rel)
+            weight = role_weight(e, role_groups, role_rel, jd_title)
         else:
             if concept or raw:
                 # Phải duyệt từng gạch: bảng skill_evidence chỉ giữ MỘT bằng chứng mỗi kỹ năng, không biết mục nào.
@@ -175,14 +204,20 @@ def _duration(c, facts, role_rel, reference_month, skill_rel=None, targets=()):
                              reference_month=reference_month)
     # Thiếu tháng nhưng có thể bù được -> "không rõ" thay vì "không đạt":
     # - có mục thiếu ngày;
+    # - (số năm đúng nghề) có việc làm chưa xếp được nhóm nghề: "chưa rõ nghề" không phải "khác nghề".
+    unclassified = c.type == "experience_relevant" and any(
+        e.kind in WORK_KINDS and not e.role_group and not {"course", "personal"}.intersection(e.env_tags)
+        for e in facts.experiences)
     # - (thời gian dùng kỹ năng) CV có kỹ năng này nhưng không gắn với công việc / dự án nào: "không rõ bao lâu" không
     #   phải "0 tháng".
     unplaced = (c.type == "skill_duration" and not weights
                 and (any(is_wanted(ev.concept_id) for ev in facts.skill_evidence)
                      or bool(raw and facts.raw_skill_levels.get(raw))))
     status = ("met" if result.months >= threshold
-              else "unknown" if result.undated or unplaced else "not_met")
+              else "unknown" if result.undated or unclassified or unplaced else "not_met")
     value = {"months": result.months, "threshold": threshold, "has_undated": bool(result.undated)}
+    if unclassified:
+        value["has_unclassified"] = True
     if unplaced:
         value["duration_unstated"] = True
     return CriterionStatus(c.criterion_id, status, value, _evidence(span_ids))
@@ -303,6 +338,7 @@ def status_of_structured_criteria(criteria: list[Criterion], facts: CvFacts, *, 
     skill_rel = skill_rel if skill_rel is not None else SkillRelations(snapshot)
     title_groups = {g["group"] for c in criteria if c.type == "title_level" for g in c.fields.get("target_groups", [])}
     targets = title_groups or {g for c in criteria if c.type == "experience_relevant" for g in c.fields["role_groups"]}
+    jd_title = next((c.text_raw for c in criteria if c.type == "title_level"), None)
     tests_path = settings.pattern_path("language_tests")
 
     def lang_of(concept_id):
@@ -315,7 +351,7 @@ def status_of_structured_criteria(criteria: list[Criterion], facts: CvFacts, *, 
         if c.type == "skill_group":
             result = _skill_group(c, facts, skill_rel, settings.rerank.gate.informative_min_bullets, lang_of)
         elif c.type in _DURATION:
-            result = _duration(c, facts, role_rel, reference_month, skill_rel, sorted(title_groups))
+            result = _duration(c, facts, role_rel, reference_month, skill_rel, sorted(title_groups), jd_title)
         elif c.type == "domain":
             result = _domain(c, facts, settings)
         elif c.type == "education":

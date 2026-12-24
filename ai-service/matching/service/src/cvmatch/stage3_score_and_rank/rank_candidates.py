@@ -33,7 +33,7 @@ from cvmatch.stage3_score_and_rank.step3_criterion_status import status_of_struc
 from cvmatch.stage3_score_and_rank.step1_load_cv_facts import load_cv_facts, raw_terms_for
 from cvmatch.stage3_score_and_rank.step4_features import FeatureRow, compute_features
 from cvmatch.stage3_score_and_rank.step5_ranker_model import Contributions, Ranker
-from cvmatch.stage3_score_and_rank.step3_responsibility_status import SpanMeta, responsibility_status
+from cvmatch.stage3_score_and_rank.step3_responsibility_status import SpanMeta, apply_named_skills, responsibility_status
 from cvmatch.stage3_score_and_rank.feature_list import Model
 from cvmatch.stage3_score_and_rank.step6_final_score import Scored, sort_results, final_score
 from cvmatch.stage2_find_candidates.find_candidates import RetrievalResult, retrieve_cv_to_jds, retrieve_jd_to_cvs
@@ -326,6 +326,7 @@ def _rank(db_connection, settings, snapshot, query_id, item_ids, mode, K, N, ref
                     spans[cv] = {b.span_id: SpanMeta(b.span_id, b.text_raw, b.has_negation)
                                  for e in facts[cv].experiences for b in e.bullets if b.span_id}
                 st.update(responsibility_status(cs, bert[jd].get(cv), spans[cv], settings=settings))
+                apply_named_skills(cs, st, lambda sid: snapshot.skills[sid].name if sid in snapshot.skills else sid)
             for c in cs:
                 if c.criterion_id not in st:
                     st[c.criterion_id] = CriterionStatus(c.criterion_id, "unknown")

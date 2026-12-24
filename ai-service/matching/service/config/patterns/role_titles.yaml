@@ -1,0 +1,182 @@
+# Sinh bởi cvmatch.evaluation.build_role_resources từ mục kinh nghiệm CV thật đã gắn nhãn (phần dev).
+# titles: chức danh -> nhóm nghề, bổ sung cho bảng KB. generic: chức danh không tự nói nghề.
+titles:
+  AI/ML:
+  - computer vision intern
+  - machine learning intern
+  - vision software senior
+  Backend:
+  - application developer
+  - data hrm developer
+  - net developer
+  - onsite beetsoft vietnam
+  - platform developer
+  - programmer analyst
+  - programmer, business analyst
+  Business:
+  - account manager
+  - business development lead
+  - business development leader
+  - business development manager
+  - business staff
+  - deployment specialist
+  - erp operation
+  - erp senior consultant
+  - erp specialist
+  - head of it department
+  - implement consulting
+  - market research representative
+  - operating system erp
+  - product operation manager
+  - product operation specialist
+  - project assistant
+  - project lead/ba
+  - project management office
+  - staff deployment
+  - techinical project officer
+  - trưởng nhóm tư vấn và triển khai mềm
+  Data:
+  - data administrator
+  - data developer
+  Design:
+  - art director
+  - art ui/ux/graphic
+  - brand conceptualization
+  DevOps:
+  - it server
+  - network admin
+  Embedded:
+  - automation engineer
+  - embedded c intern
+  - engineering intern
+  Frontend:
+  - developer frontend
+  - developer wordpress
+  - front end developer
+  - intern web developer
+  - js developer
+  - senior html5 developer
+  Fullstack:
+  - fullsatck developer fresher
+  - fullstack developper
+  IT Support:
+  - chuyên viên cntt
+  - it admin
+  - it executive
+  - it integrated specialist
+  - it specialist
+  - phụ trách cntt
+  - senior it executive
+  - systems operation leader
+  - technical support staff
+  - trưởng nhóm it, ủy viên ban chấp hành công đoàn
+  - trưởng phòng cntt
+  Mobile:
+  - onsite mytrax vietnam
+  - senior reactnative developer
+  Other:
+  - accountant cum administrator
+  - administrative executive
+  - assistant
+  - assistant to chairman
+  - assitant duties
+  - ceo
+  - cfa
+  - cfa leader
+  - collaborator
+  - creative writing
+  - customer service manager
+  - customer service staff
+  - electrical technician
+  - equipment specialist
+  - giám đốc kinh doanh
+  - giám đốc marketing
+  - giảng viên
+  - hr generalist
+  - hr&ga
+  - kiểm toán thuế
+  - kế toán trưởng
+  - lecturer
+  - manufactoring tecnician
+  - marketing activation manager
+  - marketing executive
+  - marketing manager
+  - mentor & coach
+  - merchandiser
+  - nhân viên bán hàng
+  - nhân viên kinh doanh
+  - nvkd
+  - office staff
+  - plan management staff
+  - project coordinator
+  - project officer- hcmc
+  - project sales specialist
+  - purchaser
+  - purchasing
+  - sale admin
+  - sales admin
+  - sales executive
+  - sales manager
+  - salesperson
+  - senior account executive
+  - senior marketing executive
+  - senior marketing manager
+  - senior packaging technician
+  - seo & webmasters
+  - superviosr
+  - trưởng phòng marketing
+  - tự kinh doanh
+  QA:
+  - qa manager
+  - qa team leader
+  - qa/qc leader
+  - qc leader
+  - qc team leader
+  - quality control
+generic:
+- associate software engineer
+- chuyen vien
+- chuyên viên
+- chuyên viên lập trình
+- dev
+- developer
+- developer | leader
+- engineer
+- freelancer
+- fresher
+- intern
+- it
+- it engineer
+- it staff
+- ky thuat vien
+- kỹ sư
+- kỹ sư phát triển phần mềm
+- kỹ sư phần mềm
+- lap trinh vien
+- leader
+- lập trình viên
+- manager
+- mid senior developer
+- nhan vien
+- nhan vien it
+- nhan vien lap trinh
+- nhan vien lap trinh vien
+- nhân viên
+- nhân viên công nghệ thông tin
+- nhân viên it
+- nhân viên lập trình
+- programer
+- programmer
+- quan ly
+- senior developer
+- software developer
+- software engineer
+- staff
+- supervisor
+- team lead
+- team leader
+- tech lead
+- technical lead
+- thuc tap sinh
+- thực tập sinh
+- trưởng nhóm

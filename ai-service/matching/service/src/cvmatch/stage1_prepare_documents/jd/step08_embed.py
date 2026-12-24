@@ -23,35 +23,47 @@ from cvmatch.stage3_score_and_rank.step2_bertscore import SCORED_TYPES
 
 
 def embed_jd_records(records: list[JdRecord], encoder: Encoder, settings: Settings,
-                     matcher: SkillMatcher | None = None) -> None:
+                     matcher: SkillMatcher | None = None, roles=None) -> None:
     if not records:
         return
-    role_fallback(records, encoder, settings)
+    role_fallback(records, encoder, settings, roles)
     dense = encoder.encode([r.query_text_v2 for r in records], max_tokens=settings.retrieve.semantic.max_tokens).dense
     embed_criterion_tokens(records, encoder, settings, matcher)
     for record, row in zip(records, dense):
         record.vectors = {"embed_model": encoder.key(), "dense": row.astype(np.float16)}
 
 
-def role_fallback(records: list[JdRecord], encoder: Encoder, settings: Settings) -> int:
-    """JD chưa có nhóm nghề (chức danh và từ khoá đều không ra) -> đoán bằng độ giống vector (chức danh + trách nhiệm)
-    với tâm các nhóm; JD lai nhận thêm nhóm thứ hai nếu sát nhóm thứ nhất. Cập nhật cả tiêu chí `title_level`."""
+def _set_groups(record: JdRecord, groups: list[dict]) -> None:
+    record.target_groups = groups
+    for criterion in record.criteria:
+        if criterion.type == "title_level":
+            criterion.fields = {**criterion.fields, "target_groups": groups}
+
+
+def role_fallback(records: list[JdRecord], encoder: Encoder, settings: Settings, roles=None) -> int:
+    """JD chưa có nhóm nghề (bảng chức danh và từ khoá đều không ra):
+    1. so vector chức danh JD với các chức danh mẫu gần nhất (cùng cách xếp nhóm của CV, role_classifier.py);
+    2. vẫn không ra -> độ giống vector (chức danh + trách nhiệm) với tâm các nhóm; JD lai nhận thêm nhóm thứ hai nếu sát
+       nhóm thứ nhất. Cập nhật cả tiêu chí `title_level`."""
     from cvmatch.shared.knowledge_base.role_group_by_embedding import experience_text, load_centroids
 
+    assigned = 0
+    todo = [r for r in records if not r.target_groups and r.raw_json.get("title")]
+    if roles is not None and todo:
+        for record, decision in zip(todo, roles.by_similar_titles([r.raw_json["title"] for r in todo], encoder)):
+            if decision.group:
+                _set_groups(record, [{"group": decision.group, "conf": decision.confidence}])
+                assigned += 1
     centroids = load_centroids(settings, encoder.key())
     todo = [r for r in records if not r.target_groups] if centroids is not None else []
     if not todo:
-        return 0
+        return assigned
     texts = [experience_text(r.raw_json.get("title"), [x.text_raw for x in r.responsibilities]) for r in todo]
-    assigned = 0
     for record, similarity_row in zip(todo, centroids.scores(encoder.encode(texts, max_tokens=512).dense)):
         groups = [{"group": group, "conf": confidence} for group, confidence in centroids.top(similarity_row,
                                                                                                hybrid=True)]
         if groups:
-            record.target_groups = groups
-            for criterion in record.criteria:
-                if criterion.type == "title_level":
-                    criterion.fields = {**criterion.fields, "target_groups": groups}
+            _set_groups(record, groups)
             assigned += 1
     return assigned
 

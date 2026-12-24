@@ -14,7 +14,7 @@ from jinja2 import Environment, StrictUndefined
 from cvmatch.stage4_explain.highlight_words import highlight_alignment, prepare_text
 from cvmatch.stage3_score_and_rank.criteria import CriterionStatus
 
-VERSION = "explain-2.5"      # đổi khi đổi cách dựng / mẫu: lời giải thích đã lưu đệm sẽ được dựng lại
+VERSION = "explain-2.6"      # đổi khi đổi cách dựng / mẫu: lời giải thích đã lưu đệm sẽ được dựng lại
 
 # Nhóm nghề bao trùm nhóm khác: Fullstack làm cả Backend lẫn Frontend.
 _COVERS = {"Fullstack": {"Backend", "Frontend"}}
@@ -34,10 +34,11 @@ def title_status(criterion, experiences, role_rel) -> CriterionStatus | None:
         group = exp.role_group
         if not group:
             continue
-        if group in targets or any(t in _COVERS.get(group, ()) for t in targets):
+        groups = (group, *exp.title_role_groups)       # chức danh ghép: lấy nghề gần JD nhất
+        if any(g in targets or any(t in _COVERS.get(g, ()) for t in targets) for g in groups):
             weight = 1.0
         else:
-            weight = max((role_rel(t, group) for t in targets), default=0.0)
+            weight = max((role_rel(t, g) for t in targets for g in groups), default=0.0)
             weight = 0.5 if weight > 0 else 0.0
         if best is None or weight > best[0]:
             best = (weight, exp)
@@ -90,6 +91,8 @@ def criterion_rows(settings, criteria, statuses, spans, *, scores=None, jd_token
             # HR: kèm công việc chứa câu bằng chứng và mức liên quan của công việc đó
             if hr and c.type == "responsibility" and jobs and (job := jobs.get(span_id)) is not None:
                 rel = (relevance or {}).get(job.idx)
+                if not rel and not job.role_group:
+                    rel = None                    # chưa rõ nghề khác với không liên quan
                 ev["job"] = {"idx": job.idx, "title": job.title_raw, "kind": job.kind,
                              "relevance": round(rel, 4) if rel is not None else None}
             align = item.get("align")

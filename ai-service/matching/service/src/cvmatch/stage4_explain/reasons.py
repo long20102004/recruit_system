@@ -25,7 +25,24 @@ def _named(rows, *statuses, limit=MAX_ITEMS):
     return [r["text"] for r in rows if r["status"] in statuses][:limit]
 
 
+def _relevant_row(rows):
+    """Tiêu chí "số năm đúng nghề" của tin (nếu có): số tháng ở đó là số HR nhìn thấy, câu lý do phải khớp với nó."""
+    return next((r for r in rows if r["type"] == "experience_relevant" and r["value"].get("months") is not None), None)
+
+
 def _experience(sign, value, rows):
+    row = _relevant_row(rows)
+    if row is not None:
+        months, needed = row["value"]["months"], row["value"].get("threshold")
+        if sign == "neg" and row["status"] == "met" or sign == "pos" and not months:
+            return None                # đủ số tháng tin cần thì không phải điểm trừ
+        if row["status"] == "unknown":
+            return ("Chưa tính đủ thời gian làm đúng nghề vì CV có mục chưa rõ ngày hoặc chưa rõ nghề", []) \
+                if sign == "neg" else None
+        if not months:
+            return "Chưa thấy công việc đúng nghề trong CV", []
+        return (f"{'Đã' if sign == 'pos' else 'Mới'} làm công việc đúng nghề khoảng {_count(round(months))} tháng"
+                f" (tin cần {_count(needed)} tháng)", [])
     if value is None:
         return ("Chưa tính được thời gian làm đúng nghề vì CV có mục không ghi ngày", []) if sign == "neg" else None
     if sign == "neg" and value >= 1 or sign == "pos" and value <= 0:
@@ -41,6 +58,9 @@ def _experience(sign, value, rows):
 
 
 def _recency(sign, value, rows):
+    row = _relevant_row(rows)
+    if row is not None and not row["value"]["months"]:
+        return None                    # không có tháng đúng nghề nào thì không nói "lần gần nhất"
     if value is None or (sign == "neg" and value <= 0) or (sign == "pos" and value >= _NEVER):
         return None
     if value >= _NEVER:
@@ -95,12 +115,30 @@ def _fixed(pos, neg, *, best=None):
     return build
 
 
+def _in_role(sign, value, rows):
+    row = _relevant_row(rows)
+    if row is not None and row["status"] == ("met" if sign == "neg" else "not_met"):
+        return None                    # trái với dòng số năm đúng nghề ngay bên dưới
+    return ("Phần việc khớp với tin nằm trong công việc đúng nghề" if sign == "pos"
+            else "Phần việc khớp với tin ít nằm trong công việc đúng nghề"), []
+
+
+def _level(gap):
+    def build(sign, value, rows):
+        if sign == "pos":
+            return "Cấp bậc suy từ CV phù hợp với vị trí", []
+        if value is not None and value >= 1 or gap == 0:
+            return None
+        if gap is None:
+            return "Cấp bậc suy từ CV chưa sát với cấp bậc của tin", []
+        return f"Cấp bậc suy từ CV {'cao' if gap > 0 else 'thấp'} hơn cấp bậc của tin", []
+    return build
+
+
 # feature -> (nhóm nội dung để chống lặp, hàm viết câu)
 _BUILDERS = {
     "title_match": ("title", _fixed("Chức danh gần đây sát với vị trí tuyển",
                                     "Chức danh gần đây khác với vị trí tuyển", best=0.95)),
-    "level_fit": ("level", _fixed("Cấp bậc suy từ CV phù hợp với vị trí",
-                                  "Cấp bậc suy từ CV chưa sát với cấp bậc của tin", best=1.0)),
     "relevant_experience": ("experience", _experience),
     "relevant_experience_kb": ("experience", _experience),
     "months_since_relevant": ("recency", _recency),
@@ -111,8 +149,7 @@ _BUILDERS = {
     "preferred_skill_coverage": ("preferred", _skills(False)),
     "responsibility_coverage": ("tasks", _responsibilities),
     "criteria_coverage": ("tasks", _responsibilities),
-    "responsibility_in_role": ("in_role", _fixed("Phần việc khớp với tin nằm trong công việc đúng nghề",
-                                                 "Phần việc khớp với tin ít nằm trong công việc đúng nghề")),
+    "responsibility_in_role": ("in_role", _in_role),
     "domain_match": ("domain", _fixed("Đã làm trong lĩnh vực của tin", "Chưa thấy kinh nghiệm trong lĩnh vực của tin",
                                       best=1.0)),
     "document_similarity": ("document", _fixed("Nội dung hồ sơ nhìn chung gần với tin tuyển",
@@ -120,15 +157,16 @@ _BUILDERS = {
 }
 
 
-def build_reasons(contrib_top, features, rows) -> dict[str, list[dict]]:
+def build_reasons(contrib_top, features, rows, level_gap=None) -> dict[str, list[dict]]:
     """{"pos": [...], "neg": [...]}: tối đa 3 lý do mỗi phía, theo thứ tự tác động của mô hình."""
     out: dict[str, list[dict]] = {"pos": [], "neg": []}
     if contrib_top is None or features is None:
         return out
+    builders = {**_BUILDERS, "level_fit": ("level", _level(level_gap))}
     for sign, reasons in out.items():
         topics, texts = set(), set()
         for feature in getattr(contrib_top, sign):
-            topic, build = _BUILDERS.get(feature, (None, None))
+            topic, build = builders.get(feature, (None, None))
             if build is None or topic in topics:
                 continue
             built = build(sign, features.get(feature), rows)

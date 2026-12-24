@@ -57,7 +57,9 @@ class ExperienceRow(BaseModel):
     title_raw: str | None
     role_group: str | None
     role_group_conf: float | None
-    role_group_src: Literal["rule", "keyword", "embed"] | None
+    role_group_src: Literal["rule", "keyword", "embed", "skills"] | None   # keyword: chỉ còn ở dữ liệu cũ
+    title_role_groups: list[str] = Field(default_factory=list)   # chức danh ghép: mọi nhóm nghề được nêu
+    title_generic: bool = False             # chức danh không tự nói nghề ("Developer") -> nghề đoán từ kỹ năng
     start_ym: str | None
     end_ym: str | None
     is_current: bool
@@ -272,6 +274,7 @@ class CvContext:
     dedup: DedupLookup | None = None
     schools: SchoolCatalog | None = None          # None -> không đọc trường / GPA / ngoại ngữ
     language_tests: LanguageTests | None = None
+    roles: Any = None                               # RoleClassifier: xếp nhóm nghề cho từng công việc
     extra: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
@@ -294,11 +297,15 @@ class CvContext:
         with Path(settings.pattern_path("role_keywords")).open(encoding="utf-8") as f:
             role_keywords = {group: [normalize(k) for k in keywords]
                              for group, keywords in (yaml.safe_load(f) or {}).items()}
+        from cvmatch.shared.knowledge_base.role_classifier import RoleClassifier
+
+        lookup = TitleLookup(snapshot, fallback=settings.prep.role_title_fallback)
         return cls(
             settings=settings,
             snapshot=snapshot,
             matcher=matcher,
-            lookup=TitleLookup(snapshot, fallback=settings.prep.role_title_fallback),
+            lookup=lookup,
+            roles=RoleClassifier.from_config(settings, lookup),
             patterns=Patterns.from_config(settings),
             segmenter=segmenter or make_segmenter(settings.prep.segmenter, protected),
             locations=LocationNormalizer.from_file(settings.pattern_path("locations")),

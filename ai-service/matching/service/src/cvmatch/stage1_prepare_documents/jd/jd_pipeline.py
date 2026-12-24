@@ -91,7 +91,8 @@ class JdIngestor:
         except UnchangedJD as error:
             return JdOutcome(source, "unchanged", jd_id=error.jd_id, version=error.version)
         try:
-            with_retry(lambda: embed_jd_records([record], self.encoder, self.context.settings, self.context.matcher))
+            with_retry(lambda: embed_jd_records([record], self.encoder, self.context.settings, self.context.matcher,
+                                               self.context.roles))
             with_retry(lambda: write_jd(self.db_connection, record,
                                         duration_ms=int((time.perf_counter() - started) * 1000)))
         except Exception as error:  # noqa: BLE001

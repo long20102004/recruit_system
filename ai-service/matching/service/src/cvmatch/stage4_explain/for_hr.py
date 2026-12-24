@@ -2,7 +2,7 @@
 
 from cvmatch.stage4_explain.build_explanation import criterion_rows, legacy_sections, render
 from cvmatch.stage4_explain.reasons import build_reasons
-from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus, gate_detail
+from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus, blocked_texts
 from cvmatch.stage3_score_and_rank.step2_bertscore import SCORED_TYPES
 from cvmatch.stage3_score_and_rank.step5_ranker_model import Contributions
 from cvmatch.stage3_score_and_rank.step3_responsibility_status import SpanMeta
@@ -30,18 +30,12 @@ def _sources(feature, rows):
     return []
 
 
-def _blocked_by(criteria, statuses, settings):
-    """Chữ gốc của các yêu cầu bắt buộc khiến CV bị xếp sau (cùng luật với cổng ở bước 3.6)."""
-    blocked = set(gate_detail(criteria, statuses, settings.rerank.gate)[0])
-    return [c.text_raw for c in criteria if c.criterion_id in blocked]
-
-
 def build_hr_explanation(criteria: list[Criterion], statuses: dict[str, CriterionStatus],
                          spans: dict[str, SpanMeta], *, settings, contrib_top: Contributions | None = None,
                          scores=None, jd_tokens=None,
                          cv_tokens=None, matcher=None, score=None, band=None, cap_applied=False, features=None,
-                         degraded=False, jobs=None, relevance=None) -> dict:
-    """Payload lời giải thích cho HR."""
+                         degraded=False, jobs=None, relevance=None, level_gap=None) -> dict:
+    """Payload lời giải thích cho HR. `level_gap`: cấp bậc CV trừ cấp bậc JD."""
     rows = criterion_rows(settings, criteria, statuses, spans, scores=scores, jd_tokens=jd_tokens, cv_tokens=cv_tokens,
                           matcher=matcher, degraded=degraded, hr=True, jobs=jobs, relevance=relevance)
     contributions = {"pos": [], "neg": []}
@@ -57,7 +51,7 @@ def build_hr_explanation(criteria: list[Criterion], statuses: dict[str, Criterio
     sections = dict(legacy_sections(rows, hr=True), score=score, scale=100, band=band, cap_applied=cap_applied,
                     band_label=getattr(settings.explain.band_labels, band) if band else None,
                     a1_pct=round(100 * a1) if a1 is not None else None,
-                    reasons=build_reasons(contrib_top, features, rows),
-                    blocked_by=_blocked_by(criteria, statuses, settings) if cap_applied else [])
+                    reasons=build_reasons(contrib_top, features, rows, level_gap),
+                    blocked_by=blocked_texts(criteria, statuses, settings.rerank.gate) if cap_applied else [])
     return render(settings, audience="hr", sections=sections, rows=rows, contributions=contributions,
                   spans=spans, matcher=matcher)

@@ -1,6 +1,6 @@
 {# Mau xac dinh cho HR. #}
 {% macro fact(value) -%}
-{{ "§" if masked else (value|string).split()|join(" ")|e }}
+{{ "§" if masked else (value|string).split()|join(" ")|replace('"', "'") }}
 {%- endmacro %}
 {% set kinds = {"responsibility": "trách nhiệm", "skill_group": "kỹ năng",
   "experience_total": "kinh nghiệm tổng thể", "experience_relevant": "kinh nghiệm liên quan",
@@ -27,16 +27,19 @@
 {% endfor %}
 Tiêu chí và bằng chứng
 {% for c in criteria %}
-• [{{ fact(c.criterion_id) }}] "{{ fact(c.text) }}" · {{ kinds.get(c.type, "tiêu chí") }} · {{ "bắt buộc" if c.required else "ưu tiên" }}{% if c.critical %} · điều kiện quyết định{% endif %} · {% if c.status == "unknown" and c.value.get("has_undated") %}chưa xác định được thời gian vì CV có mục không ghi ngày{% elif c.status == "unknown" and c.value.get("duration_unstated") %}có kỹ năng này nhưng CV không cho biết đã dùng bao lâu{% else %}{{ statuses[c.status] }}{% endif %}
+• [{{ fact(c.criterion_id) }}] "{{ fact(c.text) }}" · {{ kinds.get(c.type, "tiêu chí") }} · {{ "bắt buộc" if c.required else "ưu tiên" }}{% if c.critical %} · điều kiện quyết định{% endif %} · {% if c.status == "unknown" and c.value.get("has_undated") %}chưa xác định được thời gian vì CV có mục không ghi ngày{% elif c.status == "unknown" and c.value.get("duration_unstated") %}có kỹ năng này nhưng CV không cho biết đã dùng bao lâu{% elif c.status == "unknown" and c.value.get("has_unclassified") %}chưa xác định được vì có công việc chưa rõ thuộc nghề nào{% else %}{{ statuses[c.status] }}{% endif %}
 {%- if c.value.get("R") is not none %} · độ bao phủ BERTScore {{ fact(c.value.R) }}{% endif %}
-{%- if c.value.get("duration_unstated") %} · tin cần {{ fact(c.value.threshold) }} tháng{% elif c.value.get("months") is not none %} · {% if c.value.get("has_undated") %}tính được {% endif %}{{ fact(c.value.months) }} tháng{% if c.value.get("has_undated") %} có ghi ngày{% endif %}{% if c.value.get("threshold") is not none %} / {{ fact(c.value.threshold) }} tháng yêu cầu{% endif %}{% endif %}
+{%- if c.value.get("duration_unstated") %} · tin cần {{ fact(c.value.threshold) }} tháng{% elif c.value.get("months") is not none %} · {% if c.value.get("has_undated") or c.value.get("has_unclassified") %}tính được {% endif %}{{ fact(c.value.months) }} tháng{% if c.value.get("has_undated") %} có ghi ngày{% elif c.value.get("has_unclassified") %} đúng nghề đã xác định{% endif %}{% if c.value.get("threshold") is not none %} / {{ fact(c.value.threshold) }} tháng yêu cầu{% endif %}{% endif %}
 {%- if c.value.get("source") == "listed" %} · chỉ thấy ở mục kỹ năng, ngoại ngữ hoặc tóm tắt, chưa thấy dùng trong công việc
 {%- elif c.value.get("source") == "tech" %} · khai trong danh sách công nghệ của công việc hoặc dự án
 {%- elif c.value.get("source") == "via" and c.value.get("via") %} · suy từ kỹ năng "{{ fact(c.value.via) }}"
+{%- elif c.value.get("source") == "via_listed" and c.value.get("via") %} · suy từ "{{ fact(c.value.via) }}" ở mục kỹ năng, chưa thấy dùng trong công việc
 {%- elif c.value.get("source") == "language" %} · theo điểm ngoại ngữ {{ fact(c.value.text) }}{% endif %}
-{%- for e in c.evidence %} · {{ "đoạn gần nhất" if c.type == "domain" and c.value.get("R") is not none else "bằng chứng" }} [{{ fact(e.span_id) }}] "{{ fact(e.quote) }}"
+{%- if c.value.get("missing_skill") %} · CV chưa nhắc tới "{{ fact(c.value.missing_skill) }}"{% endif %}
+{%- for e in c.evidence[:3] %} · {{ "đoạn gần nhất" if c.type == "domain" and c.value.get("R") is not none else "bằng chứng" }} [{{ fact(e.span_id) }}] "{{ fact(e.quote) }}"
 {%- if e.get("job") and e.job.kind in ("project_personal", "project_team") %} · trong dự án "{{ fact(e.job.title or e.job.idx + 1) }}"
 {%- elif e.get("job") %} · công việc {{ fact(e.job.title or e.job.idx + 1) }}{% if e.job.relevance is not none %} · mức liên quan {{ fact(e.job.relevance) }}{% endif %}{% endif %}
 {%- endfor %}
+{%- if c.evidence|length > 3 %} · và {{ fact(c.evidence|length - 3) }} câu khác{% endif %}
 {%- if c.uncovered_jd_terms %} · Phần chưa thấy bằng chứng "{{ fact(c.uncovered_jd_terms|join(", ")) }}"{% endif %}.
 {% endfor %}

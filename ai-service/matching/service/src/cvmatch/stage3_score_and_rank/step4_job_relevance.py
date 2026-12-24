@@ -39,7 +39,7 @@ def evidence_role_weight(experience, relevance, settings):
     return settings.rerank.b_role.project
 
 
-def job_relevance(experiences, bert_out, targets, role_rel, settings) -> dict[int, float]:
+def job_relevance(experiences, bert_out, targets, role_rel, settings, jd_title=None) -> dict[int, float]:
     """Vị trí công việc -> rel (công thức ở đầu file)."""
     baseline, full = settings.rerank.relevance.baseline_f1, settings.rerank.relevance.full_f1
     title_f1 = bert_out.job_title_f1 if bert_out is not None else {}
@@ -50,10 +50,10 @@ def job_relevance(experiences, bert_out, targets, role_rel, settings) -> dict[in
         elif experience.idx in title_f1:
             relevance[experience.idx] = min(1.0, max(0.0, (title_f1[experience.idx] - baseline) / (full - baseline)))
         else:
-            relevance[experience.idx] = role_weight(experience, targets, role_rel)
+            relevance[experience.idx] = role_weight(experience, targets, role_rel, jd_title)
     return relevance
 
 
-def dictionary_relevance(experiences, targets, role_rel) -> dict[int, float]:
+def dictionary_relevance(experiences, targets, role_rel, jd_title=None) -> dict[int, float]:
     """Độ gần nhóm nghề theo KB (1,0 / 0,6 / 0), dùng cho model L và cổng yêu cầu bắt buộc."""
-    return {e.idx: role_weight(e, targets, role_rel) for e in experiences}
+    return {e.idx: role_weight(e, targets, role_rel, jd_title) for e in experiences}

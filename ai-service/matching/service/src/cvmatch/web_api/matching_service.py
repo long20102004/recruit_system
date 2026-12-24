@@ -28,7 +28,7 @@ from cvmatch.stage1_prepare_documents.cv.step01_unwrap_input import unwrap_envel
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext
 from cvmatch.stage1_prepare_documents.cv.cv_import_service import CvIngestor, IngestOutcome, delete_cv
 from cvmatch.stage1_prepare_documents.jd.jd_pipeline import JdIngestor, JdOutcome, set_jd_status
-from cvmatch.stage3_score_and_rank.criteria import load_criteria
+from cvmatch.stage3_score_and_rank.criteria import blocked_texts, load_criteria
 from cvmatch.stage3_score_and_rank import step2_bertscore as bertscore_core
 from cvmatch.stage3_score_and_rank.rank_candidates import PairResult, prewarm_tokens, rerank_cv_to_jds, rerank_jd_to_cvs
 from cvmatch.stage3_score_and_rank.feature_list import ALL_FEATURES
@@ -207,7 +207,9 @@ class MatchingService:
             items.append({**ids, "rank": len(items) + 1 if reverse else s.rank, "score": s.display_score,
                           "band": s.band, "cap_applied": s.cap_applied, "gated": s.gated,
                           "flags": list(s.flags), "features": {k: p.features.values.get(k) for k in ALL_FEATURES},
-                          "skills": skills})
+                          "skills": skills,
+                          "blocked_by": blocked_texts(out.criteria[p.jd_id], p.criteria, self.settings.rerank.gate)
+                          if s.cap_applied else []})
             final.append(p)
         if opened is not None:
             closed = [p.jd_id for p in out.top if p.jd_id not in opened]

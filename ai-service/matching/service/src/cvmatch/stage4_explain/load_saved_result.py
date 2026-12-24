@@ -20,7 +20,8 @@ from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus, l
 from cvmatch.stage3_score_and_rank import step2_bertscore
 from cvmatch.stage3_score_and_rank.step1_load_cv_facts import load_cv_facts
 from cvmatch.stage3_score_and_rank.step5_ranker_model import Contributions
-from cvmatch.stage3_score_and_rank.step4_job_relevance import job_relevance, role_targets, span_jobs
+from cvmatch.stage3_score_and_rank.step4_features import level_gap
+from cvmatch.stage3_score_and_rank.step4_job_relevance import dictionary_relevance, job_relevance, role_targets, span_jobs
 from cvmatch.stage3_score_and_rank.step3_responsibility_status import load_span_meta
 from cvmatch.stage2_find_candidates.find_candidates import QueryNotFound
 
@@ -76,7 +77,7 @@ def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=N
     rev = saved.get("token_revs", {}).get(jd_id)
     jd_tokens, cv_tokens, scores = {}, {}, None
     jobs, relevance = {}, None
-    title, experiences = None, None
+    title, experiences, gap = None, None, None
     degraded = row["model"] == "L"
     # Tính lại BERTScore cho riêng cặp này để có chi tiết từng token (phần tô màu), vì bước 3 không lưu chi tiết đó
     if rev and not degraded:
@@ -89,12 +90,19 @@ def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=N
         scores = step2_bertscore.score_top_k(jd_tokens, ids, {cv_id: blocks},
                                            title_last_n=settings.rerank.timeline.title_last_n,
                                            level_words=step2_bertscore.title_level_words(settings, matcher.snapshot))[cv_id]
-        experiences = load_cv_facts(db_connection, [cv_id], settings=settings)[cv_id].experiences
+        cv_facts = load_cv_facts(db_connection, [cv_id], settings=settings)[cv_id]
+        experiences = cv_facts.experiences
         title = next((c for c in criteria if c.type == "title_level"), None)
         targets = role_targets(title, (c for c in criteria if c.type == "experience_relevant"))
         role_rel = RoleGroupRelatedness.from_config(matcher.snapshot, settings.retrieve.role)
         jobs = span_jobs(experiences)
-        relevance = job_relevance(experiences, scores, targets, role_rel, settings)
+        jd_title = title.text_raw if title else None
+        # Để hiển thị: lấy mức cao hơn giữa độ giống chức danh và nhóm nghề, vì "Product Owner" viết khác "Business
+        # Analyst" nhưng đã được tính vào số tháng đúng nghề ngay bên dưới.
+        by_title = job_relevance(experiences, scores, targets, role_rel, settings, jd_title)
+        by_group = dictionary_relevance(experiences, targets, role_rel, jd_title)
+        relevance = {idx: max(value, by_group.get(idx, 0.0)) for idx, value in by_title.items()}
+        gap = level_gap(criteria, cv_facts, saved["ref_ym"], settings=settings, role_rel=role_rel)
     if title is None:
         title = next((c for c in criteria if c.type == "title_level"), None)
     stored = statuses.get(title.criterion_id) if title is not None else None
@@ -109,12 +117,13 @@ def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=N
     inputs = dict(settings=settings, scores=scores, jd_tokens=jd_tokens, cv_tokens=cv_tokens, matcher=matcher,
                   degraded=degraded, jobs=jobs, relevance=relevance)
     if row["direction"] == "cv_to_jd":
-        out = build_candidate_analysis(criteria, statuses, spans, **inputs, band=row["band"])
+        out = build_candidate_analysis(criteria, statuses, spans, **inputs, band=row["band"],
+                                       cap_applied=row["cap_applied"])
     else:
         contrib = facts.get("contrib_top", {})
         out = build_hr_explanation(
             criteria, statuses, spans, **inputs, score=row["score"], band=row["band"],
-            cap_applied=row["cap_applied"], features=row["features_json"],
+            cap_applied=row["cap_applied"], features=row["features_json"], level_gap=gap,
             contrib_top=Contributions(tuple(contrib.get("pos", [])), tuple(contrib.get("neg", []))))
     band = row["band"]
     out.update(cv_id=cv_id, jd_id=jd_id, score=row["score"], band=band,

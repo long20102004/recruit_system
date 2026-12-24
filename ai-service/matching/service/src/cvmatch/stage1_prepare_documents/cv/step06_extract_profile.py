@@ -3,8 +3,9 @@
 - Số năm kinh nghiệm: hợp các khoảng thời gian của việc làm chính thức (phần chồng nhau tính một lần, cách đếm tháng
   ở `shared/months.py`); KHÔNG lấy con số ứng viên tự ghi trong phần giới thiệu. Thực tập tính riêng `intern_months`.
   Mục thiếu ngày -> không tính, gắn cờ `years_uncertain`.
-- Nhóm nghề từng mục: tra bảng chức danh của KB (`rule`) -> không ra thì đếm từ khoá của từng nhóm nghề trong mô tả
-  (`keyword`: nhận nhóm đứng đầu nếu số từ khoá >= `role_keyword_ratio` lần nhóm thứ hai) -> vẫn không ra thì None.
+- Nhóm nghề từng mục: chỉ tra bảng chức danh (`rule`, xem shared/knowledge_base/role_classifier.py). Chức danh lạ
+  hoặc chung chung ("Developer") để None; bước 8 và 9 đoán tiếp bằng kỹ năng trong mục và chức danh mẫu gần nhất.
+  Không đếm từ khoá trong câu mô tả: một câu "làm việc với tester" từng lật nghề của người viết Java thành QA.
 - Cấp bậc: từ cấp bậc trong chức danh gần nhất (`title`); không có thì suy từ số năm (`inferred`).
 - Học vấn (bậc, ngành, trường, GPA) và ngoại ngữ.
 """
@@ -15,7 +16,6 @@ import re
 
 from cvmatch.shared.text_tools.normalize import normalize
 from cvmatch.shared.months import add_months, count_months, month_span, ym_to_index
-from cvmatch.stage1_prepare_documents.cv.step07_split_bullets import split_description
 from cvmatch.shared.text_tools.education_and_languages import cv_language_scores, degree_level, education_major_group, gpa_from_text, parse_gpa, \
     school_level
 from cvmatch.stage1_prepare_documents.cv.cv_record import CvContext, CvRecord, EducationRow, ExperienceRow, LanguageRow
@@ -42,7 +42,7 @@ def _keyword_patterns(context: CvContext) -> dict[str, re.Pattern]:
 
 
 def role_by_keywords(text: str, context: CvContext) -> tuple[str | None, float | None]:
-    """Đoán nhóm nghề bằng cách đếm từ khoá. -> (nhóm, độ tin) hoặc (None, None) nếu không rõ ràng.
+    """Đoán nhóm nghề bằng cách đếm từ khoá. Chỉ còn dùng cho JD (nhóm phụ của JD "lai"), không dùng cho CV. -> (nhóm, độ tin) hoặc (None, None) nếu không rõ ràng.
 
     Vd mô tả có 6 từ khoá Backend, 2 từ khoá Frontend, tỉ lệ yêu cầu 2,0 -> 6 >= 2 x 2 -> Backend, độ tin 6/8 = 0,75.
     """
@@ -95,8 +95,6 @@ def _infer_level(years: float | None, table: list[tuple[float, int]]) -> int | N
 
 def extract_cv_profile(record: CvRecord, context: CvContext) -> CvRecord:
     cv = record.anon_json or {}
-    cv_raw = record.anon_raw or {}
-    min_words = context.settings.prep.bullet.min_words
     rows: list[ExperienceRow] = []
 
     for section, key in (("experience", "experiences"), ("project", "projects")):
@@ -104,19 +102,18 @@ def extract_cv_profile(record: CvRecord, context: CvContext) -> CvRecord:
         for idx, src in enumerate(record.item_order.get(section, [])):
             item = items[src]
             title = item.get("title") if section == "experience" else (item.get("role") or item.get("name"))
-            level, role, _ = context.lookup.parse_title(title) if title else (None, None, "")
-            confidence, role_src = (1.0, "rule") if role else (None, None)
-            if role is None:      # chức danh không tra được -> đoán bằng từ khoá trong mô tả
-                description = " ".join(normalize(p.raw) for p in
-                                       split_description(cv_raw[key][src].get("description"), min_words))
-                role, confidence = role_by_keywords(description, context)
-                role_src = "keyword" if role else None
+            level = context.lookup.split_title(title)[0] if title else None
+            # Bước 1 của xếp nhóm nghề: chỉ tra bảng chức danh. Chức danh lạ hoặc chung chung để None ở đây;
+            # bước 8 (kỹ năng trong mục) và bước 9 (chức danh mẫu gần nhất, cần model) đoán tiếp.
+            decision = context.roles.by_title(title)
+            role, confidence, role_src = decision.group, decision.confidence, decision.source
             is_current = bool(item.get("is_current"))
             span = month_span(item.get("start"), item.get("end"), is_current=is_current)
             rows.append(ExperienceRow(
                 idx=idx, src_index=src, section=section,
                 kind=_exp_kind(section, item, level if section == "experience" else None),
                 title_raw=title, role_group=role, role_group_conf=confidence, role_group_src=role_src,
+                title_generic=decision.generic, title_role_groups=context.roles.groups_in_title(title),
                 start_ym=item.get("start"), end_ym=item.get("end"), is_current=is_current,
                 months=len(span) if span is not None else None,
                 dates_quality=_dates_quality(record, key, src, item),

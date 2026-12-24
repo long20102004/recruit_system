@@ -85,6 +85,8 @@ def _option_level(option, cv: CvFacts, skill_rel) -> float:
                 best = max(best, LEVEL_LISTED)
         elif relation == "parent" and ev.level >= 1.0 and ev.section in ("experience", "project"):
             best = max(best, LEVEL_PROJECT)
+        elif relation == "parent" and ev.level > 0:      # "SQL Server" ở mục Kỹ năng -> SQL cũng mới được liệt kê
+            best = max(best, LEVEL_LISTED)
     return best
 
 
@@ -179,6 +181,28 @@ def _years_level(months, table):
     return max((level for years, level in table if years * 12 <= months), default=0)
 
 
+def _cv_level(cv, relevant_months, prep):
+    """Cấp bậc của CV: theo chức danh nhưng không thấp hơn cấp theo số năm, và không cao hơn quá 1 cấp so với số năm."""
+    years_level = _years_level(relevant_months, prep.level_from_years)
+    title_level = cv.level_rank if cv.level_source in (None, "title") else None
+    return min(max(title_level if title_level is not None else years_level, years_level), years_level + 1)
+
+
+def level_gap(jd: list[Criterion], cv: CvFacts, reference_month: str, *, settings, role_rel) -> int | None:
+    """Cấp bậc CV trừ cấp bậc JD (dương = CV cao hơn), đúng cách tính của feature `level_fit`; None khi không so được."""
+    by_type: dict[str, list[Criterion]] = {}
+    for c in jd:
+        by_type.setdefault(c.type, []).append(c)
+    title = next(iter(by_type.get("title_level", [])), None)
+    jd_level = _jd_level(title, by_type, settings.prep)
+    if jd_level is None:
+        return None
+    rel = dictionary_relevance(cv.experiences, role_targets(title, by_type.get("experience_relevant", [])), role_rel,
+                               title.text_raw if title else None)
+    _, months = _relevant_months(cv, rel, reference_month, 60)
+    return _cv_level(cv, months, settings.prep) - jd_level
+
+
 def _jd_level(title, by_type, prep):
     """Cấp bậc JD: ghi trong chức danh; không có thì suy từ số năm yêu cầu; không có nữa thì từ khoá "thực tập"..."""
     level = title.fields.get("level") if title else None
@@ -242,8 +266,9 @@ def compute_features(jd: list[Criterion], cv: CvFacts, bert_out: CvScores | None
 
     title = next(iter(by_type.get("title_level", [])), None)
     targets = role_targets(title, by_type.get("experience_relevant", []))
-    rel_kb = dictionary_relevance(cv.experiences, targets, role_rel)
-    rel = job_relevance(cv.experiences, bert_out, targets, role_rel, settings) if bert_out is not None else None
+    jd_title = title.text_raw if title else None
+    rel_kb = dictionary_relevance(cv.experiences, targets, role_rel, jd_title)
+    rel = job_relevance(cv.experiences, bert_out, targets, role_rel, settings, jd_title) if bert_out is not None else None
     reason = "error" if bert_error else "insufficient"
 
     _bert_features(put, jd, by_type, cv, bert_out, rel or {}, settings, bert_error)
@@ -261,10 +286,7 @@ def compute_features(jd: list[Criterion], cv: CvFacts, bert_out: CvScores | None
         applies=bool(targets))
 
     jd_level = _jd_level(title, by_type, settings.prep)
-    years_level = _years_level(kb_months, settings.prep.level_from_years)
-    title_level = cv.level_rank if cv.level_source in (None, "title") else None
-    # cấp của CV: theo chức danh nhưng không thấp hơn cấp theo số năm, và không cao hơn quá 1 cấp so với số năm
-    cv_level = min(max(title_level if title_level is not None else years_level, years_level), years_level + 1)
+    cv_level = _cv_level(cv, kb_months, settings.prep)
     put("level_fit", _level_fit(jd_level, cv_level), applies=jd_level is not None)
 
     groups = by_type.get("skill_group", [])

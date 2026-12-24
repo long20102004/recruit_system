@@ -19,6 +19,10 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+import yaml
 
 from cvmatch.shared.knowledge_base.snapshot import KBSnapshot
 from cvmatch.shared.text_tools.normalize import normalize
@@ -99,6 +103,14 @@ def _typos(typed: str, known: str) -> int | None:
 _NOT_AN_ALIAS = frozenset({"perfect"})
 
 
+@lru_cache(maxsize=1)
+def _false_friends() -> re.Pattern | None:
+    """Các cụm chữ trùng tên kỹ năng nhưng nói chuyện khác ("hệ thống SWIFT" của ngân hàng)."""
+    path = Path(__file__).resolve().parents[4] / "config" / "patterns" / "skill_false_friends.yaml"
+    patterns = yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else None
+    return re.compile(r"(?<!\w)(?:" + "|".join(patterns) + r")(?!\w)") if patterns else None
+
+
 @dataclass(frozen=True)
 class Match:
     skill_id: str
@@ -172,6 +184,9 @@ class SkillMatcher:
         """Tìm mọi kỹ năng trong câu văn tự do (đã normalize). Kết quả không chồng nhau, theo thứ tự trái sang phải."""
         if not text_norm or self._pattern is None:
             return []
+        false_friends = _false_friends()
+        if false_friends is not None:     # thay bằng dấu cách cùng độ dài để giữ nguyên vị trí chữ
+            text_norm = false_friends.sub(lambda m: " " * len(m.group()), text_norm)
         return [
             Match(self.alias_to_skill[m.group(1)], m.start(1), m.end(1), m.group(1))
             for m in self._pattern.finditer(text_norm)

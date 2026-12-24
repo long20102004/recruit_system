@@ -76,6 +76,12 @@ def gated(criteria: list[Criterion], statuses: dict[str, CriterionStatus], gate=
     return bool(block), verify
 
 
+def blocked_texts(criteria: list[Criterion], statuses: dict[str, CriterionStatus], gate=None) -> list[str]:
+    """Chữ của các yêu cầu bắt buộc khiến hồ sơ bị xếp sau."""
+    ids = set(gate_detail(criteria, statuses, gate)[0])
+    return [c.text_raw for c in criteria if c.criterion_id in ids]
+
+
 def gate_detail(criteria: list[Criterion], statuses: dict[str, CriterionStatus], gate=None
                 ) -> tuple[list[str], list[str]]:
     """Cổng yêu cầu bắt buộc -> (tiêu chí chặn, tiêu chí cần xác minh).

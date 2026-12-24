@@ -45,6 +45,30 @@ def recall_status(s: float, negated: bool, th) -> str:
     return "met" if s >= th.met else "partial"
 
 
+def apply_named_skills(criteria: list[Criterion], statuses: dict[str, CriterionStatus], names) -> None:
+    """Hạ một bậc các dòng yêu cầu xoay quanh ĐÚNG MỘT kỹ năng của tin mà CV không có kỹ năng đó.
+
+    BERTScore so nghĩa cả câu nên "Sử dụng Figma để thiết kế wireframe" vẫn khớp một phần với "Viết tài liệu thiết kế chi
+    tiết", trái với dòng kỹ năng ngay bên dưới ghi "chưa thấy Figma". Dòng nêu từ hai kỹ năng trở lên thì giữ nguyên.
+    Chỉ đổi trạng thái (lời giải thích); feature dùng thẳng điểm R nên không đổi. `names`: mã kỹ năng -> tên.
+    """
+    found, missing = set(), set()
+    for c in criteria:
+        if c.type == "skill_group" and c.criterion_id in statuses:
+            concepts = {o["concept_id"] for o in c.fields.get("options", []) if o.get("concept_id")}
+            (missing if statuses[c.criterion_id].status in ("unknown", "not_met") else found).update(concepts)
+    for c in criteria:
+        status = statuses.get(c.criterion_id)
+        named = set(c.object_concepts) & (found | missing)
+        if c.type != "responsibility" or status is None or len(named) != 1 or not named <= missing - found:
+            continue
+        lowered = {"met": "partial", "partial": "unknown"}.get(status.status)
+        if lowered:
+            statuses[c.criterion_id] = CriterionStatus(
+                c.criterion_id, lowered, {**status.value, "missing_skill": names(next(iter(named)))},
+                status.evidence if lowered != "unknown" else [])
+
+
 def responsibility_status(criteria: list[Criterion], scores: CvScores | None, spans: dict[str, SpanMeta], *,
                           settings) -> dict[str, CriterionStatus]:
     """Trạng thái mọi tiêu chí trách nhiệm của một CV. Tiêu chí không có vector token / CV không có câu -> không rõ."""

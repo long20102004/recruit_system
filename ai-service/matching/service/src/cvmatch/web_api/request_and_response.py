@@ -120,6 +120,7 @@ class ItemDetail(BaseModel):
         default_factory=dict,
         description="Feature cua rerank-12 va rerank-L8, kem domain_match; null khi thieu du lieu")
     skills: SkillSummary = Field(default_factory=SkillSummary)
+    blocked_by: list[str] = Field(default_factory=list, description="chu cua cac yeu cau bat buoc khien ho so bi xep sau")
 
 
 class MatchItem(ItemDetail):

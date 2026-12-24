@@ -1,0 +1,1867 @@
+{
+ "votes": {
+  "S0001": {
+   "Backend": 0.54,
+   "Fullstack": 0.302
+  },
+  "S0005": {
+   "IT Support": 0.333,
+   "Data": 0.167,
+   "DevOps": 0.167,
+   "Fullstack": 0.167
+  },
+  "S0008": {
+   "Design": 0.25,
+   "Fullstack": 0.25,
+   "Data": 0.25
+  },
+  "S0019": {
+   "Design": 0.75
+  },
+  "S0024": {
+   "AI/ML": 0.349,
+   "Fullstack": 0.302,
+   "Backend": 0.186
+  },
+  "S0029": {
+   "Data": 0.889
+  },
+  "S0030": {
+   "Backend": 0.5,
+   "Fullstack": 0.167,
+   "IT Support": 0.167
+  },
+  "S0034": {
+   "Backend": 0.5,
+   "DevOps": 0.3,
+   "Fullstack": 0.1
+  },
+  "S0035": {
+   "DevOps": 0.5,
+   "Backend": 0.167,
+   "Fullstack": 0.167
+  },
+  "S0036": {
+   "Data": 0.8
+  },
+  "S0037": {
+   "Fullstack": 0.459,
+   "Backend": 0.297,
+   "Frontend": 0.135
+  },
+  "S0041": {
+   "DevOps": 0.8
+  },
+  "S0044": {
+   "DevOps": 0.4,
+   "IT Support": 0.2,
+   "Security": 0.2
+  },
+  "S0046": {
+   "Data": 0.375,
+   "DevOps": 0.25,
+   "IT Support": 0.125,
+   "Fullstack": 0.125
+  },
+  "S0059": {
+   "QA": 0.733,
+   "Business": 0.133
+  },
+  "S0064": {
+   "QA": 0.8
+  },
+  "S0070": {
+   "Backend": 0.429,
+   "Fullstack": 0.171,
+   "DevOps": 0.143
+  },
+  "S0072": {
+   "DevOps": 0.6,
+   "Data": 0.2
+  },
+  "S0084": {
+   "Security": 0.75
+  },
+  "S0094": {
+   "Fullstack": 0.29,
+   "Backend": 0.226,
+   "Business": 0.097,
+   "Security": 0.097
+  },
+  "S0095": {
+   "Backend": 0.188,
+   "Fullstack": 0.146,
+   "Data": 0.125,
+   "IT Support": 0.104,
+   "Business": 0.104,
+   "DevOps": 0.104
+  },
+  "S0101": {
+   "DevOps": 0.438,
+   "Backend": 0.375
+  },
+  "S0103": {
+   "Backend": 0.308,
+   "DevOps": 0.192,
+   "Data": 0.141,
+   "Fullstack": 0.141
+  },
+  "S0106": {
+   "DevOps": 0.571,
+   "Backend": 0.286
+  },
+  "S0113": {
+   "Backend": 0.289,
+   "Data": 0.2,
+   "Fullstack": 0.156,
+   "DevOps": 0.156
+  },
+  "S0116": {
+   "Backend": 0.4,
+   "QA": 0.1,
+   "Data": 0.1,
+   "Business": 0.1,
+   "Fullstack": 0.1,
+   "AI/ML": 0.1
+  },
+  "S0117": {
+   "Backend": 0.5,
+   "Data": 0.25
+  },
+  "S0118": {
+   "Backend": 0.5,
+   "DevOps": 0.25
+  },
+  "S0130": {
+   "DevOps": 0.706,
+   "Security": 0.176
+  },
+  "S0132": {
+   "Data": 0.75
+  },
+  "S0133": {
+   "Data": 0.4,
+   "DevOps": 0.2,
+   "AI/ML": 0.2
+  },
+  "S0141": {
+   "DevOps": 0.75
+  },
+  "S0143": {
+   "Data": 0.408,
+   "Backend": 0.224,
+   "AI/ML": 0.102,
+   "Fullstack": 0.102
+  },
+  "S0145": {
+   "DevOps": 0.333,
+   "Frontend": 0.167,
+   "Backend": 0.167,
+   "Fullstack": 0.167
+  },
+  "S0156": {
+   "Business": 0.786
+  },
+  "S0172": {
+   "Backend": 0.494,
+   "Fullstack": 0.329
+  },
+  "S0173": {
+   "Backend": 0.5,
+   "Fullstack": 0.214,
+   "AI/ML": 0.143
+  },
+  "S0174": {
+   "AI/ML": 0.5,
+   "Backend": 0.167
+  },
+  "S0175": {
+   "Backend": 0.565,
+   "Fullstack": 0.261
+  },
+  "S0177": {
+   "Backend": 0.75
+  },
+  "S0193": {
+   "DevOps": 0.5,
+   "Fullstack": 0.25
+  },
+  "S0202": {
+   "Backend": 0.367,
+   "Fullstack": 0.224,
+   "DevOps": 0.173,
+   "Data": 0.112
+  },
+  "S0211": {
+   "Security": 0.75
+  },
+  "S0212": {
+   "Security": 0.833
+  },
+  "S0221": {
+   "Business": 0.3,
+   "DevOps": 0.2,
+   "IT Support": 0.2,
+   "Other": 0.1,
+   "Backend": 0.1
+  },
+  "S0227": {
+   "Security": 0.4,
+   "DevOps": 0.2,
+   "Business": 0.2
+  },
+  "S0234": {
+   "DevOps": 0.667,
+   "Fullstack": 0.167
+  },
+  "S0250": {
+   "Business": 0.268,
+   "Backend": 0.173,
+   "Fullstack": 0.101
+  },
+  "S0254": {
+   "Business": 0.25,
+   "DevOps": 0.15,
+   "Backend": 0.1,
+   "Security": 0.1,
+   "IT Support": 0.1
+  },
+  "S0258": {
+   "Security": 0.75
+  },
+  "S0263": {
+   "Frontend": 0.4,
+   "Backend": 0.2,
+   "DevOps": 0.2
+  },
+  "S0301": {
+   "Fullstack": 0.433,
+   "Backend": 0.256,
+   "Frontend": 0.222
+  },
+  "S0316": {
+   "Data": 0.466,
+   "Business": 0.259,
+   "AI/ML": 0.103
+  },
+  "S0320": {
+   "Data": 0.6,
+   "AI/ML": 0.2
+  },
+  "S0331": {
+   "Data": 0.857
+  },
+  "S0333": {
+   "Data": 0.833
+  },
+  "S0335": {
+   "Business": 0.25,
+   "Backend": 0.25,
+   "Data": 0.25,
+   "DevOps": 0.125
+  },
+  "S0336": {
+   "Data": 0.5,
+   "Fullstack": 0.25,
+   "Backend": 0.125
+  },
+  "S0341": {
+   "Data": 0.696
+  },
+  "S0342": {
+   "Data": 0.25,
+   "Security": 0.25,
+   "Fullstack": 0.25
+  },
+  "S0343": {
+   "Data": 0.75,
+   "AI/ML": 0.1
+  },
+  "S0347": {
+   "Backend": 0.327,
+   "AI/ML": 0.25,
+   "Fullstack": 0.154,
+   "Data": 0.154
+  },
+  "S0349": {
+   "Data": 0.706,
+   "AI/ML": 0.118
+  },
+  "S0350": {
+   "Data": 0.783
+  },
+  "S0351": {
+   "Backend": 0.393,
+   "Fullstack": 0.184,
+   "Data": 0.107
+  },
+  "S0359": {
+   "Data": 0.8,
+   "AI/ML": 0.1
+  },
+  "S0363": {
+   "Backend": 0.405,
+   "Fullstack": 0.189,
+   "Frontend": 0.135
+  },
+  "S0365": {
+   "Business": 0.385,
+   "Data": 0.231,
+   "AI/ML": 0.115,
+   "Backend": 0.115
+  },
+  "S0370": {
+   "AI/ML": 0.714,
+   "Data": 0.143
+  },
+  "S0374": {
+   "Data": 0.714,
+   "AI/ML": 0.143
+  },
+  "S0375": {
+   "Backend": 0.6,
+   "Fullstack": 0.2
+  },
+  "S0383": {
+   "Backend": 0.679,
+   "Fullstack": 0.143
+  },
+  "S0388": {
+   "DevOps": 0.5,
+   "IT Support": 0.417
+  },
+  "S0402": {
+   "Backend": 0.688,
+   "Fullstack": 0.188
+  },
+  "S0409": {
+   "DevOps": 0.56,
+   "IT Support": 0.24
+  },
+  "S0413": {
+   "Backend": 0.413,
+   "Fullstack": 0.248,
+   "DevOps": 0.156
+  },
+  "S0423": {
+   "Business": 0.302,
+   "DevOps": 0.147,
+   "Data": 0.138
+  },
+  "S0434": {
+   "DevOps": 0.538,
+   "Backend": 0.154
+  },
+  "S0436": {
+   "Backend": 0.6,
+   "Fullstack": 0.2
+  },
+  "S0440": {
+   "AI/ML": 0.4,
+   "Fullstack": 0.2,
+   "Backend": 0.2
+  },
+  "S0442": {
+   "Security": 0.3,
+   "DevOps": 0.2,
+   "Data": 0.1,
+   "Mobile": 0.1,
+   "Backend": 0.1,
+   "Fullstack": 0.1
+  },
+  "S0447": {
+   "Security": 0.6,
+   "IT Support": 0.2
+  },
+  "S0454": {
+   "Data": 0.286,
+   "Business": 0.286,
+   "Backend": 0.143,
+   "Fullstack": 0.143
+  },
+  "S0467": {
+   "Backend": 0.6,
+   "Fullstack": 0.2,
+   "Frontend": 0.1
+  },
+  "S0482": {
+   "Design": 0.367,
+   "Business": 0.333,
+   "Frontend": 0.2
+  },
+  "S0487": {
+   "AI/ML": 0.6,
+   "Fullstack": 0.2
+  },
+  "S0489": {
+   "Mobile": 0.4,
+   "Fullstack": 0.2
+  },
+  "S0492": {
+   "DevOps": 0.581,
+   "IT Support": 0.161,
+   "Security": 0.161
+  },
+  "S0495": {
+   "Data": 0.4,
+   "AI/ML": 0.2,
+   "Backend": 0.2
+  },
+  "S0497": {
+   "Mobile": 0.7,
+   "Fullstack": 0.15
+  },
+  "S0511": {
+   "Backend": 0.5,
+   "DevOps": 0.25
+  },
+  "S0514": {
+   "QA": 0.688,
+   "Fullstack": 0.125
+  },
+  "S0523": {
+   "AI/ML": 0.238,
+   "Fullstack": 0.19,
+   "Business": 0.143,
+   "Backend": 0.095,
+   "Design": 0.095
+  },
+  "S0529": {
+   "Backend": 0.373,
+   "Fullstack": 0.255
+  },
+  "S0530": {
+   "Backend": 0.412,
+   "Fullstack": 0.324,
+   "Frontend": 0.118
+  },
+  "S0531": {
+   "Fullstack": 0.286,
+   "Backend": 0.286,
+   "DevOps": 0.214
+  },
+  "S0532": {
+   "Backend": 0.263,
+   "DevOps": 0.263,
+   "Fullstack": 0.211,
+   "Mobile": 0.105
+  },
+  "S0533": {
+   "DevOps": 0.5,
+   "Data": 0.143,
+   "Fullstack": 0.143
+  },
+  "S0534": {
+   "DevOps": 0.667,
+   "Data": 0.167
+  },
+  "S0540": {
+   "Backend": 0.536,
+   "Fullstack": 0.357
+  },
+  "S0547": {
+   "Data": 0.875
+  },
+  "S0548": {
+   "Backend": 0.316,
+   "Data": 0.211,
+   "Fullstack": 0.132,
+   "DevOps": 0.132,
+   "Frontend": 0.105
+  },
+  "S0559": {
+   "DevOps": 0.5,
+   "Backend": 0.2,
+   "Data": 0.1
+  },
+  "S0562": {
+   "Fullstack": 0.417,
+   "Backend": 0.25
+  },
+  "S0568": {
+   "Backend": 0.588,
+   "AI/ML": 0.235
+  },
+  "S0575": {
+   "Data": 0.625,
+   "AI/ML": 0.125,
+   "DevOps": 0.125
+  },
+  "S0602": {
+   "Fullstack": 0.427,
+   "Backend": 0.26,
+   "Frontend": 0.219
+  },
+  "S0611": {
+   "DevOps": 0.429,
+   "Security": 0.286,
+   "QA": 0.143
+  },
+  "S0612": {
+   "Business": 0.29,
+   "Data": 0.14,
+   "DevOps": 0.121
+  },
+  "S0614": {
+   "AI/ML": 0.8
+  },
+  "S0620": {
+   "DevOps": 0.75
+  },
+  "S0623": {
+   "Data": 0.75
+  },
+  "S0631": {
+   "Security": 0.4,
+   "IT Support": 0.2,
+   "DevOps": 0.2
+  },
+  "S0633": {
+   "Backend": 0.5,
+   "Fullstack": 0.167,
+   "IT Support": 0.167
+  },
+  "S0635": {
+   "Backend": 0.5,
+   "Design": 0.25
+  },
+  "S0636": {
+   "DevOps": 0.5,
+   "Security": 0.25
+  },
+  "S0642": {
+   "Security": 0.286,
+   "DevOps": 0.286,
+   "AI/ML": 0.143,
+   "Business": 0.143
+  },
+  "S0644": {
+   "Backend": 0.667,
+   "DevOps": 0.167
+  },
+  "S0650": {
+   "DevOps": 0.778,
+   "Backend": 0.111
+  },
+  "S0658": {
+   "Backend": 0.36,
+   "QA": 0.32,
+   "Fullstack": 0.16
+  },
+  "S0675": {
+   "Security": 0.5,
+   "IT Support": 0.167,
+   "Backend": 0.167
+  },
+  "S0677": {
+   "DevOps": 0.4,
+   "Business": 0.2,
+   "Data": 0.2
+  },
+  "S0680": {
+   "Backend": 0.576,
+   "Fullstack": 0.174
+  },
+  "S0682": {
+   "Fullstack": 0.371,
+   "Backend": 0.34,
+   "Frontend": 0.186
+  },
+  "S0683": {
+   "DevOps": 0.519,
+   "Backend": 0.296,
+   "Fullstack": 0.111
+  },
+  "S0687": {
+   "QA": 0.625,
+   "Fullstack": 0.125,
+   "Data": 0.125
+  },
+  "S0692": {
+   "Backend": 0.5,
+   "Fullstack": 0.25
+  },
+  "S0697": {
+   "Backend": 0.6,
+   "Data": 0.183,
+   "Fullstack": 0.133
+  },
+  "S0708": {
+   "Fullstack": 0.444,
+   "Mobile": 0.333,
+   "Backend": 0.111
+  },
+  "S0710": {
+   "Backend": 0.471,
+   "DevOps": 0.257,
+   "Fullstack": 0.114
+  },
+  "S0714": {
+   "AI/ML": 0.6,
+   "Backend": 0.1,
+   "Frontend": 0.1,
+   "Data": 0.1
+  },
+  "S0717": {
+   "Backend": 0.556,
+   "AI/ML": 0.222,
+   "Fullstack": 0.111
+  },
+  "S0725": {
+   "DevOps": 0.5,
+   "IT Support": 0.25
+  },
+  "S0726": {
+   "Frontend": 0.25,
+   "Data": 0.25,
+   "Fullstack": 0.25
+  },
+  "S0741": {
+   "DevOps": 0.4,
+   "Backend": 0.233,
+   "Fullstack": 0.15
+  },
+  "S0742": {
+   "DevOps": 0.25,
+   "Backend": 0.25,
+   "Data": 0.25
+  },
+  "S0745": {
+   "AI/ML": 0.8
+  },
+  "S0746": {
+   "AI/ML": 0.571,
+   "Data": 0.143,
+   "Business": 0.143
+  },
+  "S0747": {
+   "DevOps": 0.75
+  },
+  "S0748": {
+   "DevOps": 0.571,
+   "Backend": 0.286
+  },
+  "S0759": {
+   "DevOps": 0.25,
+   "Fullstack": 0.25,
+   "Backend": 0.25
+  },
+  "S0762": {
+   "Data": 0.571,
+   "AI/ML": 0.143,
+   "Business": 0.143
+  },
+  "S0769": {
+   "IT Support": 0.75
+  },
+  "S0776": {
+   "QA": 0.727,
+   "Backend": 0.091,
+   "Business": 0.091
+  },
+  "S0779": {
+   "Backend": 0.5,
+   "DevOps": 0.333
+  },
+  "S0797": {
+   "Backend": 0.677,
+   "Fullstack": 0.129
+  },
+  "S0800": {
+   "Data": 0.593,
+   "Business": 0.222,
+   "AI/ML": 0.111
+  },
+  "S0809": {
+   "AI/ML": 0.769
+  },
+  "S0821": {
+   "Backend": 0.581,
+   "Fullstack": 0.194,
+   "DevOps": 0.113
+  },
+  "S0824": {
+   "DevOps": 0.281,
+   "Backend": 0.211,
+   "Data": 0.193,
+   "Fullstack": 0.105
+  },
+  "S0838": {
+   "Backend": 0.491,
+   "Fullstack": 0.245
+  },
+  "S0847": {
+   "AI/ML": 0.6,
+   "Data": 0.2
+  },
+  "S0862": {
+   "DevOps": 0.471,
+   "IT Support": 0.235,
+   "Business": 0.118
+  },
+  "S0864": {
+   "IT Support": 0.25,
+   "DevOps": 0.25,
+   "Security": 0.125,
+   "Business": 0.125,
+   "Fullstack": 0.125
+  },
+  "S0868": {
+   "Fullstack": 0.414,
+   "Frontend": 0.276,
+   "Backend": 0.276
+  },
+  "S0870": {
+   "QA": 0.2,
+   "Fullstack": 0.2,
+   "Backend": 0.2,
+   "Embedded": 0.2
+  },
+  "S0871": {
+   "DevOps": 0.429,
+   "Backend": 0.286,
+   "Fullstack": 0.143
+  },
+  "S0875": {
+   "Fullstack": 0.5,
+   "Security": 0.25
+  },
+  "S0878": {
+   "Fullstack": 0.481,
+   "Backend": 0.364
+  },
+  "S0887": {
+   "Backend": 0.412,
+   "Fullstack": 0.353
+  },
+  "S0892": {
+   "Backend": 0.286,
+   "Data": 0.214,
+   "DevOps": 0.214,
+   "Fullstack": 0.214
+  },
+  "S0903": {
+   "Backend": 0.524,
+   "Fullstack": 0.143,
+   "Data": 0.095,
+   "Mobile": 0.095
+  },
+  "S0909": {
+   "Fullstack": 0.545,
+   "AI/ML": 0.273,
+   "Business": 0.091
+  },
+  "S0925": {
+   "IT Support": 0.333,
+   "Security": 0.19,
+   "DevOps": 0.19,
+   "Data": 0.095,
+   "Business": 0.095
+  },
+  "S0929": {
+   "Backend": 0.521,
+   "Data": 0.151,
+   "Business": 0.11
+  },
+  "S0930": {
+   "Data": 0.438,
+   "Backend": 0.25,
+   "DevOps": 0.188
+  },
+  "S0939": {
+   "Security": 0.375,
+   "Fullstack": 0.25,
+   "Backend": 0.25
+  },
+  "S0942": {
+   "Security": 0.6,
+   "Backend": 0.2
+  },
+  "S0954": {
+   "Data": 0.5,
+   "AI/ML": 0.333
+  },
+  "S0962": {
+   "DevOps": 0.5,
+   "Security": 0.167,
+   "Business": 0.167
+  },
+  "S0963": {
+   "Business": 0.222,
+   "Fullstack": 0.222,
+   "QA": 0.111,
+   "Other": 0.111,
+   "Data": 0.111,
+   "Backend": 0.111
+  },
+  "S0971": {
+   "QA": 0.833
+  },
+  "S0974": {
+   "Security": 0.5,
+   "IT Support": 0.25
+  },
+  "S0975": {
+   "Fullstack": 0.457,
+   "Backend": 0.343
+  },
+  "S0984": {
+   "QA": 0.5,
+   "Business": 0.2,
+   "Fullstack": 0.1,
+   "DevOps": 0.1
+  },
+  "S0995": {
+   "Backend": 0.424,
+   "Fullstack": 0.314,
+   "Data": 0.119
+  },
+  "S0996": {
+   "QA": 0.571,
+   "Business": 0.19,
+   "Mobile": 0.095
+  },
+  "S0999": {
+   "DevOps": 0.556,
+   "Security": 0.333
+  },
+  "S1013": {
+   "DevOps": 0.611,
+   "Backend": 0.167,
+   "Data": 0.111
+  },
+  "S1014": {
+   "AI/ML": 0.5,
+   "Fullstack": 0.25,
+   "Backend": 0.167
+  },
+  "S1018": {
+   "Business": 0.35,
+   "Design": 0.3,
+   "AI/ML": 0.15
+  },
+  "S1029": {
+   "Data": 0.263,
+   "Backend": 0.257,
+   "AI/ML": 0.164
+  },
+  "S1030": {
+   "AI/ML": 0.75,
+   "Data": 0.15
+  },
+  "S1041": {
+   "Backend": 0.72,
+   "Fullstack": 0.16
+  },
+  "S1044": {
+   "AI/ML": 0.5,
+   "Fullstack": 0.25
+  },
+  "S1052": {
+   "Fullstack": 0.477,
+   "Backend": 0.266,
+   "Frontend": 0.183
+  },
+  "S1053": {
+   "Fullstack": 0.333,
+   "Mobile": 0.333,
+   "Frontend": 0.125
+  },
+  "S1061": {
+   "Backend": 0.286,
+   "Mobile": 0.143,
+   "AI/ML": 0.143,
+   "Game": 0.143,
+   "Fullstack": 0.143
+  },
+  "S1066": {
+   "Backend": 0.582,
+   "Fullstack": 0.313
+  },
+  "S1071": {
+   "QA": 0.889
+  },
+  "S1072": {
+   "AI/ML": 0.75,
+   "Backend": 0.125
+  },
+  "S1080": {
+   "Business": 0.298,
+   "Backend": 0.274,
+   "QA": 0.155,
+   "Fullstack": 0.107
+  },
+  "S1083": {
+   "Design": 0.286,
+   "Fullstack": 0.286,
+   "Backend": 0.143,
+   "Frontend": 0.143
+  },
+  "S1085": {
+   "Backend": 0.5,
+   "Fullstack": 0.25
+  },
+  "S1087": {
+   "Backend": 0.489,
+   "Fullstack": 0.27
+  },
+  "S1094": {
+   "DevOps": 0.571,
+   "Security": 0.143,
+   "Backend": 0.143
+  },
+  "S1102": {
+   "AI/ML": 0.571,
+   "Backend": 0.143,
+   "Data": 0.143
+  },
+  "S1108": {
+   "Business": 0.286,
+   "DevOps": 0.286,
+   "Backend": 0.143,
+   "QA": 0.143
+  },
+  "S1112": {
+   "IT Support": 0.484,
+   "DevOps": 0.419
+  },
+  "S1114": {
+   "DevOps": 0.417,
+   "Fullstack": 0.25,
+   "Business": 0.167
+  },
+  "S1115": {
+   "Backend": 0.5,
+   "Fullstack": 0.25
+  },
+  "S1118": {
+   "Backend": 0.545,
+   "Fullstack": 0.182,
+   "Security": 0.091,
+   "QA": 0.091
+  },
+  "S1125": {
+   "Business": 0.429,
+   "Backend": 0.286,
+   "QA": 0.143
+  },
+  "S1132": {
+   "Business": 0.55,
+   "Backend": 0.2,
+   "IT Support": 0.1
+  },
+  "S1133": {
+   "Frontend": 0.5,
+   "Fullstack": 0.25,
+   "Backend": 0.125
+  },
+  "S1136": {
+   "Data": 0.778,
+   "Fullstack": 0.111
+  },
+  "S1137": {
+   "Backend": 0.449,
+   "Fullstack": 0.204,
+   "Data": 0.102,
+   "DevOps": 0.102
+  },
+  "S1138": {
+   "DevOps": 0.5,
+   "Backend": 0.167,
+   "Fullstack": 0.167
+  },
+  "S1143": {
+   "Business": 0.467,
+   "Backend": 0.167,
+   "QA": 0.167,
+   "Fullstack": 0.133
+  },
+  "S1149": {
+   "AI/ML": 0.375,
+   "Backend": 0.25,
+   "Security": 0.25
+  },
+  "S1153": {
+   "QA": 0.778,
+   "Business": 0.111
+  },
+  "S1194": {
+   "Design": 0.8
+  },
+  "S1203": {
+   "Data": 0.75,
+   "AI/ML": 0.125
+  },
+  "S1206": {
+   "Backend": 0.545,
+   "Fullstack": 0.273,
+   "Mobile": 0.091
+  },
+  "S1208": {
+   "QA": 0.6,
+   "Business": 0.2
+  },
+  "S1215": {
+   "Backend": 0.6,
+   "Mobile": 0.2
+  },
+  "S1216": {
+   "Backend": 0.455,
+   "Fullstack": 0.182,
+   "Business": 0.121
+  },
+  "S1224": {
+   "Data": 0.8,
+   "AI/ML": 0.15
+  },
+  "S1232": {
+   "DevOps": 0.4,
+   "Data": 0.2,
+   "Security": 0.2
+  },
+  "S1236": {
+   "Backend": 0.308,
+   "Data": 0.247,
+   "Fullstack": 0.159,
+   "Business": 0.11
+  },
+  "S1237": {
+   "Backend": 0.562,
+   "Data": 0.188,
+   "Fullstack": 0.125
+  },
+  "S1240": {
+   "Backend": 0.443,
+   "Fullstack": 0.228,
+   "Data": 0.114
+  },
+  "S1244": {
+   "DevOps": 0.385,
+   "Security": 0.308
+  },
+  "S1246": {
+   "Fullstack": 0.375,
+   "DevOps": 0.25,
+   "IT Support": 0.125,
+   "Backend": 0.125
+  },
+  "S1248": {
+   "Business": 0.571,
+   "Backend": 0.143,
+   "Data": 0.107
+  },
+  "S1257": {
+   "Data": 0.652,
+   "QA": 0.13
+  },
+  "S1265": {
+   "Data": 0.5,
+   "Backend": 0.333
+  },
+  "S1276": {
+   "AI/ML": 0.833
+  },
+  "S1283": {
+   "DevOps": 0.56,
+   "IT Support": 0.36
+  },
+  "S1288": {
+   "Data": 0.667,
+   "Business": 0.2
+  },
+  "S1294": {
+   "Fullstack": 0.455,
+   "Frontend": 0.273,
+   "Backend": 0.182
+  },
+  "S1299": {
+   "DevOps": 0.556,
+   "Security": 0.167,
+   "IT Support": 0.111
+  },
+  "S1305": {
+   "AI/ML": 0.737,
+   "Data": 0.158
+  },
+  "S1306": {
+   "DevOps": 0.625,
+   "Fullstack": 0.188,
+   "Data": 0.125
+  },
+  "S1307": {
+   "QA": 0.625,
+   "Business": 0.232
+  },
+  "S1309": {
+   "QA": 0.857
+  },
+  "S1311": {
+   "QA": 0.388,
+   "Backend": 0.235,
+   "Fullstack": 0.106,
+   "Business": 0.106
+  },
+  "S1325": {
+   "Backend": 0.625,
+   "QA": 0.125,
+   "AI/ML": 0.125
+  },
+  "S1341": {
+   "Business": 0.25,
+   "QA": 0.25,
+   "Data": 0.25
+  },
+  "S1348": {
+   "Business": 0.286,
+   "Frontend": 0.143,
+   "Fullstack": 0.143,
+   "Design": 0.143,
+   "QA": 0.143
+  },
+  "S1350": {
+   "DevOps": 0.25,
+   "IT Support": 0.205,
+   "Backend": 0.205
+  },
+  "S1354": {
+   "Fullstack": 0.422,
+   "Backend": 0.297,
+   "Frontend": 0.156
+  },
+  "S1356": {
+   "Business": 0.5,
+   "QA": 0.25,
+   "Design": 0.125
+  },
+  "S1358": {
+   "Business": 0.833
+  },
+  "S1359": {
+   "Backend": 0.6,
+   "AI/ML": 0.133,
+   "Fullstack": 0.111
+  },
+  "S1360": {
+   "Game": 0.364,
+   "Data": 0.273,
+   "Backend": 0.091,
+   "Fullstack": 0.091,
+   "Business": 0.091
+  },
+  "S1370": {
+   "Business": 0.788
+  },
+  "S1374": {
+   "DevOps": 0.333,
+   "Fullstack": 0.333,
+   "Data": 0.167
+  },
+  "S1376": {
+   "AI/ML": 0.429,
+   "Data": 0.143,
+   "Fullstack": 0.143,
+   "Backend": 0.143
+  },
+  "S1378": {
+   "Fullstack": 0.4,
+   "Backend": 0.2,
+   "AI/ML": 0.2
+  },
+  "S1382": {
+   "Backend": 0.435,
+   "Fullstack": 0.217
+  },
+  "S1389": {
+   "DevOps": 0.5,
+   "QA": 0.25
+  },
+  "S1397": {
+   "Frontend": 0.4,
+   "Backend": 0.2,
+   "Fullstack": 0.2
+  },
+  "S1407": {
+   "DevOps": 0.81,
+   "Business": 0.095
+  },
+  "S1408": {
+   "DevOps": 0.4,
+   "Security": 0.2,
+   "Fullstack": 0.2
+  },
+  "S1412": {
+   "Fullstack": 0.488,
+   "Backend": 0.256,
+   "Frontend": 0.14
+  },
+  "S1420": {
+   "Business": 0.7,
+   "Backend": 0.1,
+   "QA": 0.1
+  },
+  "S1424": {
+   "Fullstack": 0.314,
+   "Backend": 0.314,
+   "Frontend": 0.171
+  },
+  "S1428": {
+   "Fullstack": 0.8
+  },
+  "S1434": {
+   "Fullstack": 0.333,
+   "Backend": 0.222,
+   "Frontend": 0.111,
+   "Mobile": 0.111,
+   "Embedded": 0.111
+  },
+  "S1443": {
+   "IT Support": 0.517,
+   "Security": 0.138,
+   "DevOps": 0.103
+  },
+  "S1471": {
+   "Fullstack": 0.514,
+   "Backend": 0.405
+  },
+  "S1474": {
+   "DevOps": 0.571,
+   "Security": 0.214
+  },
+  "S1475": {
+   "Data": 0.429,
+   "Business": 0.143
+  },
+  "S1477": {
+   "Design": 0.857
+  },
+  "S1478": {
+   "Design": 0.684,
+   "Frontend": 0.263
+  },
+  "S1479": {
+   "Design": 0.75
+  },
+  "S1480": {
+   "Business": 0.308,
+   "Backend": 0.242,
+   "QA": 0.176,
+   "Fullstack": 0.11
+  },
+  "S1482": {
+   "Mobile": 0.4,
+   "Fullstack": 0.2,
+   "Backend": 0.2
+  },
+  "S1483": {
+   "Fullstack": 0.75,
+   "Backend": 0.125
+  },
+  "S1484": {
+   "Frontend": 0.6,
+   "Backend": 0.2
+  },
+  "S1485": {
+   "Data": 0.857
+  },
+  "S1491": {
+   "Backend": 0.667,
+   "Fullstack": 0.267
+  },
+  "S1492": {
+   "Backend": 0.455,
+   "Fullstack": 0.273,
+   "Game": 0.091,
+   "Business": 0.091
+  },
+  "S1493": {
+   "Data": 0.224,
+   "QA": 0.143,
+   "Business": 0.122,
+   "IT Support": 0.122,
+   "Backend": 0.102
+  },
+  "S1507": {
+   "Backend": 0.4,
+   "Fullstack": 0.2,
+   "AI/ML": 0.2
+  },
+  "S1509": {
+   "Mobile": 0.833
+  },
+  "S1510": {
+   "Backend": 0.571,
+   "Fullstack": 0.214
+  },
+  "S1513": {
+   "Fullstack": 0.6,
+   "Frontend": 0.2
+  },
+  "S1514": {
+   "Business": 0.766,
+   "Backend": 0.106
+  },
+  "S1515": {
+   "Backend": 0.4,
+   "Embedded": 0.4
+  },
+  "S1524": {
+   "Business": 0.385,
+   "Backend": 0.231,
+   "DevOps": 0.154
+  },
+  "S1528": {
+   "Backend": 0.462,
+   "Fullstack": 0.346
+  },
+  "S1529": {
+   "Data": 0.4,
+   "Backend": 0.4
+  },
+  "S1534": {
+   "Backend": 0.556,
+   "Fullstack": 0.222
+  },
+  "S1535": {
+   "Backend": 0.667,
+   "Fullstack": 0.167
+  },
+  "S1537": {
+   "AI/ML": 0.8,
+   "Backend": 0.1
+  },
+  "S1538": {
+   "Business": 0.688
+  },
+  "S1542": {
+   "Backend": 0.269,
+   "Fullstack": 0.173,
+   "Data": 0.135,
+   "Business": 0.125
+  },
+  "S1547": {
+   "Mobile": 0.75
+  },
+  "S1548": {
+   "Data": 0.594,
+   "Business": 0.219
+  },
+  "S1549": {
+   "Backend": 0.45,
+   "Fullstack": 0.25,
+   "Data": 0.15
+  },
+  "S1550": {
+   "Data": 0.714,
+   "AI/ML": 0.143
+  },
+  "S1551": {
+   "Data": 0.8
+  },
+  "S1552": {
+   "Design": 0.5,
+   "Frontend": 0.2,
+   "Backend": 0.2
+  },
+  "S1553": {
+   "Backend": 0.52,
+   "AI/ML": 0.2,
+   "Fullstack": 0.2
+  },
+  "S1560": {
+   "Embedded": 0.4,
+   "QA": 0.2,
+   "Backend": 0.2
+  },
+  "S1561": {
+   "Backend": 0.277,
+   "Fullstack": 0.174,
+   "Business": 0.138
+  },
+  "S1562": {
+   "Backend": 0.714,
+   "Fullstack": 0.19
+  },
+  "S1564": {
+   "Backend": 0.75
+  },
+  "S1568": {
+   "Fullstack": 0.5,
+   "Backend": 0.3,
+   "Frontend": 0.1
+  },
+  "S1569": {
+   "Backend": 0.333,
+   "AI/ML": 0.238,
+   "Fullstack": 0.19,
+   "Frontend": 0.095
+  },
+  "S1573": {
+   "Embedded": 0.4,
+   "IT Support": 0.2,
+   "DevOps": 0.2
+  },
+  "S1575": {
+   "Backend": 0.526,
+   "AI/ML": 0.263
+  },
+  "S1576": {
+   "DevOps": 0.538,
+   "IT Support": 0.154,
+   "Security": 0.154
+  },
+  "S1577": {
+   "Business": 0.25,
+   "Fullstack": 0.25,
+   "AI/ML": 0.25
+  },
+  "S1582": {
+   "AI/ML": 0.467,
+   "Data": 0.2,
+   "Business": 0.133
+  },
+  "S1587": {
+   "Data": 0.167,
+   "AI/ML": 0.167,
+   "Business": 0.167,
+   "QA": 0.167,
+   "DevOps": 0.167
+  },
+  "S1589": {
+   "Backend": 0.5,
+   "Fullstack": 0.167,
+   "Mobile": 0.167
+  },
+  "S1594": {
+   "DevOps": 0.75,
+   "Data": 0.167
+  },
+  "S1595": {
+   "IT Support": 0.395,
+   "Backend": 0.209,
+   "DevOps": 0.14,
+   "Business": 0.116
+  },
+  "S1596": {
+   "Backend": 0.895
+  },
+  "S1597": {
+   "Data": 0.5,
+   "Mobile": 0.25
+  },
+  "S1602": {
+   "Data": 0.25,
+   "Business": 0.25,
+   "AI/ML": 0.25,
+   "Backend": 0.125
+  },
+  "S1606": {
+   "Mobile": 0.333,
+   "Fullstack": 0.286,
+   "QA": 0.095,
+   "Backend": 0.095
+  },
+  "S1607": {
+   "QA": 0.571,
+   "Backend": 0.286
+  },
+  "S1608": {
+   "DevOps": 0.5,
+   "IT Support": 0.25
+  },
+  "S1610": {
+   "Backend": 0.371,
+   "QA": 0.229,
+   "Business": 0.2
+  },
+  "S1612": {
+   "Business": 0.4,
+   "QA": 0.222,
+   "Backend": 0.111
+  },
+  "S1613": {
+   "QA": 0.4,
+   "Business": 0.2,
+   "Game": 0.2
+  },
+  "S1614": {
+   "Backend": 0.727,
+   "Fullstack": 0.091,
+   "Frontend": 0.091
+  },
+  "S1615": {
+   "Fullstack": 0.52,
+   "Backend": 0.36
+  },
+  "S1621": {
+   "Frontend": 0.167,
+   "Game": 0.167,
+   "IT Support": 0.167,
+   "DevOps": 0.167,
+   "Business": 0.167
+  },
+  "S1624": {
+   "AI/ML": 0.714,
+   "Data": 0.143
+  },
+  "S1626": {
+   "AI/ML": 0.6,
+   "Backend": 0.2
+  },
+  "S1627": {
+   "Fullstack": 0.476,
+   "Backend": 0.381
+  },
+  "S1628": {
+   "Business": 0.299,
+   "Data": 0.115,
+   "AI/ML": 0.115,
+   "DevOps": 0.115,
+   "Backend": 0.103
+  },
+  "S1630": {
+   "Backend": 0.857
+  },
+  "S1633": {
+   "AI/ML": 0.245,
+   "Backend": 0.206,
+   "Fullstack": 0.176,
+   "Data": 0.167
+  },
+  "S1634": {
+   "Backend": 0.5,
+   "Fullstack": 0.167,
+   "QA": 0.167
+  },
+  "S1635": {
+   "Frontend": 0.667,
+   "Backend": 0.167
+  },
+  "S1636": {
+   "Backend": 0.4,
+   "Fullstack": 0.2,
+   "DevOps": 0.2
+  },
+  "S1639": {
+   "Backend": 0.353,
+   "Data": 0.137,
+   "Fullstack": 0.118,
+   "Business": 0.098
+  },
+  "S1643": {
+   "IT Support": 0.333,
+   "DevOps": 0.278,
+   "Business": 0.111,
+   "Fullstack": 0.111
+  },
+  "S1644": {
+   "Business": 0.5,
+   "IT Support": 0.333
+  },
+  "S1645": {
+   "Business": 0.333,
+   "Data": 0.333,
+   "QA": 0.125
+  },
+  "S1646": {
+   "Business": 0.8
+  },
+  "S1647": {
+   "AI/ML": 0.75,
+   "Data": 0.125
+  },
+  "S1655": {
+   "Backend": 0.818,
+   "Embedded": 0.091
+  },
+  "S1658": {
+   "Business": 0.526,
+   "Other": 0.211,
+   "Backend": 0.105
+  },
+  "S1659": {
+   "Fullstack": 0.652,
+   "Backend": 0.261
+  },
+  "S1660": {
+   "IT Support": 0.462,
+   "DevOps": 0.231,
+   "Business": 0.154
+  },
+  "S1664": {
+   "Backend": 0.472,
+   "Data": 0.189,
+   "Fullstack": 0.189
+  },
+  "S1665": {
+   "Business": 0.5,
+   "Design": 0.25
+  },
+  "S1666": {
+   "AI/ML": 0.5,
+   "Data": 0.25
+  },
+  "S1669": {
+   "Business": 0.4,
+   "Backend": 0.267,
+   "Data": 0.133
+  },
+  "S1670": {
+   "AI/ML": 0.857
+  },
+  "S1671": {
+   "AI/ML": 0.5,
+   "Backend": 0.25
+  },
+  "S1678": {
+   "Security": 0.714,
+   "Business": 0.143
+  },
+  "S1684": {
+   "Backend": 0.667,
+   "Fullstack": 0.111,
+   "Frontend": 0.111
+  },
+  "S1685": {
+   "AI/ML": 0.4,
+   "Embedded": 0.2,
+   "Security": 0.2
+  },
+  "S1687": {
+   "Business": 0.75
+  },
+  "S1691": {
+   "Data": 0.833
+  },
+  "S1693": {
+   "Business": 0.6
+  },
+  "S1694": {
+   "Business": 0.571,
+   "AI/ML": 0.095,
+   "DevOps": 0.095
+  },
+  "S1697": {
+   "Backend": 0.309,
+   "Business": 0.16,
+   "Fullstack": 0.138,
+   "Data": 0.128
+  },
+  "S1698": {
+   "Business": 0.857
+  },
+  "S1699": {
+   "Business": 0.909
+  },
+  "S1700": {
+   "Business": 0.833
+  },
+  "S1701": {
+   "Business": 0.53,
+   "Backend": 0.106,
+   "QA": 0.106
+  },
+  "S1702": {
+   "Data": 0.818,
+   "AI/ML": 0.091
+  },
+  "S1708": {
+   "QA": 0.5,
+   "Backend": 0.25
+  },
+  "S1709": {
+   "Frontend": 0.467,
+   "Backend": 0.267,
+   "Mobile": 0.2
+  },
+  "S1711": {
+   "Business": 0.667,
+   "QA": 0.111,
+   "DevOps": 0.111
+  },
+  "S1714": {
+   "Business": 0.571,
+   "Data": 0.214
+  },
+  "S1717": {
+   "Fullstack": 0.5,
+   "QA": 0.167,
+   "Backend": 0.167
+  },
+  "S1720": {
+   "Business": 0.6,
+   "Backend": 0.2
+  },
+  "S1721": {
+   "AI/ML": 0.556,
+   "Data": 0.333
+  },
+  "S1724": {
+   "Backend": 0.205,
+   "Data": 0.154,
+   "Fullstack": 0.154,
+   "DevOps": 0.103
+  },
+  "S1729": {
+   "Data": 0.455,
+   "Backend": 0.182,
+   "QA": 0.091,
+   "Frontend": 0.091,
+   "AI/ML": 0.091
+  },
+  "S1730": {
+   "Backend": 0.429,
+   "Business": 0.143,
+   "Game": 0.143,
+   "Fullstack": 0.143
+  },
+  "S1735": {
+   "Backend": 0.875
+  },
+  "S1736": {
+   "Backend": 0.6,
+   "Security": 0.2
+  },
+  "S1740": {
+   "Backend": 0.742,
+   "Fullstack": 0.182
+  },
+  "S1742": {
+   "Backend": 0.6,
+   "Fullstack": 0.3
+  },
+  "S1743": {
+   "Backend": 0.583,
+   "Fullstack": 0.333
+  },
+  "S1744": {
+   "Backend": 0.75,
+   "Fullstack": 0.125
+  },
+  "S1745": {
+   "Backend": 0.714,
+   "Fullstack": 0.143
+  },
+  "S1749": {
+   "Business": 0.556,
+   "Data": 0.222,
+   "AI/ML": 0.111
+  },
+  "S1751": {
+   "Backend": 0.636,
+   "Fullstack": 0.091,
+   "Security": 0.091,
+   "Frontend": 0.091
+  },
+  "S1755": {
+   "Mobile": 0.5,
+   "IT Support": 0.167,
+   "Fullstack": 0.167
+  },
+  "S1758": {
+   "Backend": 0.317,
+   "Business": 0.2,
+   "Fullstack": 0.133,
+   "AI/ML": 0.1,
+   "Data": 0.1
+  },
+  "S1761": {
+   "Backend": 0.29,
+   "Business": 0.131,
+   "Data": 0.121,
+   "Fullstack": 0.103
+  },
+  "S1766": {
+   "Business": 0.333,
+   "Design": 0.167,
+   "Security": 0.167
+  },
+  "S1768": {
+   "Data": 0.2,
+   "Backend": 0.16,
+   "AI/ML": 0.16,
+   "QA": 0.16,
+   "Business": 0.12
+  },
+  "S1771": {
+   "Fullstack": 0.5,
+   "Backend": 0.25
+  },
+  "S1772": {
+   "Design": 0.8
+  },
+  "S1774": {
+   "Design": 0.438,
+   "Fullstack": 0.25,
+   "QA": 0.125
+  },
+  "S1777": {
+   "Business": 0.682,
+   "AI/ML": 0.136
+  },
+  "S1778": {
+   "Design": 0.857
+  },
+  "S1779": {
+   "Backend": 0.4,
+   "Data": 0.2,
+   "Security": 0.2
+  },
+  "S1781": {
+   "AI/ML": 0.75
+  },
+  "S1784": {
+   "Backend": 0.571,
+   "Business": 0.143,
+   "Fullstack": 0.143
+  },
+  "S1786": {
+   "DevOps": 0.6,
+   "IT Support": 0.133
+  },
+  "S1787": {
+   "Backend": 0.4,
+   "Fullstack": 0.333,
+   "QA": 0.133
+  },
+  "S1788": {
+   "Business": 0.542,
+   "Design": 0.333
+  },
+  "S1789": {
+   "Fullstack": 0.667,
+   "Backend": 0.167
+  },
+  "S1790": {
+   "Fullstack": 0.444,
+   "Backend": 0.222,
+   "Frontend": 0.167,
+   "Other": 0.111
+  },
+  "S1791": {
+   "Backend": 0.207,
+   "Business": 0.138,
+   "IT Support": 0.138,
+   "DevOps": 0.103,
+   "Design": 0.103,
+   "Fullstack": 0.103
+  },
+  "S1792": {
+   "Backend": 0.857
+  },
+  "S1793": {
+   "Mobile": 0.25,
+   "QA": 0.25,
+   "Backend": 0.25
+  },
+  "S1803": {
+   "Backend": 0.333,
+   "Frontend": 0.333,
+   "Fullstack": 0.111,
+   "Mobile": 0.111
+  }
+ },
+ "built_from": {
+  "cv_items_dev": 665,
+  "jds": 552
+ }
+}

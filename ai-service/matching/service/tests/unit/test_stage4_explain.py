@@ -51,7 +51,7 @@ def kafka(matcher):
                                 offsets(prepare_text(texts[key], settings.bertscore, matcher).text, tokens))
                 for key, tokens in by_id.items()}
 
-    job = Experience(2, "job", Period(None, None, False), title_raw="Chuyên viên kiểm thử")
+    job = Experience(2, "job", Period(None, None, False), title_raw="Chuyên viên kiểm thử", role_group="QA")
     return dict(criteria=criteria, statuses=statuses, spans=spans, scores=scores, settings=settings, matcher=matcher,
                 jobs=dict.fromkeys(spans, job), relevance={2: 0.25},
                 jd_tokens=blocks({c.criterion_id: c.text_raw for c in criteria}, data["jd_tokens"]),
@@ -97,8 +97,9 @@ def test_candidate_sections_have_no_scores(kafka):
     for key, cid in (("met", "R01"), ("missing", "R03"), ("uncovered", "R02")):
         assert [r["criterion_id"] for r in sections[key]] == [cid]
     assert "needs_clearer_role" not in sections
-    assert [r["criterion_id"] for r in sections["other_role"]] == ["R01", "R02"]
-    assert "Bằng chứng nằm ở công việc khác nghề" in out["text"]
+    assert [r["criterion_id"] for r in sections["other_role"]] == ["R01"]
+    assert "Phần việc khớp với tin nhưng nằm ở công việc khác nghề" in out["text"]
+    assert "[E" not in out["text"] and "[R" not in out["text"]          # không lộ mã nội bộ cho ứng viên
     assert sections["off_topic"] == [{"span_id": "E2-b5", "quote": "Biên tập ấn phẩm nội bộ"}]
     assert "hành động" not in out["text"]
     assert "điểm" not in out["text"].lower()
@@ -108,6 +109,9 @@ def test_candidate_sections_have_no_scores(kafka):
         assert f'"{key}":' not in serialized
     assert out == json.loads((FIXTURES / "candidate.example.json").read_text(encoding="utf-8"))
 
+    kafka["jobs"] = {k: replace(j, role_group=None) for k, j in kafka["jobs"].items()}
+    assert build_candidate_analysis(**kafka)["sections"]["other_role"] == []       # chưa rõ nghề khác với khác nghề
+    kafka["jobs"] = {k: replace(j, role_group="QA") for k, j in kafka["jobs"].items()}
     kafka["relevance"][2] = 0.5
     assert build_candidate_analysis(**kafka)["sections"]["other_role"] == []
     kafka["scores"].P[2, 2] = kafka["settings"].rerank.bertscore.thresholds.tau_lo
@@ -147,9 +151,12 @@ def test_degraded_analysis_keeps_hard_criteria(kafka):
     assert [r["criterion_id"] for r in hr["criteria"]] == ["XS01"]
     assert "2 tháng / 4 tháng yêu cầu" in hr["text"]
     assert "Điểm bị giới hạn" in hr["text"]
-    candidate = build_candidate_analysis(**kafka, degraded=True)
+    candidate = build_candidate_analysis(**kafka, degraded=True, cap_applied=True)
     assert [r["criterion_id"] for r in candidate["criteria"]] == ["XS01"]
-    assert candidate["criteria"][0]["value"] == {}
+    assert candidate["criteria"][0]["value"] == {"months": 2, "threshold": 4}
+    assert "Vì sao hồ sơ bị xếp sau" in candidate["text"]
+    assert "CV thể hiện khoảng 2 tháng, tin cần 4 tháng" in candidate["text"]
+    assert "điểm" not in candidate["text"].lower()
     assert candidate["sections"]["off_topic"] == []
 
 
@@ -173,7 +180,7 @@ def test_explain_checks_and_quoting(kafka, builder, monkeypatch):
     # This edited quote has no matching stored JD token offsets.
     del kafka["jd_tokens"][c.criterion_id]
     out = builder(**kafka)
-    assert '&lt;script&gt;{{ inject }}&lt;/script&gt;' in out["text"]
+    assert '<script>{{ inject }}</script>' in out["text"]     # chữ thuần: nơi hiển thị tự escape
     assert '"\nNội dung' not in out["text"]
 
     import cvmatch.stage4_explain.build_explanation as common
@@ -246,4 +253,14 @@ def test_explain_from_run_recovers_alignment_and_caches(fresh_db_url, kb_mini, m
         assert explain_from_run(db, run.run_id, cv.cv_id, settings=settings, matcher=matcher) == out
         saved = db.execute("SELECT explanation_json FROM rerank_result WHERE run_id = %s",
                            (run.run_id,)).fetchone()["explanation_json"]
-        assert saved == {"legacy": "preserved", "explain-2.5": out}
+        assert saved == {"legacy": "preserved", "explain-2.6": out}
+
+
+@pytest.mark.parametrize("builder", [build_hr_explanation, build_candidate_analysis])
+def test_quotes_inside_cv_text_do_not_break_the_checks(kafka, builder):
+    """CV thật có câu: using "google Firebase cloud messaging". Dấu ngoặc trong CV không được làm vỡ phần trích."""
+    raw = 'Trực và xử lý sự cố, using "google Firebase cloud messaging" on Kafka production'
+    kafka["spans"]["E2-b3"] = replace(kafka["spans"]["E2-b3"], text_raw=raw)
+    kafka["statuses"]["R01"].evidence[0]["quote"] = raw
+    del kafka["cv_tokens"]["E2-b3"]
+    assert "using 'google Firebase cloud messaging' on Kafka" in builder(**kafka)["text"]

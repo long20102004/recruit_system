@@ -194,6 +194,20 @@ class RoleEmbeddingFallback(_StrictModel):
     centroids: str | None = None      # file tâm nhóm trong config/models/; None = tắt
     min_cos: float = 0.6              # giống ít hơn mức này thì không đoán
     second_margin: float = 0.02       # nhóm thứ hai sát nhóm thứ nhất trong khoảng này -> nhận cả hai nhóm
+    min_margin: float = 0.0           # CV: nhóm thứ nhất phải hơn nhóm thứ hai ít nhất ngần này, không thì để "chưa rõ"
+
+
+class RoleClassifierSettings(_StrictModel):
+    """Xếp nhóm nghề (shared/knowledge_base/role_classifier.py): bảng chức danh -> chức danh mẫu gần nhất -> kỹ năng."""
+
+    manual_titles_file: str | None = None   # chức danh đặt tay, ghi đè mọi bảng khác (patterns/)
+    titles_file: str | None = None    # bảng chức danh bổ sung + danh sách chức danh chung chung (patterns/)
+    skill_votes: str | None = None    # bảng phiếu kỹ năng -> nhóm nghề trong config/models/
+    knn_k: int = 5                    # số chức danh mẫu gần nhất được bỏ phiếu
+    knn_min_cos: float = 0.75         # mẫu giống ít hơn mức này không được bỏ phiếu
+    knn_min_share: float = 0.6        # nhóm dẫn đầu phải chiếm ít nhất tỉ lệ này tổng phiếu
+    skill_min_votes: float = 2.0      # bước kỹ năng: nhóm dẫn đầu cần ít nhất ngần này phiếu
+    skill_min_share: float = 0.5      # ... và chiếm ít nhất tỉ lệ này
 
 
 class RoleBranchSettings(_StrictModel):
@@ -204,6 +218,7 @@ class RoleBranchSettings(_StrictModel):
     min_group_confidence: float = 0.5
     target_range: RoleTargetRange = RoleTargetRange()
     embed_fallback: RoleEmbeddingFallback = RoleEmbeddingFallback()
+    classifier: RoleClassifierSettings = RoleClassifierSettings()
 
 
 class SkillEvidenceLevels(_StrictModel):

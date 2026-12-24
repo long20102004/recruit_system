@@ -3,7 +3,7 @@
 # Doi tu prep-1.2: CV / JD cu can nap lai (backfill) moi co du lieu C2-C4.
 # prep-2.1 (M12): doc `seniority` cua JD, cap bac ngoai KB (level_aliases), them tu khoa nhom nghe, nhom phu tu
 # tu khoa cua chuc danh JD, JD co `skills` -> nhom ky nang chi tu `skills`, cv_role_fit them raw_months / work_months.
-version: prep-2.2
+version: prep-2.3
 # Phien ban mau ghep van ban tai lieu (A8) va van ban truy van (B3). Doi mau -> tang version.
 doc_template_version: doc-1
 

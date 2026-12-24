@@ -1,8 +1,8 @@
 {
-  "template_version": "explain-2.5",
+  "template_version": "explain-2.6",
   "mode": "template",
   "audience": "candidate",
-  "text": "Đã đáp ứng\n• \"Vận hành pipeline Kafka trên production\" · [E2-b3] \"Trực và xử lý sự cố cụm Kafka phục vụ production cho hệ thống thanh toán\".\n\nCòn thiếu\n• CV của bạn chưa nói tới \"Dẫn dắt diễn tập khôi phục sau thảm họa\".\n\nPhần chưa thấy bằng chứng\n• \"Thiết kế schema dữ liệu cho luồng sự kiện\" · \"Thiết kế schema\".\n\nBằng chứng nằm ở công việc khác nghề\n• \"Vận hành pipeline Kafka trên production\" · [E2-b3] \"Trực và xử lý sự cố cụm Kafka phục vụ production cho hệ thống thanh toán\" · công việc \"Chuyên viên kiểm thử\".\n• \"Thiết kế schema dữ liệu cho luồng sự kiện\" · [E2-b4] \"Kiểm thử dữ liệu cho luồng sự kiện\" · công việc \"Chuyên viên kiểm thử\".\n\nBullet ít liên quan tới vị trí\n• [E2-b5] \"Biên tập ấn phẩm nội bộ\".\n",
+  "text": "CV đã thể hiện\n• \"Vận hành pipeline Kafka trên production\": \"Trực và xử lý sự cố cụm Kafka phục vụ production cho hệ thống thanh toán\".\n\nNên viết rõ hơn trong CV\n• Các phần việc CV mới nói gần tới, nên mô tả cụ thể bạn đã làm gì:\n  - \"Thiết kế schema dữ liệu cho luồng sự kiện\"\n\nCV chưa nhắc tới\n• \"Dẫn dắt diễn tập khôi phục sau thảm họa\".\n\nPhần việc khớp với tin nhưng nằm ở công việc khác nghề\n• \"Vận hành pipeline Kafka trên production\": \"Trực và xử lý sự cố cụm Kafka phục vụ production cho hệ thống thanh toán\" (công việc \"Chuyên viên kiểm thử\").\n\nCâu ít liên quan tới vị trí này, có thể rút gọn\n• \"Biên tập ấn phẩm nội bộ\".\n",
   "sections": {
     "skills": {
       "met": [],
@@ -171,15 +171,13 @@
         "span_id": "E2-b3",
         "quote": "Trực và xử lý sự cố cụm Kafka phục vụ production cho hệ thống thanh toán",
         "job_title": "Chuyên viên kiểm thử"
-      },
-      {
-        "criterion_id": "R02",
-        "text": "Thiết kế schema dữ liệu cho luồng sự kiện",
-        "span_id": "E2-b4",
-        "quote": "Kiểm thử dữ liệu cho luồng sự kiện",
-        "job_title": "Chuyên viên kiểm thử"
       }
-    ]
+    ],
+    "blocked": [],
+    "shown_skills": [],
+    "listed_skills": [],
+    "absent_skills": [],
+    "absent_preferred": []
   },
   "criteria": [
     {

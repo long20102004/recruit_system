@@ -67,7 +67,8 @@ def test_ingest_match_explain(client):
     body = m.json()
     assert len(body["items"]) == 10 and body["n_pool"] == len(cvs)
     assert [it["rank"] for it in body["items"]] == list(range(1, 11))
-    assert all(set(it) == {"cv_id", "rank", "score", "band", "cap_applied", "flags", "features", "skills", "gated"}
+    assert all(set(it) == {"cv_id", "rank", "score", "band", "cap_applied", "flags", "features", "skills", "gated",
+                          "blocked_by"}
                for it in body["items"])
     it0 = body["items"][0]
     assert set(it0["features"]) == set(ALL_FEATURES)

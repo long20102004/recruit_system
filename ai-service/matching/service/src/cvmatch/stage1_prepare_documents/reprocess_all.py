@@ -142,7 +142,7 @@ def reprocess_jds(db_connection: psycopg.Connection, context, encoder: Encoder, 
         try:
             record = build_jd_record(r["raw_json"], context, PgJdVersions(db_connection, keys))
             record.status = r["status"]
-            embed_jd_records([record], encoder, context.settings, context.matcher)
+            embed_jd_records([record], encoder, context.settings, context.matcher, context.roles)
             write_jd(db_connection, record)
             rep.n_done += 1
             rep.embedded_texts += 1 + len(record.responsibilities)

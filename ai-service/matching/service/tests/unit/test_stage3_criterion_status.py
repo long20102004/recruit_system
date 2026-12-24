@@ -38,7 +38,7 @@ def skill(cid, *concepts):
     (CvFacts(skill_evidence=[SkillEvidence("S0001", 0.6000000238, "skills")]), "partial", 0.6, None),
     (CvFacts(experiences=[Experience(0, "job", Period(None, None), bullets=[
         Bullet("E0-b2", has_negation=True, concepts=["S0001"])])]), "not_met", 0.0, "E0-b2"),
-    (CvFacts(skill_evidence=[SkillEvidence("S0002", 0.6, "skills")]), "unknown", 0.0, None),
+    (CvFacts(skill_evidence=[SkillEvidence("S0002", 0.6, "skills")]), "partial", 0.6, None),    # chỉ liệt kê kỹ năng con
     (CvFacts(), "unknown", 0.0, None),
 ])
 def test_skill_evidence(assess, facts, status, level, span):
