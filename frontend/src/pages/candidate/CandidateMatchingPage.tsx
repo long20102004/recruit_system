@@ -11,6 +11,7 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import {
   accountApi,
+  ApiError,
   MAX_PAGE_SIZE,
   cvsApi,
   jobsApi,
@@ -34,39 +35,16 @@ export function CandidateMatchingPage() {
   const { can } = useAuth();
   const [scoreError, setScoreError] = useState<string | null>(null);
 
-  const load = useCallback(async (refresh = false) => {
-    const form = await cvsApi.mine();
-    const analyzed = form.analyzed;
-    setReady(analyzed);
-    if (!analyzed) {
-      setMatches([]);
-      setJobs([]);
-      setScoreError(null);
-      return "empty" as const;
-    }
-    const jobList = (await jobsApi.list({ size: MAX_PAGE_SIZE })).content;
-    setJobs(jobList);
-    let stored: MatchDto[] = [];
-    try {
-      stored = (await matchingApi.mine({ size: MAX_PAGE_SIZE })).content;
-    } catch {
-      stored = [];
-    }
-    setMatches(stored);
-    if (!refresh) {
-      setScoreError(null);
-      return stored.length ? "stored" as const : "listed" as const;
-    }
-    try {
-      setMatches(await matchingApi.refreshMine());
-      setScoreError(null);
-      return "scored" as const;
-    } catch (e) {
-      const message = e instanceof Error ? e.message : "Không chấm được mức phù hợp";
-      setScoreError(stored.length > 0 ? null : message);
-      if (stored.length === 0 && jobList.length === 0) throw e;
-      return stored.length > 0 ? ("stored" as const) : ("listed" as const);
-    }
+  const load = useCallback(async () => {
+    const [form, jobList, stored] = await Promise.all([
+      cvsApi.mine(),
+      jobsApi.list({ size: MAX_PAGE_SIZE }).then((page) => page.content),
+      matchingApi.mine({ size: MAX_PAGE_SIZE }).then((page) => page.content).catch((): MatchDto[] => []),
+    ]);
+    setReady(form.analyzed);
+    setJobs(form.analyzed ? jobList : []);
+    setMatches(form.analyzed ? stored : []);
+    setScoreError(null);
   }, []);
 
   useEffect(() => {
@@ -86,12 +64,26 @@ export function CandidateMatchingPage() {
   async function rematch() {
     setBusy(true);
     try {
-      const result = await load(true);
-      if (result === "scored") toast("Đã cập nhật việc phù hợp theo CV");
-      else if (result === "stored") toast("Giữ điểm đã lưu. Service chấm điểm đang không chạy.");
-      else toast("Đã hiện tin tuyển dụng. Service chấm điểm đang không chạy.");
+      // Tin mới đăng từ lúc mở trang cũng có thể được chấm; không lấy được thì dùng danh sách đang có.
+      const [scored, jobList] = await Promise.all([
+        matchingApi.refreshMine(),
+        jobsApi.list({ size: MAX_PAGE_SIZE }).then((page) => page.content).catch(() => null),
+      ]);
+      if (jobList) setJobs(jobList);
+      setMatches(scored);
+      setScoreError(null);
+      toast("Đã cập nhật việc phù hợp theo CV");
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Không cập nhật được danh sách");
+      if (e instanceof ApiError && e.status === 400) {
+        // CV không còn dùng được (ví dụ vừa xoá ở tab khác): hiện lại đúng trạng thái.
+        toast(e.message);
+        await load().catch(() => {});
+      } else if (matches.length > 0) {
+        toast("Giữ điểm đã lưu. Service chấm điểm đang không chạy.");
+      } else {
+        setScoreError(e instanceof Error ? e.message : "Không chấm được mức phù hợp");
+        toast("Đã hiện tin tuyển dụng. Service chấm điểm đang không chạy.");
+      }
     } finally {
       setBusy(false);
     }

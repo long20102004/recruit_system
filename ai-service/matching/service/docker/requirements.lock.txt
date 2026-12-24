@@ -5,6 +5,7 @@ uvicorn==0.34.0
 pydantic==2.13.5
 PyYAML==6.0.3
 psycopg[binary]==3.3.9
+psycopg-pool==3.3.4
 pgvector==0.5.1
 numpy==2.2.1
 scipy==1.17.1

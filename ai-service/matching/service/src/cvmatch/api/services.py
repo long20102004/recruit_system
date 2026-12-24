@@ -13,7 +13,7 @@ from cvmatch.api.logjson import Timer, log_event
 from cvmatch.api.rwlock import RWLock
 from cvmatch.api.warmup import warm_models
 from cvmatch.core.config import AppConfig, load_config
-from cvmatch.core.db import connect, db_url
+from cvmatch.core.db import db_url, open_pool
 from cvmatch.core.kb.snapshot import KBSnapshot
 from cvmatch.core.kb.store import load_snapshot_db
 from cvmatch.core.models import Encoder, FakeEncoder, get_encoder
@@ -65,6 +65,7 @@ class Services:
     def __init__(self, cfg: AppConfig, *, url: str | None = None, encoder: Encoder | None = None,
                  snapshot: KBSnapshot | None = None, hmac_key: str | None = None):
         self.url = url or db_url()
+        self.pool = open_pool(self.url)
         self.lock = RWLock()
         with self.connect() as conn:
             self.snapshot = snapshot or load_snapshot_db(conn, cfg.ontology_version)
@@ -78,7 +79,8 @@ class Services:
                   **self.timings)
 
     def connect(self):
-        return connect(self.url)
+        """Muon mot ket noi tu pool; ra khoi `with` thi tra lai, khong dong."""
+        return self.pool.connection()
 
     def __enter__(self) -> "Services":
         return self
@@ -87,7 +89,7 @@ class Services:
         self.close()
 
     def close(self) -> None:
-        pass  # Moi thao tac tu dong dong ket noi cua no.
+        self.pool.close()
 
     def prewarm(self, **ids) -> None:
         """Nap token vao bo nho o luong nen; khong lam gi khi `CVMATCH_TOKEN_CACHE` tat."""

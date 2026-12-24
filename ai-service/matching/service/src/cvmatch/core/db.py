@@ -13,6 +13,7 @@ from typing import Any
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
 
 DEFAULT_DB_URL = "postgresql://cvmatch:cvmatch@127.0.0.1:5433/cvmatch"
 MIGRATIONS_DIR = Path(__file__).resolve().parents[3] / "migrations"
@@ -40,6 +41,20 @@ def connect(url: str | None = None, *, autocommit: bool = True) -> psycopg.Conne
     conn = psycopg.connect(url or db_url(), autocommit=autocommit, row_factory=dict_row)
     _register_vector(conn)
     return conn
+
+
+def open_pool(url: str | None = None, *, max_size: int | None = None) -> ConnectionPool:
+    """Pool ket noi cho service chay lau: `with pool.connection() as conn` thay cho `connect()`.
+
+    Mo ket noi toi DB o xa rat dat (TLS, dang nhap, dang ky kieu vector: ~2,7 s khi RTT 150 ms), nen giu lai
+    dung tiep. `check` ton 1 luot di ve moi lan muon, doi lai khong giao ket noi da chet cho request.
+    Het cho hoac DB hong: `PoolTimeout` (lop con cua `psycopg.OperationalError`) sau `timeout` giay.
+    """
+    max_size = max_size or int(os.environ.get("CVMATCH_DB_POOL", "10"))
+    return ConnectionPool(url or db_url(), min_size=min(2, max_size), max_size=max_size, timeout=10,
+                          kwargs={"autocommit": True, "row_factory": dict_row, "keepalives_idle": 30},
+                          configure=_register_vector, check=ConnectionPool.check_connection,
+                          name="cvmatch", open=True)
 
 
 @contextmanager
