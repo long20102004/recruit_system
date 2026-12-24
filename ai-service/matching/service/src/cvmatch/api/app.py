@@ -82,6 +82,7 @@ def create_app(services: Services | Callable[[], Services] | None = None, *, tok
         svc = services if isinstance(services, Services) else (services or default_services)()
         app.state.svc, app.state.jobs = svc, JobRegistry()
         log_event("api_start", **{k: v for k, v in svc.cfg.versions.model_dump().items()})
+        svc.prewarm()
         try:
             yield
         finally:

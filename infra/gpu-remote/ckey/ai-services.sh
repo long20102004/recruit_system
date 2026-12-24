@@ -38,12 +38,13 @@ start_extraction() {
 
 start_matching() {
   cd $A/matching/service
+  # CVMATCH_TOKEN_CACHE: giu token JD/CV trong RAM, vi DB o AWS Sydney qua xa (~160 ms, ~0,1 MB/s moi ket noi).
   # lightgbm can libgomp.so.1: /root/lib (bootstrap chep tu torch) hoac torch/lib cua venv.
   LD_LIBRARY_PATH=/root/lib:$PWD/.venv/lib/python3.11/site-packages/torch/lib:${LD_LIBRARY_PATH:-} \
   CVMATCH_ENV=prod CVMATCH_DEVICE=cuda CVMATCH_KB_DIR=$A/matching/kb-builder/out/snapshot \
   CVMATCH_HOST=127.0.0.1 CVMATCH_PORT=8103 CVMATCH_SERVICE_TOKEN=$SERVICE_TOKEN \
   CVMATCH_DB_URL=postgresql://cvmatch:${CVMATCH_DB_PASSWORD}@${CVMATCH_DB_HOST}:${CVMATCH_DB_PORT:-5433}/cvmatch \
-  OMP_NUM_THREADS=4 \
+  OMP_NUM_THREADS=4 CVMATCH_TOKEN_CACHE=${CVMATCH_TOKEN_CACHE:-600} \
     nohup .venv/bin/cvmatch api prod > $LOG/matching.log 2>&1 &
   echo $! > $LOG/matching.pid
 }

@@ -10,12 +10,12 @@ from uuid import UUID, uuid4
 from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
-from cvmatch.core.db import insert_rows, transaction
+from cvmatch.core.db import connect, insert_rows, transaction
 from cvmatch.core.kb.matcher import SkillMatcher
 from cvmatch.core.kb.rel import RoleRelV2, SkillRelations
 from cvmatch.core.models import get_encoder
 from cvmatch.core.tokens import model_rev as token_model_rev
-from cvmatch.rerank.v2 import CriterionStatus, bertscore_core, load_criteria
+from cvmatch.rerank.v2 import CriterionStatus, bertscore_core, load_criteria_many
 from cvmatch.rerank.v2.criteria_status import hard_status
 from cvmatch.rerank.v2.facts import load_cv_facts, raw_terms_for
 from cvmatch.rerank.v2.features import FeatureRow, extract
@@ -80,6 +80,32 @@ def _token_rev(cfg, embed_model):
     return f"{embed_model}/L{bs.layer}/{rv.bertscore.max_tokens}/mask{int(bs.mask_numbers)}/alias{int(bs.canonicalize_aliases)}"
 
 
+def prewarm_tokens(url: str, cfg, *, jd_ids=None, cv_ids=None, workers: int = 16) -> int:
+    """Nap san token vao `bertscore_core.TOKENS` bang nhieu ket noi; khong truyen id = moi JD dang mo va CV dang dung."""
+    everything = jd_ids is None and cv_ids is None
+    with connect(url) as conn:
+        jobs = [("jd", r["jd_id"], r["version"], r["embed_model"]) for r in conn.execute(
+            "SELECT jd_id, version, embed_model FROM jd WHERE is_latest AND ((%s AND status = 'open') OR jd_id = ANY(%s))",
+            (everything, jd_ids or [])).fetchall()]
+        jobs += [("cv", r["cv_id"], None, r["embed_model"]) for r in conn.execute(
+            "SELECT cv_id::text AS cv_id, embed_model FROM cv WHERE is_latest AND status = 'active'"
+            " AND (%s OR cv_id = ANY(%s::uuid[]))", (everything, cv_ids or [])).fetchall()]
+
+    def load(part):
+        done = 0
+        with connect(url) as conn:
+            for kind, item, version, embed_model in part:
+                rev = _token_rev(cfg, embed_model)
+                blocks = (bertscore_core.load_jd_tokens_many(conn, {item: version}, rev) if kind == "jd"
+                          else bertscore_core.load_cv_tokens(conn, [item], rev))
+                done += bool(blocks.get(item))
+        return done
+
+    parts = [p for p in (jobs[i::workers] for i in range(workers)) if p]
+    with ThreadPoolExecutor(max_workers=max(1, len(parts))) as ex:
+        return sum(ex.map(load, parts))
+
+
 def _latest_jds(conn, ids):
     return {r["jd_id"]: r for r in conn.execute(
         "SELECT jd_id, version, embed_model, ontology_version, pipeline_version"
@@ -114,7 +140,6 @@ def _bert(conn, cfg, snapshot, jds, pairs, criteria, encoder, repair_ids, timing
         return left
 
     jobs = {}
-    cv_tokens = {}
     scopes = {}
     for _, jd_id, _, cv_id in pairs:
         scopes.setdefault(jd_id, []).append(cv_id)
@@ -122,21 +147,25 @@ def _bert(conn, cfg, snapshot, jds, pairs, criteria, encoder, repair_ids, timing
     try:
         with conn.transaction():
             previous = conn.execute("SHOW statement_timeout").fetchone()["statement_timeout"]
-            for jd_id, cv_ids in scopes.items():
-                jd = jds[jd_id]
-                rev = _token_rev(cfg, jd["embed_model"])
+            by_model = {}
+            for jd_id in scopes:
+                by_model.setdefault(jds[jd_id]["embed_model"], []).append(jd_id)
+            for embed_model, jd_ids in by_model.items():      # moi ban encoder doc mot lan, khong doc tung JD
+                rev = _token_rev(cfg, embed_model)
                 conn.execute("SELECT set_config('statement_timeout', %s, true)",
                              (f"{max(1, int(remaining() * 1000))}ms",))
-                jt = bertscore_core.load_jd_tokens(conn, jd_id, jd["version"], rev)
-                if rev not in cv_tokens:
-                    ct = bertscore_core.load_cv_tokens(conn, all_cv_ids, rev)
-                    missing = [cv for cv in cv_ids if cv in repair_ids and cv not in ct]
-                    if missing:
-                        remaining()
-                        _repair_tokens(conn, cfg, snapshot, jd["embed_model"], rev, encoder, missing, ct)
-                    cv_tokens[rev] = ct
-                crit_ids = bertscore_core.scored_ids(criteria[jd_id])
-                jobs[jd_id] = (jt, crit_ids, {cv: cv_tokens[rev][cv] for cv in cv_ids if cv in cv_tokens[rev]})
+                jd_tokens = bertscore_core.load_jd_tokens_many(conn, {j: jds[j]["version"] for j in jd_ids}, rev,
+                                                               tick=remaining)
+                remaining()
+                ct = bertscore_core.load_cv_tokens(conn, all_cv_ids, rev, tick=remaining)
+                wanted = dict.fromkeys(cv for j in jd_ids for cv in scopes[j])
+                missing = [cv for cv in wanted if cv in repair_ids and cv not in ct]
+                if missing:
+                    remaining()
+                    _repair_tokens(conn, cfg, snapshot, embed_model, rev, encoder, missing, ct)
+                for jd_id in jd_ids:
+                    jobs[jd_id] = (jd_tokens[jd_id], bertscore_core.scored_ids(criteria[jd_id]),
+                                   {cv: ct[cv] for cv in scopes[jd_id] if cv in ct})
                 remaining()
             conn.execute("SELECT set_config('statement_timeout', %s, true)", (previous,))
     finally:
@@ -216,7 +245,7 @@ def _run(conn, cfg, snapshot, query_id, item_ids, mode, K, N, ref_ym, persist, e
                  for i in item_ids if (i if reverse else query_id) in jds]
         if len(pairs) != len(item_ids) or (not reverse and query_id not in jds):
             raise LookupError("khong tim thay JD moi nhat trong pool")
-        criteria = {key: load_criteria(conn, key, row["version"]) for key, row in jds.items()}
+        criteria = load_criteria_many(conn, {key: row["version"] for key, row in jds.items()})
         critical_ids = set(critical_criteria)
         for rows in criteria.values():
             for criterion in rows:
