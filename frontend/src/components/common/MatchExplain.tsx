@@ -248,7 +248,7 @@ function CriterionItem({ c, hr, otherRole }: { c: ExplainCriterion; hr: boolean;
   const evidence = c.evidence.slice(0, 2);
   return (
     <li className="mx-item">
-      <p className="mx-req">{c.text}</p>
+      <p className="mx-req">{sentence(c.text)}</p>
       <div className="mx-tags">
         <span className="tag">{KIND[c.type] ?? "Yêu cầu"}</span>
         <span className="tag">{c.required ? "Bắt buộc" : "Ưu tiên"}</span>
@@ -273,13 +273,34 @@ function CriterionItem({ c, hr, otherRole }: { c: ExplainCriterion; hr: boolean;
   );
 }
 
+/** Viết hoa chữ đầu: vế tách ra từ một câu JD ("… và xử lý lỗi") vẫn đọc như một câu. */
+function sentence(text: string): string {
+  return text ? text.charAt(0).toLocaleUpperCase("vi") + text.slice(1) : text;
+}
+
+const ROLE_KIND: Record<string, string> = {
+  job: "Công việc",
+  intern: "Thực tập",
+  project_personal: "Dự án",
+  project: "Dự án",
+};
+
 /** Thông tin thêm theo loại yêu cầu (thời gian, trình độ ngoại ngữ...), viết bằng lời. */
 function details(c: ExplainCriterion): string[] {
   const v = c.value ?? {};
   const out: string[] = [];
   const m = num(v.months);
   const need = num(v.threshold);
-  if (m != null && c.type !== "language") {
+  if (c.type === "education" && v.studying && !v.equivalent) {
+    const end = typeof v.expected_end_ym === "string" ? v.expected_end_ym.split("-").reverse().join("/") : "";
+    out.push(`CV cho thấy bạn đang học đúng bậc và ngành${end ? `, dự kiến tốt nghiệp ${end}` : ""}; JD yêu cầu đã tốt nghiệp.`);
+  }
+  if (c.type === "title_level" && typeof v.role_group === "string" && c.status !== "unknown") {
+    const kind = ROLE_KIND[String(v.kind)] ?? "Kinh nghiệm";
+    const title = typeof v.title === "string" && v.title ? ` “${v.title}”` : "";
+    out.push(`${kind}${title} thuộc nhóm nghề ${v.role_group}${c.status === "partial" ? ", gần với vị trí tuyển" : ""}.`);
+  }
+  if (m != null && c.type !== "language" && !(c.type === "education" && !v.equivalent)) {
     out.push(`CV thể hiện ${months(m)}${need != null ? `, yêu cầu ${months(need)}` : ""}.`);
     if (v.has_undated) out.push("Có công việc không ghi thời gian nên chưa tính được đầy đủ.");
   }

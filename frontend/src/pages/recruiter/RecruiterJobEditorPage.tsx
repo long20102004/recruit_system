@@ -466,6 +466,7 @@ export function RecruiterJobEditorPage() {
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Giới thiệu vị trí, bối cảnh đội ngũ và sản phẩm đang phát triển"
               />
+              <Hint>Dùng để giới thiệu và tìm ứng viên phù hợp. Hệ thống chỉ đối chiếu với CV từng dòng ở Yêu cầu và Trách nhiệm, nên hãy ghi việc cụ thể ở hai ô đó.</Hint>
             </Field>
 
             <Field label="Yêu cầu *" htmlFor="job-requirements">
@@ -490,7 +491,7 @@ export function RecruiterJobEditorPage() {
                 onChange={(e) => setResponsibilities(e.target.value)}
                 placeholder={"Thiết kế và phát triển REST API\nReview code cùng đội ngũ"}
               />
-              <Hint>Mỗi dòng một trách nhiệm.</Hint>
+              <Hint>Mỗi dòng một trách nhiệm. Mỗi dòng được đối chiếu với CV và hiện trong phần giải thích cho ứng viên.</Hint>
             </Field>
 
             <Field label="Phúc lợi & đãi ngộ" htmlFor="job-benefits">
