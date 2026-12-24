@@ -103,6 +103,7 @@ class CvMatchMatchingTest {
         api.reply(200, """
             {"run_id":"r1","items":[
               {"jd_id":"job-7","jd_version":1,"rank":1,"score":83,"band":"high","cap_applied":false,"flags":["x"],
+               "blocked_by":["Tối thiểu 2 năm Java"],
                "features":{"required_skill_coverage":0.875,"responsibility_coverage":0.6,"relevant_experience":0.5,"relevant_experience_kb":0.8,"preferred_skill_coverage":null},
                "skills":{"met":["Java","Spring Boot"],"partial":["SQL"],"missing":["Docker"]}},
               {"jd_id":"job-8","jd_version":1,"rank":2,"score":40,"band":"low","cap_applied":true,"flags":[],
@@ -119,6 +120,7 @@ class CvMatchMatchingTest {
         assertEquals(List.of("Java", "Spring Boot"), r.matchedSkills());
         assertEquals(List.of("Docker"), r.missingSkills());
         assertEquals(List.of("SQL"), r.partialSkills());
+        assertEquals(List.of("Tối thiểu 2 năm Java"), r.blockedBy());
         assertEquals("high", r.band());
         assertEquals("cvmatch-kb-2026-11-24/rr-1.0/abcdef12", r.modelVersion());
         assertEquals(1, r.rankPosition());
@@ -213,7 +215,7 @@ class CvMatchMatchingTest {
     }
 
     @Test
-    void explanationIsFetchedOnceAndCandidateNeverSeesScore() {
+    void explanationIsRefreshedAndCandidateNeverSeesScore() {
         api.reply(200, "{\"run_id\":\"r1\",\"items\":[{\"jd_id\":\"job-7\",\"rank\":1,\"score\":83,\"band\":\"high\","
                 + "\"cap_applied\":false,\"flags\":[],\"features\":{},\"skills\":{}}]}");
         api.reply(200, HEALTH);
@@ -226,10 +228,11 @@ class CvMatchMatchingTest {
         assertNull(e.score());
         assertEquals("phù hợp cao", e.bandLabel());
         assertEquals("explain cand", api.calls.get(api.calls.size() - 1));
-        int n = api.calls.size();
-        matching.explanation(m);                                          // lan 2: doc DB
-        assertEquals(n, api.calls.size());
         assertEquals(List.of("Dong 1", "Dong 2"), matching.toResponse(m).reasons());
+        api.reply(200, "{\"text\":\"Dong moi\"}");                       // cvmatch da len mau moi
+        assertEquals("Dong moi", matching.explanation(m).text());
+        api.reply(500, "{\"detail\":\"boom\"}");                         // cvmatch loi: ban da luu
+        assertEquals("Dong moi", matching.explanation(m).text());
     }
 
     @Test

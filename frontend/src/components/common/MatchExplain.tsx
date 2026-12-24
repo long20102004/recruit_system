@@ -7,14 +7,10 @@ import {
   type ExplanationDto,
   type MatchBand,
 } from "../../api/client";
+import { BAND_LABEL, blockedNote } from "../../utils/match";
 import { Button } from "./Button";
 import { Chip } from "./Chip";
 
-const BAND_LABEL: Record<MatchBand, string> = {
-  high: "Phù hợp cao",
-  mid: "Cân nhắc",
-  low: "Phù hợp thấp",
-};
 const BAND_TONE: Record<MatchBand, "ok" | "near" | "warn"> = {
   high: "ok",
   mid: "near",
@@ -166,6 +162,9 @@ function ExplainBody({ data }: { data: ExplanationDto }) {
   const otherRole = new Set(
     ((sections.other_role as { criterion_id: string }[] | undefined) ?? []).map((e) => e.criterion_id)
   );
+  // HR nhận sẵn danh sách câu, ứng viên nhận cả dòng tiêu chí
+  const blockedBy = (sections.blocked_by as string[] | undefined)
+    ?? (sections.blocked as { text: string }[] | undefined)?.map((c) => c.text) ?? [];
   const offTopic = (sections.off_topic as { span_id: string; quote: string }[] | undefined) ?? [];
 
   return (
@@ -180,13 +179,7 @@ function ExplainBody({ data }: { data: ExplanationDto }) {
         ) : null}
       </div>
       {data.capApplied ? (
-        <p className="mx-alert">
-          Điểm bị giới hạn vì CV chưa đáp ứng một điều kiện quyết định của vị trí
-          {criteria.some((c) => c.critical && c.status === "not_met") ? (
-            <>: {criteria.filter((c) => c.critical && c.status === "not_met").map((c) => `“${c.text}”`).join(", ")}</>
-          ) : null}
-          .
-        </p>
+        <p className="mx-alert">{blockedNote({ capApplied: true, blockedBy })}</p>
       ) : null}
 
       {hr && data.contributions ? <Factors pos={data.contributions.pos} neg={data.contributions.neg} /> : null}

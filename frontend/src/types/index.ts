@@ -65,6 +65,7 @@ export interface MatchResult {
   band?: "high" | "mid" | "low" | null;
   capApplied?: boolean | null;
   partialSkills?: string[];
+  blockedBy?: string[];
   hasExplanation?: boolean;
 }
 

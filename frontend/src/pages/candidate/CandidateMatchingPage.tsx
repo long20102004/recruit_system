@@ -20,7 +20,13 @@ import {
   type MatchDto,
 } from "../../api/client";
 import { useToast } from "../../context/ToastContext";
+import type { MatchResult } from "../../types";
 import { mapJob, mapMatch } from "../../utils/mappers";
+import { byRank, matchLabel } from "../../utils/match";
+
+// Việc bị chặn bởi yêu cầu bắt buộc không tính là phù hợp cao. Engine cũ không có mức nên suy từ điểm.
+const isHigh = (m: MatchResult) => !m.capApplied && (m.band ? m.band === "high" : m.score >= 0.8);
+const isMid = (m: MatchResult) => (m.band ? m.band === "mid" : m.score >= 0.6 && m.score < 0.8);
 
 export function CandidateMatchingPage() {
   const { toast } = useToast();
@@ -89,23 +95,17 @@ export function CandidateMatchingPage() {
     }
   }
 
-  const ranked = [...matches].sort(
-    (a, b) => Number(b.overallScore) - Number(a.overallScore)
-  );
+  const ranked = matches.map(mapMatch).sort(byRank);
 
   const jobsById = new Map(jobs.map((job) => [job.id, job]));
   const alerts = alertsEnabled ? ranked.flatMap((match) => {
-    const job = jobsById.get(match.jobId);
+    const job = jobsById.get(Number(match.jobId));
     const published = job?.postedAt ? Date.parse(job.postedAt) : 0;
-    return job && Number(match.overallScore) >= 0.8 && published >= alertCutoff
-      ? [{ job, score: Number(match.overallScore) }] : [];
+    return job && isHigh(match) && published >= alertCutoff ? [{ job, match }] : [];
   }).slice(0, 5) : [];
 
   const [band, setBand] = useState<"all" | "high" | "mid">("all");
-  const shown = ranked.filter((r) => {
-    const v = Number(r.overallScore);
-    return band === "all" || (band === "high" ? v >= 0.8 : v >= 0.6 && v < 0.8);
-  });
+  const shown = ranked.filter((r) => band === "all" || (band === "high" ? isHigh(r) : isMid(r)));
 
   return (
     <>
@@ -126,7 +126,7 @@ export function CandidateMatchingPage() {
         <section className="card" style={{ display: "flex", gap: 28, flexWrap: "wrap", alignItems: "center",
           background: "var(--brand-soft)", borderColor: "#cdd6f0" }}>
           <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: 6 }}>
-            <h3>Cách tính điểm phù hợp</h3>
+            <h3>Cách xếp mức phù hợp</h3>
             <p className="small" style={{ color: "var(--brand-deep)" }}>
               So khớp kỹ năng, kinh nghiệm và nội dung CV với từng tin đang mở. Bấm “Tính lại” sau khi sửa CV.
             </p>
@@ -139,15 +139,15 @@ export function CandidateMatchingPage() {
         {alerts.length > 0 && (
           <section className="card stack">
             <h2 style={{ fontSize: 18 }}>Việc mới phù hợp trong 7 ngày qua</h2>
-            {alerts.map(({ job, score }) => (
-              <Link key={job.id} to={`/candidate/jobs/${job.id}`}>{job.title} · {Math.round(score * 100)}%</Link>
+            {alerts.map(({ job, match }) => (
+              <Link key={job.id} to={`/candidate/jobs/${job.id}`}>{job.title} · {matchLabel(match)}</Link>
             ))}
           </section>
         )}
 
         {ready && ranked.length > 0 ? (
           <div className="row" style={{ gap: 8 }}>
-            {([["all", "Tất cả"], ["high", "Trên 80%"], ["mid", "60 – 80%"]] as const).map(([k, label]) => (
+            {([["all", "Tất cả"], ["high", "Phù hợp cao"], ["mid", "Cân nhắc"]] as const).map(([k, label]) => (
               <button key={k} type="button" className={band === k ? "tag tag-on" : "tag"} onClick={() => setBand(k)}>
                 {label}
               </button>
@@ -189,19 +189,18 @@ export function CandidateMatchingPage() {
               })}
             </>
           ) : shown.length === 0 ? (
-            <EmptyNote>Không có tin trong khoảng điểm này.</EmptyNote>
+            <EmptyNote>Không có tin ở mức này.</EmptyNote>
           ) : (
             shown.map((r, idx) => {
-              const job = jobs.find((j) => j.id === r.jobId);
+              const job = jobsById.get(Number(r.jobId));
               if (!job) return null;
               const mapped = mapJob(job);
-              const match = mapMatch(r);
-              if (!match.rank) match.rank = idx + 1;
+              const match = r.rank ? r : { ...r, rank: idx + 1 };
               return (
                 <MatchItem key={r.id} job={mapped} match={match}
                   actionHref={`/candidate/jobs/${job.id}`} actionLabel="Xem chi tiết"
                   onApply={can("CAN_APPLICATIONS:EDIT") ? () => setApplying({ id: job.id, title: mapped.title,
-                    company: mapped.company, location: mapped.location, matchPct: Math.round(Number(r.overallScore) * 100) }) : undefined} />
+                    company: mapped.company, location: mapped.location, matchLabel: matchLabel(r) }) : undefined} />
               );
             })
           )}

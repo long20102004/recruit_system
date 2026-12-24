@@ -175,10 +175,22 @@ public class CvMatchMatching {
                 explanationText);
     }
 
+    /** Luon hoi cvmatch (ben do da luu theo phien ban mau); khong lay duoc thi dung ban da luu. */
     public MatchingDtos.ExplanationResponse explanation(MatchingResult m) {
         boolean candidateView = TO_JD.equals(m.getDirection());
         String audience = candidateView ? "candidate" : "hr";
-        if (m.getExplanationJson() != null) return explanationOf(m, audience, m.getExplanationJson());
+        Map<String, Object> old = m.getExplanationJson();
+        try {
+            return fetchExplanation(m, candidateView, audience);
+        } catch (ApiException ex) {
+            if (old == null) throw ex;
+            log.debug("Dung giai thich da luu cho ket qua {}: {}", m.getId(), ex.getMessage());
+            return explanationOf(m, audience, old);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private MatchingDtos.ExplanationResponse fetchExplanation(MatchingResult m, boolean candidateView, String audience) {
         if (m.getRunId() == null || m.getCvmatchCvId() == null) {
             throw new ApiException(HttpStatus.CONFLICT, "Kết quả chưa có giải thích; hãy chạy lại ghép hồ sơ");
         }
@@ -190,9 +202,11 @@ public class CvMatchMatching {
         }
         JsonNode body = check(r, "explain");
         Map<String, Object> stored = mapper.convertValue(body, Map.class);
-        m.setExplanationJson(stored);
-        m.setExplanation(body.path("text").asString(""));
-        results.save(m);
+        if (!stored.equals(m.getExplanationJson())) {
+            m.setExplanationJson(stored);
+            m.setExplanation(body.path("text").asString(""));
+            results.save(m);
+        }
         return explanationOf(m, audience, stored);
     }
 
@@ -321,6 +335,7 @@ public class CvMatchMatching {
         m.setCapApplied(it.path("cap_applied").asBoolean(false));
         List<String> flags = new ArrayList<>(strings(it.path("flags")));
         for (String p : strings(sk.path("partial"))) flags.add("partial:" + p);
+        for (String b : strings(it.path("blocked_by"))) flags.add("blocked:" + b);
         m.setFlags(flags);
         m.setRankPosition(it.path("rank").isNumber() ? it.path("rank").asInt() : null);
         if (!Objects.equals(runId, m.getRunId())) {          // lan chay moi -> giai thich cu khong con dung
@@ -376,10 +391,10 @@ public class CvMatchMatching {
             }
         }
         List<String> partial = new ArrayList<>();
-        List<String> flags = new ArrayList<>();
+        List<String> blocked = new ArrayList<>();
         for (String f : m.getFlags() == null ? List.<String>of() : m.getFlags()) {
             if (f.startsWith("partial:")) partial.add(f.substring("partial:".length()));
-            else flags.add(f);
+            else if (f.startsWith("blocked:")) blocked.add(f.substring("blocked:".length()));
         }
         String name;
         try {
@@ -393,6 +408,6 @@ public class CvMatchMatching {
                 m.getMatchedSkills() == null ? List.of() : m.getMatchedSkills(),
                 m.getMissingSkills() == null ? List.of() : m.getMissingSkills(), reasons,
                 MODEL_NAME + "-" + m.getModelVersion(), m.getRankPosition(), m.getCreatedAt(), m.getBand(),
-                m.getCapApplied(), ENGINE, m.getExplanationJson() != null || m.getRunId() != null, partial);
+                m.getCapApplied(), ENGINE, m.getExplanationJson() != null || m.getRunId() != null, partial, blocked);
     }
 }

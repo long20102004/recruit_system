@@ -99,6 +99,7 @@ function JobRanks({ id, jobId, includeLow }: { id: number; jobId: number; includ
               <strong>{row.score}</strong>
               <span className="cv-import-result-meter" aria-hidden="true"><span style={{ width: `${row.score}%` }} /></span>
               <BandBadge band={row.band} />
+              {row.capApplied && <span className="badge b-danger">Chưa đạt yêu cầu bắt buộc</span>}
             </div></td>
             <td className="cv-import-result-missing" title={missing || undefined}>{missing || "—"}</td>
             <td className="cv-import-row-actions"><MatchExplain matchId={row.id} load={cvImportsApi.explanation} /></td>
@@ -121,7 +122,7 @@ function CvRanks({ id }: { id: number }) {
   const { toast } = useToast();
   const cvs = useMemo(() => {
     const byItem = new Map<number, CvImportMatchDto[]>();
-    // API sắp điểm giảm dần; thứ tự nhóm là điểm cao nhất của từng CV.
+    // API xếp CV đạt yêu cầu bắt buộc trước, rồi điểm giảm dần; nhóm theo dòng đầu tiên của từng CV.
     for (const row of rows) {
       const top = byItem.get(row.itemId);
       if (!top) byItem.set(row.itemId, [row]);
@@ -143,7 +144,7 @@ function CvRanks({ id }: { id: number }) {
 
   return <section className="cv-import-result-panel" aria-label="Kết quả theo CV">
     <div className="cv-import-toolbar cv-import-result-bar">
-      <span>{loading || error ? "Kết quả theo CV" : `${cvs.length} CV · sắp theo điểm cao nhất`}</span>
+      <span>{loading || error ? "Kết quả theo CV" : `${cvs.length} CV · đạt yêu cầu bắt buộc trước, rồi theo điểm`}</span>
       <input className="input cv-import-result-search" type="search" aria-label="Tìm ứng viên" placeholder="Tìm ứng viên" value={query} onChange={(event) => setQuery(event.target.value)} />
     </div>
     {loading ? <p className="cv-import-result-bar" role="status">Đang tải kết quả…</p> : error ? <LoadError message={error} retry={retry} /> : shown.length === 0 ?

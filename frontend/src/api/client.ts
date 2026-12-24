@@ -1125,6 +1125,8 @@ export interface MatchDto {
   engine?: string;
   hasExplanation?: boolean;
   partialSkills?: string[];
+  /** yêu cầu bắt buộc khiến hồ sơ bị xếp sau. */
+  blockedBy?: string[];
 }
 
 export type MatchBand = "high" | "mid" | "low";

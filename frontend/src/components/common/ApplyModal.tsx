@@ -12,8 +12,8 @@ export interface ApplyTarget {
   title: string;
   company: string;
   location?: string;
-  /** Điểm phù hợp 0–100 với CV chính, nếu có (chỉ CV chính được chấm điểm). */
-  matchPct?: number | null;
+  /** Mức phù hợp với CV chính, nếu có (chỉ CV chính được chấm). */
+  matchLabel?: string | null;
 }
 
 export function ApplyModal({
@@ -103,7 +103,7 @@ export function ApplyModal({
                         {c.main ? "CV chính" : "CV phụ"}{c.fileName ? ` · ${c.fileName}` : " · Tạo từ mẫu"}
                       </p>
                     </div>
-                    {c.main && job.matchPct != null ? <span className="match">{job.matchPct}%</span> : null}
+                    {c.main && job.matchLabel ? <span className="match">{job.matchLabel}</span> : null}
                   </label>
                 );
               })
