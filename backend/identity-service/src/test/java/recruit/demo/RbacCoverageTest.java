@@ -22,7 +22,7 @@ class RbacCoverageTest {
     /** Công khai hoặc chỉ cần đăng nhập, service tự giới hạn vào dữ liệu của người gọi. */
     private static final List<String> OPEN_PREFIXES = List.of(
             "/api/auth", "/api/account", "/api/notifications", "/api/companies", "/health");
-    private static final Set<String> OPEN = Set.of("GET /api/jobs", "GET /api/jobs/{id:\\d+}", "GET /api/jobs/{id}",
+    private static final Set<String> OPEN = Set.of("GET /api/jobs", "GET /api/jobs/filters", "GET /api/jobs/{id:\\d+}", "GET /api/jobs/{id}",
             "GET /api/invitations/token/{token}");
     private static final Set<String> LOGIN_ONLY = Set.of("GET /api/jobs/{id}/similar",
             "GET /api/recruiter/companies", "POST /api/company/leave", "GET /api/invitations/mine",
