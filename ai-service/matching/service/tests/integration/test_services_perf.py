@@ -145,3 +145,33 @@ def test_recommendable_flag_filter_and_min_score(fresh_db_url):
         c.patch(f"/cv/{o.cv_id}", json={"recommendable": False})
         r3 = c.post(f"/match/jd/{jd['jd_id']}", json={"only_recommendable": True}).json()
         assert o.cv_id not in {it["cv_id"] for it in r3["items"]} and r3["n_pool"] == 5
+
+
+# ------------------------------------------------------------------ pool ket noi
+
+
+@pytest.mark.db
+def test_services_reuse_connections_and_survive_a_dropped_one(fresh_db_url):
+    with _svc(fresh_db_url) as svc:
+        svc.pool.wait()
+        opened = svc.pool.get_stats()["connections_num"]
+        for _ in range(6):
+            with svc.connect() as conn:
+                assert conn.autocommit and conn.execute("SELECT 1 AS n").fetchone() == {"n": 1}
+        assert svc.pool.get_stats()["connections_num"] == opened    # muon lai, khong mo ket noi moi
+        with connect(fresh_db_url) as admin:                        # DB / mang cat het ket noi dang giu
+            admin.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity"
+                          " WHERE datname = current_database() AND pid <> pg_backend_pid()")
+        with svc.connect() as conn:
+            assert conn.execute("SELECT 1 AS n").fetchone() == {"n": 1}
+
+
+@pytest.mark.db
+def test_pool_rolls_back_when_the_block_fails(fresh_db_url):
+    with _svc(fresh_db_url) as svc:
+        with pytest.raises(RuntimeError):
+            with svc.connect() as conn, conn.transaction():
+                conn.execute("CREATE TABLE khong_duoc_luu(id int)")
+                raise RuntimeError("loi")
+        with svc.connect() as conn:
+            assert conn.execute("SELECT to_regclass('khong_duoc_luu') AS t").fetchone()["t"] is None

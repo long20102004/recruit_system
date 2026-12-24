@@ -10,7 +10,7 @@ requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.6",
     "pyyaml>=6.0",
-    "psycopg[binary]>=3.1",
+    "psycopg[binary,pool]>=3.2",
     "pgvector>=0.3",
     "numpy>=1.26",
     "pyvi>=0.1.1",
