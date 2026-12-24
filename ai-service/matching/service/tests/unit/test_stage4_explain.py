@@ -60,6 +60,8 @@ def kafka(matcher):
 
 def test_hr_highlights_and_citations(kafka):
     out = build_hr_explanation(**kafka, score=72, band="high",
+                               features={"document_similarity": 0.8, "responsibility_coverage": 0.8, "level_fit": 1.0,
+                                         "months_since_relevant": 14},
                                contrib_top=Contributions(("document_similarity", "responsibility_coverage", "level_fit"), ("months_since_relevant",)))
     met, partial, unknown = out["criteria"]
     assert [met["quote"][a:b] for a, b in met["highlight"]] == ["Trực", "xử lý sự cố cụm Kafka", "production"]
@@ -67,27 +69,25 @@ def test_hr_highlights_and_citations(kafka):
     assert [w.lower() for w in partial["uncovered_jd_terms"]] == ["thiết kế schema"]
     assert unknown["span_id"] is None
     assert out["sections"]["score"] == 72
-    assert met["evidence"][0]["job"] == {"idx": 2, "title": "Chuyên viên kiểm thử", "relevance": 0.25}
+    assert met["evidence"][0]["job"] == {"idx": 2, "title": "Chuyên viên kiểm thử", "kind": "job", "relevance": 0.25}
     assert "mức liên quan 0.25" in out["text"]
     assert [x["feature"] for x in out["contributions"]["pos"]] == ["document_similarity", "responsibility_coverage", "level_fit"]
     assert out["contributions"]["pos"][0]["criterion_ids"] == []
     assert out["contributions"]["pos"][1]["criterion_ids"] == ["R01", "R02", "R03"]
     assert [x["feature"] for x in out["contributions"]["neg"]] == ["months_since_relevant"]
     lines = [line for line in out["text"].splitlines() if line.startswith("• ")]
-    criterion_lines, why_lines = lines[:3], lines[3:]
-    by_id = {r["criterion_id"]: r for r in out["criteria"]}
+    why_lines, criterion_lines = lines[:4], lines[4:]
     for row, line in zip(out["criteria"], criterion_lines, strict=True):
         assert row["status"] in {"met", "partial", "not_met", "unknown"}
         assert f'[{row["criterion_id"]}]' in line
         for ev in row["evidence"]:
             assert ev["span_id"] in kafka["spans"]
             assert f'[{ev["span_id"]}]' in line
-    grounded = [entry for entry in out["contributions"]["pos"] + out["contributions"]["neg"]
-                if entry["criterion_ids"]]
-    for entry, line in zip(grounded, why_lines, strict=True):
-        for cid in entry["criterion_ids"]:
-            assert f"[{cid}]" in line
-            assert by_id[cid]["status"]
+    assert why_lines == [
+        "• Nội dung hồ sơ nhìn chung gần với tin tuyển.",
+        f'• CV có nội dung gần với 1/3 trách nhiệm của tin: "{met["text"]}".',
+        "• Cấp bậc suy từ CV phù hợp với vị trí.",
+        "• Lần gần nhất làm đúng nghề cách đây 14 tháng."]
     assert out == json.loads((FIXTURES / "hr.example.json").read_text(encoding="utf-8"))
 
 
@@ -246,4 +246,4 @@ def test_explain_from_run_recovers_alignment_and_caches(fresh_db_url, kb_mini, m
         assert explain_from_run(db, run.run_id, cv.cv_id, settings=settings, matcher=matcher) == out
         saved = db.execute("SELECT explanation_json FROM rerank_result WHERE run_id = %s",
                            (run.run_id,)).fetchone()["explanation_json"]
-        assert saved == {"legacy": "preserved", "explain-2.4": out}
+        assert saved == {"legacy": "preserved", "explain-2.5": out}

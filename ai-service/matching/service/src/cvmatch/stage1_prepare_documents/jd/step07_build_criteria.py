@@ -10,7 +10,7 @@
          - mô tả việc đã làm ("Có kinh nghiệm xây dựng...") -> `responsibility`
          - liệt kê kỹ năng -> `skill_group`
          - còn lại -> `responsibility`
-    5. ngoại ngữ gửi riêng -> `language`
+    5. số năm tối thiểu gửi riêng -> `experience_relevant`; ngoại ngữ gửi riêng -> `language`
 
 Mỗi tiêu chí có mã ổn định theo loại và thứ tự: T (chức danh), R01, R02 (trách nhiệm), S01 (nhóm kỹ năng), XT (tổng
 số năm), XS01 (số năm kỹ năng)... Mã phải ổn định vì nhãn dữ liệu train / đánh giá tham chiếu theo mã.
@@ -231,6 +231,18 @@ def build_jd_criteria(record: JdRecord, context: PrepContext) -> JdRecord:
 
     for raw, required, fields in deferred:
         add("responsibility", raw, required, fields)
+
+    # Số năm tối thiểu gửi riêng (ô "Kinh nghiệm tối thiểu" của form). Dòng yêu cầu bắt buộc đã nói số năm thì thôi, để
+    # không tính hai lần.
+    min_years = record.raw_json.get("min_years")
+    if min_years and not any(c.required and c.fields.get("min_months") for c in criteria):
+        groups = [g["group"] for g in record.target_groups]
+        text = f"Kinh nghiệm tối thiểu {float(min_years):g} năm"
+        fields = {"min_months": round(float(min_years) * 12), "max_months": None, "source": "min_years"}
+        if groups:
+            add("experience_relevant", f"{text} đúng nghề", True, dict(role_groups=groups, **fields))
+        else:
+            add("experience_total", text, True, fields)
 
     # 5) ngoại ngữ gửi riêng
     for raw in as_list(record.raw_json.get("language_required")):

@@ -14,7 +14,7 @@ from jinja2 import Environment, StrictUndefined
 from cvmatch.stage4_explain.highlight_words import highlight_alignment, prepare_text
 from cvmatch.stage3_score_and_rank.criteria import CriterionStatus
 
-VERSION = "explain-2.4"      # đổi khi đổi cách dựng / mẫu: lời giải thích đã lưu đệm sẽ được dựng lại
+VERSION = "explain-2.5"      # đổi khi đổi cách dựng / mẫu: lời giải thích đã lưu đệm sẽ được dựng lại
 
 # Nhóm nghề bao trùm nhóm khác: Fullstack làm cả Backend lẫn Frontend.
 _COVERS = {"Fullstack": {"Backend", "Frontend"}}
@@ -68,6 +68,9 @@ def criterion_rows(settings, criteria, statuses, spans, *, scores=None, jd_token
         st = statuses.get(c.criterion_id, CriterionStatus(c.criterion_id, "unknown"))
         best = scores.best.get(c.criterion_id, {}) if scores is not None else {}
         value = deepcopy(st.value)
+        if value.get("via") and matcher is not None:      # mã kỹ năng con -> tên, để viết "suy từ ..."
+            skill = matcher.snapshot.skills.get(value["via"])
+            value["via"] = skill.name if skill is not None else None
         items = st.evidence
         if hr and c.type == "domain" and best.get("span_id") in spans:   # miền nghiệp vụ: trích câu khớp nhất
             items = [best]
@@ -87,7 +90,7 @@ def criterion_rows(settings, criteria, statuses, spans, *, scores=None, jd_token
             # HR: kèm công việc chứa câu bằng chứng và mức liên quan của công việc đó
             if hr and c.type == "responsibility" and jobs and (job := jobs.get(span_id)) is not None:
                 rel = (relevance or {}).get(job.idx)
-                ev["job"] = {"idx": job.idx, "title": job.title_raw,
+                ev["job"] = {"idx": job.idx, "title": job.title_raw, "kind": job.kind,
                              "relevance": round(rel, 4) if rel is not None else None}
             align = item.get("align")
             if align is None and best.get("span_id") == span_id:

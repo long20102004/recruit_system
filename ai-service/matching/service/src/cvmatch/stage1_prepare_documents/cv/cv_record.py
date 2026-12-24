@@ -66,6 +66,7 @@ class ExperienceRow(BaseModel):
     # thẻ bối cảnh (env_tags.yaml) và miền nghiệp vụ (domains.yaml) của mục
     env_tags: list[str] | None = None
     domain: str | None = None
+    tech_concepts: list[str] = Field(default_factory=list)   # mã KB của danh sách công nghệ khai riêng ở mục này
 
 
 class EducationRow(BaseModel):

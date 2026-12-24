@@ -40,6 +40,13 @@ def _item(record: CvRecord, section: str, src: int, *, raw: bool = False) -> dic
     return items[src] if src < len(items) and isinstance(items[src], dict) else {}
 
 
+def _tech_concepts(record: CvRecord, experience: ExperienceRow, context: CvContext) -> list[str]:
+    """Mã KB của danh sách công nghệ khai riêng ở một công việc / dự án."""
+    techs = _item(record, experience.section, experience.src_index).get("technologies") or []
+    return list(dict.fromkeys(m.skill_id for tech in techs if isinstance(tech, str)
+                              for m in context.matcher.match_list_item(tech)))
+
+
 def _period(experience: ExperienceRow) -> Period:
     return Period(experience.start_ym, experience.end_ym, experience.is_current)
 
@@ -68,6 +75,7 @@ def annotate_cv_for_matching(record: CvRecord, context: CvContext) -> CvRecord:
         if bullets and any(b.is_coursework for b in bullets):
             tags.append("course")
         experience.env_tags = list(dict.fromkeys(tags))
+        experience.tech_concepts = _tech_concepts(record, experience, context)
         # miền nghiệp vụ: ưu tiên tên công ty / bối cảnh, không thấy mới tìm trong toàn bộ mô tả
         domains = lexicons.domains.find(head) or lexicons.domains.find(text)
         experience.domain = domains[0] if domains else None
@@ -106,15 +114,19 @@ def _skill_evidence(record: CvRecord, context: CvContext) -> list[SkillEvidenceR
         for concept_id in bullet.concepts or []:
             add(concept_id, levels.work, bullet.section, bullet.span_id, end_of_item.get((bullet.section, bullet.item_idx)))
     for experience in record.experiences:  # công nghệ của mục: có ngày, gắn với công việc -> mức "đã làm"
-        for tech in _item(record, experience.section, experience.src_index).get("technologies") or []:
-            if isinstance(tech, str):
-                for match in matcher.match_list_item(tech):
-                    add(match.skill_id, levels.work, experience.section, None, experience.end_ym)
+        for concept_id in _tech_concepts(record, experience, context):
+            add(concept_id, levels.work, experience.section, None, experience.end_ym)
 
     cv = record.anon_json or {}
     for skill_text in cv.get("skills") or []:
         if isinstance(skill_text, str):
             for match in matcher.match_list_item(skill_text):
+                add(match.skill_id, levels.listed_only, "skills", None, None)
+    for language in cv.get("languages") or []:       # mục Ngoại ngữ: JD đòi kỹ năng "Tiếng Anh" thì đây là bằng chứng
+        # chỉ đọc TÊN ngôn ngữ: ghi chú "giao tiếp cơ bản" không phải kỹ năng Giao tiếp
+        name = (language.get("language") or language.get("name")) if isinstance(language, dict) else language
+        if isinstance(name, str):
+            for match in matcher.match_list_item(name)[:1]:
                 add(match.skill_id, levels.listed_only, "skills", None, None)
     for certificate in cv.get("certificates") or []:
         if isinstance(certificate, str):

@@ -94,6 +94,11 @@ def _typos(typed: str, known: str) -> int | None:
     return total
 
 
+# Tên gọi trong KB là từ thường, gần như không bao giờ chỉ kỹ năng đó: "perfect" là cách gõ sai của Prefect trong một
+# nguồn dữ liệu, nhưng CV viết "pixel perfect".
+_NOT_AN_ALIAS = frozenset({"perfect"})
+
+
 @dataclass(frozen=True)
 class Match:
     skill_id: str
@@ -132,7 +137,7 @@ def _trie_regex(words: list[str]) -> str:
 class SkillMatcher:
     def __init__(self, snapshot: KBSnapshot, *, concept_min_len: int = 5):
         self.snapshot = snapshot
-        self.alias_to_skill = snapshot.alias_map()
+        self.alias_to_skill = {a: s for a, s in snapshot.alias_map().items() if a not in _NOT_AN_ALIAS}
         self.ambiguous = set(snapshot.ambiguous)
 
         # Tên gọi được phép khớp trong câu văn tự do (bỏ tên dễ nhầm, tên 1 ký tự, tên khái niệm quá ngắn)

@@ -47,6 +47,9 @@ _FILLER = {
     "proficient", "in", "with", "and", "or", "experience", "experienced", "knowledge", "of", "using",
     "good", "strong", "familiar", "plus", "is", "a", "the", "skills", "skill", "tools", "etc",
 }
+# Ô "Cấp bậc" của form đăng tin có giá trị không nằm trong KB. Chỉ áp cho ô này, không áp cho chức danh ("Project
+# Manager" là nghề, không phải cấp bậc).
+_FORM_LEVELS = {"manager": 5}
 _WORD_RE = re.compile(r"[^\W\d_]+|\d+", re.UNICODE)
 
 
@@ -144,6 +147,8 @@ def read_jd_requirements(record: JdRecord, context: PrepContext) -> JdRecord:
     explicit = _level_alias(raw.get("level"), context) if raw.get("level") else None
     if raw.get("level") and explicit is None:
         explicit, _ = context.lookup.split_title(raw["level"])
+        if explicit is None:
+            explicit = _FORM_LEVELS.get(normalize(str(raw["level"])).strip())
     if explicit is not None:
         level = explicit
     elif level is None:

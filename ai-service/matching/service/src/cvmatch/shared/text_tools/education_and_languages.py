@@ -55,6 +55,18 @@ def degree_level(text: str | None) -> str | None:
     return next((level for level, pattern in _DEGREES.items() if re.search(rf"\b(?:{pattern})\b", folded)), None)
 
 
+def lowest_degree_level(text: str | None) -> str | None:
+    """Bậc THẤP NHẤT trong văn bản, dùng cho yêu cầu JD: "Đại học/cao đẳng" -> "college" (cao đẳng là đủ).
+
+    "college" tiếng Anh đứng cạnh một bậc khác chỉ là "trường" ("Bachelor's degree from a college") -> bỏ qua.
+    """
+    folded = strip_diacritics(normalize(text)).rstrip(".")
+    found = [level for level, pattern in _DEGREES.items() if re.search(rf"\b(?:{pattern})\b", folded)]
+    if len(found) > 1 and found[-1] == "college" and not re.search(r"\b(?:cao dang|associate)\b", folded):
+        found.pop()
+    return found[-1] if found else None
+
+
 # Bậc học suy từ TÊN TRƯỜNG khi CV không ghi bậc ("Information Technology — PTIT"): tên mọi trường đại học / học viện
 # đều có một trong các từ này, nên không cần danh sách trường.
 _UNIVERSITY = re.compile(r"\b(?:dai hoc|truong dh|hoc vien|university|universite|institute|polytechnic university|"

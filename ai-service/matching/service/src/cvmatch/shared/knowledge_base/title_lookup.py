@@ -14,6 +14,8 @@ from cvmatch.shared.text_tools.normalize import normalize, strip_diacritics
 # phần trong ngoặc tròn / vuông, vd "Developer (Remote)"
 _PAREN_RE = re.compile(r"\([^)]*\)|\[[^\]]*\]")
 # ký tự thừa ở hai đầu chức danh sau khi bỏ từ cấp bậc
+# Chức danh ghi nhiều vai trò / nhiều cấp: "Intern, Leader", "Fresher/Intern", "Intern -> Junior"
+_ROLE_LIST_RE = re.compile(r"[,;/|→>]")
 _EDGE = " \t-–—|/,;:.()[]"
 
 
@@ -49,7 +51,8 @@ class TitleLookup:
     def split_title(self, title: str | None) -> tuple[int | None, str]:
         """-> (số cấp hoặc None, chức danh gốc đã bỏ từ cấp bậc).
 
-        Nhiều từ cấp bậc (vd "Senior/Lead") -> lấy cấp cao nhất.
+        Nhiều từ cấp bậc (vd "Senior/Lead") -> lấy cấp cao nhất. Riêng "Thực tập sinh Frontend - LEADER" (làm nhóm
+        trưởng của nhóm thực tập) vẫn là thực tập; chức danh liệt kê nhiều vai trò ("SEO Intern, SEO Leader") thì không.
         """
         text = normalize(title)
         if not text:
@@ -60,6 +63,8 @@ class TitleLookup:
             text = self._level_re.sub(" ", text)
         base = re.sub(r"\s+", " ", text).strip(_EDGE)
         base = re.sub(r"\(\s*\)", "", base).strip(_EDGE)
+        if 0 in ranks and not _ROLE_LIST_RE.search(normalize(title)):
+            return 0, base
         return (max(ranks) if ranks else None), base
 
     # ----------------------------------------------------------------- nhóm nghề

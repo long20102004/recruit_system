@@ -14,9 +14,13 @@ Ví dụ:
 from __future__ import annotations
 
 import re
+from functools import lru_cache
+from pathlib import Path
+
+import yaml
 
 from cvmatch.shared.text_tools.education_and_languages import (
-    IT_MAJOR, certificate_name, degree_level, language_requirements,
+    IT_MAJOR, certificate_name, language_requirements, lowest_degree_level,
 )
 from cvmatch.shared.text_tools.normalize import normalize, strip_diacritics
 from cvmatch.shared.text_tools.pattern_lists import refers_to_jd_role
@@ -32,7 +36,7 @@ from cvmatch.stage1_prepare_documents.jd.step07_text_patterns import (
 
 def education_fields(folded: str, context: PrepContext) -> dict | None:
     """Yêu cầu học vấn -> {level, majors, equivalent_months}; dòng không nói về học vấn -> None."""
-    level = degree_level(folded)
+    level = lowest_degree_level(folded)      # JD nhận nhiều bậc -> bậc thấp nhất là đủ
     if not level and not EDUCATION.search(folded):
         return None
     majors = [name for name, pattern in (("it", IT_MAJOR), ("related", RELATED_MAJOR)) if pattern.search(folded)]
@@ -55,6 +59,44 @@ def certification_fields(folded: str) -> dict | None:
     if not names:
         return None
     return {"name": names[0], "equivalents": list(dict.fromkeys(n for n in names[1:] if n != names[0]))}
+
+
+@lru_cache(maxsize=8)
+def _interchangeable_names(path: Path) -> tuple[tuple[str, ...], ...]:
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return tuple(tuple(normalize(name) for name in names) for names in data.values())
+
+
+def interchangeable_groups(raw: str, concepts: list[str], context: PrepContext) -> list[list[str]]:
+    """Gom các công nghệ thay thế được nhau trong một dòng số năm; công nghệ khác đứng riêng một nhóm.
+
+    "1 năm ReactJS, VueJS, Angular" -> [[React, Vue.js, Angular]] (đủ năm với một là đạt);
+    "3 năm Java, Spring Boot" -> [[Java], [Spring Boot]]; "MySQL và MongoDB" -> hai nhóm (JD nói rõ cần cả hai).
+    Nhóm khai báo ở config/patterns/interchangeable_skills.yaml, không đoán theo dấu phẩy.
+    """
+    family_of = {}
+    path = context.settings.config_dir / "patterns" / "interchangeable_skills.yaml"
+    for number, names in enumerate(_interchangeable_names(path)):
+        for name in names:
+            if (skill_id := context.matcher.alias_to_skill.get(name)) is not None:
+                family_of[skill_id] = number
+    text = normalize(raw)
+    matches = [m for m in context.matcher.find(text) if m.skill_id in concepts]
+    both_required = {family_of.get(b.skill_id) for a, b in zip(matches, matches[1:])
+                     if family_of.get(a.skill_id) == family_of.get(b.skill_id)
+                     and re.fullmatch(r"\W*(?:và|and|cùng|&|\+)\W*", text[a.end:b.start] or " ")}
+    groups: list[list[str]] = []
+    index: dict[int, int] = {}
+    for skill_id in concepts:
+        family = family_of.get(skill_id)
+        if family is None or family in both_required:
+            groups.append([skill_id])
+        elif family in index:
+            groups[index[family]].append(skill_id)
+        else:
+            index[family] = len(groups)
+            groups.append([skill_id])
+    return groups
 
 
 def duration_criteria(record: JdRecord, raw: str, folded: str, context: PrepContext, domains: list[str], tail: str,
@@ -97,7 +139,8 @@ def duration_criteria(record: JdRecord, raw: str, folded: str, context: PrepCont
         # "3+ years in Kubernetes or EKS": MỘT tiêu chí, đạt khi đủ tháng với BẤT KỲ lựa chọn nào
         skills = [{"concept_id": concepts[0], "raw_term": None, "any_of": list(concepts)}]
     else:
-        skills = [{"concept_id": skill_id, "raw_term": None} for skill_id in concepts]
+        skills = [{"concept_id": group[0], "raw_term": None, **({"any_of": group} if len(group) > 1 else {})}
+                  for group in interchangeable_groups(raw, concepts, context)]
     skills = skills or [{"concept_id": None, "raw_term": raw_term}]
     if envs:
         return [("context_duration", dict(env_tag=env, **skill, **months)) for env in envs for skill in skills]

@@ -29,7 +29,7 @@ _CV_COLS = ("cv_id", "candidate_key", "version", "is_latest", "status", "content
 _META_COLS = ("cv_id", "location", "years_experience", "intern_months", "level_rank", "level_source",
               "role_group", "major_group", "n_bullets", "total_exp_months", "total_exp_dated")
 _EXP_COLS = ("idx", "kind", "title_raw", "role_group", "role_group_conf", "role_group_src", "start_ym",
-             "end_ym", "is_current", "months", "dates_quality", "env_tags", "domain")
+             "end_ym", "is_current", "months", "dates_quality", "env_tags", "domain", "tech_concepts")
 _EDU_COLS = ("idx", "level", "major_raw", "major_group", "status", "end_year", "expected_end_ym",
              "school_tags", "gpa", "gpa_scale")
 _LANG_COLS = ("idx", "lang", "test", "score", "cefr", "text")

@@ -35,7 +35,7 @@ def test_bertscore_config_key():
 
 def test_versions_bundle():
     v = load_settings().versions
-    assert v.pipeline_version == "prep-2.1"
+    assert v.pipeline_version == "prep-2.2"
     assert v.embed_model == "bge-m3@5617a9f61b"
     assert v.rerank_config_version == "rr-4.0"
     assert v.ontology_version == load_settings().ontology_version  # lay tu active.yaml

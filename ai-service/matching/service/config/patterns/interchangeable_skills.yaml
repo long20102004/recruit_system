@@ -1,0 +1,8 @@
+# Các công nghệ THAY THẾ ĐƯỢC NHAU: JD ghi "1-3 năm ReactJS, VueJS, Angular" nghĩa là đủ năm với MỘT trong số đó.
+# Chỉ dùng cho dòng có số năm. Tên phải là tên gọi có trong KB (tên lạ bị bỏ qua).
+# Không thêm cặp dùng kèm nhau (Java + Spring Boot, HTML + CSS): đó là hai yêu cầu riêng.
+frontend_framework: [react, vue.js, angular, svelte]
+relational_database: [mysql, postgresql, sql server, oracle, mariadb]
+cloud: [aws, azure, gcp]
+mobile_cross_platform: [react native, flutter]
+state_management: [redux, zustand, vuex, pinia, mobx]

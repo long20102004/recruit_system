@@ -17,7 +17,7 @@ from __future__ import annotations
 from functools import lru_cache
 
 from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness, SkillRelations
-from cvmatch.shared.text_tools.education_and_languages import certificate_name, degree_level
+from cvmatch.shared.text_tools.education_and_languages import LanguageTests, certificate_name, degree_level
 from cvmatch.shared.text_tools.word_lists import TagLexicon
 from cvmatch.shared.text_tools.pattern_lists import refers_to_jd_role
 from cvmatch.shared.work_timeline import weighted_months
@@ -48,19 +48,28 @@ def skill_and_status(criteria: list[Criterion], statuses: dict[str, CriterionSta
 
 
 def _skill_option(option, facts, rel):
-    """Một lựa chọn trong nhóm kỹ năng -> (trạng thái, mức bằng chứng tốt nhất, bằng chứng)."""
+    """Một lựa chọn trong nhóm kỹ năng -> (trạng thái, mức bằng chứng tốt nhất, bằng chứng, nguồn).
+
+    Nguồn ({"source": ...}) chỉ có khi không trích được câu nào: "tech" (khai ở danh sách công nghệ), "listed" (chỉ ở
+    mục Kỹ năng / Ngoại ngữ), "via" (suy từ kỹ năng con, kèm mã `via`).
+    """
     concept = option.get("concept_id")
     raw = option.get("raw_term")
     matches: list[tuple[float, str | None]] = []
+    origins: list[tuple[float, dict]] = []
     if concept:
         for ev in facts.skill_evidence:
             relation = rel.relation(concept, ev.concept_id)
             if relation == "same":
                 matches.append((round(ev.level, 1), ev.span_id))
+                origins.append((round(ev.level, 1), {"source": "tech" if ev.level >= 1 else "listed"}))
             elif relation == "parent" and ev.level >= 1:
                 matches.append((0.8, ev.span_id))
+                origins.append((0.8, {"source": "via", "via": ev.concept_id}))
     elif raw:
-        matches.append((facts.raw_skill_levels.get(raw, 0.0), None))
+        level = facts.raw_skill_levels.get(raw, 0.0)
+        matches.append((level, None))
+        origins.append((level, {"source": "tech" if level >= 1 else "listed"}))
 
     # Duyệt từng gạch đầu dòng: câu nhắc kỹ năng (không phủ định) là bằng chứng; câu phủ định ghi riêng
     negated = []
@@ -82,8 +91,10 @@ def _skill_option(option, facts, rel):
     elif best >= 0.6:
         status = "partial"
     else:
-        return ("not_met" if negated else "unknown"), best, _evidence(negated)
-    return status, best, _evidence(s for level, s in matches if level == best)
+        return ("not_met" if negated else "unknown"), best, _evidence(negated), {}
+    evidence = _evidence(s for level, s in matches if level == best)
+    origin = {} if evidence else next((o for level, o in origins if level == best), {})
+    return status, best, evidence, origin
 
 
 def informative(facts: CvFacts, min_bullets: int) -> bool:
@@ -91,12 +102,17 @@ def informative(facts: CvFacts, min_bullets: int) -> bool:
     return sum(1 for e in facts.experiences for b in e.bullets if b.text_raw.strip()) >= min_bullets
 
 
-def _skill_group(c, facts, rel, min_bullets=2):
-    """Nhóm "A hoặc B": lấy lựa chọn có trạng thái tốt nhất."""
+def _skill_group(c, facts, rel, min_bullets=2, lang_of=None):
+    """Nhóm "A hoặc B": lấy lựa chọn có trạng thái tốt nhất. Kỹ năng là một ngôn ngữ thì tính cả điểm thi ngoại ngữ."""
     options = [_skill_option(o, facts, rel) for o in c.fields.get("options", [])]
-    status, level, evidence = max(options, key=lambda o: (STATUS_ORDER[o[0]], o[1]),
-                                  default=("unknown", 0.0, []))
-    value = {"level": level}
+    status, level, evidence, origin = max(options, key=lambda o: (STATUS_ORDER[o[0]], o[1]),
+                                          default=("unknown", 0.0, [], {}))
+    if status != "met" and lang_of is not None:
+        wanted = {lang_of(o["concept_id"]) for o in c.fields.get("options", []) if o.get("concept_id")} - {None}
+        test = max((l for l in facts.languages if l.lang in wanted), key=lambda l: l.cefr, default=None)
+        if test is not None:      # "TOEIC 695" chứng minh có tiếng Anh dù mục Kỹ năng không ghi
+            status, origin = "met", {"source": "language", "text": test.text}
+    value = {"level": level, **origin}
     if status == "unknown":
         # not_found: CV đủ thông tin mà không thấy kỹ năng ở mục kỹ năng, công nghệ hay gạch nào; sparse: CV quá sơ sài.
         # Cả hai vẫn là "chưa thấy", không phải bằng chứng ứng viên không có kỹ năng.
@@ -115,7 +131,7 @@ def _duration(c, facts, role_rel, reference_month, skill_rel=None, targets=()):
     """Tiêu chí thời gian: cộng số tháng của các mục thoả điều kiện trên lưới tháng, so với `min_months`.
 
     experience_total: mọi việc làm (trừ bài tập, dự án cá nhân) · experience_relevant: theo trọng số đúng nghề ·
-    skill_duration: mục có câu nhắc kỹ năng · context_duration: mục có thẻ bối cảnh.
+    skill_duration: mục có câu nhắc kỹ năng hoặc khai kỹ năng ở danh sách công nghệ · context_duration: mục có thẻ bối cảnh.
     """
     f = c.fields
     threshold = f["min_months"]
@@ -129,13 +145,14 @@ def _duration(c, facts, role_rel, reference_month, skill_rel=None, targets=()):
     # "Kubernetes or EKS" -> any_of; câu nhắc kỹ năng con (ASP.NET Core cho .NET Core) cũng tính
     wanted = list(dict.fromkeys([*([concept] if concept else []), *(f.get("any_of") or [])]))
 
+    def is_wanted(found):
+        """Mã kỹ năng này có phải kỹ năng được hỏi (hoặc kỹ năng con của nó) không."""
+        return any(w == found or (skill_rel is not None and skill_rel.relation(w, found) in ("same", "parent"))
+                   for w in wanted)
+
     def mentions(b):
         """Gạch đầu dòng có nhắc kỹ năng được hỏi không."""
-        if not wanted:
-            return raw in b.raw_terms
-        if skill_rel is None:
-            return any(w in b.concepts for w in wanted)
-        return any(skill_rel.relation(w, found) in ("same", "parent") for w in wanted for found in b.concepts)
+        return any(map(is_wanted, b.concepts)) if wanted else raw in b.raw_terms
 
     weights, span_ids = {}, []
     for e in facts.experiences:
@@ -148,17 +165,32 @@ def _duration(c, facts, role_rel, reference_month, skill_rel=None, targets=()):
             if concept or raw:
                 # Phải duyệt từng gạch: bảng skill_evidence chỉ giữ MỘT bằng chứng mỗi kỹ năng, không biết mục nào.
                 bullets = [b for b in bullets if mentions(b)]
+            used = bool(bullets) or any(map(is_wanted, e.tech_concepts))
             weight = float((tag is None or tag in e.env_tags) and
-                           (bool(bullets) if concept or raw or c.type == "skill_duration" else True))
+                           (used if concept or raw or c.type == "skill_duration" else True))
         if weight:
             weights[e.idx] = weight
             span_ids.extend(b.span_id for b in bullets)
     result = weighted_months(facts.experiences, lambda e: e.period, lambda e: weights.get(e.idx, 0.0),
                              reference_month=reference_month)
-    # thiếu tháng nhưng có mục thiếu ngày (có thể bù được) -> không rõ thay vì không đạt
-    status = "met" if result.months >= threshold else "unknown" if result.undated else "not_met"
+    # Thiếu tháng nhưng có thể bù được -> "không rõ" thay vì "không đạt":
+    # - có mục thiếu ngày;
+    # - (thời gian dùng kỹ năng) CV có kỹ năng này nhưng không gắn với công việc / dự án nào: "không rõ bao lâu" không
+    #   phải "0 tháng".
+    unplaced = (c.type == "skill_duration" and not weights
+                and (any(is_wanted(ev.concept_id) for ev in facts.skill_evidence)
+                     or bool(raw and facts.raw_skill_levels.get(raw))))
+    status = ("met" if result.months >= threshold
+              else "unknown" if result.undated or unplaced else "not_met")
     value = {"months": result.months, "threshold": threshold, "has_undated": bool(result.undated)}
+    if unplaced:
+        value["duration_unstated"] = True
     return CriterionStatus(c.criterion_id, status, value, _evidence(span_ids))
+
+
+@lru_cache(maxsize=8)
+def _language_tests(path):
+    return LanguageTests.from_file(path)
 
 
 @lru_cache(maxsize=8)
@@ -271,10 +303,17 @@ def status_of_structured_criteria(criteria: list[Criterion], facts: CvFacts, *, 
     skill_rel = skill_rel if skill_rel is not None else SkillRelations(snapshot)
     title_groups = {g["group"] for c in criteria if c.type == "title_level" for g in c.fields.get("target_groups", [])}
     targets = title_groups or {g for c in criteria if c.type == "experience_relevant" for g in c.fields["role_groups"]}
+    tests_path = settings.pattern_path("language_tests")
+
+    def lang_of(concept_id):
+        """Mã ngôn ngữ nếu kỹ năng là một ngôn ngữ ("English" -> "en")."""
+        skill = snapshot.skills.get(concept_id)
+        return _language_tests(tests_path).lang_of(skill.name) if skill is not None and tests_path else None
+
     out = {}
     for c in criteria:
         if c.type == "skill_group":
-            result = _skill_group(c, facts, skill_rel, settings.rerank.gate.informative_min_bullets)
+            result = _skill_group(c, facts, skill_rel, settings.rerank.gate.informative_min_bullets, lang_of)
         elif c.type in _DURATION:
             result = _duration(c, facts, role_rel, reference_month, skill_rel, sorted(title_groups))
         elif c.type == "domain":

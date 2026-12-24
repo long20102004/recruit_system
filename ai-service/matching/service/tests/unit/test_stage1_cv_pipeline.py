@@ -87,7 +87,7 @@ def test_a01_a02_record_header(record):
     assert len(record.content_hash) == 64
     assert record.candidate_key.startswith("hmac:") and "a.nguyen" not in record.candidate_key
     assert (record.version, record.is_latest) == (1, True)
-    assert record.ontology_version == "kb-mini-test" and record.pipeline_version == "prep-2.1"
+    assert record.ontology_version == "kb-mini-test" and record.pipeline_version == "prep-2.2"
 
 
 # ------------------------------------------------------------------ an danh
