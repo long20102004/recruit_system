@@ -1,7 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   accountApi,
+  cvsApi,
+  jobsApi,
+  matchingApi,
   type Gender,
   type NotificationPrefDto,
   type NotificationType,
@@ -11,6 +14,7 @@ import { SiteHeader, Loading } from "../components/common";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { initials } from "../utils/format";
+import { locationKey, type LocationOption, type WorkLocation } from "../utils/workLocations";
 
 /** Màn C14 · Hồ sơ & mật khẩu (design canvas Profile.dc.html), specs/006-account-settings. */
 
@@ -37,6 +41,7 @@ const NOTIF_LABEL: Record<NotificationType, string> = {
 
 const SECTIONS = [
   { id: "info", label: "Thông tin cá nhân" },
+  { id: "work-locations", label: "Nơi muốn làm việc" },
   { id: "pw", label: "Đổi mật khẩu" },
   { id: "notif", label: "Cài đặt thông báo" },
 ] as const;
@@ -72,6 +77,11 @@ export function AccountSettingsPage() {
     accountApi.profile().then(setProfile).catch((e) => setLoadError(errMsg(e, "Không tải được hồ sơ")));
   }, []);
 
+  const candidate = profile?.accountType === "CANDIDATE";
+  useEffect(() => {
+    if (candidate && window.location.hash === "#work-locations") go("work-locations");
+  }, [candidate]);
+
   function go(id: string) {
     setActive(id);
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -87,9 +97,8 @@ export function AccountSettingsPage() {
       <SiteHeader active="profile" mode="candidate" />
       <div className="wrap" style={{ paddingTop: 32, paddingBottom: 64, display: "flex", gap: 28, flexWrap: "wrap",
         alignItems: "flex-start", maxWidth: 1080 }}>
-        <nav aria-label="Cài đặt tài khoản" className="card" style={{ flex: "1 1 200px", maxWidth: 240, padding: 8,
-          display: "flex", flexDirection: "column", gap: 2, position: "sticky", top: 88 }}>
-          {SECTIONS.map((s) => (
+        <nav aria-label="Cài đặt tài khoản" className="card account-nav">
+          {SECTIONS.filter((s) => candidate || s.id !== "work-locations").map((s) => (
             <a key={s.id} href={`#${s.id}`} aria-current={active === s.id ? "true" : undefined}
               onClick={(e) => { e.preventDefault(); go(s.id); }}
               style={{ minHeight: 42, display: "flex", alignItems: "center", padding: "0 10px", fontWeight: 600,
@@ -113,6 +122,7 @@ export function AccountSettingsPage() {
           {profile ? (
             <>
               <InfoSection profile={profile} onSaved={(p) => { setProfile(p); void refreshUser(); }} />
+              {candidate && <WorkLocationsSection />}
               <PasswordSection profile={profile} onChanged={() => setProfile({ ...profile, passwordSet: true })} />
             </>
           ) : null}
@@ -120,6 +130,100 @@ export function AccountSettingsPage() {
         </main>
       </div>
     </>
+  );
+}
+
+function WorkLocationsSection() {
+  const { toast } = useToast();
+  const [options, setOptions] = useState<LocationOption[]>([]);
+  const [query, setQuery] = useState("");
+  const [saved, setSaved] = useState<WorkLocation[] | null>(null);
+  const [selected, setSelected] = useState<WorkLocation[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    Promise.all([cvsApi.workLocations(), jobsApi.filters()]).then(([{ locations }, filters]) => {
+      if (!active) return;
+      if (!filters.locations?.length) throw new Error("Chưa tải được danh sách địa điểm.");
+      setOptions([...filters.locations].sort((a, b) => a.label.localeCompare(b.label, "vi")));
+      setSaved(locations);
+      setSelected(locations);
+    }).catch((e) => { if (active) setError(errMsg(e, "Không tải được địa điểm")); });
+    return () => { active = false; };
+  }, []);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      const { locations } = await cvsApi.setWorkLocations(selected);
+      setSaved(locations);
+      setSelected(locations);
+      toast("Đã lưu nơi muốn làm việc");
+      try {
+        if ((await cvsApi.mine()).analyzed) await matchingApi.refreshMine();
+      } catch {
+        setError("Đã lưu địa điểm. Hãy bấm “Tính lại” ở trang Việc phù hợp để cập nhật gợi ý.");
+      }
+    } catch (err) {
+      setError(errMsg(err, "Không lưu được địa điểm"));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const dirty = saved && (saved.length !== selected.length || selected.some((item) => !saved.includes(item)));
+  const search = locationKey(query);
+  const visible = options.filter(({ label, code }) =>
+    code !== "REMOTE" && (locationKey(label).includes(search) || code.toLowerCase() === search));
+  const toggle = (code: WorkLocation) => setSelected((prev) =>
+    prev.includes(code) ? prev.filter((item) => item !== code) : [...prev, code]);
+  return (
+    <form id="work-locations" className="card stack" style={{ gap: 16, padding: 28, scrollMarginTop: 88 }} onSubmit={save}>
+      <h2 style={{ fontSize: 22 }}>Nơi muốn làm việc</h2>
+      <p className="small">Chọn một hoặc nhiều nơi để nhận gợi ý việc làm và để nhà tuyển dụng tìm thấy bạn theo địa điểm của tin. Lựa chọn này không thay đổi CV hay các đơn đã nộp.</p>
+      {saved ? (
+        <fieldset disabled={saving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+          <legend className="help" style={{ marginBottom: 10 }}>
+            Toàn quốc bao gồm cả Remote. Mỗi địa điểm được lọc riêng. Nếu muốn nhận cả tin ghi Thủ Đức và tin ghi TP. Hồ Chí Minh, hãy chọn cả hai.
+          </legend>
+          <div className="location-summary">
+            <button type="button" className={selected.length ? "tag" : "tag tag-on"}
+              aria-pressed={!selected.length} onClick={() => { setSelected([]); setQuery(""); }}>Toàn quốc</button>
+            <label className={selected.includes("REMOTE") ? "tag tag-on" : "tag"}>
+              <input type="checkbox" checked={selected.includes("REMOTE")} onChange={() => toggle("REMOTE")} />
+              Remote
+            </label>
+            {options.filter(({ code }) => code !== "REMOTE" && selected.includes(code)).map(({ code, label }) => (
+              <button type="button" className="tag tag-on" key={code} onClick={() => toggle(code)}
+                aria-label={`Bỏ chọn ${label}`}>{label} <span aria-hidden="true">×</span></button>
+            ))}
+          </div>
+          <input type="search" className="input" aria-label="Tìm tỉnh, thành phố"
+            placeholder="Tìm tỉnh, thành phố (ví dụ: Nha Trang)" value={query}
+            onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
+            onChange={(e) => setQuery(e.target.value)} />
+          <div className="location-options" key={search}>
+            {visible.map(({ code, label }) => (
+              <label key={code}>
+                <input type="checkbox" checked={selected.includes(code)} onChange={() => toggle(code)} />
+                {label}
+              </label>
+            ))}
+            {!visible.length && <p className="help">Không tìm thấy địa điểm. Hãy thử tên khác.</p>}
+          </div>
+        </fieldset>
+      ) : !error && <Loading label="Đang tải địa điểm…" />}
+      {error && <p className="note note-warn" role="alert">{error}</p>}
+      <div className="between" style={{ gap: 12, flexWrap: "wrap" }}>
+        <Link to="/candidate/matching" style={{ color: "var(--brand)", fontWeight: 600 }}>Xem việc phù hợp</Link>
+        <button type="submit" className="btn btn-p" disabled={!dirty || saving}>
+          {saving ? "Đang cập nhật…" : "Lưu địa điểm"}
+        </button>
+      </div>
+    </form>
   );
 }
 

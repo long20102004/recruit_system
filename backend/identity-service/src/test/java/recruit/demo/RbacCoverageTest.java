@@ -30,7 +30,7 @@ class RbacCoverageTest {
 
     private static final Pattern BASE = Pattern.compile("@RequestMapping\\(\"([^\"]*)\"");
     private static final Pattern ENDPOINT = Pattern.compile(
-            "@(Get|Post|Put|Patch|Delete)Mapping(?:\\(([^\\n]*?)\\))?[ \\t]*\\n(\\s*@PreAuthorize\\(\"([^\\n]*)\"\\))?");
+            "@(Get|Post|Put|Patch|Delete)Mapping(?:\\(([^\\n]*?)\\))?[ \\t]*\\r?\\n(\\s*@PreAuthorize\\(\"([^\\n]*)\"\\))?");
     private static final Pattern CELL = Pattern.compile("'([A-Z_]+:[A-Z]+)'");
 
     @Test

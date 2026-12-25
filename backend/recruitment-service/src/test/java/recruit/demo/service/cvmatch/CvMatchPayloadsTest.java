@@ -71,13 +71,16 @@ class CvMatchPayloadsTest {
     @Test
     void jdPayloadMapsJobTableWithoutStatus() {
         var jd = CvMatchPayloads.jdPayload(7, "Java Developer", "Cong ty phan mem", "Hà Nội (Hybrid)", "Full-time",
-                new BigDecimal("2.0"), "- Phat trien API\n• Review code", "Biet Spring\n\n", null,
+                new BigDecimal("2.0"), " Senior ", "- Phat trien API\n• Review code", "Biet Spring\n\n", null,
                 List.of(new CvMatchPayloads.JobSkillItem("Java", true), new CvMatchPayloads.JobSkillItem(" java ", false),
                         new CvMatchPayloads.JobSkillItem("Docker", false)));
         assertEquals("job-7", jd.get("jd_id"));
         assertEquals("hybrid", jd.get("work_mode"));
         assertEquals(2.0, jd.get("min_years"));
-        assertEquals(List.of("Phat trien API", "Review code"), jd.get("responsibilities"));
+        assertEquals("Senior", jd.get("level"));
+        // mo ta la van tu do: chi gui thanh description, khong thanh tung trach nhiem
+        assertEquals("- Phat trien API\n• Review code", jd.get("description"));
+        assertEquals(List.of(), jd.get("responsibilities"));
         assertEquals(List.of("Biet Spring"), jd.get("requirements"));
         assertEquals(2, ((List<?>) jd.get("skills")).size());           // trung ten (khong phan biet hoa) bi bo
         assertFalse(jd.containsKey("status"));
@@ -86,6 +89,17 @@ class CvMatchPayloadsTest {
         assertEquals("open", CvMatchPayloads.jdStatus(JobStatus.PUBLISHED));
         assertEquals("draft", CvMatchPayloads.jdStatus(JobStatus.DRAFT));
         assertEquals("closed", CvMatchPayloads.jdStatus(JobStatus.CLOSED));
+    }
+
+    @Test
+    void jdPayloadKeepsResponsibilitiesAndFallsBackToDescriptionWhenNothingElse() {
+        var full = CvMatchPayloads.jdPayload(8, "Dev", null, null, null, null, null, "Chung toi tim dev. Doi ngu tre.",
+                "Biet Java", "Phat trien API\nViet test", List.of());
+        assertEquals(List.of("Phat trien API", "Viet test"), full.get("responsibilities"));
+        var onlyDescription = CvMatchPayloads.jdPayload(9, "Dev", null, null, null, null, " ", "Xay dung API\nViet test",
+                "", null, List.of());
+        assertEquals(List.of("Xay dung API", "Viet test"), onlyDescription.get("responsibilities"));
+        assertFalse(onlyDescription.containsKey("level"));
     }
 
     @Test

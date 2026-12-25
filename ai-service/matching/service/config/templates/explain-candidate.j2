@@ -1,42 +1,93 @@
-{# Mau xac dinh cho ung vien. #}
+{# Mẫu cho ứng viên. Không có điểm, không có mã nội bộ; mỗi yêu cầu nhiều nhất một câu trích. #}
 {% macro fact(value) -%}
-{{ "§" if masked else (value|string).split()|join(" ")|e }}
+{{ "§" if masked else (value|string).split()|join(" ")|replace('"', "'") }}
+{%- endmacro %}
+{% macro label(value) -%}
+"{{ "§" if masked else (value|string).split()|join(" ")|replace('"', "'")|trim(".") }}"
+{%- endmacro %}
+{% macro quote(value) -%}
+"{{ "§" if masked else (value if value|length <= 160 else value[:157] ~ "…").split()|join(" ")|replace('"', "'")|trim(".") }}"
+{%- endmacro %}
+{% macro names(items) -%}
+{% for item in items %}{{ ", " if not loop.first }}"{{ fact(item) }}"{% endfor %}
+{%- endmacro %}
+{% macro months(c) -%}
+CV thể hiện khoảng {{ fact(c.value.months|round|int) }} tháng{% if c.value.get("has_adjacent") %} (đã quy đổi thời gian làm nghề gần){% endif %}, tin cần {{ fact(c.value.threshold) }} tháng
 {%- endmacro %}
 {% if sections.get("band_label") %}
 Mức phù hợp với vị trí này: {{ fact(sections.band_label) }}.
 
 {% endif %}
-{% if sections.met %}
-Đã đáp ứng
-{% for c in sections.met %}
-• "{{ fact(c.text) }}"{% for e in c.evidence %} · [{{ fact(e.span_id) }}] "{{ fact(e.quote) }}"{% endfor %}.
+{% if sections.blocked %}
+Vì sao hồ sơ bị xếp sau
+{% for c in sections.blocked %}
+• Chưa đạt yêu cầu bắt buộc {{ label(c.text) }}{% if c.value.get("threshold") is not none and c.value.get("months") is not none %}: {{ months(c) }}{% endif %}.
 {% endfor %}
-{% endif %}
-{% if sections.missing %}
 
-Còn thiếu
-{% for c in sections.missing %}
-• CV của bạn chưa nói tới "{{ fact(c.text) }}".
-{% endfor %}
 {% endif %}
-{% if sections.uncovered %}
-
-Phần chưa thấy bằng chứng
-{% for c in sections.uncovered %}
-• "{{ fact(c.text) }}" · "{{ fact(c.uncovered_jd_terms|join(", ")) }}".
+{% if sections.shown or sections.shown_skills %}
+CV đã thể hiện
+{% if sections.shown_skills %}
+• Kỹ năng: {{ names(sections.shown_skills) }}.
+{% endif %}
+{% for c in sections.shown %}
+• {{ label(c.text) }}{% if c.type in sections.durations %}: {{ months(c) }}{% elif c.type == "project" and c.value.projects %}: dự án {{ names(c.value.projects) }}{% elif c.evidence %}: {{ quote(c.evidence[0].quote) }}{% endif %}.
 {% endfor %}
+
+{% endif %}
+{% if sections.nearest %}
+Phần việc của tin và câu gần nhất trong CV (nếu câu chưa nói đúng việc đó, bạn nên viết cụ thể hơn)
+{% for c in sections.nearest %}
+• {{ label(c.text) }}: {{ quote(c.evidence[0].quote) }}.
+{% endfor %}
+
+{% endif %}
+{% if sections.listed_skills or sections.unclear %}
+Nên viết rõ hơn trong CV
+{% if sections.listed_skills %}
+• Kỹ năng mới chỉ được liệt kê, nên thêm ví dụ đã dùng trong công việc hoặc dự án: {{ names(sections.listed_skills) }}.
+{% endif %}
+{% for c in sections.unclear %}
+• {{ label(c.text) }}: {% if c.type in sections.durations and c.value.get("has_undated") %}có công việc chưa ghi ngày bắt đầu và kết thúc
+{%- elif c.type in sections.durations and c.value.get("duration_unstated") %}CV có kỹ năng này nhưng chưa cho biết đã dùng bao lâu
+{%- elif c.type in sections.durations and c.value.get("has_unclassified") %}có công việc chưa rõ thuộc nghề nào, nên ghi rõ chức danh
+{%- elif c.type in sections.durations and c.value.get("threshold") is not none %}{{ months(c) }}
+{%- elif c.value.get("major_unclear") %}đã xác định được bậc học, bạn nên ghi rõ chuyên ngành
+{%- elif c.value.get("level_unstated") %}CV có ghi ngoại ngữ này, bạn nên bổ sung trình độ
+{%- elif c.type == "education" and c.status == "partial" %}ngành hoặc bậc học mới gần với yêu cầu
+  {%- elif c.type == "project" and c.status == "partial" %}CV có dự án nhưng chưa rõ đúng nghề hoặc kỹ năng tin nêu
+  {%- elif c.type == "project" %}chưa thấy mục dự án trong CV
+{%- else %}CV chưa đủ thông tin để xác nhận{% endif %}.
+{% endfor %}
+
+{% endif %}
+{% if sections.absent_skills or sections.absent_preferred %}
+CV chưa nhắc tới
+{% if sections.absent_skills %}
+• Kỹ năng bắt buộc: {{ names(sections.absent_skills) }}.
+{% endif %}
+{% if sections.absent_preferred %}
+• Kỹ năng ưu tiên: {{ names(sections.absent_preferred) }}.
+{% endif %}
+
+{% endif %}
+{% if sections.absent_tasks %}
+Phần việc chưa tìm thấy câu tương ứng rõ ràng trong CV
+{% for c in sections.absent_tasks %}
+• {{ label(c.text) }}.
+{% endfor %}
+
 {% endif %}
 {% if sections.other_role %}
-
-Bằng chứng nằm ở công việc khác nghề
-{% for e in sections.other_role %}
-• "{{ fact(e.text) }}" · [{{ fact(e.span_id) }}] "{{ fact(e.quote) }}"{% if e.job_title %} · công việc "{{ fact(e.job_title) }}"{% endif %}.
+Phần việc khớp với tin nhưng nằm ở công việc khác nghề
+{% for e in sections.other_role[:sections.max_extra] %}
+• {{ label(e.text) }}: {{ quote(e.quote) }}{% if e.job_title %} (công việc "{{ fact(e.job_title) }}"){% endif %}.
 {% endfor %}
+
 {% endif %}
 {% if sections.off_topic %}
-
-Bullet ít liên quan tới vị trí
-{% for e in sections.off_topic %}
-• [{{ fact(e.span_id) }}] "{{ fact(e.quote) }}".
+Câu ít liên quan tới vị trí này, có thể rút gọn
+{% for e in sections.off_topic[:sections.max_extra] %}
+• {{ quote(e.quote) }}.
 {% endfor %}
 {% endif %}

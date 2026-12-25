@@ -28,11 +28,13 @@ public final class MatchingDtos {
             LocalDateTime createdAt,
             /** cvmatch: high | mid | low (null voi engine legacy). */
             String band,
-            /** diem bi chan tran vi thieu ky nang bat buoc (cvmatch). */
+            /** ho so bi xep sau vi chua dat yeu cau bat buoc (cvmatch). */
             Boolean capApplied,
             String engine,
             boolean hasExplanation,
-            List<String> partialSkills
+            List<String> partialSkills,
+            /** cvmatch: chu cua cac yeu cau bat buoc khien ho so bi xep sau. */
+            List<String> blockedBy
     ) {
     }
 

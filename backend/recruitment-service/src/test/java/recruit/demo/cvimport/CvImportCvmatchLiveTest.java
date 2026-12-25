@@ -137,7 +137,7 @@ class CvImportCvmatchLiveTest {
 
     private void createJd() {
         var jd = new LinkedHashMap<>(CvMatchPayloads.jdPayload(1, "Java Backend Developer", null, "Ha Noi", "Full-time",
-                BigDecimal.ONE, "Phat trien API bang Spring Boot", "Thanh thao Java", null,
+                BigDecimal.ONE, null, "Phat trien API bang Spring Boot", "Thanh thao Java", null,
                 List.of(new CvMatchPayloads.JobSkillItem("Java", true), new CvMatchPayloads.JobSkillItem("Spring Boot", true))));
         jdId = "it-cv-import-" + run;
         jd.put("jd_id", jdId);

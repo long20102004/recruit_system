@@ -7,10 +7,11 @@ import {
   type JobAlertItem,
 } from "../../api/mock/candidateMock";
 import { useToast } from "../../context/ToastContext";
+import { useJobFilters } from "../../utils/useJobFilters";
+import { locationLabels } from "../../utils/workLocations";
 
 /** Màn C09 · Job alert (design canvas JobAlerts.dc.html). */
 
-const CITIES = ["Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng", "Remote", "Tất cả thành phố"] as const;
 const LEVELS = ["Intern", "Junior", "Middle", "Senior", "Lead", "Mọi cấp bậc"] as const;
 
 interface AlertFormState {
@@ -70,6 +71,7 @@ export function CandidateJobAlertsPage() {
   const { toast } = useToast();
   const [alerts, setAlerts] = useState<JobAlertItem[] | null>(null);
   const [form, setForm] = useState<AlertFormState>(DEFAULT_FORM);
+  const cities = locationLabels(useJobFilters(), [form.city, "Tất cả thành phố"]);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -363,7 +365,7 @@ export function CandidateJobAlertsPage() {
                     value={form.city}
                     onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
                   >
-                    {CITIES.map((city) => (
+                    {cities.map((city) => (
                       <option key={city} value={city}>
                         {city}
                       </option>

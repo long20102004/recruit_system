@@ -5,8 +5,8 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from kb1.pipeline.s7_pack import to_pack as kb1_to_pack
-from kb2.pipeline.s5_pack import to_pack as kb2_to_pack
+from kb1.pipeline.step7_pack import to_pack as kb1_to_pack
+from kb2.pipeline.step5_pack import to_pack as kb2_to_pack
 from kb3.pipeline.build import build
 from kb_pipeline import run
 from kb_pipeline.packs import validate_pack

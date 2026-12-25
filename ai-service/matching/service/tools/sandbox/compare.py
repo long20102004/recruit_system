@@ -1,11 +1,11 @@
-"""Logic cua sandbox: chay 1 JD + vai CV qua DUNG duong `Services` cua API, roi gom moi chi tiet de hien thi.
+"""Logic của sandbox: chạy 1 JD + vài CV qua ĐÚNG đường `MatchingService` của API, rồi gom mọi chi tiết để hiển thị.
 
-Khong co duong code rieng cho test: nap CV / JD, Retrieve, Rerank, Explain deu la ham that cua cvmatch.
-Sandbox chi lam them 3 viec:
-- doi `jd_id` va email cua moi CV thanh gia tri rieng cho tung lan chay (moi lan chay la ung vien / tin moi,
-  khong bi coi la "ban moi" hay "trung" voi lan truoc);
-- match bang `include_cv_ids` = dung cac CV vua nap (giong HR xem nguoi da nop, pool <= 300 -> cham het);
-- doc lai cac bang `rerank_feature`, `cv_*`, `jd_*` cua lan chay de hien thi tung cau, tung ky nang.
+Không có đường code riêng cho thử nghiệm: nạp CV / JD, tìm, chấm, giải thích đều là hàm thật của cvmatch.
+Sandbox chỉ làm thêm 3 việc:
+- đổi `jd_id` và email của mỗi CV thành giá trị riêng cho từng lần chạy (mỗi lần là ứng viên / tin mới, không bị coi là
+  "bản mới" hay "trùng" với lần trước);
+- match với `include_cv_ids` = đúng các CV vừa nạp (giống HR xem người đã nộp, nhóm <= 300 -> chấm hết);
+- đọc lại các bảng `rerank_feature`, `cv_*`, `jd_*` của lần chạy để hiển thị từng câu, từng kỹ năng.
 """
 
 from __future__ import annotations
@@ -16,9 +16,9 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
-from cvmatch.api.services import Services
-from cvmatch.ingest.cv.adapter import unwrap_envelope
-from cvmatch.rerank.v2.schema import FEATURES_F
+from cvmatch.web_api.matching_service import MatchingService
+from cvmatch.stage1_prepare_documents.cv.step01_unwrap_input import unwrap_envelope
+from cvmatch.stage3_score_and_rank.feature_list import FEATURES_F
 
 
 def prepare_cv(raw: Any, tag: str, i: int) -> dict:
@@ -51,14 +51,14 @@ def _row(r: dict | None) -> dict | None:
     return None if r is None else {k: _num(v) for k, v in r.items()}
 
 
-def run_compare(svc: Services, jd: Any, cvs: list[tuple[str, Any]], *, ref_ym: str | None = None) -> dict:
+def run_compare(svc: MatchingService, jd: Any, cvs: list[tuple[str, Any]], *, reference_month: str | None = None) -> dict:
     """1 JD + cac CV (label, json) -> ket qua day du theo thu tu CV dau vao."""
     if not cvs:
         raise ValueError("Can it nhat 1 CV")
     tag = uuid.uuid4().hex[:8]
     jd_in = prepare_jd(jd, tag)
     prepared = [(label, prepare_cv(raw, tag, i)) for i, (label, raw) in enumerate(cvs)]
-    cfg = svc.cfg
+    settings = svc.settings
     timings: dict[str, float] = {}
 
     t = time.perf_counter()
@@ -70,8 +70,8 @@ def run_compare(svc: Services, jd: Any, cvs: list[tuple[str, Any]], *, ref_ym: s
 
     result: dict = {
         "tag": tag,
-        "config": {"versions": cfg.versions.model_dump(), "features_enabled": list(FEATURES_F),
-                   "model_rev": cfg.rerank.ranker.model_rev, "bands": cfg.rerank.bands.model_dump(),
+        "config": {"versions": settings.versions.model_dump(), "features_enabled": list(FEATURES_F),
+                   "model_rev": settings.rerank.ranker.model_rev, "bands": settings.rerank.bands.model_dump(),
                    "encoder": svc.encoder.key()},
         "jd": {"jd_id": jd_out.jd_id, "version": jd_out.version, "status": jd_out.status,
                "warnings": jd_out.warnings, "detail": jd_out.detail},
@@ -89,7 +89,7 @@ def run_compare(svc: Services, jd: Any, cvs: list[tuple[str, Any]], *, ref_ym: s
         result["error"] = "Không CV nào nạp được"
         return result
 
-    m = svc.match_jd(jd_out.jd_id, include_cv_ids=ok_ids, ref_ym=ref_ym)
+    m = svc.match_jd(jd_out.jd_id, include_cv_ids=ok_ids, reference_month=reference_month)
     timings.update(m.timings)
     result["warnings"] = m.warnings
     result["run_id"] = m.run_id
@@ -100,28 +100,28 @@ def run_compare(svc: Services, jd: Any, cvs: list[tuple[str, Any]], *, ref_ym: s
     names = svc.snapshot.skills
     name = lambda sid: names[sid].name if sid in names else sid  # noqa: E731
 
-    with svc.connect() as conn:
+    with svc.connect() as db_connection:
         key = (jd_out.jd_id, jd_out.version)
-        jd_row = conn.execute("SELECT warnings, norm_json FROM jd WHERE jd_id=%s AND version=%s", key).fetchone()
+        jd_row = db_connection.execute("SELECT warnings, norm_json FROM jd WHERE jd_id=%s AND version=%s", key).fetchone()
         result["jd"].update({
-            "meta": _row(conn.execute("SELECT location, work_mode, min_years, max_years, level_rank, role_group,"
+            "meta": _row(db_connection.execute("SELECT location, work_mode, min_years, max_years, level_rank, role_group,"
                                       " edu_required, school_tags, gpa_min, lang_req FROM jd_meta"
                                       " WHERE jd_id=%s AND version=%s", key).fetchone()),
             "warnings": (jd_row or {}).get("warnings") or jd_out.warnings,
         })
-        metas = {r["cv_id"]: _row(r) for r in conn.execute(
+        metas = {r["cv_id"]: _row(r) for r in db_connection.execute(
             "SELECT cv_id::text AS cv_id, location, years_experience, intern_months, level_rank, level_source,"
             " role_group, major_group, n_bullets FROM cv_meta WHERE cv_id = ANY(%s::uuid[])", (ok_ids,))}
-        cv_flags = {r["cv_id"]: list(r["flags"] or []) for r in conn.execute(
+        cv_flags = {r["cv_id"]: list(r["flags"] or []) for r in db_connection.execute(
             "SELECT cv_id::text AS cv_id, flags FROM cv WHERE cv_id = ANY(%s::uuid[])", (ok_ids,))}
         exps: dict[str, list] = {}
-        for r in conn.execute(
+        for r in db_connection.execute(
                 "SELECT cv_id::text AS cv_id, idx, kind, title_raw, role_group, role_group_conf, role_group_src,"
                 " start_ym, end_ym, is_current, months, dates_quality FROM cv_experience"
                 " WHERE cv_id = ANY(%s::uuid[]) ORDER BY idx", (ok_ids,)):
             exps.setdefault(r["cv_id"], []).append(_row(r))
         skills: dict[str, list] = {}
-        for r in conn.execute(
+        for r in db_connection.execute(
                 "SELECT cv_id::text AS cv_id, skill_id, ev, source_field, evidence_snippet, last_used FROM cv_skill"
                 " WHERE cv_id = ANY(%s::uuid[]) ORDER BY ev DESC, skill_id", (ok_ids,)):
             skills.setdefault(r["cv_id"], []).append({**_row(r), "name": name(r["skill_id"])})

@@ -22,6 +22,7 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { pct } from "../../utils/format";
+import { blockedNote } from "../../utils/match";
 
 export function RecruiterMatchingPage() {
   const { toast } = useToast();
@@ -121,9 +122,7 @@ export function RecruiterMatchingPage() {
                     {m.candidateName} · {pct(Number(m.overallScore))}%{" "}
                     {m.band ? <BandBadge band={m.band} /> : null}
                   </h3>
-                  {m.capApplied ? (
-                    <p className="muted">Điểm bị giới hạn: thiếu kỹ năng bắt buộc.</p>
-                  ) : null}
+                  {m.capApplied ? <p className="muted">{blockedNote(m)}</p> : null}
                   <div className="job-tags">
                     {(m.matchedSkills ?? []).map((s) => (
                       <Chip key={s} tone="ok">
@@ -132,7 +131,7 @@ export function RecruiterMatchingPage() {
                     ))}
                     {(m.partialSkills ?? []).map((s) => (
                       <Chip key={`p-${s}`} tone="near">
-                        Gần đúng: {s}
+                        Mới nhắc tới: {s}
                       </Chip>
                     ))}
                     {(m.missingSkills ?? []).map((s) => (

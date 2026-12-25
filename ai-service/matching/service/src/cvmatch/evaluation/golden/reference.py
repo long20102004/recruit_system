@@ -1,27 +1,27 @@
-"""Phep tinh BERTScore tham chieu cho danh gia golden va fp16."""
+"""Phép tính BERTScore tham chiếu (tính trực tiếp từ model), dùng cho bộ cặp câu chuẩn và kiểm fp16."""
 
 from __future__ import annotations
 
 import numpy as np
 
-from cvmatch.core.config import BertScoreConfig
-from cvmatch.core.kb.matcher import SkillMatcher
-from cvmatch.core.models.base import Encoder, TokenEmb
-from cvmatch.rerank.bertscore.prepare import Prepared, prepare
+from cvmatch.shared.settings import BertScoreSettings
+from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
+from cvmatch.shared.ai_models.encoder_interface import Encoder, TokenEmb
+from cvmatch.shared.bertscore.prepare_text import PreparedText, prepare_for_bertscore
 
 class ReferenceBertScorer:
-    def __init__(self, encoder: Encoder, cfg: BertScoreConfig, matcher: SkillMatcher | None = None):
+    def __init__(self, encoder: Encoder, settings: BertScoreSettings, matcher: SkillMatcher | None = None):
         self.encoder = encoder
-        self.cfg = cfg
+        self.settings = settings
         self.matcher = matcher
 
-    def prepare(self, texts: list[str]) -> list[Prepared]:
-        return [prepare(t, self.matcher, canonicalize_aliases=self.cfg.canonicalize_aliases,
-                        mask_numbers=self.cfg.mask_numbers) for t in texts]
+    def prepare_all(self, texts: list[str]) -> list[PreparedText]:
+        return [prepare_for_bertscore(t, self.matcher, canonicalize_aliases=self.settings.canonicalize_aliases,
+                        mask_numbers=self.settings.mask_numbers) for t in texts]
 
-    def embed(self, prepared: list[Prepared]) -> list[TokenEmb]:
+    def embed(self, prepared: list[PreparedText]) -> list[TokenEmb]:
         texts = list(dict.fromkeys(p.text for p in prepared))
-        values = self.encoder.token_embeddings(texts, layer=self.cfg.layer, max_len=self.cfg.max_len)
+        values = self.encoder.token_embeddings(texts, layer=self.settings.layer, max_len=self.settings.max_len)
         got = dict(zip(texts, values))
         return [got[p.text] for p in prepared]
 
@@ -56,8 +56,8 @@ class ReferenceBertScorer:
         return (R, P) if precision else R
 
     def recall_matrix(self, jd_texts: list[str], cv_texts: list[str], *, precision: bool = False):
-        jd = self.embed(self.prepare(jd_texts))
-        cv = self.embed(self.prepare(cv_texts))
+        jd = self.embed(self.prepare_all(jd_texts))
+        cv = self.embed(self.prepare_all(cv_texts))
         return self.score_embs(jd, cv, precision=precision)
 
     def pair(self, jd_text: str, cv_text: str) -> dict:

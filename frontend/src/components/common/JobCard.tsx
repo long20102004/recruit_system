@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import type { Job, MatchResult } from "../../types";
-import { classNames, pct } from "../../utils/format";
+import { classNames } from "../../utils/format";
+import { matchLabel } from "../../utils/match";
 import { Button } from "./Button";
 import { JobLogo } from "./JobLogo";
 
@@ -64,7 +65,7 @@ export function JobCard({
       </div>
       <div className="jobcard-side">
         <span className="salary-hl">{job.salary}</span>
-        {showMatch && match ? <span className="match">{pct(match.score)}% phù hợp</span> : null}
+        {showMatch && match ? <span className="match">{matchLabel(match)}</span> : null}
         {onApply ? (
           <Button
             variant="primary"

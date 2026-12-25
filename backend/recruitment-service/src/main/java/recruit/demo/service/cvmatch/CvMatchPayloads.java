@@ -148,8 +148,8 @@ public final class CvMatchPayloads {
 
     /** JD JSON (khong co status: status gui rieng bang PATCH de doi status khong sinh version JD moi). */
     public static Map<String, Object> jdPayload(Integer jobId, String title, String companyIntro, String location,
-                                                String employmentType, BigDecimal minYears, String description,
-                                                String requirements, String responsibilities,
+                                                String employmentType, BigDecimal minYears, String level,
+                                                String description, String requirements, String responsibilities,
                                                 List<JobSkillItem> skills) {
         Map<String, Object> jd = new LinkedHashMap<>();
         jd.put("jd_id", jdId(jobId));
@@ -159,6 +159,8 @@ public final class CvMatchPayloads {
         String mode = workMode(employmentType, location);
         if (mode != null) jd.put("work_mode", mode);
         if (minYears != null && minYears.signum() > 0) jd.put("min_years", minYears.doubleValue());
+        // cap bac HR chon tren form: khong gui thi cvmatch chi doan duoc khi tieu de co chu "Junior / Senior"
+        if (notBlank(level)) jd.put("level", level.trim());
         List<Map<String, Object>> sk = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (JobSkillItem s : skills == null ? List.<JobSkillItem>of() : skills) {
@@ -170,8 +172,12 @@ public final class CvMatchPayloads {
         }
         jd.put("skills", sk);
         jd.put("requirements", lines(requirements));
-        List<String> resp = new ArrayList<>(lines(description));
-        resp.addAll(lines(responsibilities));
+        // "Mo ta cong viec" la van tu do (gioi thieu vi tri, doi ngu, lo trinh...): gui rieng thanh `description`,
+        // cvmatch chi dung de truy hoi, khong cham tung cau nhu yeu cau. Tieu chi lay tu Yeu cau / Trach nhiem / Ky nang.
+        if (notBlank(description)) jd.put("description", description.trim());
+        List<String> resp = new ArrayList<>(lines(responsibilities));
+        // Tin chi co mo ta (khong yeu cau, trach nhiem, ky nang): van phai co noi dung de ghep -> dung mo ta nhu cu
+        if (resp.isEmpty() && sk.isEmpty() && lines(requirements).isEmpty()) resp.addAll(lines(description));
         jd.put("responsibilities", resp);
         return jd;
     }

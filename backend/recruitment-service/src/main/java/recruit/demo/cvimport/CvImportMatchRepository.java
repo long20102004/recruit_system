@@ -27,7 +27,7 @@ public interface CvImportMatchRepository extends JpaRepository<CvImportMatch, In
               AND (j.deadline IS NULL OR j.deadline > :now)
               AND (:jobId IS NULL OR j.id = :jobId) AND (:itemId IS NULL OR i.id = :itemId)
               AND (:filterBands = false OR m.band IN :bands)
-            ORDER BY m.score DESC, m.id ASC
+            ORDER BY m.capApplied ASC, m.score DESC, m.id ASC
             """)
     Page<CvImportMatch> findResults(@Param("companyId") Integer companyId, @Param("batchId") Integer batchId,
             @Param("jobId") Integer jobId, @Param("itemId") Integer itemId, @Param("filterBands") boolean filterBands,

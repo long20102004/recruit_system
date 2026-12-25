@@ -1,12 +1,11 @@
-"""Doi chieu ket qua API voi JSON GOC cua CV / JD demo (data/demo/), de tu danh gia loc co tot khong.
+"""Đối chiếu kết quả API với JSON GỐC của CV / JD demo (data/demo/), để tự đánh giá kết quả có hợp lý không.
 
-    cvmatch demo show <cv_id | jd_id | ten file>     -> JSON goc + vai tro / cap bac / so nam "that" (manifest)
-    cvmatch demo inspect <run_id>                    -> bang top N cua mot lan match (run_id tra ve tu API):
-                                                        moi dong kem file goc, vai tro that, so nam, dia diem,
-                                                        ky nang trong CV, diem tung feature; cuoi bang thong ke
-                                                        dung nhom va CV dung nhom bi xep ngoai top N.
+    cvmatch demo show <cv_id | jd_id | tên file>     -> JSON gốc + vai trò / cấp bậc / số năm "thật" (manifest)
+    cvmatch demo inspect <run_id>                    -> bảng top N của một lượt match: mỗi dòng kèm file gốc, vai trò
+                                                        thật, số năm, địa điểm, kỹ năng, điểm từng feature; cuối bảng
+                                                        thống kê đúng nhóm và CV đúng nhóm bị xếp ngoài top N.
 
-Doc ket qua tu Postgres (rerank_run / rerank_result / rerank_feature) - khong goi lai API, khong thay doi gi.
+Đọc kết quả từ PostgreSQL (rerank_run / rerank_result / rerank_feature): không gọi lại API, không thay đổi gì.
 """
 
 from __future__ import annotations
@@ -14,7 +13,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from cvmatch.core.db import connect
+from cvmatch.shared.database import connect
 
 RELATED = {"Backend": {"Backend", "Fullstack"}, "Frontend": {"Frontend", "Fullstack"},
            "Fullstack": {"Fullstack", "Backend", "Frontend"}, "Data": {"Data", "AI/ML"}, "AI/ML": {"AI/ML", "Data"},
@@ -61,13 +60,13 @@ def _fmt(x) -> str:
 
 def inspect_run(state: dict, run_id: str, *, show_all: bool = False) -> str:
     d = Demo(state)
-    with connect(state["db_url"]) as conn:
-        run = conn.execute(
+    with connect(state["db_url"]) as db_connection:
+        run = db_connection.execute(
             "SELECT r.direction, r.n, m.query_id, m.query_version FROM rerank_run r"
             " JOIN match_run m ON m.run_id = r.retrieve_run_id WHERE r.run_id = %s", (run_id,)).fetchone()
         if run is None:
             return f"khong co rerank run {run_id}"
-        rows = conn.execute(
+        rows = db_connection.execute(
             "SELECT item_id, features_json, rank, score, gated, facts_json FROM rerank_feature"
             " JOIN rerank_result USING (run_id, item_id) WHERE run_id = %s ORDER BY rank", (run_id,)).fetchall()
     N = run["n"]
@@ -115,7 +114,7 @@ def inspect_run(state: dict, run_id: str, *, show_all: bool = False) -> str:
                 m = d.cv_by_id[r["item_id"]]
                 out.append(f"  - hạng {r['rank']} · điểm {r['score']} · {m['file']} ·"
                            f" {LEVEL.get(m['level'])} · {m['years']} năm · cờ {', '.join(r['facts_json'].get('flags', [])) or '-'}")
-    out += ["", "Xem JSON gốc một CV: `python -m cvmatch.cli demo show <cv_id hoặc tên file>`."]
+    out += ["", "Xem JSON gốc một CV: `python -m cvmatch.command_line demo show <cv_id hoặc tên file>`."]
     return "\n".join(out) + "\n"
 
 

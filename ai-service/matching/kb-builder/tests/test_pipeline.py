@@ -7,15 +7,15 @@ import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from kb1.pipeline.s2_nodes import drop_overdrawn, is_noise, is_prose, merge_lines
-from kb1.pipeline.s3_groups import edge_dist, pick_heading
-from kb1.pipeline.s4_classify import rule_type, validate
-from kb1.pipeline.s5_triples import alias_conflicts, build, find_cycle, is_parent_of
+from kb1.pipeline.step2_nodes import drop_overdrawn, is_noise, is_prose, merge_lines
+from kb1.pipeline.step3_groups import edge_dist, pick_heading
+from kb1.pipeline.step4_classify import rule_type, validate
+from kb1.pipeline.step5_triples import alias_conflicts, build, find_cycle, is_parent_of
 from kb1.pipeline.so_aliases import apply_so_aliases, classify, is_version
-from kb2.pipeline.s1_crawl_itviec import parse_titles
-from kb2.pipeline.s2_titles import build_titles
-from kb2.pipeline.s3_majors import build_majors, strip_accents
-from kb2.pipeline.s4_levels import build_levels
+from kb2.pipeline.step1_crawl_itviec import parse_titles
+from kb2.pipeline.step2_titles import build_titles
+from kb2.pipeline.step3_majors import build_majors, strip_accents
+from kb2.pipeline.step4_levels import build_levels
 from shared.common import norm
 
 

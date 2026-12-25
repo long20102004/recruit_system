@@ -7,14 +7,10 @@ import {
   type ExplanationDto,
   type MatchBand,
 } from "../../api/client";
+import { BAND_LABEL, blockedNote } from "../../utils/match";
 import { Button } from "./Button";
 import { Chip } from "./Chip";
 
-const BAND_LABEL: Record<MatchBand, string> = {
-  high: "Phù hợp cao",
-  mid: "Cân nhắc",
-  low: "Phù hợp thấp",
-};
 const BAND_TONE: Record<MatchBand, "ok" | "near" | "warn"> = {
   high: "ok",
   mid: "near",
@@ -112,6 +108,7 @@ const KIND: Record<string, string> = {
   certification: "Chứng chỉ",
   language: "Ngoại ngữ",
   domain: "Lĩnh vực",
+  project: "Dự án",
 };
 
 /** Tên yếu tố của mô hình xếp hạng, viết lại cho người tuyển dụng đọc. */
@@ -133,10 +130,21 @@ const FACTOR: Record<string, string> = {
   document_similarity: "Độ giống tổng thể giữa CV và JD",
 };
 
-const GROUPS: { key: string; title: string; states: CriterionState[]; tone: string }[] = [
-  { key: "met", title: "Đã đáp ứng", states: ["met"], tone: "ok" },
-  { key: "partial", title: "Đáp ứng một phần", states: ["partial"], tone: "near" },
-  { key: "missing", title: "Chưa thấy trong CV hoặc chưa đạt", states: ["not_met", "unknown"], tone: "warn" },
+const isTask = (c: ExplainCriterion) => c.type === "responsibility";
+const CLOSENESS: Record<CriterionState, number> = { met: 0, partial: 1, unknown: 2, not_met: 3 };
+
+// Yêu cầu kiểm được trên hồ sơ (kỹ năng, học vấn, số năm, dự án...) thì kết luận đạt hay chưa.
+// Phần việc của tin (trách nhiệm) thì không: hệ thống chỉ đo độ gần nghĩa, nên đưa câu gần nhất để người đọc đối chiếu.
+const GROUPS: { key: string; title: string; note?: string; tone: string; has: (c: ExplainCriterion) => boolean }[] = [
+  { key: "met", title: "Đã đáp ứng", tone: "ok", has: (c) => !isTask(c) && c.status === "met" },
+  { key: "partial", title: "Đáp ứng một phần", tone: "near", has: (c) => !isTask(c) && c.status === "partial" },
+  { key: "missing", title: "Chưa thấy trong CV hoặc chưa đạt", tone: "warn",
+    has: (c) => !isTask(c) && (c.status === "not_met" || c.status === "unknown") },
+  { key: "task-near", title: "Phần việc của tin và câu gần nhất trong CV", tone: "near",
+    note: "Hệ thống chỉ tìm câu có nghĩa gần nhất, không kết luận đã làm được hay chưa. Hãy tự đối chiếu.",
+    has: (c) => isTask(c) && c.evidence.length > 0 },
+  { key: "task-none", title: "Phần việc chưa tìm thấy câu gần trong CV", tone: "warn",
+    has: (c) => isTask(c) && !c.evidence.length },
 ];
 
 const CEFR = ["", "A1", "A2", "B1", "B2", "C1", "C2"];
@@ -160,12 +168,15 @@ function ExplainBody({ data }: { data: ExplanationDto }) {
     return <p className="mx-plain">{data.text}</p>;
   }
   const hr = data.audience === "hr";
-  const required = criteria.filter((c) => c.required);
+  const required = criteria.filter((c) => c.required && !isTask(c));
   const metRequired = required.filter((c) => c.status === "met").length;
   const sections = (data.sections ?? {}) as Record<string, unknown>;
   const otherRole = new Set(
     ((sections.other_role as { criterion_id: string }[] | undefined) ?? []).map((e) => e.criterion_id)
   );
+  // HR nhận sẵn danh sách câu, ứng viên nhận cả dòng tiêu chí
+  const blockedBy = (sections.blocked_by as string[] | undefined)
+    ?? (sections.blocked as { text: string }[] | undefined)?.map((c) => c.text) ?? [];
   const offTopic = (sections.off_topic as { span_id: string; quote: string }[] | undefined) ?? [];
 
   return (
@@ -180,25 +191,21 @@ function ExplainBody({ data }: { data: ExplanationDto }) {
         ) : null}
       </div>
       {data.capApplied ? (
-        <p className="mx-alert">
-          Điểm bị giới hạn vì CV chưa đáp ứng một điều kiện quyết định của vị trí
-          {criteria.some((c) => c.critical && c.status === "not_met") ? (
-            <>: {criteria.filter((c) => c.critical && c.status === "not_met").map((c) => `“${c.text}”`).join(", ")}</>
-          ) : null}
-          .
-        </p>
+        <p className="mx-alert">{blockedNote({ capApplied: true, blockedBy })}</p>
       ) : null}
 
       {hr && data.contributions ? <Factors pos={data.contributions.pos} neg={data.contributions.neg} /> : null}
 
       {GROUPS.map((g) => {
-        const rows = criteria.filter((c) => g.states.includes(c.status));
+        const rows = criteria.filter(g.has)
+          .sort((a, b) => (isTask(a) && isTask(b) ? CLOSENESS[a.status] - CLOSENESS[b.status] : 0));
         if (!rows.length) return null;
         return (
           <section key={g.key} className={`mx-group mx-${g.tone}`}>
             <h3 className="mx-group-title">
               {g.title} <span className="muted">({rows.length})</span>
             </h3>
+            {g.note ? <p className="mx-note">{g.note}</p> : null}
             <ul className="mx-list">
               {rows.map((c) => (
                 <CriterionItem key={c.criterion_id} c={c} hr={hr} otherRole={otherRole.has(c.criterion_id)} />
@@ -251,11 +258,11 @@ function Factors({ pos, neg }: { pos: { feature: string }[]; neg: { feature: str
 
 function CriterionItem({ c, hr, otherRole }: { c: ExplainCriterion; hr: boolean; otherRole: boolean }) {
   const notes = details(c);
-  const missingWords = c.status === "partial" ? (c.uncovered_jd_terms ?? []) : [];
+  const missingWords = !isTask(c) && c.status === "partial" ? (c.uncovered_jd_terms ?? []) : [];
   const evidence = c.evidence.slice(0, 2);
   return (
     <li className="mx-item">
-      <p className="mx-req">{c.text}</p>
+      <p className="mx-req">{sentence(c.text)}</p>
       <div className="mx-tags">
         <span className="tag">{KIND[c.type] ?? "Yêu cầu"}</span>
         <span className="tag">{c.required ? "Bắt buộc" : "Ưu tiên"}</span>
@@ -267,7 +274,7 @@ function CriterionItem({ c, hr, otherRole }: { c: ExplainCriterion; hr: boolean;
       ) : null}
       {evidence.length ? (
         <div className="mx-evidence">
-          <p className="mx-ev-label">Trong CV:</p>
+          <p className="mx-ev-label">{isTask(c) ? "Câu gần nhất trong CV:" : "Trong CV:"}</p>
           {evidence.map((e) => (
             <Quote key={e.span_id} e={e} weakRole={hr ? (e.job?.relevance ?? 1) < 0.5 : otherRole} />
           ))}
@@ -280,13 +287,41 @@ function CriterionItem({ c, hr, otherRole }: { c: ExplainCriterion; hr: boolean;
   );
 }
 
+/** Viết hoa chữ đầu: vế tách ra từ một câu JD ("… và xử lý lỗi") vẫn đọc như một câu. */
+function sentence(text: string): string {
+  return text ? text.charAt(0).toLocaleUpperCase("vi") + text.slice(1) : text;
+}
+
+const ROLE_KIND: Record<string, string> = {
+  job: "Công việc",
+  intern: "Thực tập",
+  project_personal: "Dự án",
+  project: "Dự án",
+};
+
 /** Thông tin thêm theo loại yêu cầu (thời gian, trình độ ngoại ngữ...), viết bằng lời. */
 function details(c: ExplainCriterion): string[] {
   const v = c.value ?? {};
   const out: string[] = [];
   const m = num(v.months);
   const need = num(v.threshold);
-  if (m != null && c.type !== "language") {
+  if (c.type === "education" && v.studying && !v.equivalent) {
+    const end = typeof v.expected_end_ym === "string" ? v.expected_end_ym.split("-").reverse().join("/") : "";
+    out.push(`CV cho thấy bạn đang học đúng bậc và ngành${end ? `, dự kiến tốt nghiệp ${end}` : ""}; JD yêu cầu đã tốt nghiệp.`);
+  }
+  if (c.type === "title_level" && typeof v.role_group === "string" && c.status !== "unknown") {
+    const kind = ROLE_KIND[String(v.kind)] ?? "Kinh nghiệm";
+    const title = typeof v.title === "string" && v.title ? ` “${v.title}”` : "";
+    out.push(`${kind}${title} thuộc nhóm nghề ${v.role_group}${c.status === "partial" ? ", gần với vị trí tuyển" : ""}.`);
+  }
+  if (c.type === "project") {
+    const names = Array.isArray(v.projects) ? v.projects.map(String) : [];
+    const list = names.length ? `: ${names.map((n) => `“${n}”`).join(", ")}` : "";
+    out.push(c.status === "unknown" ? "Chưa thấy mục dự án trong CV."
+      : `CV có dự án${list}${c.status === "partial" ? ", nhưng chưa rõ đúng nghề hoặc kỹ năng tin nêu" : ""}.`);
+  }
+  if ((isTask(c) || c.type === "title_level") && typeof v.missing_skill === "string") out.push(`CV chưa nhắc tới “${v.missing_skill}”.`);
+  if (m != null && c.type !== "language" && !(c.type === "education" && !v.equivalent)) {
     out.push(`CV thể hiện ${months(m)}${need != null ? `, yêu cầu ${months(need)}` : ""}.`);
     if (v.has_undated) out.push("Có công việc không ghi thời gian nên chưa tính được đầy đủ.");
   }
@@ -312,7 +347,7 @@ function Quote({ e, weakRole }: { e: ExplainEvidence; weakRole: boolean }) {
       <span>“{marked(e.quote, e.highlight ?? [])}”</span>
       {e.job?.title ? (
         <span className="tiny muted">
-          {" "}— công việc “{e.job.title}”{weakRole ? " (khác nghề với vị trí tuyển)" : ""}
+          {" "}— {e.job.kind?.startsWith("project") ? "dự án" : "công việc"} “{e.job.title}”{weakRole ? " (khác nghề với vị trí tuyển)" : ""}
         </span>
       ) : weakRole ? (
         <span className="tiny muted"> — ở công việc khác nghề với vị trí tuyển</span>

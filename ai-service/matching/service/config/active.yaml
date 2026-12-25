@@ -1,10 +1,10 @@
 # Chon file cau hinh dang dung. Giai doan phat trien: moi loai chi giu MOT file (ban moi nhat), sua thang vao do;
 # lich su xem git. match_run / rerank_run ghi lai config_json + config_hash cua lan chay.
-prep: prep.yaml
+prep: preprocess.yaml
 retrieve: retrieve.yaml
-rerank: rr.yaml
+rerank: rerank.yaml
 bertscore: bertscore.yaml
 explain: explain.yaml
 models: models.yaml
 # Ban chup KB dang dung (dat sau khi `cvmatch kb import`). null = chua co.
-ontology_version: kb-2026-11-24
+ontology_version: kb-2026-12-25-2

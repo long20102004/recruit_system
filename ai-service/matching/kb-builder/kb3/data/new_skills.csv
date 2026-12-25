@@ -89,15 +89,15 @@ Ruby on Rails,technology,rails|ror|ruby-on-rails,,,ruby,Backend
 Ktor,technology,,,,kotlin,Backend|Mobile
 Kotlin Multiplatform,technology,kmp|kmm|kotlin multiplatform mobile,,Cross-Platform Mobile Frameworks,kotlin,Mobile
 Retrofit,technology,retrofit2,,,kotlin,Mobile
-Android SDK,technology,android|android development|android studio|lập trình android,,,java|kotlin,Mobile
+Android SDK,technology,android|android development|android studio|lập trình android,,,,Mobile
 Swift,technology,swift 5|swift language|swiftlang,,Programming Languages,,Mobile
 Objective-C,technology,objective c|objc|obj-c,,Programming Languages,,Mobile
 SwiftUI,technology,swift ui,,iOS UI Frameworks,swift,Mobile
 UIKit,technology,ui kit,,iOS UI Frameworks,swift,Mobile
-Xcode,technology,,,,swift,Mobile
-CocoaPods,technology,cocoapod,,Package Managers,swift,Mobile
+Xcode,technology,,,,,Mobile
+CocoaPods,technology,cocoapod,,Package Managers,,Mobile
 Core Data,technology,coredata,,,swift,Mobile
-iOS,technology,ios development|lập trình ios,,,swift,Mobile
+iOS,technology,ios development|lập trình ios,,,,Mobile
 Dart,technology,dart language|dartlang,,Programming Languages,,Mobile
 GetX,technology,get x,,State Management Libraries,flutter,Mobile
 Bloc,technology,flutter bloc|bloc pattern,,State Management Libraries,flutter,Mobile
@@ -234,7 +234,7 @@ Cocos Creator,technology,cocos2d-x|cocos2d|cocos,,Game Engine,,Game
 Phaser,technology,phaser.js|phaserjs,,Game Engine,javascript,Game
 Game Design,concept,thiết kế game|game mechanics|level design|game balancing,,,,Game
 Multiplayer Networking,concept,game networking|netcode|photon|mirror networking,,,,Game
-Embedded C,technology,c embedded|lập trình nhúng c,,,c/c++,Embedded
+Embedded C,technology,c embedded|lập trình nhúng c,,,c,Embedded
 Embedded Linux,technology,linux nhúng|yocto|buildroot,,,linux,Embedded
 Embedded Systems,concept,hệ thống nhúng|lập trình nhúng|embedded programming|embedded software,,,,Embedded
 Firmware Development,concept,firmware|phát triển firmware|lập trình firmware,,,,Embedded
@@ -332,3 +332,30 @@ Working Under Pressure,concept,chịu được áp lực|làm việc dưới áp
 Wireframing,concept,wireframe|vẽ wireframe|wireframes,,,,Design
 C,technology,c language|c programming|ngôn ngữ c|lập trình c|ansi c,c,Programming Languages,,Embedded|Backend
 Real-time Operating Systems,concept,rtos|hệ điều hành thời gian thực|real-time os|real time operating system,,RTOS,,Embedded
+MikroTik RouterOS,technology,mikrotik|router mikrotik|mikrotik router|routeros,,,,IT Support
+CRM,concept,customer relationship management|hệ thống crm|phần mềm crm|quản lý quan hệ khách hàng,,,,Business
+Sales,concept,kỹ năng bán hàng|b2b sales|bán hàng b2b|kinh doanh b2b|it sales,sales|bán hàng,,,Business
+Digital Marketing,concept,tiếp thị số|marketing online|online marketing|digital mkt,,,,Business
+Metabase,technology,meta base,,BI Tools,,Data
+Draw.io,technology,drawio|draw io|diagrams.net,,,,Business
+Microsoft Visio,technology,visio|ms visio,,,,Business
+TanStack Query,technology,react query|tanstack react query,,State Management Libraries,react,Frontend
+KVM,technology,kernel-based virtual machine|qemu/kvm,,Common Virtualization Technologies,linux,DevOps|IT Support
+OpenStack,technology,open stack,,,,DevOps
+Ceph,technology,ceph storage,,,,DevOps
+Juniper,technology,juniper junos|junos|thiết bị juniper,,,,IT Support|DevOps
+Microsoft Word,technology,ms word,word,,office,
+Microsoft PowerPoint,technology,powerpoint|power point|ms powerpoint|ms power point,,,office,
+Microsoft Outlook,technology,ms outlook,outlook,,office,
+Microsoft SharePoint,technology,sharepoint|share point,,,,IT Support
+AutoCAD,technology,auto cad|autocad 2d,,,,
+MATLAB,technology,,,,,Embedded|AI/ML
+Subversion,technology,svn|tortoisesvn|apache subversion,,,,
+Swagger,technology,swagger ui|openapi|open api specification,,,,Backend
+SignalR,technology,signal r,,,c#,Backend
+ABP Framework,technology,asp.net boilerplate|abp.io,,,c#,Backend
+Dapper,technology,,,,c#,Backend
+NHibernate,technology,,,,c#,Backend
+CakePHP,technology,cake php,,PHP Frameworks,php,Backend
+RxSwift,technology,rx swift,,,swift,Mobile
+Alamofire,technology,,,,swift,Mobile

@@ -1,55 +1,49 @@
 {# Mau xac dinh cho HR. #}
 {% macro fact(value) -%}
-{{ "§" if masked else (value|string).split()|join(" ")|e }}
+{{ "§" if masked else (value|string).split()|join(" ")|replace('"', "'") }}
 {%- endmacro %}
 {% set kinds = {"responsibility": "trách nhiệm", "skill_group": "kỹ năng",
   "experience_total": "kinh nghiệm tổng thể", "experience_relevant": "kinh nghiệm liên quan",
   "skill_duration": "thời gian sử dụng kỹ năng", "context_duration": "thời gian làm việc trong bối cảnh",
   "title_level": "chức danh và cấp bậc", "education": "học vấn", "certification": "chứng chỉ",
-  "language": "ngoại ngữ", "domain": "miền nghiệp vụ"} %}
+  "language": "ngoại ngữ", "project": "dự án", "domain": "miền nghiệp vụ"} %}
 {% set statuses = {"met": "đã đáp ứng", "partial": "đáp ứng một phần",
   "not_met": "chưa đạt", "unknown": "chưa thấy bằng chứng"} %}
-{% set why = {
-  "core_tech_evidence": "Mức bằng chứng cho công nghệ chủ đạo của vị trí",
-  "required_skill_coverage": "Mức bằng chứng cho các nhóm kỹ năng bắt buộc",
-  "preferred_skill_coverage": "Mức bằng chứng cho các nhóm kỹ năng ưu tiên",
-  "required_skill_depth": "Thời gian dùng các kỹ năng bắt buộc, nghiêng về gần đây",
-  "responsibility_coverage": "Mức bao phủ có trọng số của các trách nhiệm",
-  "responsibility_in_role": "Các trách nhiệm có bằng chứng trong công việc đúng nghề",
-  "criteria_coverage": "Mức khớp ngữ nghĩa trên toàn bộ yêu cầu của JD",
-  "domain_match": "Mức khớp miền nghiệp vụ",
-  "relevant_experience": "Thời gian làm công việc đúng nghề",
-  "months_since_relevant": "Thời gian kể từ lần gần nhất làm công việc đúng nghề",
-  "relevant_experience_kb": "Thời gian làm đúng nhóm vai trò",
-  "months_since_relevant_kb": "Thời gian kể từ lần gần nhất làm đúng nhóm vai trò",
-  "title_match": "Mức tương đồng của các chức danh gần đây",
-  "level_fit": "Mức phù hợp của cấp bậc",
-  "document_similarity": "Mức tương đồng tổng thể của hồ sơ"
-} %}
+{# Trách nhiệm: BERTScore chỉ đo độ gần nghĩa, nên hiện câu gần nhất để HR tự đối chiếu, không kết luận. #}
 {% if sections.score is not none %}
 Điểm {{ fact(sections.score) }}/{{ fact(sections.scale) }} · {{ fact(sections.band_label) }}
 
 {% endif %}
+{% if sections.cap_applied %}
+Điểm bị giới hạn khi dùng để xếp hạng: hồ sơ được xếp sau vì chưa đạt yêu cầu bắt buộc
+{%- for text in sections.blocked_by %}{{ ":" if loop.first else "," }} "{{ fact(text) }}"{% endfor %}.
+
+{% endif %}
+{% for sign, heading in (("pos", "Điểm cộng"), ("neg", "Điểm trừ")) if sections.reasons[sign] %}
+{{ heading }}
+{% for r in sections.reasons[sign] %}
+• {{ fact(r["text"]) }}{% for item in r["items"] %}{{ ":" if loop.first else "," }} "{{ fact(item) }}"{% endfor %}.
+{% endfor %}
+
+{% endfor %}
 Tiêu chí và bằng chứng
 {% for c in criteria %}
-• [{{ fact(c.criterion_id) }}] "{{ fact(c.text) }}" · {{ kinds.get(c.type, "tiêu chí") }} · {{ "bắt buộc" if c.required else "ưu tiên" }}{% if c.critical %} · điều kiện quyết định{% endif %} · {{ statuses[c.status] }}
+• [{{ fact(c.criterion_id) }}] "{{ fact(c.text) }}" · {{ kinds.get(c.type, "tiêu chí") }} · {{ "bắt buộc" if c.required else "ưu tiên" }}{% if c.critical %} · điều kiện quyết định{% endif %}{% if c.type != "responsibility" or not c.evidence %} · {% endif %}{% if c.status == "unknown" and c.value.get("has_undated") %}chưa xác định được thời gian vì CV có mục không ghi ngày{% elif c.status == "unknown" and c.value.get("duration_unstated") %}có kỹ năng này nhưng CV không cho biết đã dùng bao lâu{% elif c.status == "unknown" and c.value.get("has_unclassified") %}chưa xác định được vì có công việc chưa rõ thuộc nghề nào{% else %}{% if c.type == "responsibility" %}{% if not c.evidence %}chưa tìm thấy câu gần trong CV{% endif %}{% else %}{{ statuses[c.status] }}{% endif %}{% endif %}
+{%- if c.type == "project" and c.value.projects %} · CV có dự án {% for p in c.value.projects %}{{ ", " if not loop.first }}"{{ fact(p) }}"{% endfor %}{% endif %}
 {%- if c.value.get("R") is not none %} · độ bao phủ BERTScore {{ fact(c.value.R) }}{% endif %}
-{%- if c.value.get("months") is not none %} · {{ fact(c.value.months) }} tháng{% if c.value.get("threshold") is not none %} / {{ fact(c.value.threshold) }} tháng yêu cầu{% endif %}{% endif %}
-{%- for e in c.evidence %} · {{ "đoạn gần nhất" if c.type == "domain" and c.value.get("R") is not none else "bằng chứng" }} [{{ fact(e.span_id) }}] "{{ fact(e.quote) }}"
-{%- if e.get("job") %} · công việc {{ fact(e.job.title or e.job.idx + 1) }}{% if e.job.relevance is not none %} · mức liên quan {{ fact(e.job.relevance) }}{% endif %}{% endif %}
+{%- if c.value.get("duration_unstated") %} · tin cần {{ fact(c.value.threshold) }} tháng{% elif c.value.get("months") is not none %} · {% if c.value.get("has_undated") or c.value.get("has_unclassified") %}tính được {% endif %}{{ fact(c.value.months) }} tháng{% if c.value.get("has_undated") %} có ghi ngày{% elif c.value.get("has_unclassified") %} đúng nghề đã xác định{% endif %}{% if c.value.get("has_adjacent") %} (gồm cả nghề gần, tính theo hệ số){% endif %}{% if c.value.get("threshold") is not none %} / {{ fact(c.value.threshold) }} tháng yêu cầu{% endif %}{% endif %}
+{%- if c.value.get("source") == "listed" %} · chỉ thấy ở mục kỹ năng, ngoại ngữ hoặc tóm tắt, chưa thấy dùng trong công việc
+{%- elif c.value.get("source") == "tech" %} · ghi ở chức danh hoặc danh sách công nghệ của công việc, dự án
+{%- elif c.value.get("source") == "via" and c.value.get("via") %} · suy từ kỹ năng "{{ fact(c.value.via) }}"
+{%- elif c.value.get("source") == "via_listed" and c.value.get("via") %} · suy từ "{{ fact(c.value.via) }}" ở mục kỹ năng, chưa thấy dùng trong công việc
+{%- elif c.value.get("source") == "language" %} · theo điểm ngoại ngữ {{ fact(c.value.text) }}{% endif %}
+{%- if c.value.get("major_unclear") %} · đúng bậc học, chưa xác định được ngành{% endif %}
+{%- if c.value.get("level_unstated") %} · CV có ghi ngoại ngữ này nhưng không rõ mức{% endif %}
+{%- if c.value.get("missing_skill") %} · CV chưa nhắc tới "{{ fact(c.value.missing_skill) }}"{% endif %}
+{%- for e in c.evidence[:3] %} · {{ "câu gần nhất" if c.type == "responsibility" else "đoạn gần nhất" if c.type == "domain" and c.value.get("R") is not none else "bằng chứng" }} [{{ fact(e.span_id) }}] "{{ fact(e.quote) }}"
+{%- if e.get("job") and e.job.kind in ("project_personal", "project_team") %} · trong dự án "{{ fact(e.job.title or e.job.idx + 1) }}"
+{%- elif e.get("job") %} · công việc {{ fact(e.job.title or e.job.idx + 1) }}{% if e.job.relevance is not none %} · mức liên quan {{ fact(e.job.relevance) }}{% endif %}{% endif %}
 {%- endfor %}
+{%- if c.evidence|length > 3 %} · và {{ fact(c.evidence|length - 3) }} câu khác{% endif %}
 {%- if c.uncovered_jd_terms %} · Phần chưa thấy bằng chứng "{{ fact(c.uncovered_jd_terms|join(", ")) }}"{% endif %}.
 {% endfor %}
-{% if sections.cap_applied %}
-Điểm bị giới hạn khi dùng để xếp hạng vì điều kiện quyết định chưa đạt
-{%- for c in criteria if c.critical and c.status == "not_met" %} [{{ fact(c.criterion_id) }}]{% endfor %}.
-{% endif %}
-{% if (contributions.pos + contributions.neg)|selectattr("criterion_ids")|list %}
-
-Vì sao điểm như vậy
-{% for sign in ("pos", "neg") %}
-{% for c in contributions[sign] if c.criterion_ids %}
-• {{ why[c.feature] }} đóng góp {{ "dương" if sign == "pos" else "âm" }} qua tiêu chí{% for cid in c.criterion_ids %} [{{ fact(cid) }}]{% endfor %}.
-{% endfor %}
-{% endfor %}
-{% endif %}

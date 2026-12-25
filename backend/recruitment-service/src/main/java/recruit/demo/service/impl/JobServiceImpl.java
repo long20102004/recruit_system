@@ -1,5 +1,7 @@
 package recruit.demo.service.impl;
 
+import static recruit.demo.service.WorkLocation.deriveCity;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.Page;
@@ -22,6 +24,7 @@ import recruit.demo.repository.*;
 import recruit.demo.security.SecurityUtils;
 import recruit.demo.security.UserPrincipal;
 import recruit.demo.service.JobService;
+import recruit.demo.service.WorkLocation;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -69,8 +72,17 @@ public class JobServiceImpl implements JobService {
         if (requested != null && requested != JobStatus.PUBLISHED) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Chỉ xem được tin đang tuyển.");
         }
-        Page<Job> page = jobRepository.search(blankToNull(keyword), blankToNull(city), JobStatus.PUBLISHED, minSalary,
-                blankToNull(level), blankToNull(workType), pageable);
+        String selectedCity = deriveCity(city);
+        List<Integer> legacyIds = List.of();
+        if (selectedCity != null) {
+            boolean freeText = WorkLocation.of(selectedCity, null, null) == null;
+            legacyIds = jobRepository.openLegacyAddresses().stream()
+                    .filter(row -> selectedCity.equalsIgnoreCase(deriveCity(row.address()))
+                            || (freeText && row.address().toLowerCase(Locale.ROOT).contains(selectedCity.toLowerCase(Locale.ROOT))))
+                    .map(JobRepository.LegacyAddress::id).toList();
+        }
+        Page<Job> page = jobRepository.search(blankToNull(keyword), selectedCity, JobStatus.PUBLISHED, minSalary,
+                blankToNull(level), blankToNull(workType), legacyIds, pageable);
         return PageResponse.toPageResponse(page, this::toResponse);
     }
 
@@ -166,7 +178,7 @@ public class JobServiceImpl implements JobService {
                 .responsibilities(blankToNull(request.responsibilities()))
                 .employmentType(request.workType())
                 .workLocation(firstNonBlank(request.location(), request.city()))
-                .city(blankToNull(request.city()))
+                .city(deriveCity(request.city()))
                 .level(blankToNull(request.level()))
                 .salaryMin(request.salaryMin())
                 .salaryMax(request.salaryMax())
@@ -216,7 +228,7 @@ public class JobServiceImpl implements JobService {
         job.setResponsibilities(blankToNull(request.responsibilities()));
         job.setEmploymentType(request.workType());
         job.setWorkLocation(firstNonBlank(request.location(), request.city()));
-        job.setCity(blankToNull(request.city()));
+        job.setCity(deriveCity(request.city()));
         job.setLevel(blankToNull(request.level()));
         job.setExperienceRequired(request.minYears() != null ? request.minYears() : BigDecimal.ZERO);
         if (request.headcount() != null) job.setHeadcount(request.headcount());
@@ -380,7 +392,7 @@ public class JobServiceImpl implements JobService {
         for (Object[] row : jobRepository.openFilterRows()) {
             long count = ((Number) row[5]).longValue();
             total += count;
-            String city = firstNonBlank((String) row[0], deriveCity((String) row[1]));
+            String city = deriveCity(firstNonBlank((String) row[0], (String) row[1]));
             if (city != null && !city.isBlank()) {
                 cities.merge(city, count, Long::sum);
             }
@@ -391,7 +403,8 @@ public class JobServiceImpl implements JobService {
         List<JobDtos.FilterOption> skills = jobRepository.openPopularSkills(PageRequest.of(0, POPULAR_SKILLS)).stream()
                 .map(row -> new JobDtos.FilterOption((String) row[0], ((Number) row[1]).longValue()))
                 .toList();
-        return new JobDtos.JobFilters(total, filterOptions(cities), filterOptions(levels), filterOptions(workTypes), skills);
+        return new JobDtos.JobFilters(total, filterOptions(cities), filterOptions(levels), filterOptions(workTypes),
+                skills, WorkLocation.OPTIONS);
     }
 
     private List<JobDtos.FilterOption> filterOptions(Map<String, Long> counts) {
@@ -568,7 +581,7 @@ public class JobServiceImpl implements JobService {
         }
 
         String location = job.getWorkLocation();
-        String city = firstNonBlank(job.getCity(), deriveCity(location));
+        String city = deriveCity(firstNonBlank(job.getCity(), location));
         boolean hot = job.isHot() || (job.getPostedAt() != null && job.getPostedAt().isAfter(LocalDateTime.now().minusDays(1)));
         String level = firstNonBlank(job.getLevel(), deriveLevel(job.getTitle()));
         long applicantsCount = applicationRepository.countByJobId(job.getId());
@@ -648,26 +661,6 @@ public class JobServiceImpl implements JobService {
             case "ONSITE" -> "Tại văn phòng";
             default -> raw;
         };
-    }
-
-    private String deriveCity(String workLocation) {
-        if (workLocation == null || workLocation.isBlank()) {
-            return null;
-        }
-        String loc = workLocation.toLowerCase(Locale.ROOT);
-        if (loc.contains("hà nội") || loc.contains("ha noi")) {
-            return "Hà Nội";
-        }
-        if (loc.contains("hồ chí minh") || loc.contains("hcm") || loc.contains("tp.hcm") || loc.contains("sài gòn")) {
-            return "TP. Hồ Chí Minh";
-        }
-        if (loc.contains("đà nẵng") || loc.contains("da nang")) {
-            return "Đà Nẵng";
-        }
-        if (loc.contains("remote")) {
-            return "Remote";
-        }
-        return workLocation;
     }
 
     private String deriveLevel(String title) {

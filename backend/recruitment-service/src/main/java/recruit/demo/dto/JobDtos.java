@@ -3,6 +3,7 @@ package recruit.demo.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import recruit.demo.enums.JobStatus;
+import recruit.demo.service.WorkLocation;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -21,7 +22,8 @@ public final class JobDtos {
 
     /** Giá trị lọc của trang tìm việc, tính trên toàn bộ tin đang tuyển. */
     public record JobFilters(long total, List<FilterOption> cities, List<FilterOption> levels,
-                             List<FilterOption> workTypes, List<FilterOption> skills) {
+                             List<FilterOption> workTypes, List<FilterOption> skills,
+                             List<WorkLocation.Option> locations) {
     }
 
     public record JobSkillItem(String name, boolean required) {

@@ -273,10 +273,10 @@ class JobLifecycleAndModerationTest {
     @Test
     void publicListRejectsNonPublishedStatus() {
         var pageable = PageRequest.of(0, 10);
-        when(jobRepo.search(any(), any(), eq(JobStatus.PUBLISHED), any(), any(), any(), eq(pageable))).thenReturn(Page.empty(pageable));
+        when(jobRepo.search(any(), any(), eq(JobStatus.PUBLISHED), any(), any(), any(), any(), eq(pageable))).thenReturn(Page.empty(pageable));
         service.list(null, null, null, pageable);
         service.list(null, null, "PUBLISHED", pageable);
-        verify(jobRepo, times(2)).search(any(), any(), eq(JobStatus.PUBLISHED), any(), any(), any(), eq(pageable));
+        verify(jobRepo, times(2)).search(any(), any(), eq(JobStatus.PUBLISHED), any(), any(), any(), any(), eq(pageable));
         for (String status : List.of("DRAFT", "locked", "EXPIRED")) {
             assertEquals(HttpStatus.BAD_REQUEST,
                     assertThrows(ApiException.class, () -> service.list(null, null, status, pageable)).getStatus());

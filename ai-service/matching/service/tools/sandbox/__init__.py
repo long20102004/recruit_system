@@ -1,1 +1,1 @@
-"""Sandbox chay local de so sanh CV <-> JD bang giao dien web. Khong dong goi vao image (xem README.md)."""
+"""Sandbox chạy local để so sánh CV với JD bằng giao diện web. Không đóng gói vào image (xem README.md)."""

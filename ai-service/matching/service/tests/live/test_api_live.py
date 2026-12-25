@@ -1,6 +1,6 @@
 """Kich ban API that (HTTP) vao server demo dang chay. Bo qua mac dinh; chay:
 
-    python -m cvmatch.cli demo seed && python -m cvmatch.cli demo serve     # cua so 1
+    python -m cvmatch.command_line demo seed && python -m cvmatch.command_line demo serve     # cua so 1
     python -m pytest -m live                                                  # cua so 2
 
 Dia chi server: CVMATCH_API_URL (mac dinh http://127.0.0.1:8090). Can data/demo/state.json (tu `demo seed`).

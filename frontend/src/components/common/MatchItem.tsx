@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { Job, MatchResult } from "../../types";
 import { pct } from "../../utils/format";
+import { blockedNote } from "../../utils/match";
 import { Button } from "./Button";
 import { BandBadge, MatchExplain } from "./MatchExplain";
 
@@ -14,13 +15,10 @@ interface MatchItemProps {
   onApply?: () => void;
 }
 
-function gapLine(match: MatchResult): string {
+function gapLine(match: MatchResult): string | null {
   const gaps: string[] = [];
-  if (match.missingSkills.length > 0) {
-    gaps.push("thiếu " + match.missingSkills.join(", "));
-  }
   if (match.partialSkills && match.partialSkills.length > 0) {
-    gaps.push("mới gần đúng " + match.partialSkills.join(", "));
+    gaps.push("mới chỉ nhắc tới " + match.partialSkills.join(", ") + ", chưa thấy dùng trong công việc");
   }
   // engine cũ: lý do dạng câu; cvmatch: chi tiết nằm trong "Vì sao?"
   const lowExperience = match.band
@@ -30,9 +28,11 @@ function gapLine(match: MatchResult): string {
     gaps.push(lowExperience.charAt(0).toLowerCase() + lowExperience.slice(1));
   }
   if (gaps.length === 0) {
-    return "Đã phù hợp với yêu cầu kỹ năng và kinh nghiệm đang so khớp.";
+    // hồ sơ bị xếp sau, còn thiếu kỹ năng (đã nêu ở dòng trên), hoặc chưa so được kỹ năng nào: không khẳng định là đã phù hợp
+    if (match.capApplied || match.missingSkills.length || !match.matchedSkills.length) return null;
+    return "CV đã thể hiện đủ các kỹ năng tin yêu cầu.";
   }
-  return "Chưa phù hợp: " + gaps.join("; ") + ".";
+  return "Cần bổ sung: " + gaps.join("; ") + ".";
 }
 
 export function MatchItem({
@@ -49,6 +49,8 @@ export function MatchItem({
         ["Ngữ nghĩa", match.semanticSimilarity],
         ["Từ khoá", match.tfidfSimilarity],
       ];
+  const gap = gapLine(match);
+  const blocked = blockedNote(match);
   return (
     <article className="card" style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "flex-start" }}>
       <div style={{ flex: "0 0 96px", textAlign: "center", paddingTop: 4 }}>
@@ -88,10 +90,8 @@ export function MatchItem({
             <span style={{ color: "var(--warn)", fontWeight: 600 }}>Thiếu: {match.missingSkills.join(", ")}</span>
           ) : null}
         </p>
-        <p className="help">{gapLine(match)}</p>
-        {match.capApplied ? (
-          <p className="help">Mức phù hợp bị giới hạn vì CV chưa thể hiện kỹ năng bắt buộc.</p>
-        ) : null}
+        {gap ? <p className="help">{gap}</p> : null}
+        {blocked ? <p className="help" style={{ color: "var(--warn)" }}>{blocked}</p> : null}
         <MatchExplain matchId={match.id} available={Boolean(match.band)} />
       </div>
       <div style={{ flex: "0 0 auto", display: "flex", flexDirection: "column", gap: 8 }}>

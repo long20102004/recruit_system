@@ -1,9 +1,8 @@
-"""Bo golden pairs T01-T24, F01-F05 (chep nguyen van tu thiet ke 10 muc 4).
+"""Bộ cặp câu chuẩn T01-T24, F01-F05 (chép nguyên văn từ tài liệu thiết kế BERTScore).
 
-Moi test: JD (danh sach cau), cac bien the CV (danh sach gach), tieu chi, va diem Recall S2 cua
-"mo hinh tran" ghi trong file 10 (`expected_bare`) de kiem tai lap.
-T13 / T16 co cac gach "khong lien quan" bi luoc trong tai lieu ("… 37 gạch nữa …") -> sinh tat dinh
-theo dung mau cua tai lieu; S2/S3 khong phu thuoc cac gach nay (chi lay gach khop nhat).
+Mỗi test: JD (danh sách câu), các biến thể CV (danh sách gạch), tiêu chí đạt, và điểm Recall của "model trần" đã ghi
+trong tài liệu (`expected_bare`) để kiểm chạy lại ra đúng số. T13 / T16 có các gạch "không liên quan" bị lược trong
+tài liệu ("… 37 gạch nữa …") -> sinh cố định theo đúng mẫu; điểm không phụ thuộc các gạch này (chỉ lấy gạch khớp nhất).
 """
 
 from __future__ import annotations

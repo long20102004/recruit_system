@@ -1,4 +1,8 @@
-"""Huan luyen LambdaMART F/L va hieu chinh isotonic tren dev."""
+"""Train hai model LightGBM LambdaRank (F và L) và bảng hiệu chỉnh isotonic trên tập dev.
+
+Đầu vào: file feature của các cặp có nhãn (từ export_features.py). Đầu ra: `lgbm-<F|L>-<phiên bản>.txt` và
+`iso-<F|L>-<phiên bản>.json` trong `config/models/`.
+"""
 
 import csv
 import json
@@ -10,10 +14,10 @@ import lightgbm as lgb
 import numpy as np
 from scipy.optimize import isotonic_regression
 
-from cvmatch.core.config import load_config
+from cvmatch.shared.settings import load_settings
 from cvmatch.evaluation.export_features import METADATA, SPLITS
 from cvmatch.evaluation.metrics import ndcg_at_k
-from cvmatch.rerank.v2.schema import ALL_FEATURES, FEATURES, FEATURE_SCHEMA, MONOTONE
+from cvmatch.stage3_score_and_rank.feature_list import ALL_FEATURES, FEATURES, FEATURE_SCHEMA, MONOTONE
 
 PARAMS = {
     "objective": "lambdarank", "metric": "ndcg", "eval_at": [10], "label_gain": [0, 1, 3, 7],
@@ -160,9 +164,9 @@ def train_ranker(rows, model_dir, model_rev, *, rounds=None, params_f=None):
 
 
 def cmd_train_ranker(args):
-    cfg = load_config(args.config_dir)
-    ranker = cfg.rerank.ranker
-    out = args.out or cfg.config_dir / ranker.model_dir
+    settings = load_settings(args.config_dir)
+    ranker = settings.rerank.ranker
+    out = args.out or settings.config_dir / ranker.model_dir
     summary = train_ranker(read_features(args.features), out, args.model_rev or ranker.model_rev,
                            rounds=getattr(args, "rounds", None),
                            params_f=json.loads(args.params_f) if getattr(args, "params_f", None) else None)

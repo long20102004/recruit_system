@@ -4,8 +4,8 @@ Chay lai moi khi doi `bertscore_config` (model, layer, IDF, chuan bi dau vao). p
 
 import pytest
 
-from cvmatch.core.config import load_config
-from cvmatch.core.models import get_encoder
+from cvmatch.shared.settings import load_settings
+from cvmatch.shared.ai_models import get_encoder
 from cvmatch.evaluation.golden.runner import run_golden
 from cvmatch.evaluation.golden.reference import ReferenceBertScorer
 
@@ -14,12 +14,12 @@ pytestmark = pytest.mark.gpu
 
 @pytest.fixture(scope="module")
 def encoder():
-    return get_encoder(load_config(), fake=False)
+    return get_encoder(load_settings(), fake=False)
 
 
 def scorer(encoder, matcher, bare):
     ov = {"bertscore": {"canonicalize_aliases": False, "mask_numbers": False}} if bare else {}
-    return ReferenceBertScorer(encoder, load_config(overrides=ov).bertscore, matcher)
+    return ReferenceBertScorer(encoder, load_settings(overrides=ov).bertscore, matcher)
 
 
 def test_g1_bare_reproduces_design_10(encoder, matcher):
@@ -42,7 +42,7 @@ def test_g2_full_pipeline_expectations(encoder, matcher):
 
 def test_g3_stored_fp16_tokens(encoder, matcher):
     """Plan M05: golden qua ma tran token luu san (fp16 + zstd) va loi v2 - dat 25/26, lech fp32 <= 1e-3."""
-    from cvmatch.rerank.v2.bertscore_core import StoredTokenScorer
+    from cvmatch.stage3_score_and_rank.step2_bertscore import StoredTokenScorer
 
     ref = scorer(encoder, matcher, False)
     full = run_golden(ref, bare=False)

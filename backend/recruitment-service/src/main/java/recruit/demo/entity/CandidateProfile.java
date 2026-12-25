@@ -43,6 +43,9 @@ public class CandidateProfile {
     @Column(name = "is_open_for_job", nullable = false)
     private boolean openForJob;
 
+    @Column(name = "preferred_work_locations", length = 1024)
+    private String preferredWorkLocations;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

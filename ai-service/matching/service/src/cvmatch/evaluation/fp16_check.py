@@ -1,9 +1,8 @@
-"""T17 - fp16 cho BERTScore: chi chuyen khi lech so voi fp32 < 0,001 tren golden (thiet ke 07 muc 2, 11 muc 1.3).
+"""Kiểm có nên tính BERTScore bằng số thực 16 bit (fp16, nhanh hơn, tốn ít bộ nhớ GPU) thay vì 32 bit.
 
-Chay golden (qua buoc chuan bi cua pipeline) hai lan - fp32 roi fp16, NAP TUNG MODEL MOT (GPU 4 GB) - so moi
-diem Recall cua moi bien the, moi cach chia S1/S2/S3. Ket luan: max |fp16 - fp32| < nguong va G1 fp16 khong
-co test nao tu Dat -> Khong dat. Chi IN ket luan; doi `bertscore.dtype` + `models.embed.dtype` la viec cua nguoi dung
-(doi dtype -> doi `bertscore_config` -> cache token cu khong dung nua).
+Chạy bộ cặp câu chuẩn hai lần (fp32 rồi fp16, nạp từng model một vì GPU chỉ 4 GB), so mọi điểm Recall. Kết luận
+"được" khi chênh lệch lớn nhất < 0,001 và không cặp nào đổi từ đạt sang không đạt. Chỉ IN kết luận; việc đổi
+`bertscore.dtype` là của người dùng (đổi kiểu số -> phiên bản vector token đổi -> phải tính lại vector token).
 """
 
 from __future__ import annotations
@@ -11,7 +10,7 @@ from __future__ import annotations
 import gc
 from dataclasses import dataclass
 
-from cvmatch.core.kb.matcher import SkillMatcher
+from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
 from cvmatch.evaluation.golden.runner import SPLITS, GoldenReport, run_golden
 from cvmatch.evaluation.golden.reference import ReferenceBertScorer
 
@@ -45,12 +44,12 @@ class Fp16Result:
         return "\n".join(out) + "\n"
 
 
-def _report(cfg, dtype: str, snapshot) -> GoldenReport:
-    from cvmatch.core.models.bge_m3 import load_bge_m3
+def _report(settings, dtype: str, snapshot) -> GoldenReport:
+    from cvmatch.shared.ai_models.bge_m3 import load_bge_m3
 
-    e = cfg.models.embed
+    e = settings.models.embed
     enc = load_bge_m3(e.model, e.revision, e.device, dtype, e.batch_size, e.max_len, e.key)
-    bcfg = cfg.bertscore.model_copy(update={"dtype": dtype})
+    bcfg = settings.bertscore.model_copy(update={"dtype": dtype})
     rep = run_golden(ReferenceBertScorer(enc, bcfg, SkillMatcher(snapshot)), bare=False)
     del enc
     load_bge_m3.cache_clear()
@@ -64,9 +63,9 @@ def _report(cfg, dtype: str, snapshot) -> GoldenReport:
     return rep
 
 
-def check_fp16(cfg, snapshot, *, threshold: float = 0.001) -> Fp16Result:
-    a = _report(cfg, "fp32", snapshot)
-    b = _report(cfg, "fp16", snapshot)
+def check_fp16(settings, snapshot, *, threshold: float = 0.001) -> Fp16Result:
+    a = _report(settings, "fp32", snapshot)
+    b = _report(settings, "fp16", snapshot)
     worst, where = 0.0, "-"
     for ra, rb in zip(a.results, b.results):
         for sp in SPLITS:

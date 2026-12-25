@@ -1,12 +1,12 @@
-"""Sinh Postman collection (v2.1) + environment cho API demo, dung cv_id / jd_id THAT trong `state.json`.
+"""Sinh Postman collection (v2.1) + environment cho API demo, dùng cv_id / jd_id THẬT trong `state.json`.
 
     cvmatch demo postman      -> data/demo/postman/cvmatch_demo.postman_collection.json
                                  data/demo/postman/cvmatch_demo.postman_environment.json
-Import ca hai file vao Postman, chon environment "cvmatch demo", chay tung request hoac Run collection.
+Import cả hai file vào Postman, chọn environment "cvmatch demo", chạy từng request hoặc Run collection.
 
-Cac request noi nhau qua bien: match -> luu `run_id`, `top_cv_id`; tao CV -> luu `new_cv_id`... Moi request co
-`pm.test` kiem ma HTTP va dang du lieu. Request thay doi du lieu dung email / jd_id co dau thoi gian (chay lai
-khong bi trung) va thu muc cuoi don dep (xoa CV vua tao, dong JD vua tao).
+Các request nối nhau qua biến: match -> lưu `run_id`, `top_cv_id`; tạo CV -> lưu `new_cv_id`... Mỗi request có
+`pm.test` kiểm mã HTTP và dạng dữ liệu. Request thay đổi dữ liệu dùng email / jd_id có dấu thời gian (chạy lại không bị
+trùng) và thư mục cuối dọn dẹp (xoá CV vừa tạo, đóng JD vừa tạo).
 """
 
 from __future__ import annotations

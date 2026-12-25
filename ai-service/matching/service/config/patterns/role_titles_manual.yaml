@@ -1,0 +1,29 @@
+# Chức danh -> nhóm nghề do người rà CV thật đặt tay; ghi đè bảng KB và role_titles.yaml (file đó do máy sinh lại).
+# Tên từ hai chữ trở lên được tìm cả khi nằm trong chức danh dài hơn ("clinic it manager" -> it manager).
+titles:
+  Security:            # KB chỉ có tên tiếng Anh; các cụm này nằm trong nhiều chức danh dài khác nhau
+  - an ninh thông tin
+  - an toàn thông tin
+  - an ninh mạng
+  - an ninh bảo mật
+  - an toàn bảo mật
+  - bảo mật thông tin
+  - information security
+  - cyber security
+  - audit and security
+  Business:
+  - phân tích kinh doanh
+  - business analysis
+  - ba
+  - it ba
+  - po
+  - pm
+  IT Support:          # quản lý phòng IT: không phải kinh nghiệm phân tích nghiệp vụ
+  - it manager
+  - it department manager
+  - head of it
+  - head of it department
+  - trưởng phòng it
+  - chuyên viên công nghệ thông tin     # cùng nghĩa "chuyên viên cntt" trong role_titles.yaml
+  Other:
+  - account manager

@@ -71,6 +71,7 @@ export function mapMatch(dto: MatchDto): MatchResult {
     band: dto.band ?? null,
     capApplied: dto.capApplied ?? null,
     partialSkills: dto.partialSkills ?? [],
+    blockedBy: dto.blockedBy ?? [],
     hasExplanation: dto.hasExplanation ?? false,
   };
 }

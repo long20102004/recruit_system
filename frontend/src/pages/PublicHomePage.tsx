@@ -6,9 +6,9 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { mapJob, mapMatch } from "../utils/mappers";
 import { jobById, matchForJob } from "../utils/jobs";
-import { pct } from "../utils/format";
+import { matchLabel } from "../utils/match";
 import { accountPath } from "../utils/account";
-import { filterValues, useJobFilters } from "../utils/useJobFilters";
+import { cityValues, filterValues, useJobFilters } from "../utils/useJobFilters";
 
 const PAGE_SIZE = 10;
 
@@ -85,7 +85,7 @@ export function PublicHomePage() {
   const match = activeId ? matchForJob(matches, activeId) : undefined;
 
   const popular = filters?.skills.map((s) => s.value) ?? [];
-  const cities = filterValues(filters?.cities, jobs.map((j) => j.city), city);
+  const cities = cityValues(filters, jobs.map((j) => j.city), city);
   const levels = filterValues(filters?.levels, jobs.map((j) => j.level), level);
   const workTypes = filterValues(filters?.workTypes, jobs.map((j) => j.workType), workType);
 
@@ -260,7 +260,7 @@ export function PublicHomePage() {
                 </div>
                 <p className="salary-hl" style={{ marginTop: 14, fontSize: 17 }}>{selected.salary}</p>
                 {isCandidate && match ? (
-                  <p className="match" style={{ marginTop: 6 }}>{pct(match.score)}% phù hợp với CV của bạn</p>
+                  <p className="match" style={{ marginTop: 6 }}>{matchLabel(match)} với CV của bạn</p>
                 ) : null}
                 <div className="row" style={{ marginTop: 14, gap: 8, flexWrap: "nowrap" }}>
                   <Button variant="primary" onClick={goApply} style={{ flex: 1 }}>
@@ -306,7 +306,7 @@ export function PublicHomePage() {
       {applying && selected ? (
         <ApplyModal
           job={{ id: selected.id, title: selected.title, company: selected.company, location: selected.location,
-            matchPct: match ? pct(match.score) : null }}
+            matchLabel: match ? matchLabel(match) : null }}
           onClose={() => setApplying(false)}
           onApplied={() => { setApplying(false); toast("Đã gửi đơn. Nhà tuyển dụng sẽ nhận được thông báo."); }}
         />

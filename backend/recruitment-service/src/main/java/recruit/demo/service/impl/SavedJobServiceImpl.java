@@ -95,7 +95,7 @@ public class SavedJobServiceImpl implements SavedJobService {
                 job.getTitle(),
                 companyName,
                 initials(companyName),
-                deriveCity(job.getWorkLocation()),
+                deriveCity(job.getCity() == null || job.getCity().isBlank() ? job.getWorkLocation() : job.getCity()),
                 job.getEmploymentType() != null ? job.getEmploymentType() : "Hybrid",
                 job.getLevel() != null ? job.getLevel() : deriveLevel(job.getTitle()),
                 SalaryFormatter.format(job.getSalaryMin(), job.getSalaryMax(), job.getCurrency()),
@@ -116,12 +116,7 @@ public class SavedJobServiceImpl implements SavedJobService {
 
     private String deriveCity(String loc) {
         if (loc == null || loc.isBlank()) return "Toàn quốc";
-        String l = loc.toLowerCase(Locale.ROOT);
-        if (l.contains("hà nội") || l.contains("ha noi")) return "Hà Nội";
-        if (l.contains("hồ chí minh") || l.contains("hcm")) return "TP. Hồ Chí Minh";
-        if (l.contains("đà nẵng") || l.contains("da nang")) return "Đà Nẵng";
-        if (l.contains("remote")) return "Remote";
-        return loc;
+        return recruit.demo.service.WorkLocation.deriveCity(loc);
     }
 
     private String deriveLevel(String title) {

@@ -1,11 +1,11 @@
-"""Dung moi truong demo "nhu that": DB Postgres rieng (`cvmatch_demo`), KB that, vai tram CV + 30 JD da nap san
-qua dung Luong A / B (bge-m3 that tren GPU, hoac FakeEncoder), roi chay API tren DB do.
+"""Dựng môi trường demo "như thật": database PostgreSQL riêng (`cvmatch_demo`), KB thật, vài trăm CV + 30 JD nạp sẵn
+qua đúng luồng bước 1 (bge-m3 thật trên GPU, hoặc encoder giả), rồi chạy API trên database đó.
 
-    cvmatch demo seed     -> sinh du lieu (data/demo/) + tao DB + migrate + nap KB + nap CV, ban CV moi, JD
-    cvmatch demo serve    -> chay API tren DB demo (cung KB, cung khoa HMAC, cung encoder)
-    cvmatch demo scenarios-> chay bo kich ban HTTP vao API dang chay
+    cvmatch demo seed      -> sinh dữ liệu (data/demo/) + tạo database + migration + nạp KB + nạp CV, bản CV mới, JD
+    cvmatch demo serve     -> chạy API trên database demo (cùng KB, cùng khoá HMAC, cùng encoder)
+    cvmatch demo scenarios -> chạy bộ kịch bản HTTP vào API đang chạy
 
-`data/demo/state.json` (khong commit) ghi DB, KB, encoder, khoa HMAC cuc bo va anh xa file -> cv_id / jd_id.
+`data/demo/state.json` (không commit) ghi database, KB, encoder, khoá HMAC cục bộ và ánh xạ file -> cv_id / jd_id.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import json
 import time
 from pathlib import Path
 
-from cvmatch.core.db import connect, db_url, migrate
+from cvmatch.shared.database import connect, db_url, migrate
 
 DEFAULT_DIR = Path(__file__).resolve().parents[3] / "data" / "demo"
 # ai-service/matching = thu muc cha dau tien co kb-builder (trong container khong co -> duong dan tuong doi, chi dung khi chay demo)
@@ -35,13 +35,13 @@ def ensure_database(base_url: str, name: str, *, reset: bool = False) -> tuple[s
     """-> (url, tao_moi)."""
     import psycopg
 
-    with psycopg.connect(base_url, autocommit=True) as conn:
-        exists = conn.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone() is not None
+    with psycopg.connect(base_url, autocommit=True) as db_connection:
+        exists = db_connection.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone() is not None
         if exists and reset:
-            conn.execute(f'DROP DATABASE "{name}" WITH (FORCE)')
+            db_connection.execute(f'DROP DATABASE "{name}" WITH (FORCE)')
             exists = False
         if not exists:
-            conn.execute(f'CREATE DATABASE "{name}"')
+            db_connection.execute(f'CREATE DATABASE "{name}"')
     return _with_db(base_url, name), not exists
 
 
@@ -53,11 +53,11 @@ def load_state(path: str | Path | None = None) -> dict:
 
 
 def services_from_state(state: dict):
-    from cvmatch.api.services import Services, config_and_encoder
+    from cvmatch.web_api.matching_service import MatchingService, config_and_encoder
 
-    cfg, enc = config_and_encoder(state.get("config_dir"), fake=state["fake_encoder"],
+    settings, enc = config_and_encoder(state.get("config_dir"), fake=state["fake_encoder"],
                                   overrides={"ontology_version": state["kb_version"]})
-    return Services(cfg, url=state["db_url"], encoder=enc, hmac_key=state["hmac_key"])
+    return MatchingService(settings, url=state["db_url"], encoder=enc, hmac_key=state["hmac_key"])
 
 
 def _files(d: Path) -> list[tuple[str, dict]]:
@@ -67,7 +67,7 @@ def _files(d: Path) -> list[tuple[str, dict]]:
 def seed(*, data_dir: str | Path = DEFAULT_DIR, base_url: str | None = None, db_name: str = "cvmatch_demo",
          kb_dir: str | Path = DEFAULT_KB, n_cv: int = 300, fake: bool = False, reset: bool = False,
          regenerate: bool = False, batch: int = 32, data_seed: int = 2026, log=print) -> dict:
-    from cvmatch.core.kb.store import import_snapshot, list_versions, read_snapshot_dir
+    from cvmatch.shared.knowledge_base.database_store import import_snapshot, list_versions, read_snapshot_dir
     from cvmatch.demo.generate import generate
 
     data_dir = Path(data_dir)
@@ -81,18 +81,18 @@ def seed(*, data_dir: str | Path = DEFAULT_DIR, base_url: str | None = None, db_
     if ran:
         log(f"migrate: {', '.join(ran)}")
     kb_version = read_snapshot_dir(kb_dir)[0]["ontology_version"]
-    with connect(url) as conn:
-        if kb_version not in {r["ontology_version"] for r in list_versions(conn)}:
-            import_snapshot(conn, kb_dir)
+    with connect(url) as db_connection:
+        if kb_version not in {r["ontology_version"] for r in list_versions(db_connection)}:
+            import_snapshot(db_connection, kb_dir)
             log(f"nap KB {kb_version}")
     state = {"db_name": db_name, "db_url": url, "kb_version": kb_version, "kb_dir": str(kb_dir), "fake_encoder": fake,
              "hmac_key": DEMO_HMAC, "data_dir": str(data_dir), "cv": {}, "cv_updates": {}, "jd": {}, "timings": {}}
-    from cvmatch.api.services import Services, config_and_encoder
+    from cvmatch.web_api.matching_service import MatchingService, config_and_encoder
 
-    cfg, enc = config_and_encoder(fake=fake, overrides={"ontology_version": kb_version})
-    with Services(cfg, url=url, encoder=enc, hmac_key=DEMO_HMAC) as svc:
+    settings, enc = config_and_encoder(fake=fake, overrides={"ontology_version": kb_version})
+    with MatchingService(settings, url=url, encoder=enc, hmac_key=DEMO_HMAC) as svc:
         state["timings"]["load_s"] = round(time.perf_counter() - t0, 1)
-        state["versions"] = svc.cfg.versions.model_dump()
+        state["versions"] = svc.settings.versions.model_dump()
         for sub in ("cv", "cv_updates"):
             items = _files(data_dir / sub)
             t = time.perf_counter()
