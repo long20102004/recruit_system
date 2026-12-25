@@ -16,7 +16,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** specs/012 FR-003: quét mã nguồn mọi service, mọi API phải khai báo ô màn hình:hành động có trong seed V10. */
+/** specs/012 FR-003: quét mã nguồn mọi service, mọi API phải khai báo ô màn hình:hành động còn trong các migration. */
 class RbacCoverageTest {
 
     /** Công khai hoặc chỉ cần đăng nhập, service tự giới hạn vào dữ liệu của người gọi. */
@@ -36,7 +36,7 @@ class RbacCoverageTest {
     @Test
     void everyEndpointDeclaresKnownScreenAction() throws IOException {
         Set<String> seeded = seededCells();
-        assertEquals(61, seeded.size());
+        assertEquals(59, seeded.size());
         List<String> problems = new ArrayList<>();
         int guarded = 0;
         for (Path file : sources("Controller.java")) {
@@ -98,19 +98,26 @@ class RbacCoverageTest {
         assertEquals(List.of(), bad);
     }
 
+    /** Ô được thêm trong migration, trừ ô của những màn hình bị migration khác xoá. */
     private static Set<String> seededCells() throws IOException {
         Set<String> out = new HashSet<>();
+        Set<String> removedScreens = new HashSet<>();
+        Pattern removed = Pattern.compile("DELETE FROM screens WHERE code = '([A-Z_]+)'", Pattern.CASE_INSENSITIVE);
         Pattern block = Pattern.compile("INSERT\\s+(?:IGNORE\\s+)?INTO\\s+screen_actions\\b([^;]*);", Pattern.CASE_INSENSITIVE);
         Pattern cell = Pattern.compile("SELECT '([A-Z_]+)' AS c, '([A-Z]+)' AS a");
         try (Stream<Path> migrations = Files.list(Path.of("src/main/resources/db/migration"))) {
             for (Path file : migrations.filter(p -> p.getFileName().toString().matches("V\\d+__.*\\.sql")).toList()) {
-                Matcher bm = block.matcher(Files.readString(file));
+                String sql = Files.readString(file);
+                Matcher rm = removed.matcher(sql);
+                while (rm.find()) removedScreens.add(rm.group(1));
+                Matcher bm = block.matcher(sql);
                 while (bm.find()) {
                     Matcher m = cell.matcher(bm.group(1));
                     while (m.find()) out.add(m.group(1) + ":" + m.group(2));
                 }
             }
         }
+        out.removeIf(c -> removedScreens.contains(c.substring(0, c.indexOf(':'))));
         return out;
     }
 

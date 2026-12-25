@@ -252,7 +252,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         JobApplication app = requireApplication(id);
         CandidateProfile candidate = requireCandidate();
         if (!app.getCandidate().getId().equals(candidate.getId())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Not your application");
+            throw new ApiException(HttpStatus.NOT_FOUND, "Application not found");
         }
         ApplicationStatus cur = app.getStatus();
         if (cur == ApplicationStatus.HIRED || cur == ApplicationStatus.REJECTED || cur == ApplicationStatus.WITHDRAWN) {

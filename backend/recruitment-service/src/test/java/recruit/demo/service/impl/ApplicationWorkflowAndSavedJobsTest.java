@@ -318,6 +318,28 @@ class ApplicationWorkflowAndSavedJobsTest {
                 assertThrows(ApiException.class, () -> appService.withdraw(99)).getStatus());
     }
 
+    /** Đơn của người khác phải trả lời y hệt đơn không tồn tại, để không lộ id nào có thật. */
+    @Test
+    void withdrawingAnotherCandidatesApplicationLooksLikeMissing() {
+        loginAs(70, AccountType.CANDIDATE);
+        Company co = Company.builder().id(1).name("Lumen").build();
+        Job job = Job.builder().id(5).company(co).createdById(10).title("Java").build();
+        when(candRepo.findByUserId(70)).thenReturn(Optional.of(CandidateProfile.builder().id(7).userId(70).build()));
+        CandidateProfile other = CandidateProfile.builder().id(8).userId(80).build();
+        JobApplication app = JobApplication.builder().id(99).job(job).candidate(other).status(ApplicationStatus.SUBMITTED).build();
+        when(appRepo.findById(99)).thenReturn(Optional.of(app));
+        when(appRepo.findById(100)).thenReturn(Optional.empty());
+
+        ApiException foreign = assertThrows(ApiException.class, () -> appService.withdraw(99));
+        ApiException missing = assertThrows(ApiException.class, () -> appService.withdraw(100));
+
+        assertEquals(HttpStatus.NOT_FOUND, foreign.getStatus());
+        assertEquals(missing.getStatus(), foreign.getStatus());
+        assertEquals(missing.getMessage(), foreign.getMessage());
+        assertEquals(ApplicationStatus.SUBMITTED, app.getStatus());
+        verify(appRepo, never()).save(any());
+    }
+
     @Test
     void saveNoteValidatesRatingAndPersists() {
         loginAs(10, AccountType.COMPANY);
