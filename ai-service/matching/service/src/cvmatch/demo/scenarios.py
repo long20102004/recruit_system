@@ -1,11 +1,11 @@
-"""Bo kich ban goi API THAT qua HTTP (server dang chay tren DB demo), ghi ket qua + do tre tung endpoint.
+"""Bộ kịch bản gọi API THẬT qua HTTP (server đang chạy trên database demo), ghi kết quả + độ trễ từng endpoint.
 
-    cvmatch demo serve                      # cua so 1
-    cvmatch demo scenarios [--only a,b]     # cua so 2 -> bang ket qua + research/reports/demo/scenarios.md
+    cvmatch demo serve                      # cửa sổ 1
+    cvmatch demo scenarios [--only a,b]     # cửa sổ 2 -> bảng kết quả + research/reports/demo/scenarios.md
 
-Kich ban thay doi du lieu (CV moi / ban moi / xoa / JD moi / dong JD) dung du lieu RIENG cua lan chay va
-don dep o cuoi, nen kho CV demo giu nguyen giua cac lan chay. Doc `state.json` de biet vai tro / nhom that
-cua tung CV / JD (de kiem do hop ly cua ket qua, khong chi kiem ma HTTP).
+Kịch bản thay đổi dữ liệu (CV mới / bản mới / xoá / JD mới / đóng JD) dùng dữ liệu RIÊNG của lần chạy và dọn dẹp ở
+cuối, nên kho CV demo giữ nguyên giữa các lần chạy. Đọc `state.json` để biết vai trò / nhóm thật của từng CV / JD (để
+kiểm độ hợp lý của kết quả, không chỉ kiểm mã HTTP).
 """
 
 from __future__ import annotations
@@ -111,12 +111,12 @@ def health(r: Runner) -> str:
 @scenario
 def match_all_open_jds(r: Runner) -> str:
     """Moi JD mo: top 20 hop le; top 10 phan lon cung nhom (hoac nhom lien quan) voi JD."""
-    from cvmatch.core.config import load_config
+    from cvmatch.shared.settings import load_settings
 
-    bands = load_config(r.state.get("config_dir")).rerank.bands
+    bands = load_settings(r.state.get("config_dir")).rerank.bands
     precs = {}
     for jd in r.open_jds:
-        out = r.match(jd, N=20, ref_ym="2026-11")
+        out = r.match(jd, N=20, reference_month="2026-11")
         items = out["items"]
         assert items and len(items) <= 20 and [i["rank"] for i in items] == list(range(1, len(items) + 1))
         scores = [i["score"] for i in items]
@@ -138,7 +138,7 @@ def match_all_open_jds(r: Runner) -> str:
 @scenario
 def match_params(r: Runner) -> str:
     jd = next(j for j in r.open_jds if r.state["jd"][j]["role"] == "java")
-    base = r.match(jd, ref_ym="2026-11")
+    base = r.match(jd, reference_month="2026-11")
     assert len(base["items"]) == 30                                   # mac dinh rerank.N
     small = r.match(jd, K=40, N=5)
     assert len(small["items"]) == 5
@@ -167,8 +167,8 @@ def match_params(r: Runner) -> str:
 @scenario
 def explain_hr(r: Runner) -> str:
     jd = next(j for j in r.open_jds if r.state["jd"][j]["role"] == "frontend")
-    small = r.match(jd, N=5, ref_ym="2026-11")
-    big = r.match(jd, N=60, ref_ym="2026-11")
+    small = r.match(jd, N=5, reference_month="2026-11")
+    big = r.match(jd, N=60, reference_month="2026-11")
     for it in small["items"][:3]:
         e = r.ok(r.call("GET", f"/match/{small['run_id']}/cv/{it['cv_id']}/explain", "GET explain"))
         assert e["text"].startswith(f"Điểm {it['score']}/100") and e["band"] == it["band"]
@@ -213,7 +213,7 @@ def reverse_match(r: Runner) -> str:
     closed = {j for j, v in r.state["jd"].items() if v["status"] != "open"}
     for g, ids in sorted(by_group.items()):
         for cv in r.rng.sample(ids, min(3, len(ids))):
-            out = r.match_cv(cv, ref_ym="2026-11")
+            out = r.match_cv(cv, reference_month="2026-11")
             jds = [i["jd_id"] for i in out["items"]]
             assert jds and len(jds) <= 10 and not (set(jds) & closed), jds
             n += 1
@@ -228,7 +228,7 @@ def reverse_match(r: Runner) -> str:
 @scenario
 def reverse_filters(r: Runner) -> str:
     cv = next(v["cv_id"] for v in r.state["cv"].values() if v["role"] == "java" and v["level"] >= 3)
-    base = r.match_cv(cv, ref_ym="2026-11")
+    base = r.match_cv(cv, reference_month="2026-11")
     top = base["items"][0]["jd_id"]
     ex = r.match_cv(cv, exclude_jd_ids=[top])
     assert top not in [i["jd_id"] for i in ex["items"]]

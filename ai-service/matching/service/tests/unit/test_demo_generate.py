@@ -4,9 +4,9 @@ import json
 from collections import Counter
 
 from cvmatch.demo.generate import generate
-from cvmatch.ingest.cv.adapter import adapt_cv
-from cvmatch.ingest.cv.schema import validate_cv
-from cvmatch.ingest.jd.schema import adapt_jd, validate_jd
+from cvmatch.stage1_prepare_documents.cv.step01_unwrap_input import adapt_cv
+from cvmatch.stage1_prepare_documents.cv.cv_input_schema import validate_cv
+from cvmatch.stage1_prepare_documents.jd.jd_input_schema import adapt_jd, validate_jd
 
 
 def test_generate_deterministic_and_valid(tmp_path):

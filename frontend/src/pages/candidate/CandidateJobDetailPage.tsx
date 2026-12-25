@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ApplyModal, Button, Can, EmptyNote, JobLogo, LoginPromptModal, SiteHeader, Loading } from "../../components/common";
+import { ApplyModal, BandBadge, Button, Can, EmptyNote, JobLogo, LoginPromptModal, MatchExplain, SiteHeader, Loading } from "../../components/common";
 import { MAX_PAGE_SIZE, jobsApi, matchingApi } from "../../api/client";
 import { savedJobsMock } from "../../api/mock/candidateMock";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { mapJob, mapMatch } from "../../utils/mappers";
 import { pct } from "../../utils/format";
+import { blockedNote, matchLabel } from "../../utils/match";
 import { parseJobText } from "../../utils/jobText";
 import type { Job, MatchResult } from "../../types";
 
@@ -121,6 +122,7 @@ export function CandidateJobDetailPage() {
     }
   }
 
+  const blocked = match ? blockedNote(match) : null;
   const have = new Set((match?.matchedSkills ?? []).map((x) => x.toLowerCase()));
   const sections: { title: string; text: string; commas?: boolean }[] = job
     ? [
@@ -201,14 +203,16 @@ export function CandidateJobDetailPage() {
                 <section className="card" style={{ padding: 24, display: "flex", gap: 24, flexWrap: "wrap", alignItems: "center",
                   background: "var(--brand-soft)", borderColor: "#cdd6f0" }}>
                   <div style={{ flex: "0 0 auto", textAlign: "center" }}>
-                    <p className="disp" style={{ fontSize: 48, color: "var(--brand)" }}>{pct(match.score)}%</p>
-                    <p className="small" style={{ color: "var(--brand-deep)", fontWeight: 600 }}>phù hợp với CV của bạn</p>
+                    {match.band ? <BandBadge band={match.band} /> : (
+                      <p className="disp" style={{ fontSize: 48, color: "var(--brand)" }}>{pct(match.score)}%</p>
+                    )}
+                    <p className="small" style={{ color: "var(--brand-deep)", fontWeight: 600, marginTop: 6 }}>{match.band ? "so với CV của bạn" : "phù hợp với CV của bạn"}</p>
                   </div>
                   <div style={{ flex: "1 1 420px", display: "flex", flexDirection: "column", gap: 10 }}>
-                    {[
+                    {(match.band ? [] : [
                       ["Kỹ năng", match.skillOverlap],
                       ["Ngữ nghĩa", match.semanticSimilarity],
-                    ].map(([n, v]) => (
+                    ]).map(([n, v]) => (
                       <div key={n as string} style={{ display: "grid", gridTemplateColumns: "110px 1fr 44px", gap: 12, alignItems: "center", fontSize: 13.5 }}>
                         <span style={{ fontWeight: 600 }}>{n}</span>
                         <div className="meter"><span style={{ width: `${pct(v as number)}%` }} /></div>
@@ -218,9 +222,11 @@ export function CandidateJobDetailPage() {
                     <p className="small" style={{ color: "var(--brand-deep)" }}>
                       {match.matchedSkills.length ? `Đã có: ${match.matchedSkills.join(", ")}` : ""}
                       {match.missingSkills.length ? (
-                        <> · Còn thiếu: <strong>{match.missingSkills.join(", ")}</strong></>
+                        <>{match.matchedSkills.length ? " · " : ""}Còn thiếu: <strong>{match.missingSkills.join(", ")}</strong></>
                       ) : null}
                     </p>
+                    {blocked ? <p className="small" style={{ color: "var(--warn)" }}>{blocked}</p> : null}
+                    <MatchExplain matchId={match.id} available={Boolean(match.band)} />
                   </div>
                 </section>
               ) : null}
@@ -289,7 +295,7 @@ export function CandidateJobDetailPage() {
       {applying && job ? (
         <ApplyModal
           job={{ id: job.id, title: job.title, company: job.company, location: job.location,
-            matchPct: match ? pct(match.score) : null }}
+            matchLabel: match ? matchLabel(match) : null }}
           onClose={() => setApplying(false)}
           onApplied={() => { setApplying(false); toast("Đã gửi đơn. Nhà tuyển dụng sẽ nhận được thông báo."); }}
         />

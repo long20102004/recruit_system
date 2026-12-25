@@ -1,5 +1,7 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { locationLabels } from "../../utils/workLocations";
+import { useJobFilters } from "../../utils/useJobFilters";
 import {
   Button,
   Field,
@@ -29,13 +31,6 @@ const WORK_TYPES = [
   { value: "Remote", label: "Remote" },
 ] as const;
 
-const CITIES = [
-  "TP. Hồ Chí Minh",
-  "Hà Nội",
-  "Đà Nẵng",
-  "Remote",
-] as const;
-
 /** Giới hạn số câu của một phiên phỏng vấn (khớp backend). */
 const MAX_INTERVIEW_QUESTIONS = 12;
 
@@ -56,6 +51,7 @@ export function RecruiterJobEditorPage() {
   const [minYears, setMinYears] = useState(0);
   const [workType, setWorkType] = useState<string>("Hybrid");
   const [city, setCity] = useState<string>("TP. Hồ Chí Minh");
+  const cities = locationLabels(useJobFilters(), [city]);
   const [location, setLocation] = useState("");
 
   const [salaryInput, setSalaryInput] = useState("");
@@ -88,8 +84,8 @@ export function RecruiterJobEditorPage() {
         setLevel(dto.level || "Junior");
         setMinYears(dto.minYears ?? 0);
         setWorkType(dto.workType || "Hybrid");
-        // Tin cũ có thể lưu thành phố ngoài danh sách: để trống cho nhà tuyển dụng chọn lại, không tự đổi.
-        setCity((CITIES as readonly string[]).includes(dto.city ?? "") ? dto.city! : "");
+        // Giữ nguyên địa điểm của tin cũ khi danh mục chưa tải xong.
+        setCity(dto.city ?? "");
         setLocation(dto.location ?? "");
         setNegotiable(dto.salaryText === "Thoả thuận");
         setSalaryInput(dto.salaryText && dto.salaryText !== "Thoả thuận" ? dto.salaryText : "");
@@ -335,14 +331,14 @@ export function RecruiterJobEditorPage() {
                 </TextSelect>
               </Field>
 
-              <Field label="Thành phố *" htmlFor="job-city">
+              <Field label="Tỉnh, thành phố *" htmlFor="job-city">
                 <TextSelect
                   id="job-city"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                 >
                   {city === "" ? <option value="" disabled>Chọn thành phố</option> : null}
-                  {CITIES.map((c) => (
+                  {cities.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
@@ -466,6 +462,7 @@ export function RecruiterJobEditorPage() {
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Giới thiệu vị trí, bối cảnh đội ngũ và sản phẩm đang phát triển"
               />
+              <Hint>Dùng để giới thiệu và tìm ứng viên phù hợp. Hệ thống chỉ đối chiếu với CV từng dòng ở Yêu cầu và Trách nhiệm, nên hãy ghi việc cụ thể ở hai ô đó.</Hint>
             </Field>
 
             <Field label="Yêu cầu *" htmlFor="job-requirements">
@@ -490,7 +487,7 @@ export function RecruiterJobEditorPage() {
                 onChange={(e) => setResponsibilities(e.target.value)}
                 placeholder={"Thiết kế và phát triển REST API\nReview code cùng đội ngũ"}
               />
-              <Hint>Mỗi dòng một trách nhiệm.</Hint>
+              <Hint>Mỗi dòng một trách nhiệm. Mỗi dòng được đối chiếu với CV và hiện trong phần giải thích cho ứng viên.</Hint>
             </Field>
 
             <Field label="Phúc lợi & đãi ngộ" htmlFor="job-benefits">

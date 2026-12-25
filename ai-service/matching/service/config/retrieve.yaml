@@ -19,10 +19,19 @@ role:
     saturate_months: 24
     over_floor: 0.6
     over_decay_months: 60
-  embed_fallback:              # tam nhom tu split train, nguong chon tren dev (m12/role_centroids.md)
-    centroids: role-centroids-1.0.npz
+  embed_fallback:              # tam nhom (ca nhom Other) tu muc kinh nghiem CV that da gan nhan, phan dev
+    centroids: role-centroids-2.0.npz
     min_cos: 0.7
     second_margin: 0.02
+  classifier:                  # xep nhom nghe: bang chuc danh -> chuc danh mau gan nhat -> ky nang trong muc
+    titles_file: patterns/role_titles.yaml
+    manual_titles_file: patterns/role_titles_manual.yaml   # dat tay, ghi de bang tren
+    skill_votes: role-skill-votes-1.0.json
+    knn_k: 5
+    knn_min_cos: 0.75
+    knn_min_share: 0.6
+    skill_min_votes: 2.0
+    skill_min_share: 0.5
 skill:
   evidence_level: {work: 1.0, kb_child_work: 0.8, listed_only: 0.6}
   ts_config: simple

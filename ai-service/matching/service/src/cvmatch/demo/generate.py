@@ -1,14 +1,14 @@
-"""Sinh bo CV / JD tong hop "giong that" cho moi truong demo (DU LIEU GIA, tat dinh theo seed).
+"""Sinh bộ CV / JD tổng hợp "giống thật" cho môi trường demo (DỮ LIỆU GIẢ, cùng hạt giống thì ra cùng kết quả).
 
-Co y lam du da dang de thu API nhieu kieu:
-- ~23 vai tro (ti trong gan thi truong IT VN), 6 cap bac, 1-4 muc kinh nghiem, doi nghe, dan dat nhom;
-- description dang mang / doan van / tieng Anh / bo trong; ngay thang nhieu dinh dang ("03/2021",
-  "Tháng 3/2021", "Mar 2021", "2021", "Hiện tại", "present"); ten truong kieu khac (adapter);
-- CV go khong dau, cau phu dinh, mo ta hoc tap, sinh vien dang hoc, CV it thong tin;
-- mot so nguoi co 2 ban CV (cung email, ban moi hon) -> version 2;
-- JD: ky nang co / khong `required` + `importance`, yeu cau dang chu, so nam, hoc van, ngoai ngu, dia diem,
-  hinh thuc lam viec, trang thai open / closed / draft.
-`manifest.json` ghi vai tro / nhom / cap bac / so nam that cua tung file de kich ban API kiem tra hop ly.
+Cố ý đa dạng để thử API nhiều kiểu:
+- khoảng 23 vai trò (tỉ trọng gần thị trường IT Việt Nam), 6 cấp bậc, 1-4 mục kinh nghiệm, đổi nghề, dẫn dắt nhóm;
+- mô tả dạng danh sách / đoạn văn / tiếng Anh / bỏ trống; ngày tháng nhiều kiểu ("03/2021", "Tháng 3/2021",
+  "Mar 2021", "2021", "Hiện tại", "present"); tên trường kiểu khác (để thử bước đổi tên trường);
+- CV gõ không dấu, câu phủ định, mô tả học tập, sinh viên đang học, CV ít thông tin;
+- một số người có 2 bản CV (cùng email, bản mới hơn) -> phiên bản 2;
+- JD: kỹ năng có / không bắt buộc + mức quan trọng, yêu cầu dạng chữ, số năm, học vấn, ngoại ngữ, địa điểm, hình thức
+  làm việc, trạng thái open / closed / draft.
+`manifest.json` ghi vai trò / nhóm / cấp bậc / số năm thật của từng file để kịch bản API kiểm độ hợp lý.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import json
 import random
 from pathlib import Path
 
-from cvmatch.core.text.normalize import strip_diacritics
+from cvmatch.shared.text_tools.normalize import strip_diacritics
 from cvmatch.demo.pools import (COMPANIES, COURSEWORK, FIRST, LAST, LEVEL_WEIGHTS, LEVELS, LOCATION_WEIGHTS,
                                 LOCATIONS, MAJORS_IT, MAJORS_OTHER, MAJORS_RELATED, MIDDLE, NEGATION, ROLE_WEIGHTS,
                                 ROLES, SCHOOLS, SOFT)

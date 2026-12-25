@@ -13,6 +13,7 @@ import recruit.demo.dto.MatchingDtos;
 import recruit.demo.entity.*;
 import recruit.demo.exception.ApiException;
 import recruit.demo.repository.*;
+import recruit.demo.service.WorkLocation;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -80,14 +81,30 @@ public class CvMatchMatching {
     public List<MatchingDtos.MatchResponse> resultsForCandidate(CandidateProfile c) {
         if (cvLinks.findById(c.getId()).filter(link -> link.getStatus() == SyncStatus.SYNCED).isEmpty()) return List.of();
         return sortByRank(results.findByCandidateAndEngine(c.getId(), ENGINE, TO_JD)).stream()
-                .filter(m -> m.getJob().isOpenForApplications()).map(this::toResponse).toList();
+                .filter(m -> m.getJob().isOpenForApplications())
+                .filter(m -> WorkLocation.accepts(c.getPreferredWorkLocations(), m.getJob()))
+                .map(this::toResponse).toList();
     }
 
     @org.springframework.transaction.annotation.Transactional
     public List<MatchingDtos.MatchResponse> refreshForCandidate(CandidateProfile c) {
         String cvId = requireCv(c);
-        JsonNode out = call(() -> api.matchCv(cvId, Map.of("N", candidateN)), "match CV");
-        List<MatchingResult> saved = saveItems(out, TO_JD, c, null, cvId);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("N", candidateN);
+        List<WorkLocation> selected = WorkLocation.decode(c.getPreferredWorkLocations());
+        if (!selected.isEmpty()) {
+            var allowed = EnumSet.copyOf(selected);
+            List<String> ids = jdLinks.openLocations(SyncStatus.SYNCED, JobStatus.PUBLISHED).stream()
+                    .filter(j -> allowed.contains(WorkLocation.of(j.city(), j.address(), j.employmentType())))
+                    .map(MatchJdLinkRepository.LocatedJob::jdId).toList();
+            if (ids.isEmpty()) return replaceSuggestions(c, List.of());
+            body.put("include_jd_ids", ids);
+        }
+        JsonNode out = call(() -> api.matchCv(cvId, body), "match CV");
+        return replaceSuggestions(c, saveItems(out, TO_JD, c, null, cvId));
+    }
+
+    private List<MatchingDtos.MatchResponse> replaceSuggestions(CandidateProfile c, List<MatchingResult> saved) {
         Set<Integer> keep = new HashSet<>();
         saved.forEach(m -> keep.add(m.getId()));
         for (MatchingResult old : results.findByCandidateAndEngine(c.getId(), ENGINE, TO_JD)) {
@@ -113,10 +130,13 @@ public class CvMatchMatching {
     public List<MatchingDtos.MatchResponse> resultsForJob(Job job) {
         if (!job.isOpenForApplications()) return List.of();
         var rows = results.findByJobAndEngine(job.getId(), ENGINE, TO_CV);
+        Set<Integer> applicants = applications.applicantIds(job.getId());
         var liveCandidateIds = cvLinks.findByCandidateIdIn(rows.stream().map(row -> row.getCandidate().getId()).toList())
             .stream().filter(link -> link.getStatus() == SyncStatus.SYNCED).map(MatchCvLink::getCandidateId)
             .collect(java.util.stream.Collectors.toSet());
         return sortByRank(rows).stream().filter(row -> liveCandidateIds.contains(row.getCandidate().getId()))
+            .filter(row -> applicants.contains(row.getCandidate().getId())
+                    || WorkLocation.accepts(row.getCandidate().getPreferredWorkLocations(), job))
             .map(this::toResponse).toList();
     }
 
@@ -126,7 +146,7 @@ public class CvMatchMatching {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("N", recruiterN);
         if (!pool) {
-            List<Integer> ids = applications.findByJobId(job.getId()).stream().map(a -> a.getCandidate().getId()).toList();
+            Set<Integer> ids = applications.applicantIds(job.getId());
             List<String> cvIds = new ArrayList<>();
             for (MatchCvLink l : cvLinks.findByCandidateIdIn(ids)) {
                 if (l.getStatus() == SyncStatus.SYNCED && l.getCvId() != null) cvIds.add(l.getCvId());
@@ -134,7 +154,8 @@ public class CvMatchMatching {
             if (cvIds.isEmpty()) return List.of();
             body.put("include_cv_ids", cvIds);
         } else {
-            List<String> excluded = importItems.findAllCvmatchCvIds();
+            List<String> excluded = new ArrayList<>(importItems.findAllCvmatchCvIds());
+            excluded.addAll(cvLinks.excludedByLocation(job.getId(), Objects.toString(WorkLocation.of(job), "")));
             if (!excluded.isEmpty()) body.put("exclude_cv_ids", excluded);
         }
         JsonNode out = call(() -> api.matchJd(jdId, body), "match JD");
@@ -149,6 +170,10 @@ public class CvMatchMatching {
 
     /** Recruiter cham mot ung vien cho job cua minh. */
     public MatchingDtos.MatchResponse runForRecruiter(Job job, CandidateProfile c) {
+        if (!WorkLocation.accepts(c.getPreferredWorkLocations(), job)
+                && applications.findByJobIdAndCandidateId(job.getId(), c.getId()).isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, "Địa điểm của tin nằm ngoài khu vực ứng viên nhận việc");
+        }
         String jdId = requireJd(job);
         String cvId = requireCv(c);
         JsonNode out = call(() -> api.matchJd(jdId, Map.of("include_cv_ids", List.of(cvId), "N", 1)), "match JD");
@@ -175,10 +200,22 @@ public class CvMatchMatching {
                 explanationText);
     }
 
+    /** Luon hoi cvmatch (ben do da luu theo phien ban mau); khong lay duoc thi dung ban da luu. */
     public MatchingDtos.ExplanationResponse explanation(MatchingResult m) {
         boolean candidateView = TO_JD.equals(m.getDirection());
         String audience = candidateView ? "candidate" : "hr";
-        if (m.getExplanationJson() != null) return explanationOf(m, audience, m.getExplanationJson());
+        Map<String, Object> old = m.getExplanationJson();
+        try {
+            return fetchExplanation(m, candidateView, audience);
+        } catch (ApiException ex) {
+            if (old == null) throw ex;
+            log.debug("Dung giai thich da luu cho ket qua {}: {}", m.getId(), ex.getMessage());
+            return explanationOf(m, audience, old);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private MatchingDtos.ExplanationResponse fetchExplanation(MatchingResult m, boolean candidateView, String audience) {
         if (m.getRunId() == null || m.getCvmatchCvId() == null) {
             throw new ApiException(HttpStatus.CONFLICT, "Kết quả chưa có giải thích; hãy chạy lại ghép hồ sơ");
         }
@@ -190,9 +227,11 @@ public class CvMatchMatching {
         }
         JsonNode body = check(r, "explain");
         Map<String, Object> stored = mapper.convertValue(body, Map.class);
-        m.setExplanationJson(stored);
-        m.setExplanation(body.path("text").asString(""));
-        results.save(m);
+        if (!stored.equals(m.getExplanationJson())) {
+            m.setExplanationJson(stored);
+            m.setExplanation(body.path("text").asString(""));
+            results.save(m);
+        }
         return explanationOf(m, audience, stored);
     }
 
@@ -321,6 +360,7 @@ public class CvMatchMatching {
         m.setCapApplied(it.path("cap_applied").asBoolean(false));
         List<String> flags = new ArrayList<>(strings(it.path("flags")));
         for (String p : strings(sk.path("partial"))) flags.add("partial:" + p);
+        for (String b : strings(it.path("blocked_by"))) flags.add("blocked:" + b);
         m.setFlags(flags);
         m.setRankPosition(it.path("rank").isNumber() ? it.path("rank").asInt() : null);
         if (!Objects.equals(runId, m.getRunId())) {          // lan chay moi -> giai thich cu khong con dung
@@ -376,10 +416,10 @@ public class CvMatchMatching {
             }
         }
         List<String> partial = new ArrayList<>();
-        List<String> flags = new ArrayList<>();
+        List<String> blocked = new ArrayList<>();
         for (String f : m.getFlags() == null ? List.<String>of() : m.getFlags()) {
             if (f.startsWith("partial:")) partial.add(f.substring("partial:".length()));
-            else flags.add(f);
+            else if (f.startsWith("blocked:")) blocked.add(f.substring("blocked:".length()));
         }
         String name;
         try {
@@ -393,6 +433,6 @@ public class CvMatchMatching {
                 m.getMatchedSkills() == null ? List.of() : m.getMatchedSkills(),
                 m.getMissingSkills() == null ? List.of() : m.getMissingSkills(), reasons,
                 MODEL_NAME + "-" + m.getModelVersion(), m.getRankPosition(), m.getCreatedAt(), m.getBand(),
-                m.getCapApplied(), ENGINE, m.getExplanationJson() != null || m.getRunId() != null, partial);
+                m.getCapApplied(), ENGINE, m.getExplanationJson() != null || m.getRunId() != null, partial, blocked);
     }
 }

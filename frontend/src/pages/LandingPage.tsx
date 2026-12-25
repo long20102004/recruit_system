@@ -4,7 +4,7 @@ import { Button, EmptyNote, JobCard, SiteHeader, Loading } from "../components/c
 import { MAX_PAGE_SIZE, jobsApi, type FilterOptionDto, type JobDto } from "../api/client";
 import { useToast } from "../context/ToastContext";
 import { mapJob } from "../utils/mappers";
-import { filterValues, useJobFilters } from "../utils/useJobFilters";
+import { cityValues, useJobFilters } from "../utils/useJobFilters";
 
 const CANDIDATE_STEPS = [
   {
@@ -72,7 +72,7 @@ export function LandingPage() {
     return sorted.slice(0, 6).map(mapJob);
   }, [publishedDtos]);
 
-  const cities = filterValues(filters?.cities, publishedDtos.map((j) => mapJob(j).city), city);
+  const cities = cityValues(filters, publishedDtos.map((j) => mapJob(j).city), city);
   const popularKeywords = filters?.skills.map((k) => k.value) ?? [];
   const cityCounts = topOptions(filters?.cities);
   const levelCounts = topOptions(filters?.levels);

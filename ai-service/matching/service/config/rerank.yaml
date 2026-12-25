@@ -1,0 +1,51 @@
+# rr-4.1: rerank-12 (F), rerank-L8 (L), trang thai trach nhiem theo nguong R.
+version: rr-4.1
+N: 30
+reverse_N: 10
+bertscore:
+  max_tokens: 512
+  span_scope: [experience, project]
+  # M11 E-dev: F1 0.6788 tai tau_hi, recall 0.9527 tai tau_lo.
+  thresholds: {tau_hi: 0.7142000794410706, tau_lo: 0.6857596635818481}
+  criterion_dedup_f1: 0.92
+  highlight: {cv_token_min: 0.6, jd_uncovered_max: 0.5}
+  timeout_s: 10
+# baseline_f1: trung vị F1 của cặp chức danh không liên quan, đo sau khi bỏ từ chỉ cấp bậc (senior, trưởng nhóm...).
+# content_*: phần nội dung công việc (mô tả công việc so với trách nhiệm của JD). Mốc là trung vị khác / cùng nhóm nghề trên
+# 16.055 cặp (công việc, tin) từ 401 CV thật.
+# title_group_weight / content_weight: chọn 2026-12-25 trên 588 cặp CV thật có nhãn. AUC của relevant_experience: chỉ
+# BERTScore 0.706; thêm nhóm nghề KB 0.75 -> 0.757; hạ nội dung 0.5 -> 0.3 -> 0.786. BERTScore vẫn giữ gần nửa điểm.
+# entry_project_weight: tin thực tập / fresher tính cả dự án có ghi thời gian, trọng số như b_role.project.
+relevance: {baseline_f1: 0.6665, full_f1: 0.7290, tau_rel: 0.5, title_drop_level: true,
+            title_group_weight: 0.75, entry_project_weight: 0.6, entry_level_max: 1,
+            content_weight: 0.3, content_baseline_f1: 0.7137, content_full_f1: 0.7355}
+features:
+  core_tech_types: [technology]        # công nghệ chủ đạo chỉ chọn trong ngôn ngữ / framework / công cụ, không lấy khái niệm
+b_role: {project: 0.6, other: 0.5}
+responsibility:
+  preferred_weight: 0.5
+  # F02 (2026-12-14): chon tren E-dev, GroupKFold theo JD ngoai fold macro-F1 0.450 (LR 8 dau vao co dong tu: 0.475;
+  # dung thang tau_hi / tau_lo: 0.297). Ngung cac fold on dinh: partial 0.70-0.71, met 0.77-0.78.
+  # 2026-12-24: nâng từ 0.71 / 0.775. Trên 142 cặp từ 401 CV thật, "met" cũ chỉ đúng việc 22 %; R >= 0.805 đúng 52 %,
+  # 0.775-0.805 gần đúng 57 %, 0.71-0.775 chỉ 19 % -> coi như chưa thấy. Chỉ đổi lời giải thích, feature dùng thẳng R.
+  status_thresholds: {partial: 0.775, met: 0.805}
+  action_lexicon_file: patterns/action_lexicon.yaml   # chi de tach cau trach nhiem JD, khong cham diem CV
+context:
+  env_tags_file: patterns/env_tags.yaml
+  domains_file: patterns/domains.yaml
+timeline: {recency_window_months: 36, role_window_years: 5, never_relevant_months: 120, title_last_n: 3}
+education: {equivalent_default_months: 36}
+ranker:
+  family: lightgbm_lambdarank
+  model_dir: models
+  model_rev: "6.5"
+  fallback: L
+calibration: {method: isotonic, target: grade_ge_2}
+bands: {high: 70, mid: 40}
+gate:
+  hard_types: [education, certification, language, experience_total, experience_relevant, skill_duration]
+  band_cap: mid
+  duration_tolerance_months: 12
+  # ky nang critical, CV du thong tin ma khong thay ky nang (not_found) -> chan mem nhu not_met
+  critical_not_found_blocks: true
+  informative_min_bullets: 2

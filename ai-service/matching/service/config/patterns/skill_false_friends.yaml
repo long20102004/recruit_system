@@ -1,0 +1,8 @@
+# Cụm chữ trong đó một tên trùng với kỹ năng nhưng nói chuyện khác. Cả cụm bị bỏ qua khi tìm kỹ năng.
+# Regex trên chữ đã chuẩn hoá (chữ thường).
+- '(?:hệ thống|điện|chuyển tiền|thanh toán|cổng|nghiệp vụ) swift'                          # mạng thanh toán ngân hàng
+- 'swift (?:code|message|messages|payment|payments|gpi|mt ?\d+|alliance)'
+- '(?:ai|assistant|knowledge-assistant|real[- ]world|industry) use[- ]cases?'               # "trường hợp dùng", không phải Use Case UML
+- 'apex global'                                                                            # tên công ty
+- 'communication tools?'                                                                   # Skype, Zalo...
+- '(?:korean|japanese|chinese|english|french|german) (?:landmarks?|markets?|company|companies|food|cultures?)'

@@ -15,7 +15,7 @@
       "trust": "low",
       "license": "tự sinh; chưa đối chiếu nguồn",
       "accessed": "2026-11-21",
-      "sha256": "0592a99bc32b5901d45dfec6cb72f06f08dffa4c0b463b13ec9ca0d36db37322"
+      "sha256": "28c56bba65fe3db996904160896f9d5cf34db3b1286b1310006d4dab5f8d8ceb"
     },
     {
       "source_id": "G02",
@@ -27,7 +27,7 @@
       "trust": "low",
       "license": "tự sinh; chưa đối chiếu nguồn",
       "accessed": "2026-11-21",
-      "sha256": "3bc016b4270303ef45b5f4b348e1f8d20d14d00972dbe4791fa065bef7a22148"
+      "sha256": "dda2af9f82454479c628fd82adc85d67e3cdfdb9b0f9f9e01af1a2a6653c59fe"
     },
     {
       "source_id": "G03",
@@ -39,7 +39,7 @@
       "trust": "low",
       "license": "tự sinh; chưa đối chiếu nguồn",
       "accessed": "2026-11-21",
-      "sha256": "dc82d0c8d109ffdb3b5b47cc6988e09dd16504c1e71852b3a0129ab3b4b20a66"
+      "sha256": "493043b86a827e91cffb52058ed2515217bbfe899b1a4df1f432edae8ea11f0c"
     },
     {
       "source_id": "G04",
@@ -51,7 +51,7 @@
       "trust": "low",
       "license": "tự sinh; chưa đối chiếu nguồn",
       "accessed": "2026-11-21",
-      "sha256": "304bf394697a98fb22db77e2081018d3a3b39b46b3c494c4763d80acbbc9c4ac"
+      "sha256": "3dc00f8efd8e0fc9905d5b80d7ce9eece4964e99095cac1a99cf9a9c3aee57b3"
     },
     {
       "source_id": "G05",
@@ -99,7 +99,7 @@
       "trust": "low",
       "license": "tự sinh; cần đối chiếu Thông tư 09/2022/TT-BGDĐT",
       "accessed": "2026-11-21",
-      "sha256": "360fe5c8c732bf8e7ba45321ab837d0285b8bc7fe0442ad8475f57cebc3d9e1a"
+      "sha256": "1537776ab9c312016a01b219fbeb53b74df8fb5a7c40e7e17e03a9dea591bfa5"
     },
     {
       "source_id": "G09",

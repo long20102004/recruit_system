@@ -449,6 +449,33 @@
 {"label": "Skill", "name": "Wireframing", "type": "concept", "aliases": ["wireframe", "vẽ wireframe", "wireframes"], "ambiguous_aliases": [], "sources": ["G01"]}
 {"label": "Skill", "name": "C", "type": "technology", "aliases": ["c language", "c programming", "ngôn ngữ c", "lập trình c", "ansi c"], "ambiguous_aliases": ["c"], "sources": ["G01"]}
 {"label": "Skill", "name": "Real-time Operating Systems", "type": "concept", "aliases": ["rtos", "hệ điều hành thời gian thực", "real-time os", "real time operating system"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "MikroTik RouterOS", "type": "technology", "aliases": ["mikrotik", "router mikrotik", "mikrotik router", "routeros"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "CRM", "type": "concept", "aliases": ["customer relationship management", "hệ thống crm", "phần mềm crm", "quản lý quan hệ khách hàng"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "Sales", "type": "concept", "aliases": ["kỹ năng bán hàng", "b2b sales", "bán hàng b2b", "kinh doanh b2b", "it sales"], "ambiguous_aliases": ["sales", "bán hàng"], "sources": ["G01"]}
+{"label": "Skill", "name": "Digital Marketing", "type": "concept", "aliases": ["tiếp thị số", "marketing online", "online marketing", "digital mkt"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "Metabase", "type": "technology", "aliases": ["meta base"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "Draw.io", "type": "technology", "aliases": ["drawio", "draw io", "diagrams.net"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "Microsoft Visio", "type": "technology", "aliases": ["visio", "ms visio"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "TanStack Query", "type": "technology", "aliases": ["react query", "tanstack react query"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "KVM", "type": "technology", "aliases": ["kernel-based virtual machine", "qemu/kvm"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "OpenStack", "type": "technology", "aliases": ["open stack"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "Ceph", "type": "technology", "aliases": ["ceph storage"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "Juniper", "type": "technology", "aliases": ["juniper junos", "junos", "thiết bị juniper"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "Microsoft Word", "type": "technology", "aliases": ["ms word"], "ambiguous_aliases": ["word"], "sources": ["G01"]}
+{"label": "Skill", "name": "Microsoft PowerPoint", "type": "technology", "aliases": ["powerpoint", "power point", "ms powerpoint", "ms power point"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "Microsoft Outlook", "type": "technology", "aliases": ["ms outlook"], "ambiguous_aliases": ["outlook"], "sources": ["G01"]}
+{"label": "Skill", "name": "Microsoft SharePoint", "type": "technology", "aliases": ["sharepoint", "share point"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "AutoCAD", "type": "technology", "aliases": ["auto cad", "autocad 2d"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "MATLAB", "type": "technology", "aliases": [], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "Subversion", "type": "technology", "aliases": ["svn", "tortoisesvn", "apache subversion"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "Swagger", "type": "technology", "aliases": ["swagger ui", "openapi", "open api specification"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "SignalR", "type": "technology", "aliases": ["signal r"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "ABP Framework", "type": "technology", "aliases": ["asp.net boilerplate", "abp.io"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "Dapper", "type": "technology", "aliases": [], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "NHibernate", "type": "technology", "aliases": [], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "CakePHP", "type": "technology", "aliases": ["cake php"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "RxSwift", "type": "technology", "aliases": ["rx swift"], "ambiguous_aliases": [], "sources": ["G01"]}
+{"label": "Skill", "name": "Alamofire", "type": "technology", "aliases": [], "ambiguous_aliases": [], "sources": ["G01"]}
 {"label": "Skill", "ref": "oop", "aliases": ["lập trình hướng đối tượng", "hướng đối tượng", "object oriented programming", "object-oriented programming", "oop concepts"], "ambiguous_aliases": [], "sources": ["G02"]}
 {"label": "Skill", "ref": "data structures and algorithms", "aliases": ["cấu trúc dữ liệu và giải thuật", "cấu trúc dữ liệu và thuật toán", "cấu trúc dữ liệu", "giải thuật", "thuật toán", "dsa", "algorithms"], "ambiguous_aliases": [], "sources": ["G02"]}
 {"label": "Skill", "ref": "database", "aliases": ["cơ sở dữ liệu", "csdl", "hệ quản trị cơ sở dữ liệu", "dbms"], "ambiguous_aliases": [], "sources": ["G02"]}
@@ -475,7 +502,7 @@
 {"label": "Skill", "ref": "data analytics", "aliases": ["phân tích dữ liệu", "data analysis"], "ambiguous_aliases": [], "sources": ["G02"]}
 {"label": "Skill", "ref": "data warehouse", "aliases": ["kho dữ liệu"], "ambiguous_aliases": [], "sources": ["G02"]}
 {"label": "Skill", "ref": "data lake", "aliases": ["hồ dữ liệu"], "ambiguous_aliases": [], "sources": ["G02"]}
-{"label": "Skill", "ref": "etl", "aliases": ["extract transform load", "elt"], "ambiguous_aliases": [], "sources": ["G02"]}
+{"label": "Skill", "ref": "etl", "aliases": ["extract transform load", "etl/elt"], "ambiguous_aliases": ["elt"], "sources": ["G02"]}
 {"label": "Skill", "ref": "data pipelines", "aliases": ["đường ống dữ liệu", "data pipeline"], "ambiguous_aliases": [], "sources": ["G02"]}
 {"label": "Skill", "ref": "big data concepts", "aliases": ["dữ liệu lớn", "big data"], "ambiguous_aliases": [], "sources": ["G02"]}
 {"label": "Skill", "ref": "web scraping", "aliases": ["cào dữ liệu web", "thu thập dữ liệu web", "crawl dữ liệu", "web crawling", "crawler"], "ambiguous_aliases": [], "sources": ["G02"]}
@@ -553,7 +580,7 @@
 {"label": "Skill", "ref": "sql server", "aliases": ["microsoft sql server", "ms sql server", "ms sql"], "ambiguous_aliases": [], "sources": ["G02"]}
 {"label": "Skill", "ref": "unity 3d", "aliases": ["unity", "unity3d", "unity engine"], "ambiguous_aliases": [], "sources": ["G02"]}
 {"label": "Skill", "ref": "unreal engine", "aliases": ["ue4", "ue5", "unreal"], "ambiguous_aliases": [], "sources": ["G02"]}
-{"label": "Skill", "ref": "office", "aliases": ["microsoft office", "ms office", "tin học văn phòng"], "ambiguous_aliases": [], "sources": ["G02"]}
+{"label": "Skill", "ref": "office", "aliases": ["microsoft office", "ms office", "ms office suite", "tin học văn phòng"], "ambiguous_aliases": ["office"], "sources": ["G02"]}
 {"label": "Skill", "ref": "google suite", "aliases": ["google workspace", "g suite"], "ambiguous_aliases": [], "sources": ["G02"]}
 {"label": "Skill", "ref": "linux", "aliases": ["hệ điều hành linux"], "ambiguous_aliases": [], "sources": ["G02"]}
 {"label": "Skill", "ref": "git", "aliases": ["git flow", "gitflow"], "ambiguous_aliases": [], "sources": ["G02"]}
@@ -600,6 +627,21 @@
 {"label": "Skill", "ref": "iot", "aliases": ["internet of things", "internet vạn vật", "vạn vật kết nối"], "ambiguous_aliases": [], "sources": ["G02"]}
 {"label": "Skill", "ref": "edge computing", "aliases": ["điện toán biên"], "ambiguous_aliases": [], "sources": ["G02"]}
 {"label": "Skill", "ref": "elastic stack", "aliases": ["elk", "efk", "efk stack", "elk stack logging"], "ambiguous_aliases": [], "sources": ["G02"]}
+{"label": "Skill", "ref": "cisco ios", "aliases": ["cisco", "thiết bị cisco", "cisco switch", "cisco switches", "cisco packet tracer"], "ambiguous_aliases": [], "sources": ["G02"]}
+{"label": "Skill", "ref": "lan", "aliases": ["mạng lan", "lan/wan", "mạng nội bộ"], "ambiguous_aliases": [], "sources": ["G02"]}
+{"label": "Skill", "ref": "oop", "aliases": [], "ambiguous_aliases": ["oops", "ood"], "sources": ["G02"]}
+{"label": "Skill", "ref": "artificial neural network", "aliases": [], "ambiguous_aliases": ["ann"], "sources": ["G02"]}
+{"label": "Skill", "ref": "scrum certifications", "aliases": [], "ambiguous_aliases": ["csm", "psm"], "sources": ["G02"]}
+{"label": "Skill", "ref": "restful apis", "aliases": [], "ambiguous_aliases": ["rest"], "sources": ["G02"]}
+{"label": "Skill", "ref": "ring topology", "aliases": [], "ambiguous_aliases": ["ring"], "sources": ["G02"]}
+{"label": "Skill", "ref": "star topology", "aliases": [], "ambiguous_aliases": ["star"], "sources": ["G02"]}
+{"label": "Skill", "ref": "version control", "aliases": [], "ambiguous_aliases": ["vcs", "scm"], "sources": ["G02"]}
+{"label": "Skill", "ref": "mvp", "aliases": [], "ambiguous_aliases": ["mvp"], "sources": ["G02"]}
+{"label": "Skill", "ref": "scd", "aliases": [], "ambiguous_aliases": ["scd"], "sources": ["G02"]}
+{"label": "Skill", "ref": "soc operations", "aliases": [], "ambiguous_aliases": ["soc"], "sources": ["G02"]}
+{"label": "Skill", "ref": "lorawan", "aliases": [], "ambiguous_aliases": ["lora"], "sources": ["G02"]}
+{"label": "Skill", "ref": "iso", "aliases": [], "ambiguous_aliases": ["iso"], "sources": ["G02"]}
+{"label": "Skill", "ref": "ubuntu / debian", "aliases": ["ubuntu", "debian"], "ambiguous_aliases": [], "sources": ["G02"]}
 {"label": "JobTitle", "name": "Blockchain Architect", "aliases": [], "ambiguous_aliases": [], "sources": ["G06"]}
 {"label": "JobTitle", "name": "Blockchain Developer", "aliases": ["web3 developer", "lập trình viên web3"], "ambiguous_aliases": [], "sources": ["G06"]}
 {"label": "JobTitle", "name": "Smart Contract Developer", "aliases": ["solidity developer"], "ambiguous_aliases": [], "sources": ["G06"]}
@@ -716,3 +758,10 @@
 {"label": "Major", "name": "Architecture", "group": "other", "aliases": ["Kiến trúc"], "sources": ["G08"]}
 {"label": "Major", "name": "Industrial Engineering", "group": "other", "aliases": ["Kỹ thuật công nghiệp", "quản lý công nghiệp"], "sources": ["G08"]}
 {"label": "Major", "name": "Automotive Engineering", "group": "other", "aliases": ["Kỹ thuật ô tô", "công nghệ kỹ thuật ô tô"], "sources": ["G08"]}
+{"label": "Major", "name": "Computer Programming", "group": "it", "aliases": ["Lập trình máy tính", "lập trình", "programming", "software engineer", "software developer", "software development", "software technology", "embedded software", "kỹ sư phần mềm", "quản lý phần mềm"], "sources": ["G08"]}
+{"label": "Major", "name": "Network Administration", "group": "it", "aliases": ["Quản trị mạng", "network administrator", "network management", "quản trị hệ thống mạng"], "sources": ["G08"]}
+{"label": "Major", "name": "Data Technology", "group": "it", "aliases": ["Công nghệ dữ liệu", "cơ sở dữ liệu"], "sources": ["G08"]}
+{"label": "Major", "name": "Telecommunications Engineering", "group": "related", "aliases": ["Kỹ thuật viễn thông", "viễn thông", "telecommunication", "telecommunications", "điện tử truyền thông", "electronics and telecommunication", "electronics and telecommunications", "electronics - telecommunications"], "sources": ["G08"]}
+{"label": "Major", "name": "Automation and Control", "group": "related", "aliases": ["Điều khiển tự động", "control engineering and automation", "electrical automation", "control engineering"], "sources": ["G08"]}
+{"label": "Major", "name": "Electronics", "group": "related", "aliases": ["Điện tử", "kỹ thuật điện-điện tử", "điện - điện tử", "điện điện tử"], "sources": ["G08"]}
+{"label": "Major", "name": "Graphic and Web Design", "group": "other", "aliases": ["Thiết kế đồ hoạ", "thiết kế ui/ux", "ui/ux design", "web design", "mỹ thuật ứng dụng", "mỹ thuật công nghiệp", "thiết kế"], "sources": ["G08"]}

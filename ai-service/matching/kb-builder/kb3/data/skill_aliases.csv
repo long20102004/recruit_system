@@ -25,7 +25,7 @@ data cleanup,làm sạch dữ liệu|data cleaning|data cleansing,
 data analytics,phân tích dữ liệu|data analysis,
 data warehouse,kho dữ liệu,
 data lake,hồ dữ liệu,
-etl,extract transform load|elt,
+etl,extract transform load|etl/elt,elt
 data pipelines,đường ống dữ liệu|data pipeline,
 big data concepts,dữ liệu lớn|big data,
 web scraping,cào dữ liệu web|thu thập dữ liệu web|crawl dữ liệu|web crawling|crawler,
@@ -103,7 +103,7 @@ c#,c sharp,
 sql server,microsoft sql server|ms sql server|ms sql,
 unity 3d,unity|unity3d|unity engine,
 unreal engine,ue4|ue5|unreal,
-office,microsoft office|ms office|tin học văn phòng,
+office,microsoft office|ms office|ms office suite|tin học văn phòng,office
 google suite,google workspace|g suite,
 linux,hệ điều hành linux,
 git,git flow|gitflow,
@@ -150,3 +150,18 @@ wireshark,wire shark,
 iot,internet of things|internet vạn vật|vạn vật kết nối,
 edge computing,điện toán biên,
 elastic stack,elk|efk|efk stack|elk stack logging,
+cisco ios,cisco|thiết bị cisco|cisco switch|cisco switches|cisco packet tracer,
+lan,mạng lan|lan/wan|mạng nội bộ,
+oop,,oops|ood
+artificial neural network,,ann
+scrum certifications,,csm|psm
+restful apis,,rest
+ring topology,,ring
+star topology,,star
+version control,,vcs|scm
+mvp,,mvp
+scd,,scd
+soc operations,,soc
+lorawan,,lora
+iso,,iso
+ubuntu / debian,ubuntu|debian,

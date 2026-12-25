@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from cvmatch.api.services import Services, config_and_encoder
-from cvmatch.core.db import connect, migrate
-from cvmatch.core.kb.store import import_snapshot
-from cvmatch.evaluation.invariance import TRANSFORMS, run_invariance
+from cvmatch.web_api.matching_service import MatchingService, config_and_encoder
+from cvmatch.shared.database import connect, migrate
+from cvmatch.shared.knowledge_base.database_store import import_snapshot
+from cvmatch.evaluation.fairness_invariance import TRANSFORMS, run_invariance
 from cvmatch.evaluation.labels import load_graded, write_graded
-from cvmatch.evaluation.prep_quality import export_sample, score_sample
+from cvmatch.evaluation.preprocessing_quality import export_sample, score_sample
 
 pytestmark = pytest.mark.db
 FIX = Path(__file__).resolve().parents[1] / "fixtures"
@@ -32,11 +32,11 @@ def _role(name):
 @pytest.fixture()
 def env(fresh_db_url, tmp_path):
     migrate(fresh_db_url)
-    with connect(fresh_db_url) as conn:
-        version = import_snapshot(conn, FIX / "kb_mini")
+    with connect(fresh_db_url) as db_connection:
+        version = import_snapshot(db_connection, FIX / "kb_mini")
     over = {"ontology_version": version}
-    cfg, enc = config_and_encoder(fake=True, overrides=over)
-    with Services(cfg, url=fresh_db_url, encoder=enc, hmac_key="k") as svc:
+    settings, enc = config_and_encoder(fake=True, overrides=over)
+    with MatchingService(settings, url=fresh_db_url, encoder=enc, hmac_key="k") as svc:
         outs = svc.ingest_cvs(_load(E2E / "cv"))
         names = {o.cv_id: o.source for o in outs}
         for _, jd in _load(E2E / "jd"):
@@ -68,7 +68,7 @@ def test_invariance(env):
     svc, *_ = env
     base = [(n, cv) for n, cv in _load(E2E / "cv") if n.startswith(("cv_00", "cv_02", "cv_11", "cv_13", "cv_22"))]
     jds = [jd for _, jd in _load(E2E / "jd")]
-    rep = run_invariance(svc, base, [copy.deepcopy(j) for j in jds], ref_ym="2026-11")
+    rep = run_invariance(svc, base, [copy.deepcopy(j) for j in jds], reference_month="2026-11")
     assert set(rep.by_transform) == set(TRANSFORMS)
     for t in TRANSFORMS:
         if t != "no_diacritics":
@@ -79,8 +79,8 @@ def test_invariance(env):
 
 def test_prep_sample(env):
     svc, url, *_, tmp = env
-    with connect(url) as conn:
-        info = export_sample(conn, tmp / "prep.jsonl", n_cv=5, n_jd=2)
+    with connect(url) as db_connection:
+        info = export_sample(db_connection, tmp / "prep.jsonl", n_cv=5, n_jd=2)
     assert info == {"n_cv": 5, "n_jd": 2, "rows": 7}
     recs = [json.loads(x) for x in (tmp / "prep.jsonl").read_text(encoding="utf-8").splitlines()]
     for r in recs:                       # nguoi kiem "dien gold" = dung nhu he thong -> precision = recall = 1

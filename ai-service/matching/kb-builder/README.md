@@ -51,7 +51,7 @@ build_kb/
 ```powershell
 conda activate module2
 pip install -r requirements.txt
-copy .env.example .env        # điền groq_api_key (console.groq.com), chỉ cần cho kb1 s4_classify
+copy .env.example .env        # điền groq_api_key (console.groq.com), chỉ cần cho kb1 step4_classify
 docker start neo4j            # lần đầu: docker run -d --name neo4j -p 7474:7474 -p 7687:7687 -e NEO4J_AUTH=neo4j/changeme123 neo4j:5-community
 ```
 
@@ -62,8 +62,8 @@ Mọi lệnh chạy từ thư mục `build_kb/`.
 Dữ liệu trung gian của KB1, KB2 đã có sẵn, nên dựng lại KB chỉ cần đóng gói rồi gộp:
 
 ```powershell
-python -m kb1.pipeline.s7_pack      # packs/kb1-roadmap/
-python -m kb2.pipeline.s5_pack      # packs/kb2-itviec/
+python -m kb1.pipeline.step7_pack      # packs/kb1-roadmap/
+python -m kb2.pipeline.step5_pack      # packs/kb2-itviec/
 python -m kb3.pipeline.build        # packs/kb3-generated/
 python -m kb_pipeline --load        # gộp, kiểm, ghi out/, nạp Neo4j
 python export_snapshot.py           # bản chụp cho module match
@@ -76,13 +76,13 @@ Sửa dữ liệu một nguồn thì chỉ chạy lại adapter của nguồn đ
 ### KB1: roadmap.sh
 
 ```powershell
-python -m kb1.pipeline.s1_survey      # ảnh có khung ở kb1/out/survey/
-python -m kb1.pipeline.s2_nodes       # --only backend,ai-engineer để chạy thử
-python -m kb1.pipeline.s3_groups
-python -m kb1.pipeline.s4_classify    # gọi Groq, có cache ở kb1/out/label_cache.json; hết hạn mức thì chạy lại để tiếp tục
-python -m kb1.pipeline.s5_triples     # ghi kb1_nodes.jsonl, kb1_edges.jsonl, thêm alias Stack Overflow
-python -m kb1.pipeline.s6_report      # số liệu ở kb1/out/report/
-python -m kb1.pipeline.s7_pack        # đóng gói vào packs/kb1-roadmap/
+python -m kb1.pipeline.step1_survey      # ảnh có khung ở kb1/out/survey/
+python -m kb1.pipeline.step2_nodes       # --only backend,ai-engineer để chạy thử
+python -m kb1.pipeline.step3_groups
+python -m kb1.pipeline.step4_classify    # gọi Groq, có cache ở kb1/out/label_cache.json; hết hạn mức thì chạy lại để tiếp tục
+python -m kb1.pipeline.step5_triples     # ghi kb1_nodes.jsonl, kb1_edges.jsonl, thêm alias Stack Overflow
+python -m kb1.pipeline.step6_report      # số liệu ở kb1/out/report/
+python -m kb1.pipeline.step7_pack        # đóng gói vào packs/kb1-roadmap/
 ```
 
 Mỗi bước đọc kết quả của bước trước trong `kb1/out/`, nên sai ở bước nào thì chạy lại từ bước đó.
@@ -90,26 +90,26 @@ Mỗi bước đọc kết quả của bước trước trong `kb1/out/`, nên s
 roadmap của nhóm Game, Design, IT Support.
 
 **Alias từ Stack Overflow.** `python -m kb1.pipeline.so_tag_synonyms --key YOUR_API_KEY` tải
-`kb1/data/tag_synonyms.csv`, `s5_triples` thêm alias qua `so_aliases.py`. Tag chỉ được nhận khi cùng tên với tag đích
+`kb1/data/tag_synonyms.csv`, `step5_triples` thêm alias qua `so_aliases.py`. Tag chỉ được nhận khi cùng tên với tag đích
 hoặc nằm trong danh sách duyệt tay ở `kb1/pipeline/config.py` (`SO_KEEP`, `SO_AMBIGUOUS`, `SO_BRIDGE`). Từng quyết
 định ghi ở `kb1/out/so_alias_report.csv`.
 
 **Kiểm tay cho báo cáo.** Điền `parent_expected` trong `kb1/out/gold_groups.csv` và `type_expected` trong
-`kb1/out/gold_labels.csv` (`technology`, `concept`, `category`, `not_skill`), rồi chạy lại `s6_report`.
+`kb1/out/gold_labels.csv` (`technology`, `concept`, `category`, `not_skill`), rồi chạy lại `step6_report`.
 
 ### KB2: ITviec
 
 ```powershell
-python -m kb2.pipeline.s1_crawl_itviec   # cào bản Việt và Anh về kb2/data/itviec_titles_raw.csv
-python -m kb2.pipeline.s2_titles         # chức danh: kb2/out/kb2_nodes.jsonl, kb2_edges.jsonl, kb2_checks.json
-python -m kb2.pipeline.s3_majors         # ngành học: kb2/out/kb2_major_nodes.jsonl
-python -m kb2.pipeline.s4_levels         # cấp bậc: kb2/out/kb2_level_nodes.jsonl
-python -m kb2.pipeline.s5_pack           # đóng gói vào packs/kb2-itviec/
+python -m kb2.pipeline.step1_crawl_itviec   # cào bản Việt và Anh về kb2/data/itviec_titles_raw.csv
+python -m kb2.pipeline.step2_titles         # chức danh: kb2/out/kb2_nodes.jsonl, kb2_edges.jsonl, kb2_checks.json
+python -m kb2.pipeline.step3_majors         # ngành học: kb2/out/kb2_major_nodes.jsonl
+python -m kb2.pipeline.step4_levels         # cấp bậc: kb2/out/kb2_level_nodes.jsonl
+python -m kb2.pipeline.step5_pack           # đóng gói vào packs/kb2-itviec/
 ```
 
 `kb2/data/itviec_title_map.csv` là bảng duyệt tay: cặp Việt – Anh, tên chuẩn (`canonical`), `role_groups`, alias thêm.
-`s2_titles` dừng nếu bảng này lệch với dữ liệu đã cào. `kb2/data/levels.csv` giữ thang `rank` của thiết kế
-(`LEVEL_RANKS` trong `shared/config.py`), `s4_levels` dừng nếu lệch thang.
+`step2_titles` dừng nếu bảng này lệch với dữ liệu đã cào. `kb2/data/levels.csv` giữ thang `rank` của thiết kế
+(`LEVEL_RANKS` trong `shared/config.py`), `step4_levels` dừng nếu lệch thang.
 
 ### KB3: AI sinh
 
@@ -257,7 +257,7 @@ python -m pytest tests
 2. `release_check.py` chặn khi một `skill_id` đổi nghĩa (cùng id, khác tên và không chung alias). `skill_id` ổn định là
    điều kiện để module match `reprocess cv --from A5` giữ vector. Đổi tên hiển thị, alias chuyển chủ chỉ báo để xem.
 3. Bên module match: `cvmatch kb import` (hoặc khởi động lại container) → `reprocess cv --from A5` + `reprocess jd` nếu
-   alias / quan hệ đổi (chỉ đổi tên hiển thị thì không cần) → sửa `ontology_version` trong `services/cvmatch-ai/config/active.yaml`
+   alias / quan hệ đổi (chỉ đổi tên hiển thị thì không cần) → sửa `ontology_version` trong `ai-service/matching/service/config/active.yaml`
    (hoặc `CVMATCH_ONTOLOGY_VERSION`) → khởi động lại.
 
 sha256 của nguồn và gói tính trên nội dung đã bỏ `\r` (checkout Windows với `core.autocrlf` không làm sinh phiên bản giả).

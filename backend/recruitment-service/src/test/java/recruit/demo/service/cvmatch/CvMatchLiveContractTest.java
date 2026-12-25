@@ -47,7 +47,7 @@ class CvMatchLiveContractTest {
 
         int jobId = 900000 + (int) (System.nanoTime() % 99999);
         var jd = new LinkedHashMap<>(CvMatchPayloads.jdPayload(jobId, "Java Backend Developer", null, "Hà Nội", "Full-time",
-                BigDecimal.ONE, "Phat trien API bang Spring Boot\nToi uu co so du lieu", "Thanh thao Java", null,
+                BigDecimal.ONE, null, "Phat trien API bang Spring Boot\nToi uu co so du lieu", "Thanh thao Java", null,
                 List.of(new CvMatchPayloads.JobSkillItem("Java", true), new CvMatchPayloads.JobSkillItem("Spring Boot", true))));
         jd.put("status", CvMatchPayloads.jdStatus(JobStatus.PUBLISHED));
         var j = api.postJd(jd);

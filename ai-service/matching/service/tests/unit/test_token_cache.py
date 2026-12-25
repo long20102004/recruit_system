@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from cvmatch.core.models.base import TokenEmb
-from cvmatch.rerank.v2 import bertscore_core as core
+from cvmatch.shared.ai_models.encoder_interface import TokenEmb
+from cvmatch.stage3_score_and_rank import step2_bertscore as core
 
 
 @pytest.fixture

@@ -10,10 +10,10 @@ pytestmark = pytest.mark.gpu
 
 @pytest.fixture(scope="module")
 def enc():
-    from cvmatch.core.config import load_config
-    from cvmatch.core.models import get_encoder
+    from cvmatch.shared.settings import load_settings
+    from cvmatch.shared.ai_models import get_encoder
 
-    return get_encoder(load_config(), fake=False)
+    return get_encoder(load_settings(), fake=False)
 
 
 def test_dense_semantics(enc):

@@ -13,7 +13,8 @@ import recruit.demo.entity.CandidateProfile;
 import recruit.demo.exception.ApiException;
 import recruit.demo.repository.CandidateProfileRepository;
 import recruit.demo.repository.CvDataRepository;
-import recruit.demo.repository.RecruiterProfileRepository;
+import recruit.demo.repository.MatchCvLinkRepository;
+import recruit.demo.service.WorkLocation;
 import recruit.demo.security.SecurityUtils;
 
 import java.math.BigDecimal;
@@ -26,8 +27,10 @@ import java.util.List;
 public class CvDiscoveryController {
     private final CandidateProfileRepository candidates;
     private final CvDataRepository cvData;
+    private final MatchCvLinkRepository cvLinks;
 
     public record Visibility(@NotNull Boolean open) {}
+    public record WorkLocations(@NotNull List<@NotNull WorkLocation> locations) {}
     public record SearchResult(Integer id, BigDecimal yearsOfExperience, List<String> skills) {}
 
     @GetMapping("/visibility")
@@ -43,6 +46,26 @@ public class CvDiscoveryController {
     public Visibility updateVisibility(@Valid @RequestBody Visibility input) {
         candidate().setOpenForJob(input.open());
         return input;
+    }
+
+    @GetMapping("/work-locations")
+    @PreAuthorize("hasAuthority('CAN_CV:VIEW')")
+    @Transactional(readOnly = true)
+    public WorkLocations workLocations() {
+        return new WorkLocations(WorkLocation.decode(candidate().getPreferredWorkLocations()));
+    }
+
+    @PutMapping("/work-locations")
+    @PreAuthorize("hasAuthority('CAN_CV:EDIT')")
+    @Transactional
+    public WorkLocations updateWorkLocations(@Valid @RequestBody WorkLocations input) {
+        CandidateProfile profile = candidate();
+        String stored = WorkLocation.encode(input.locations());
+        if (!java.util.Objects.equals(profile.getPreferredWorkLocations(), stored)) {
+            profile.setPreferredWorkLocations(stored);
+            cvLinks.findById(profile.getId()).ifPresent(link -> link.setSuggestionCvHash(null));
+        }
+        return new WorkLocations(WorkLocation.decode(stored));
     }
 
     @GetMapping("/search")

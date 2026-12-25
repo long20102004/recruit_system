@@ -68,11 +68,17 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
 
     List<Job> findByStatus(JobStatus status);
 
-    /*
-     * Điều kiện lọc của trang tìm việc. Thành phố, cấp bậc và hình thức so với đúng giá trị mà API trả ra
-     * (cột city, tin cũ thì JobServiceImpl.deriveCity / deriveLevel, nhãn hình thức ở frontend), để lọc phía server khớp với
-     * giá trị người dùng thấy trong ô lọc. :city vẫn nhận chuỗi tự do (LIKE trên địa điểm) như trước.
-     */
+    record LegacyAddress(Integer id, String address) {}
+
+    @Query("""
+            SELECT j.id, j.workLocation FROM Job j
+            WHERE j.city IS NULL AND j.workLocation IS NOT NULL
+              AND j.status = recruit.demo.enums.JobStatus.PUBLISHED AND j.lockedAt IS NULL
+              AND (j.deadline IS NULL OR j.deadline > CURRENT_TIMESTAMP)
+            """)
+    List<LegacyAddress> openLegacyAddresses();
+
+    // Áp dụng địa điểm trước phân trang, kể cả với tin cũ chưa lưu thành phố.
     String SEARCH_WHERE = """
             WHERE (:status IS NULL OR j.status = :status)
               AND j.lockedAt IS NULL AND j.company.status <> recruit.demo.enums.CompanyStatus.LOCKED
@@ -84,16 +90,7 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
                    OR LOWER(j.city) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR EXISTS (SELECT 1 FROM JobSkill js WHERE js.job = j
                               AND LOWER(js.skill.name) LIKE LOWER(CONCAT('%', :keyword, '%'))))
-              AND (:city IS NULL
-                   OR (j.city IS NULL AND LOWER(j.workLocation) LIKE LOWER(CONCAT('%', :city, '%')))
-                   OR (CASE
-                         WHEN j.city IS NOT NULL THEN j.city
-                         WHEN LOWER(j.workLocation) LIKE '%hà nội%' OR LOWER(j.workLocation) LIKE '%ha noi%' THEN 'Hà Nội'
-                         WHEN LOWER(j.workLocation) LIKE '%hồ chí minh%' OR LOWER(j.workLocation) LIKE '%hcm%'
-                              OR LOWER(j.workLocation) LIKE '%sài gòn%' THEN 'TP. Hồ Chí Minh'
-                         WHEN LOWER(j.workLocation) LIKE '%đà nẵng%' OR LOWER(j.workLocation) LIKE '%da nang%' THEN 'Đà Nẵng'
-                         WHEN LOWER(j.workLocation) LIKE '%remote%' THEN 'Remote'
-                         ELSE j.workLocation END) = :city)
+              AND (:city IS NULL OR j.city = :city OR (j.city IS NULL AND j.id IN :legacyIds))
               AND (:minSalary IS NULL OR COALESCE(j.salaryMax, j.salaryMin, 0) >= :minSalary)
               AND (:level IS NULL OR LOWER(CASE
                      WHEN j.level IS NOT NULL AND TRIM(j.level) <> '' THEN j.level
@@ -124,6 +121,7 @@ public interface JobRepository extends JpaRepository<Job, Integer> {
                      @Param("minSalary") BigDecimal minSalary,
                      @Param("level") String level,
                      @Param("workType") String workType,
+                     @Param("legacyIds") List<Integer> legacyIds,
                      Pageable pageable);
 
     @Query(value = """

@@ -4,3 +4,5 @@
 {"alias": "js", "candidates": ["S0004"]}
 {"alias": "c", "candidates": ["S0012"]}
 {"alias": "r", "candidates": ["S0031"]}
+{"alias": "api", "candidates": ["S0024"]}
+{"alias": "rest", "candidates": ["S0024"]}

@@ -47,7 +47,8 @@ public class CandidateSuggestionScheduler {
                 var candidate = candidates.findById(link.getCandidateId()).orElse(null);
                 if (candidate == null) continue;
                 matching.refreshForCandidate(candidate);
-                cvLinks.recordSuggestionFingerprint(link.getCandidateId(), link.getContentHash(), fingerprint);
+                cvLinks.recordSuggestionFingerprint(link.getCandidateId(), link.getContentHash(), fingerprint,
+                        candidate.getPreferredWorkLocations());
             } catch (RuntimeException failure) {
                 log.warn("Cannot refresh job suggestions for candidate {}: {}", link.getCandidateId(), failure.getMessage());
                 return;

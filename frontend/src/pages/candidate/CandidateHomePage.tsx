@@ -15,13 +15,13 @@ import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { mapJob, mapMatch } from "../../utils/mappers";
 import { matchForJob } from "../../utils/jobs";
-import { filterValues, useJobFilters } from "../../utils/useJobFilters";
-import { applicationBadge, pct, shortDate } from "../../utils/format";
+import { cityValues, filterValues, useJobFilters } from "../../utils/useJobFilters";
+import { byRank, matchLabel } from "../../utils/match";
+import { applicationBadge, shortDate } from "../../utils/format";
 import { Link, useSearchParams } from "react-router-dom";
 import type { Job } from "../../types";
 
 const PAGE_SIZE = 10;
-const CITY_OPTIONS = ["TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Remote"] as const;
 const LEVEL_OPTIONS = ["Intern", "Fresher", "Junior", "Middle", "Senior", "Lead", "Manager"] as const;
 const WORK_TYPE_OPTIONS = ["Hybrid", "Tại văn phòng", "Remote", "Toàn thời gian"] as const;
 
@@ -107,7 +107,7 @@ export function CandidateHomePage() {
   useEffect(() => { loadNear(0); }, [loadNear]);
 
   const matchResults = useMemo(() => matches.map(mapMatch), [matches]);
-  const rankedMatches = useMemo(() => [...matchResults].sort((a, b) => b.score - a.score), [matchResults]);
+  const rankedMatches = useMemo(() => [...matchResults].sort(byRank), [matchResults]);
 
   /** Tab "Phù hợp CV": lấy chi tiết thêm PAGE_SIZE việc theo thứ tự điểm (tin đã đóng thì bỏ qua). */
   // Ref giữ tiến độ thật (state có thể cũ trong closure, StrictMode chạy effect hai lần).
@@ -153,9 +153,7 @@ export function CandidateHomePage() {
     return byId;
   }, [nearJobs, matchedJobs]);
 
-  // CV đã phân tích nhưng chưa có gợi ý nào thì tab "Phù hợp CV" hiện danh sách chung như trước.
-  const matchModeUsesNear = mode === "match" && cvReady && rankedMatches.length === 0;
-  const showingMatches = mode === "match" && !matchModeUsesNear;
+  const showingMatches = mode === "match";
   const list = showingMatches ? (cvReady ? matchedJobs : []) : nearJobs;
   const hasMore = showingMatches ? matchLoaded < rankedMatches.length : !near.last;
   const loadingMore = showingMatches ? matchLoading : near.loading;
@@ -165,7 +163,7 @@ export function CandidateHomePage() {
   }, [showingMatches, loadMoreMatches, near.loading, near.last, near.page, loadNear]);
 
   // Lựa chọn trong ô lọc lấy từ server; API lỗi thì dùng danh sách cố định + giá trị trong các việc đã tải.
-  const cityOptions = filterValues(filters?.cities, [...CITY_OPTIONS, ...nearJobs.map((j) => j.city)], city);
+  const cityOptions = cityValues(filters, nearJobs.map((j) => j.city), city);
   const levelOptions = filterValues(filters?.levels, [...LEVEL_OPTIONS, ...nearJobs.map((j) => j.level)], level);
   const workTypeOptions = filterValues(filters?.workTypes, [...WORK_TYPE_OPTIONS, ...nearJobs.map((j) => j.workType)], workType);
 
@@ -185,7 +183,7 @@ export function CandidateHomePage() {
     if (!job) return;
     const m = cvReady ? matchForJob(matchResults, jobId) : undefined;
     setApplying({ id: job.id, title: job.title, company: job.company, location: job.location,
-      matchPct: m ? pct(m.score) : null });
+      matchLabel: m ? matchLabel(m) : null });
   }
 
   function onApplied() {
@@ -217,7 +215,7 @@ export function CandidateHomePage() {
           {top && topJob ? (
             <Link to={`/candidate/jobs/${topJob.id}`} className="card"
               style={{ background: "var(--ink)", borderColor: "var(--ink)", color: "#e9e2d7", display: "flex", flexDirection: "column", gap: 10 }}>
-              <span className="badge b-gold" style={{ alignSelf: "flex-start" }}>Phù hợp nhất · {pct(top.score)}%</span>
+              <span className="badge b-gold" style={{ alignSelf: "flex-start" }}>Gợi ý đầu tiên · {matchLabel(top)}</span>
               <p className="disp" style={{ fontSize: 19, color: "#fbf8f3" }}>{topJob.title}</p>
               <p className="small">{topJob.company} · {topJob.location}</p>
               <span className="small" style={{ color: "#b8c5f0", fontWeight: 650 }}>Xem chi tiết →</span>
@@ -323,7 +321,7 @@ export function CandidateHomePage() {
             ) : list.length === 0 && (loadingMore || (!showingMatches && !near.loaded)) ? (
               <Loading variant="block" label="Đang tải việc làm…" />
             ) : list.length === 0 ? (
-              <EmptyNote>Chưa có tin phù hợp.</EmptyNote>
+              <EmptyNote>Chưa có tin phù hợp. {showingMatches && <Link to="/candidate/profile#work-locations">Xem nơi muốn làm việc</Link>}</EmptyNote>
             ) : (
               <>
               {list.map((job, i) => (
@@ -384,7 +382,7 @@ export function CandidateHomePage() {
                     </div>
                   </div>
                   <p className="salary-hl">{selected.salary}</p>
-                  {cvReady && selectedMatch ? <p className="match">{pct(selectedMatch.score)}% phù hợp</p> : null}
+                  {cvReady && selectedMatch ? <p className="match">{matchLabel(selectedMatch)}</p> : null}
                   {/* Nút đặt trước mô tả để luôn thấy mà không phải cuộn; mô tả chỉ hiện vài dòng đầu. */}
                   <div className="row" style={{ gap: 8 }}>
                     <Button variant="primary" size="sm" onClick={() => apply(selected.id)}>Ứng tuyển</Button>

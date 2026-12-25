@@ -1,65 +1,66 @@
 {
   "nodes": {
-    "Skill": 1742,
+    "Skill": 1768,
     "Category": 331,
     "JobTitle": 124,
     "Level": 6,
-    "Major": 60,
+    "Major": 67,
     "Source": 30
   },
   "edges": {
-    "EVIDENCED_BY": 2066,
-    "IN_CATEGORY": 1684,
+    "EVIDENCED_BY": 2093,
+    "IN_CATEGORY": 1687,
     "MAPS_TO": 135,
     "NEAR": 182,
-    "PARENT_OF": 348,
-    "USED_IN": 2133
+    "PARENT_OF": 355,
+    "USED_IN": 2156
   },
   "node_status": {
-    "accepted": 2231,
+    "accepted": 2264,
     "rejected": 32
   },
   "edge_status": {
-    "accepted": 6473,
+    "accepted": 6533,
     "rejected": 75
   },
   "accepted_by": {
     "nodes": {
-      "provisional": 514,
-      "rule": 1717
+      "provisional": 548,
+      "rule": 1716
     },
     "edges": {
-      "provisional": 4772,
+      "provisional": 4832,
       "rule": 1701
     }
   },
   "review": {},
   "resolved_by_alias": [],
   "info": {
-    "new_Skill": 1803,
+    "new_Skill": 1830,
     "new_Category": 331,
     "new_JobTitle": 124,
-    "new_Major": 60,
+    "new_Major": 67,
     "new_Level": 6,
-    "same_as": 61,
+    "same_as": 62,
+    "unaccented_alias_skipped": 1,
     "reject": 32,
-    "ambiguous": 72,
+    "ambiguous": 92,
     "set": 122,
     "drop_edge": 18
   },
   "job_titles_without_role_group": 0,
-  "version": "kb-2026-11-24",
+  "version": "kb-2026-12-25-2",
   "diff": {
     "nodes": {
       "added": {},
       "removed": {},
       "changed": {
-        "Skill": 73,
-        "Source": 4
+        "Major": 2,
+        "Source": 1
       },
       "changed_fields": {
-        "display_name": 73,
-        "sha256": 4
+        "aliases": 2,
+        "sha256": 1
       }
     },
     "edges": {

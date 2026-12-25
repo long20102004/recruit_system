@@ -223,7 +223,7 @@ public class CvMatchSync {
                 .map(js -> new CvMatchPayloads.JobSkillItem(js.getSkill().getName(), js.isRequired())).toList();
         Map<String, Object> payload = CvMatchPayloads.jdPayload(job.getId(), job.getTitle(),
                 job.getCompany().getDescription(), fullLocation(job), job.getEmploymentType(),
-                job.getExperienceRequired(), job.getDescription(), job.getRequirements(), job.getResponsibilities(),
+                job.getExperienceRequired(), job.getLevel(), job.getDescription(), job.getRequirements(), job.getResponsibilities(),
                 skills);
         String status = job.getStatus() == recruit.demo.enums.JobStatus.PUBLISHED && !job.isOpenForApplications()
             ? "closed" : CvMatchPayloads.jdStatus(job.getStatus());

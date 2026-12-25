@@ -1,6 +1,61 @@
 /* HireLens */
 @import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Fraunces:opsz,wght@9..144,500;9..144,650;9..144,700&display=swap");
 
+.location-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+.location-summary .tag, .location-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.location-summary input, .location-options input { accent-color: var(--brand); }
+.location-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr));
+  max-height: 216px;
+  overflow-y: auto;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  padding: 4px;
+  font-size: 14px;
+}
+.location-options label:hover, .location-options label:has(:checked) {
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+}
+.location-options .help { grid-column: 1 / -1; padding: 12px; }
+
+.card.account-nav {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 240px;
+  padding: 8px;
+  position: sticky;
+  top: 88px;
+}
+
+@media (max-width: 840px) {
+  .card.account-nav {
+    position: static;
+    flex: 1 1 100%;
+    max-width: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+}
+
 :root {
   --ink: #2a241f;
   --ink-soft: #4a433c;

@@ -54,7 +54,6 @@ PARENT_OF,c#,.net framework,
 PARENT_OF,c#,unity 3d,Unity dùng C#
 PARENT_OF,c++,unreal engine,Unreal dùng C++
 PARENT_OF,godot,gdscript,GDScript là ngôn ngữ của Godot
-PARENT_OF,scala,spark,
 PARENT_OF,sql,mysql,dùng MySQL là dùng SQL
 PARENT_OF,sql,postgresql,
 PARENT_OF,sql,sql server,
@@ -258,7 +257,6 @@ USED_IN,python,AI/ML,
 USED_IN,sql,Data,
 USED_IN,c,Embedded,
 USED_IN,c++,Embedded,
-USED_IN,c/c++,Embedded,
 USED_IN,linux,Embedded,
 USED_IN,python,Embedded,
 USED_IN,bluetooth,Embedded,
@@ -675,3 +673,4 @@ USED_IN,vlans & vxlan,DevOps,bổ sung nhóm vai trò theo Category của kỹ n
 USED_IN,"vm migration, live migration",DevOps,bổ sung nhóm vai trò theo Category của kỹ năng
 USED_IN,vpn & direct connect,DevOps,bổ sung nhóm vai trò theo Category của kỹ năng
 USED_IN,workload,DevOps,bổ sung nhóm vai trò theo Category của kỹ năng
+PARENT_OF,c,c++,C++ là tập cha của C; CV ghi C/C++ là biết cả hai

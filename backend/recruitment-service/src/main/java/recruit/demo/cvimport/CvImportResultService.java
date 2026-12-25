@@ -62,8 +62,23 @@ public class CvImportResultService {
         Integer companyId = companyScope.require().getId();
         CvImportMatch match = matches.findByIdAndItemCompanyIdAndItemStatusNot(matchId, companyId, CvImportItemStatus.DELETING)
                 .orElseThrow(CvImportResultService::notFound);
-        Map<String, Object> explanation = match.getExplanationJson();
-        if (explanation == null) {
+        Map<String, Object> explanation;
+        try {
+            explanation = fetchExplanation(match);
+        } catch (ApiException ex) {
+            explanation = match.getExplanationJson();      // cvmatch khong tra loi: dung ban da luu
+            if (explanation == null) throw ex;
+        }
+        Object score = explanation.get("score");
+        return new MatchingDtos.ExplanationResponse(match.getId(), "hr", (String) explanation.get("band"),
+                (String) explanation.get("band_label"), score instanceof Number n ? n.intValue() : null,
+                (Boolean) explanation.get("cap_applied"), (String) explanation.get("text"), explanation.get("sections"),
+                explanation.get("criteria"), explanation.get("contributions"));
+    }
+
+    /** Hoi cvmatch (ben do da luu theo phien ban mau), luu lai khi noi dung doi. */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> fetchExplanation(CvImportMatch match) {
             if (match.getCvmatchRunId() == null || match.getItem().getCvmatchCvId() == null)
                 throw new ApiException(HttpStatus.CONFLICT, "Kết quả chưa có giải thích; hãy chạy lại ghép hồ sơ");
             CvMatchApi.Response response;
@@ -76,15 +91,12 @@ public class CvImportResultService {
                 throw new ApiException(HttpStatus.CONFLICT, "Kết quả ghép đã cũ (dữ liệu AI đã dựng lại); hãy chạy lại ghép hồ sơ");
             if (!response.ok() || response.body() == null)
                 throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Dịch vụ ghép hồ sơ đang tạm ngưng, vui lòng thử lại sau");
-            explanation = mapper.convertValue(response.body(), Map.class);
-            match.setExplanationJson(explanation);
-            matches.save(match);
-        }
-        Object score = explanation.get("score");
-        return new MatchingDtos.ExplanationResponse(match.getId(), "hr", (String) explanation.get("band"),
-                (String) explanation.get("band_label"), score instanceof Number n ? n.intValue() : null,
-                (Boolean) explanation.get("cap_applied"), (String) explanation.get("text"), explanation.get("sections"),
-                explanation.get("criteria"), explanation.get("contributions"));
+            Map<String, Object> fresh = mapper.convertValue(response.body(), Map.class);
+            if (!fresh.equals(match.getExplanationJson())) {
+                match.setExplanationJson(fresh);
+                matches.save(match);
+            }
+            return fresh;
     }
 
     private static List<String> list(List<String> value) { return value == null ? List.of() : value; }

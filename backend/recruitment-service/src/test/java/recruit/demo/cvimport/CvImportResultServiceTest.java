@@ -70,7 +70,7 @@ class CvImportResultServiceTest {
         verifyNoInteractions(matches, links);
     }
 
-    @Test void explanationIsCachedAndUsesImportMatchId() {
+    @Test void explanationIsRefreshedAndFallsBackToTheStoredCopy() {
         when(matches.findByIdAndItemCompanyIdAndItemStatusNot(3, 1, CvImportItemStatus.DELETING)).thenReturn(Optional.of(match));
         when(api.explainForHr("run", "cv-2")).thenReturn(new CvMatchApi.Response(200,
                 mapper.readTree("{\"score\":83,\"band\":\"high\",\"band_label\":\"Cao\",\"cap_applied\":false,\"text\":\"ok\"}")));
@@ -80,7 +80,9 @@ class CvImportResultServiceTest {
         assertEquals(83, result.score());
         assertEquals("Cao", result.bandLabel());
         assertEquals(result, service.explanation(3));
-        verify(api, times(1)).explainForHr("run", "cv-2");
+        verify(api, times(2)).explainForHr("run", "cv-2");           // hoi lai de thay ban moi
+        when(api.explainForHr("run", "cv-2")).thenReturn(new CvMatchApi.Response(500, null));
+        assertEquals(result, service.explanation(3));                // cvmatch loi: ban da luu
         verify(matches, times(1)).save(match);
     }
 
