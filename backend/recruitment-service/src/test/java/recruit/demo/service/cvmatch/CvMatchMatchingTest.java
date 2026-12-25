@@ -12,6 +12,7 @@ import recruit.demo.dto.ServiceDtos;
 import recruit.demo.entity.*;
 import recruit.demo.exception.ApiException;
 import recruit.demo.repository.*;
+import recruit.demo.service.WorkLocation;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
@@ -156,8 +157,87 @@ class CvMatchMatchingTest {
     }
 
     @Test
+    void locationCatalogRoundTripsAndMatchesOnlyTheSelectedCity() {
+        var all = List.of(WorkLocation.values());
+        String stored = WorkLocation.encode(all);
+        assertTrue(stored.length() <= 1024);
+        assertEquals(all, WorkLocation.decode(stored));
+        for (var option : WorkLocation.OPTIONS) {
+            assertEquals(option.code(), WorkLocation.of(option.label(), null, null).name(), option.label());
+        }
+        assertEquals("Hải Phòng", WorkLocation.deriveCity("Quận Lê Chân, TP. Hai Phong"));
+        assertEquals("Nha Trang", WorkLocation.deriveCity("TP Nha Trang, Khánh Hòa"));
+        assertEquals("Thủ Đức", WorkLocation.deriveCity("TP. Thu Duc, TP.HCM"));
+        assertEquals("Hoa Lư", WorkLocation.deriveCity("Hoa Lu, Ninh Binh"));
+        assertEquals("Buôn Ma Thuột", WorkLocation.deriveCity("Buon Ma Thuot"));
+        assertEquals("Đà Lạt", WorkLocation.deriveCity("Da Lat"));
+        assertEquals("Huế", WorkLocation.deriveCity("Thừa Thiên Huế"));
+        assertEquals("Vĩnh Long", WorkLocation.deriveCity("Vinh Long"));
+        assertNull(WorkLocation.of(null, "12 đường Hải Phòng", null));
+        java.setCity("TP. Biên Hòa");
+        assertTrue(WorkLocation.accepts("CT,BH", java));
+        assertFalse(WorkLocation.accepts("VT,HP", java));
+    }
+
+    @Test
+    void locationSettingsUseJobCityBeforeAddressAndSeparateRemote() {
+        assertNull(WorkLocation.encode(List.of()));
+        assertThrows(tools.jackson.core.JacksonException.class, () -> mapper.readValue("0", WorkLocation.class));
+        assertEquals(WorkLocation.HN, mapper.readValue("\"HN\"", WorkLocation.class));
+        assertEquals("HN,REMOTE", WorkLocation.encode(List.of(WorkLocation.REMOTE, WorkLocation.HN, WorkLocation.HN)));
+        assertEquals(WorkLocation.HCM, WorkLocation.of(null, "Quận 1, TP.HCM", "Hybrid"));
+        assertEquals(WorkLocation.HN, WorkLocation.of("Hà Nội", "Đường Đà Nẵng", "Hybrid"));
+        assertEquals(WorkLocation.REMOTE, WorkLocation.of("Hà Nội", null, "REMOTE"));
+        assertTrue(WorkLocation.accepts(null, java));
+        assertFalse(WorkLocation.accepts("HN", java));
+    }
+
+    @Test
+    void selectedLocationsRestrictRankingAndEmptyScopeDropsPreviousSuggestions() {
+        java.setWorkLocation("Cầu Giấy, Hà Nội");
+        cand.setAddress("TP. Hồ Chí Minh");
+        cand.setPreferredWorkLocations("HN,REMOTE");
+        when(jdLinks.openLocations(SyncStatus.SYNCED, JobStatus.PUBLISHED)).thenReturn(List.of(
+                new MatchJdLinkRepository.LocatedJob("job-7", null, java.getWorkLocation(), "Hybrid"),
+                new MatchJdLinkRepository.LocatedJob("job-10", "TP. Hồ Chí Minh", null, "REMOTE"),
+                new MatchJdLinkRepository.LocatedJob("job-11", "TP. Hồ Chí Minh", null, "Hybrid")));
+        api.reply(200, """
+                {"run_id":"r","items":[{"jd_id":"job-7","rank":1,"score":85,"band":"high"}]}
+                """);
+        api.reply(200, HEALTH);
+        assertEquals(1, matching.refreshForCandidate(cand).size());
+        assertEquals(List.of("job-7", "job-10"), api.lastBody.get("include_jd_ids"));
+        cand.setPreferredWorkLocations("DN");
+        assertTrue(matching.resultsForCandidate(cand).isEmpty());
+        int calls = api.calls.size();
+        assertTrue(matching.refreshForCandidate(cand).isEmpty());
+        assertEquals(calls, api.calls.size());
+        assertTrue(store.isEmpty());
+    }
+
+    @Test
+    void poolCombinesLocationAndImportExclusionsAndChecksCachedResults() {
+        java.setCity("Hà Nội");
+        when(cvLinks.excludedByLocation(7, "HN")).thenReturn(List.of("cv-6"));
+        when(importItems.findAllCvmatchCvIds()).thenReturn(List.of("external"));
+        api.reply(200, """
+                {"run_id":"r","items":[{"cv_id":"cv-5","rank":1,"score":75,"band":"high"}]}
+                """);
+        api.reply(200, HEALTH);
+        assertEquals(1, matching.refreshForJob(java, true).size());
+        assertEquals(List.of("external", "cv-6"), api.lastBody.get("exclude_cv_ids"));
+        cand.setPreferredWorkLocations("DN");
+        assertTrue(matching.resultsForJob(java).isEmpty());
+        assertThrows(ApiException.class, () -> matching.runForRecruiter(java, cand));
+        when(applications.applicantIds(7)).thenReturn(Set.of(cand.getId()));
+        assertEquals(1, matching.resultsForJob(java).size());
+    }
+
+    @Test
     void recruiterRefreshUsesApplicantsOnly() {
-        when(applications.findByJobId(7)).thenReturn(List.of(JobApplication.builder().candidate(other).job(java).build()));
+        other.setPreferredWorkLocations("DN");
+        java.setCity("Hà Nội");
+        when(applications.applicantIds(7)).thenReturn(Set.of(other.getId()));
         api.reply(200, """
             {"run_id":"r9","items":[{"cv_id":"cv-6","rank":1,"score":70,"band":"mid","cap_applied":false,"flags":[],
               "features":{"required_skill_coverage":0.5,"responsibility_coverage":null,"relevant_experience":null,"relevant_experience_kb":0.75},"skills":{"met":["Java"],"partial":[],"missing":[]}}]}
@@ -188,7 +268,7 @@ class CvMatchMatchingTest {
 
     @Test
     void recruiterRefreshWithoutApplicantsDoesNotCall() {
-        when(applications.findByJobId(7)).thenReturn(List.of());
+        when(applications.applicantIds(7)).thenReturn(Set.of());
         assertEquals(List.of(), matching.refreshForJob(java, false));
         assertTrue(api.calls.isEmpty());
     }

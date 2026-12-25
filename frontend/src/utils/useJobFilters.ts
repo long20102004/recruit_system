@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
 import { jobsApi, type FilterOptionDto, type JobFiltersDto } from "../api/client";
+import { locationLabels } from "./workLocations";
+
+export function cityValues(filters: JobFiltersDto | null, fallback: string[], current: string) {
+  return locationLabels(filters, filterValues(filters?.cities, fallback, current));
+}
 
 /** Giá trị lọc của mọi tin đang tuyển; null khi chưa tải xong hoặc API lỗi. */
 export function useJobFilters(): JobFiltersDto | null {

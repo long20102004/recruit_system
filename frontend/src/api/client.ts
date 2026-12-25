@@ -7,6 +7,7 @@ import type {
   CvImportRunDto,
 } from "../types";
 import type { CompanyDto } from "./mock/companyMock";
+import type { WorkLocation, LocationOption } from "../utils/workLocations";
 export type { CompanyDto } from "./mock/companyMock";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "/api";
@@ -148,6 +149,7 @@ export async function openFileLink(path: string, mode: "download" | "view" = "do
 /** Tham số phân trang (page từ 0). Backend giới hạn size tối đa {@link MAX_PAGE_SIZE}. */
 export interface FilterOptionDto { value: string; count: number }
 export interface JobFiltersDto {
+  locations: LocationOption[];
   total: number;
   cities: FilterOptionDto[];
   levels: FilterOptionDto[];
@@ -496,6 +498,11 @@ function cvForm(file: File): FormData {
 export const MAX_CANDIDATE_CVS = 5;
 
 export const cvsApi = {
+  workLocations: () => api<{ locations: WorkLocation[] }>("/cvs/work-locations"),
+  setWorkLocations: (locations: WorkLocation[]) => api<{ locations: WorkLocation[] }>("/cvs/work-locations", {
+    method: "PUT",
+    body: JSON.stringify({ locations }),
+  }),
   visibility: () => api<{ open: boolean }>("/cvs/visibility"),
   setVisibility: (open: boolean) => api<{ open: boolean }>("/cvs/visibility", {
     method: "PUT",

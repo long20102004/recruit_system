@@ -8,7 +8,7 @@ import { mapJob, mapMatch } from "../utils/mappers";
 import { jobById, matchForJob } from "../utils/jobs";
 import { matchLabel } from "../utils/match";
 import { accountPath } from "../utils/account";
-import { filterValues, useJobFilters } from "../utils/useJobFilters";
+import { cityValues, filterValues, useJobFilters } from "../utils/useJobFilters";
 
 const PAGE_SIZE = 10;
 
@@ -85,7 +85,7 @@ export function PublicHomePage() {
   const match = activeId ? matchForJob(matches, activeId) : undefined;
 
   const popular = filters?.skills.map((s) => s.value) ?? [];
-  const cities = filterValues(filters?.cities, jobs.map((j) => j.city), city);
+  const cities = cityValues(filters, jobs.map((j) => j.city), city);
   const levels = filterValues(filters?.levels, jobs.map((j) => j.level), level);
   const workTypes = filterValues(filters?.workTypes, jobs.map((j) => j.workType), workType);
 

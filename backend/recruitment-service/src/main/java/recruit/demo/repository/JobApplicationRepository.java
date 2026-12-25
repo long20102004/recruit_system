@@ -140,6 +140,9 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     List<JobApplication> findByJobId(Integer jobId);
 
+    @Query("select distinct a.candidate.id from JobApplication a where a.job.id = :jobId")
+    java.util.Set<Integer> applicantIds(@Param("jobId") Integer jobId);
+
     /** true nếu có đơn đã nộp kèm tệp này (dùng chặn xoá tệp khỏi kho lưu trữ). */
     boolean existsBySubmittedCvFileKey(String submittedCvFileKey);
 }

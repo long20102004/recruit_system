@@ -15,14 +15,13 @@ import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { mapJob, mapMatch } from "../../utils/mappers";
 import { matchForJob } from "../../utils/jobs";
-import { filterValues, useJobFilters } from "../../utils/useJobFilters";
+import { cityValues, filterValues, useJobFilters } from "../../utils/useJobFilters";
 import { byRank, matchLabel } from "../../utils/match";
 import { applicationBadge, shortDate } from "../../utils/format";
 import { Link, useSearchParams } from "react-router-dom";
 import type { Job } from "../../types";
 
 const PAGE_SIZE = 10;
-const CITY_OPTIONS = ["TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Remote"] as const;
 const LEVEL_OPTIONS = ["Intern", "Fresher", "Junior", "Middle", "Senior", "Lead", "Manager"] as const;
 const WORK_TYPE_OPTIONS = ["Hybrid", "Tại văn phòng", "Remote", "Toàn thời gian"] as const;
 
@@ -154,9 +153,7 @@ export function CandidateHomePage() {
     return byId;
   }, [nearJobs, matchedJobs]);
 
-  // CV đã phân tích nhưng chưa có gợi ý nào thì tab "Phù hợp CV" hiện danh sách chung như trước.
-  const matchModeUsesNear = mode === "match" && cvReady && rankedMatches.length === 0;
-  const showingMatches = mode === "match" && !matchModeUsesNear;
+  const showingMatches = mode === "match";
   const list = showingMatches ? (cvReady ? matchedJobs : []) : nearJobs;
   const hasMore = showingMatches ? matchLoaded < rankedMatches.length : !near.last;
   const loadingMore = showingMatches ? matchLoading : near.loading;
@@ -166,7 +163,7 @@ export function CandidateHomePage() {
   }, [showingMatches, loadMoreMatches, near.loading, near.last, near.page, loadNear]);
 
   // Lựa chọn trong ô lọc lấy từ server; API lỗi thì dùng danh sách cố định + giá trị trong các việc đã tải.
-  const cityOptions = filterValues(filters?.cities, [...CITY_OPTIONS, ...nearJobs.map((j) => j.city)], city);
+  const cityOptions = cityValues(filters, nearJobs.map((j) => j.city), city);
   const levelOptions = filterValues(filters?.levels, [...LEVEL_OPTIONS, ...nearJobs.map((j) => j.level)], level);
   const workTypeOptions = filterValues(filters?.workTypes, [...WORK_TYPE_OPTIONS, ...nearJobs.map((j) => j.workType)], workType);
 
@@ -324,7 +321,7 @@ export function CandidateHomePage() {
             ) : list.length === 0 && (loadingMore || (!showingMatches && !near.loaded)) ? (
               <Loading variant="block" label="Đang tải việc làm…" />
             ) : list.length === 0 ? (
-              <EmptyNote>Chưa có tin phù hợp.</EmptyNote>
+              <EmptyNote>Chưa có tin phù hợp. {showingMatches && <Link to="/candidate/profile#work-locations">Xem nơi muốn làm việc</Link>}</EmptyNote>
             ) : (
               <>
               {list.map((job, i) => (
