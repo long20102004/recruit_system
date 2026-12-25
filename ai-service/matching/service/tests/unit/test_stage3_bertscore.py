@@ -133,7 +133,7 @@ def test_status_uses_only_recall_not_verbs(settings):
 
 def test_thresholds_and_negation(settings):
     th = settings.rerank.responsibility.status_thresholds
-    assert (th.partial, th.met) == (0.71, 0.775)                   # chon tren E-dev (F02)
+    assert (th.partial, th.met) == (0.775, 0.805)                  # chọn trên cặp trách nhiệm của CV thật (2026-12-24)
     sp = SpanMeta("s", "Vận hành Kafka", False)
     neg = SpanMeta("s", "Chưa từng vận hành Kafka", True)
     st = lambda r, s: responsibility_status(R2, _scores(r), {"s": s}, settings=settings)["R2"].status  # noqa: E731

@@ -148,8 +148,9 @@ _YM_PATTERNS = [
     re.compile(rf"^\d{{1,2}}\s*[-/.]\s*{_M}\s*[-/.]\s*{_Y}$"),           # 15/03/2022
     re.compile(rf"^{_Y}\s*[-/.]\s*{_M}\s*[-/.]\s*\d{{1,2}}$"),           # 2022-03-15
 ]
-# "Mar 2022", "Mar, 2022", "Oct/2020", "Oct-2020", "Sept. 2021"
-_EN_MONTH_RE = re.compile(r"^(?P<mon>[a-z]{3,9})\.?\s*[,/-]?\s*" + _Y + "$")
+# "Mar 2022", "Mar, 2022", "Oct/2020", "Oct-2020", "Sept. 2021", có ngày: "August 1, 2009", "1st August 2009"
+_DAY = r"(?:0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th)?"
+_EN_MONTH_RE = re.compile(rf"^(?:{_DAY}\s*[\s/-]\s*)?(?P<mon>[a-z]{{3,9}})\.?\s*[,/-]?\s*(?:{_DAY}(?:\s*,\s*|\s+))?" + _Y + "$")
 _YEAR_ONLY_RE = re.compile("^" + _Y + "$")
 
 
@@ -161,7 +162,8 @@ def is_present(s: str | None) -> bool:
 def parse_ym(s: str | int | None, *, role: str = "start") -> str | None:
     """Đưa ngày tháng nhiều kiểu viết về dạng "YYYY-MM". Không đọc được -> None (nơi gọi gắn cờ `date_unparsed`).
 
-    Đọc được: "2022-03", "03/2022", "tháng 3/2022", "T3/2022", "Thg 3 2022", "15/03/2022", "Mar 2022", "Oct/2020", "2022".
+    Đọc được: "2022-03", "03/2022", "tháng 3/2022", "T3/2022", "Thg 3 2022", "15/03/2022", "Mar 2022", "Oct/2020",
+    "August 1, 2009", "2022".
     Chỉ có năm: ngày bắt đầu -> tháng 01, ngày kết thúc -> tháng 12.
     "hiện tại" / "present" trả None; dùng `is_present` để nhận biết.
     """

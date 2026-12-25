@@ -85,7 +85,7 @@ def test_hr_highlights_and_citations(kafka):
             assert f'[{ev["span_id"]}]' in line
     assert why_lines == [
         "• Nội dung hồ sơ nhìn chung gần với tin tuyển.",
-        f'• CV có nội dung gần với 1/3 trách nhiệm của tin: "{met["text"]}".',
+        f'• CV có nội dung gần với 1/3 trách nhiệm và yêu cầu của tin: "{met["text"]}".',
         "• Cấp bậc suy từ CV phù hợp với vị trí.",
         "• Lần gần nhất làm đúng nghề cách đây 14 tháng."]
     assert out == json.loads((FIXTURES / "hr.example.json").read_text(encoding="utf-8"))
@@ -158,6 +158,20 @@ def test_degraded_analysis_keeps_hard_criteria(kafka):
     assert "CV thể hiện khoảng 2 tháng, tin cần 4 tháng" in candidate["text"]
     assert "điểm" not in candidate["text"].lower()
     assert candidate["sections"]["off_topic"] == []
+
+
+def test_candidate_sees_weighted_time_and_missing_details(kafka):
+    for cid, kind, value in [
+        ("XR01", "experience_relevant", {"months": 20, "threshold": 24, "has_adjacent": True}),
+        ("E01", "education", {"major_unclear": True}),
+        ("L01", "language", {"level_unstated": True}),
+    ]:
+        kafka["criteria"].append(Criterion(cid, kind, True, text_raw=kind))
+        kafka["statuses"][cid] = CriterionStatus(cid, "partial", value)
+    text = build_candidate_analysis(**kafka)["text"]
+    assert "quy đổi thời gian làm nghề gần" in text
+    assert "ghi rõ chuyên ngành" in text
+    assert "bổ sung trình độ" in text
 
 
 def test_undated_experience_is_not_reported_as_zero_months(kafka):
@@ -253,7 +267,7 @@ def test_explain_from_run_recovers_alignment_and_caches(fresh_db_url, kb_mini, m
         assert explain_from_run(db, run.run_id, cv.cv_id, settings=settings, matcher=matcher) == out
         saved = db.execute("SELECT explanation_json FROM rerank_result WHERE run_id = %s",
                            (run.run_id,)).fetchone()["explanation_json"]
-        assert saved == {"legacy": "preserved", "explain-2.6": out}
+        assert saved == {"legacy": "preserved", "explain-2.10": out}
 
 
 @pytest.mark.parametrize("builder", [build_hr_explanation, build_candidate_analysis])

@@ -33,8 +33,9 @@ _NUM_RE = r"(\d+(?:[.,]\d+)?)"
 # Bậc học -> mẫu nhận diện (trên văn bản đã bỏ dấu)
 _DEGREES = {
     "phd": r"tien si|ph\.?d\.?|doctorate|doctor(?: of\b|$)",
-    "master": r"thac si|master(?:['’]s)?",
-    "bachelor": r"dai hoc|cu nhan|bachelor(?:['’]s)?|(?:bang|tot nghiep) ky su|^ky su$",
+    "master": r"thac si|master(?:['’]s)?|mba|m\.\s?(?:sc|eng)|msc|meng",
+    "bachelor": r"dai hoc|cu nhan|bachelor(?:['’]s)?|(?:bang|tot nghiep) ky su|^ky su$|"
+                r"b\.\s?(?:sc|eng|e|s|a|tech)|bsc|beng|btech",
     "college": r"cao dang|associate(?:['’]s)? degree|^associate$|college",
 }
 IT_MAJOR = re.compile(r"\b(?:cntt|it|cong nghe thong tin|khoa hoc may tinh|k[yĩi] thuat phan mem|"
@@ -52,6 +53,7 @@ _CERT_ALIAS = {"aws saa": "aws solutions architect associate", "aws certified so
 def degree_level(text: str | None) -> str | None:
     """Bậc học ghi trong văn bản: "Cử nhân CNTT" -> "bachelor"; không thấy -> None."""
     folded = strip_diacritics(normalize(text)).rstrip(".")
+    folded = re.sub(r"\bm\.b\.a\b", "mba", folded)
     return next((level for level, pattern in _DEGREES.items() if re.search(rf"\b(?:{pattern})\b", folded)), None)
 
 
@@ -71,7 +73,9 @@ def lowest_degree_level(text: str | None) -> str | None:
 # đều có một trong các từ này, nên không cần danh sách trường.
 _UNIVERSITY = re.compile(r"\b(?:dai hoc|truong dh|hoc vien|university|universite|institute|polytechnic university|"
                          r"academy)\b|^dh\b")
-_COLLEGE = re.compile(r"\b(?:cao dang|college|polytechnic)\b")
+# "polytechnic" đứng một mình không đủ kết luận: "Ho Chi Minh City Polytechnic" là Đại học Bách khoa; chỉ FPT
+# Polytechnic là tên một trường cao đẳng
+_COLLEGE = re.compile(r"\b(?:cao dang|college|fpt polytechnic)\b")
 
 
 def school_level(school: str | None) -> str | None:
@@ -441,12 +445,38 @@ def language_requirements(lines: list[str], tests: LanguageTests) -> list[dict]:
     """Các dòng yêu cầu JD -> [{lang, cefr, text[, alt]}], mỗi ngôn ngữ một mục.
 
     Nhiều cách đạt cùng ngôn ngữ ("TOEIC 550 hoặc IELTS 5.0") -> lấy mức THẤP nhất trong các lựa chọn.
+    Chỉ nêu năng lực mà không có điểm ở dòng nào -> giữ nguyên dòng, cefr = None.
     Chọn giữa các ngôn ngữ ("TOEIC 600 hoặc tiếng Nhật N3") -> các mục mang cùng số nhóm `alt`; đạt một là đủ.
     """
+    def unscored(line: str) -> list[str]:
+        """Bỏ tên ngôn ngữ, phần còn lại chỉ được mô tả năng lực sử dụng."""
+        text = fold(line).replace(" ngoai ngu ", " ")
+        langs = tests.langs_in(text)
+        if not langs:
+            return []
+        for lang in langs:
+            for word in tests.lang_words[lang]:
+                text = text.replace(f" {word} ", " ")
+        text = re.sub(r"^(?:uu tien|yeu cau|bat buoc|preferred|nice to have)\b *", "", text.strip())
+        text = re.sub(r"\b(?:la (?:mot )?loi the|(?:is )?(?:preferred|required|a plus))$", "", text)
+        text = re.sub(r"^(?:co )?(?:kha nang|ky nang|trinh do|ability to)\b", "", text)
+        # Chỉ nhận đối tượng là tài liệu khi nói về đọc hiểu.
+        reading = r"doc(?: hieu)?(?: duoc)?(?: tai lieu(?: ky thuat| chuyen nganh)?)?"
+        usage = rf"{reading}|giao tiep|su dung|nghe|noi|viet|communicat(?:e|ion)|written|spoken|verbal"
+        level = (r"thanh thao|luu loat|tot|kha|co ban|(?:professional )?(?:working )?proficien(?:t|cy)|"
+                 r"fluen(?:t|cy)|good|strong|excellent")
+        rest = re.sub(rf"\b(?:{usage}|{level}|skills?)\b", "", text)
+        return langs if not re.sub(r"\b(?:va|hoac|bang|and|or|in)\b", "", rest).strip() else []
+
     lowest_by_lang: dict[str, LangScore] = {}
+    without_score: dict[str, str] = {}
     groups: list[set[str]] = []        # các nhóm ngôn ngữ thay thế nhau
     for line in lines:
-        for score in tests.scores(line):
+        scores = tests.scores(line)
+        if not scores:
+            for lang in unscored(line):
+                without_score.setdefault(lang, line)
+        for score in scores:
             if score.lang not in lowest_by_lang or score.cefr < lowest_by_lang[score.lang].cefr:
                 lowest_by_lang[score.lang] = score
         for lang_a, lang_b in _alt_links(line, tests):
@@ -458,14 +488,15 @@ def language_requirements(lines: list[str], tests: LanguageTests) -> list[dict]:
                 else:
                     others.append(group)
             groups = [*others, merged]
-    groups = [group for group in (g & set(lowest_by_lang) for g in groups) if len(group) > 1]
-    requirements = []
-    for score in lowest_by_lang.values():
-        item = {"lang": score.lang, "cefr": score.cefr, "text": score.text}
-        group_number = next((i for i, group in enumerate(groups) if score.lang in group), None)
+    langs = lowest_by_lang.keys() | without_score.keys()
+    groups = [group for group in (g & langs for g in groups) if len(group) > 1]
+    requirements = [{"lang": s.lang, "cefr": s.cefr, "text": s.text} for s in lowest_by_lang.values()]
+    requirements.extend({"lang": lang, "cefr": None, "text": line}
+                        for lang, line in without_score.items() if lang not in lowest_by_lang)
+    for item in requirements:
+        group_number = next((i for i, group in enumerate(groups) if item["lang"] in group), None)
         if group_number is not None:
             item["alt"] = group_number
-        requirements.append(item)
     return requirements
 
 

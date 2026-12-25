@@ -12,7 +12,7 @@
 {% for item in items %}{{ ", " if not loop.first }}"{{ fact(item) }}"{% endfor %}
 {%- endmacro %}
 {% macro months(c) -%}
-CV thể hiện khoảng {{ fact(c.value.months|round|int) }} tháng, tin cần {{ fact(c.value.threshold) }} tháng
+CV thể hiện khoảng {{ fact(c.value.months|round|int) }} tháng{% if c.value.get("has_adjacent") %} (đã quy đổi thời gian làm nghề gần){% endif %}, tin cần {{ fact(c.value.threshold) }} tháng
 {%- endmacro %}
 {% if sections.get("band_label") %}
 Mức phù hợp với vị trí này: {{ fact(sections.band_label) }}.
@@ -31,11 +31,18 @@ CV đã thể hiện
 • Kỹ năng: {{ names(sections.shown_skills) }}.
 {% endif %}
 {% for c in sections.shown %}
-• {{ label(c.text) }}{% if c.type in sections.durations %}: {{ months(c) }}{% elif c.evidence %}: {{ quote(c.evidence[0].quote) }}{% endif %}.
+• {{ label(c.text) }}{% if c.type in sections.durations %}: {{ months(c) }}{% elif c.type == "project" and c.value.projects %}: dự án {{ names(c.value.projects) }}{% elif c.evidence %}: {{ quote(c.evidence[0].quote) }}{% endif %}.
 {% endfor %}
 
 {% endif %}
-{% if sections.listed_skills or sections.partial or sections.unclear %}
+{% if sections.nearest %}
+Phần việc của tin và câu gần nhất trong CV (nếu câu chưa nói đúng việc đó, bạn nên viết cụ thể hơn)
+{% for c in sections.nearest %}
+• {{ label(c.text) }}: {{ quote(c.evidence[0].quote) }}.
+{% endfor %}
+
+{% endif %}
+{% if sections.listed_skills or sections.unclear %}
 Nên viết rõ hơn trong CV
 {% if sections.listed_skills %}
 • Kỹ năng mới chỉ được liệt kê, nên thêm ví dụ đã dùng trong công việc hoặc dự án: {{ names(sections.listed_skills) }}.
@@ -45,18 +52,16 @@ Nên viết rõ hơn trong CV
 {%- elif c.type in sections.durations and c.value.get("duration_unstated") %}CV có kỹ năng này nhưng chưa cho biết đã dùng bao lâu
 {%- elif c.type in sections.durations and c.value.get("has_unclassified") %}có công việc chưa rõ thuộc nghề nào, nên ghi rõ chức danh
 {%- elif c.type in sections.durations and c.value.get("threshold") is not none %}{{ months(c) }}
+{%- elif c.value.get("major_unclear") %}đã xác định được bậc học, bạn nên ghi rõ chuyên ngành
+{%- elif c.value.get("level_unstated") %}CV có ghi ngoại ngữ này, bạn nên bổ sung trình độ
 {%- elif c.type == "education" and c.status == "partial" %}ngành hoặc bậc học mới gần với yêu cầu
+  {%- elif c.type == "project" and c.status == "partial" %}CV có dự án nhưng chưa rõ đúng nghề hoặc kỹ năng tin nêu
+  {%- elif c.type == "project" %}chưa thấy mục dự án trong CV
 {%- else %}CV chưa đủ thông tin để xác nhận{% endif %}.
 {% endfor %}
-{% if sections.partial %}
-• Các phần việc CV mới nói gần tới, nên mô tả cụ thể bạn đã làm gì:
-{% for c in sections.partial %}
-  - {{ label(c.text) }}
-{% endfor %}
-{% endif %}
 
 {% endif %}
-{% if sections.absent_skills or sections.absent_preferred or sections.absent_tasks %}
+{% if sections.absent_skills or sections.absent_preferred %}
 CV chưa nhắc tới
 {% if sections.absent_skills %}
 • Kỹ năng bắt buộc: {{ names(sections.absent_skills) }}.
@@ -64,6 +69,10 @@ CV chưa nhắc tới
 {% if sections.absent_preferred %}
 • Kỹ năng ưu tiên: {{ names(sections.absent_preferred) }}.
 {% endif %}
+
+{% endif %}
+{% if sections.absent_tasks %}
+Phần việc chưa tìm thấy câu tương ứng rõ ràng trong CV
 {% for c in sections.absent_tasks %}
 • {{ label(c.text) }}.
 {% endfor %}

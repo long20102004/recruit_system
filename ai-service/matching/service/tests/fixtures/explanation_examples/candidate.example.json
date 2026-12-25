@@ -1,8 +1,8 @@
 {
-  "template_version": "explain-2.6",
+  "template_version": "explain-2.10",
   "mode": "template",
   "audience": "candidate",
-  "text": "CV đã thể hiện\n• \"Vận hành pipeline Kafka trên production\": \"Trực và xử lý sự cố cụm Kafka phục vụ production cho hệ thống thanh toán\".\n\nNên viết rõ hơn trong CV\n• Các phần việc CV mới nói gần tới, nên mô tả cụ thể bạn đã làm gì:\n  - \"Thiết kế schema dữ liệu cho luồng sự kiện\"\n\nCV chưa nhắc tới\n• \"Dẫn dắt diễn tập khôi phục sau thảm họa\".\n\nPhần việc khớp với tin nhưng nằm ở công việc khác nghề\n• \"Vận hành pipeline Kafka trên production\": \"Trực và xử lý sự cố cụm Kafka phục vụ production cho hệ thống thanh toán\" (công việc \"Chuyên viên kiểm thử\").\n\nCâu ít liên quan tới vị trí này, có thể rút gọn\n• \"Biên tập ấn phẩm nội bộ\".\n",
+  "text": "Phần việc của tin và câu gần nhất trong CV (nếu câu chưa nói đúng việc đó, bạn nên viết cụ thể hơn)\n• \"Vận hành pipeline Kafka trên production\": \"Trực và xử lý sự cố cụm Kafka phục vụ production cho hệ thống thanh toán\".\n• \"Thiết kế schema dữ liệu cho luồng sự kiện\": \"Kiểm thử dữ liệu cho luồng sự kiện\".\n\nPhần việc chưa tìm thấy câu tương ứng rõ ràng trong CV\n• \"Dẫn dắt diễn tập khôi phục sau thảm họa\".\n\nPhần việc khớp với tin nhưng nằm ở công việc khác nghề\n• \"Vận hành pipeline Kafka trên production\": \"Trực và xử lý sự cố cụm Kafka phục vụ production cho hệ thống thanh toán\" (công việc \"Chuyên viên kiểm thử\").\n\nCâu ít liên quan tới vị trí này, có thể rút gọn\n• \"Biên tập ấn phẩm nội bộ\".\n",
   "sections": {
     "skills": {
       "met": [],

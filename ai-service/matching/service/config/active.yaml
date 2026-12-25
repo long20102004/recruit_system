@@ -7,4 +7,4 @@ bertscore: bertscore.yaml
 explain: explain.yaml
 models: models.yaml
 # Ban chup KB dang dung (dat sau khi `cvmatch kb import`). null = chua co.
-ontology_version: kb-2026-11-24
+ontology_version: kb-2026-12-25-2

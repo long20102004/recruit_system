@@ -144,8 +144,8 @@ def unwrap_envelope(raw: Any) -> Any:
 def adapt_cv(raw: dict, *, null_end_current: str = "all") -> dict:
     """JSON ngoài -> JSON theo tên trường của module. Không đổi giá trị.
 
-    `null_end_current`: "all" -> mọi mục `end_date = null` có ngày bắt đầu là đang làm; "latest" -> chỉ mục bắt đầu
-    gần nhất (module bóc tách cũng để null khi không đọc được ngày, nên mục cũ không bị kéo dài tới hiện tại).
+    `null_end_current`: "all" -> mọi mục `end_date = null` có ngày bắt đầu là đang làm; "latest" -> từ hai mục như vậy
+    thì chỉ nhận mục bắt đầu gần nhất (module bóc tách cũng để null khi không đọc được ngày, nên mục cũ không bị kéo dài tới hiện tại).
     """
     raw = unwrap_envelope(raw)
     if not isinstance(raw, dict):
@@ -159,7 +159,8 @@ def adapt_cv(raw: dict, *, null_end_current: str = "all") -> dict:
             cv[key] = [_rename(x, mapping) for x in cv[key]]
     if isinstance(raw.get("experience"), list) and isinstance(cv.get("experiences"), list):
         pairs = [(src, item) for src, item in zip(raw["experience"], cv["experiences"]) if _module1_current(src, item)]
-        if null_end_current == "latest" and pairs:
+        # Chỉ một mục bỏ trống ngày kết thúc thì đó là việc đang làm, dù có việc ngắn khác bắt đầu sau nó
+        if null_end_current == "latest" and len(pairs) > 1:
             latest = _latest_start(raw["experience"])
             pairs = [(s, i) for s, i in pairs if latest is not None and parse_ym(s.get("start_date")) == latest]
         for _, item in pairs:

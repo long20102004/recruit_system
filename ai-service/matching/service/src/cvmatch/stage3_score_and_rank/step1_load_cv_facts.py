@@ -10,7 +10,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from cvmatch.shared.settings import load_settings
-from cvmatch.shared.text_tools.word_lists import TechSymbols
+from cvmatch.shared.text_tools.word_lists import TechSymbols, with_slash_parts
 from cvmatch.shared.work_timeline import Period
 from cvmatch.stage3_score_and_rank.criteria import Criterion
 
@@ -30,6 +30,7 @@ class Experience:
     kind: str
     period: Period
     role_group: str | None = None
+    role_group_src: str | None = None    # "text": chỉ đoán từ phần mô tả, chưa chắc
     dates_quality: str = "ok"
     env_tags: list[str] = field(default_factory=list)
     domain: str | None = None
@@ -55,6 +56,7 @@ class Education:
     status: str = "unknown"
     school_tags: list[str] = field(default_factory=list)   # mã trường trong schools.yaml (đều là đại học / học viện)
     expected_end_ym: str | None = None
+    major_raw: str | None = None
 
 
 @dataclass
@@ -114,7 +116,7 @@ def load_cv_facts(db_connection, cv_ids: Iterable[str], *, raw_terms: Iterable[s
     exp_counts = dict.fromkeys(out, 0)
     for row in db_connection.execute("""
         SELECT cv_id::text AS cv_id, idx, kind, start_ym, end_ym, is_current,
-               role_group, dates_quality, env_tags, domain, title_raw, tech_concepts, title_role_groups
+               role_group, role_group_src, dates_quality, env_tags, domain, title_raw, tech_concepts, title_role_groups
         FROM cv_experience WHERE cv_id = ANY(%s::uuid[]) ORDER BY cv_id, idx
         """, (ids,)):
         cv_id = row.pop("cv_id")
@@ -151,7 +153,7 @@ def load_cv_facts(db_connection, cv_ids: Iterable[str], *, raw_terms: Iterable[s
         """, (ids,)):
         out[row.pop("cv_id")].skill_evidence.append(SkillEvidence(**row))
     for row in db_connection.execute("""
-        SELECT cv_id::text AS cv_id, level, major_group, status, COALESCE(school_tags, '{}') AS school_tags, expected_end_ym
+        SELECT cv_id::text AS cv_id, level, major_raw, major_group, status, COALESCE(school_tags, '{}') AS school_tags, expected_end_ym
         FROM cv_education WHERE cv_id = ANY(%s::uuid[]) ORDER BY cv_id, idx
         """, (ids,)):
         out[row.pop("cv_id")].education.append(Education(**row))
@@ -182,7 +184,7 @@ def _load_raw_hits(db_connection, ids, terms, facts, bullets, settings) -> None:
     if bullets:
         settings = settings or load_settings()
         symbols = TechSymbols.from_file(settings.config_dir / settings.retrieve.skill.symbols_file)
-        texts = [symbols.apply(b.text_raw) for b in bullets]
+        texts = [with_slash_parts(symbols.apply(b.text_raw)) for b in bullets]
         # Tra trên từng gạch để gắn bằng chứng, biết câu phủ định và tính thời gian theo công việc chứa gạch.
         for row in db_connection.execute("""
             WITH queries AS (

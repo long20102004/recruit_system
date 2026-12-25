@@ -13,6 +13,8 @@ from cvmatch.stage1_prepare_documents.cv.step06_extract_profile import role_by_k
 from cvmatch.stage1_prepare_documents.jd.jd_record import PrepContext
 from cvmatch.stage1_prepare_documents.jd.step07_text_patterns import fold
 
+_PRODUCT_GROUPS = {"Backend", "Frontend", "Fullstack", "Mobile", "Data", "AI/ML", "DevOps", "Embedded", "Game"}
+
 
 def title_group(title: str, context: PrepContext) -> tuple[str | None, float]:
     """Nhóm nghề từ chức danh -> (nhóm, độ tin) hoặc (None, 0).
@@ -40,19 +42,25 @@ def title_group(title: str, context: PrepContext) -> tuple[str | None, float]:
 def target_groups(title: str, lines: list[str], context: PrepContext) -> list[dict]:
     """Các nhóm nghề JD tuyển: [{"group": ..., "conf": ...}].
 
-    Ưu tiên nhóm từ chức danh; chỉ thêm nhóm phụ khi nó chiếm đa số các dòng trách nhiệm.
+    Chức danh ghép nêu rõ nhiều nghề được ưu tiên hơn suy đoán từ từ khoá.
     """
+    if context.roles is not None:
+        explicit = context.roles.groups_in_title(re.sub(r"\bkiêm\b", "và", title, flags=re.I))
+        if explicit:
+            return [{"group": g, "conf": 1.0} for g in explicit]
     group, title_confidence = title_group(title, context)
+    if group and group not in _PRODUCT_GROUPS:
+        return [{"group": group, "conf": title_confidence}]
     body = [normalize(line) for line in lines]
     body_keyword, body_confidence = role_by_keywords(" ".join(body), context)
     if group:
         groups = [{"group": group, "conf": title_confidence}]
         # chức danh lai ("ML Platform Engineer" -> chức danh DevOps, từ khoá AI/ML) -> thêm nhóm từ khoá
         title_keyword, _ = role_by_keywords(normalize(title), context)
-        if title_keyword and title_keyword != group:
+        if title_keyword in _PRODUCT_GROUPS and title_keyword != group:
             groups.append({"group": title_keyword, "conf": 0.8})
             return groups
-        if body_keyword and body_keyword != group and body_confidence >= 0.5:
+        if body_keyword in _PRODUCT_GROUPS and body_keyword != group and body_confidence >= 0.5:
             votes = sum(role_by_keywords(line, context)[0] == body_keyword for line in body)
             if votes >= 2 and votes * 2 > len(body):      # ít nhất 2 dòng và quá nửa số dòng
                 groups.append({"group": body_keyword, "conf": body_confidence})

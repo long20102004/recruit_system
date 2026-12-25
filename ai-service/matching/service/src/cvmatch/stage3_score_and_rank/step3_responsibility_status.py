@@ -2,8 +2,8 @@
 
     s = R của câu CV tốt nhất (câu bằng chứng, chọn ở step2_bertscore)
     không đạt : s >= partial nhưng câu bằng chứng là câu phủ định ("chưa từng làm ...")
-    đạt       : s >= met                (0,775)
-    một phần  : partial <= s < met      (0,71 .. 0,775)
+    đạt       : s >= met                (0,805)
+    một phần  : partial <= s < met      (0,775 .. 0,805)
     không rõ  : s < partial, hoặc CV không có câu nào
 
 Ngưỡng ở `rerank.responsibility.status_thresholds`, chọn trên tập dữ liệu có nhãn (khác hai ngưỡng tau_hi / tau_lo

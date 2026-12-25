@@ -53,7 +53,7 @@ Lời giải thích (`GET /match/{run_id}/cv/{cv_id}/explain`) đi qua `stage4_e
 
 ## Cấu hình
 
-`config/active.yaml` chọn file cho từng phần: `preprocess.yaml` (bước 1), `retrieve.yaml` (bước 2), `rerank.yaml` (bước 3), `bertscore.yaml`, `explain.yaml`, `models.yaml`. Ý nghĩa từng khoá được ghi ở `src/cvmatch/shared/settings.py`. Model đã train nằm trong `config/models/` (`lgbm-F-6.0.txt`, `iso-F-6.0.json`...).
+`config/active.yaml` chọn file cho từng phần: `preprocess.yaml` (bước 1), `retrieve.yaml` (bước 2), `rerank.yaml` (bước 3), `bertscore.yaml`, `explain.yaml`, `models.yaml`. Ý nghĩa từng khoá được ghi ở `src/cvmatch/shared/settings.py`. Model đã train nằm trong `config/models/` (`lgbm-F-6.5.txt`, `iso-F-6.5.json`...).
 
 ## Chạy cục bộ
 
@@ -66,7 +66,7 @@ export CVMATCH_DB_URL=postgresql://cvmatch:cvmatch@127.0.0.1:5433/cvmatch
 export CVMATCH_HMAC_KEY=local-dev-key
 export CVMATCH_DEVICE=cpu
 cvmatch db migrate
-cvmatch kb import ../kb-builder/out/snapshot/kb-2026-11-24
+cvmatch kb import ../kb-builder/out/snapshot/kb-2026-12-25-2
 cvmatch api serve --port 8003
 ```
 

@@ -5,8 +5,9 @@ Quy tắc khớp:
 - khớp trọn từ: "java" không khớp trong "javascript", ".net" không khớp trong "asp.net";
 - tên gọi dễ nhầm (vd "go" là ngôn ngữ Go hay động từ "go"?, và mọi tên 1 ký tự như "c", "r") KHÔNG tự khớp
   trong câu văn, chỉ khớp khi đứng NGUYÊN một mục trong danh sách kỹ năng của CV / JD;
-- kỹ năng loại khái niệm (concept) chỉ khớp trong câu văn bằng tên đủ dài (nhiều từ, hoặc >= `concept_min_len`
-  ký tự): chữ "api" đứng một mình không bị hiểu là kỹ năng "REST API".
+- kỹ năng loại khái niệm (concept) khớp trong câu văn bằng tên nhiều từ hoặc từ `concept_min_len` ký tự ("ETL", "SIEM").
+  Tên ngắn trùng từ thường ("port", "man", "test") phải được đánh dấu dễ nhầm trong KB.
+- mục danh sách nhiều từ khác dạng từ tiếng Anh ("manual test" / "manual testing") coi là một (`_same_word_form`).
 - mục danh sách gõ sai nhẹ (JD / CV thật hay có: "spring boots", "spring sercuity", "boostrap") khớp tên gọi gần
   nhất, luật ở `_word_typos`; chỉ dùng khi tra thẳng không ra gì.
 
@@ -52,6 +53,18 @@ def _edit_distance(a: str, b: str, limit: int) -> int:
     return previous[-1]
 
 
+def _same_word_form(a: str, b: str) -> bool:
+    """Hai dạng của cùng một từ tiếng Anh, khác nhau chỉ ở đuôi "-ing": "test" / "testing", "manage" / "managing".
+
+    Không áp dụng cho danh từ chỉ người ("engineer" / "engineering", "tester" / "testing" là chức danh và lĩnh vực).
+    """
+    base, inflected = sorted((a, b), key=len)
+    if not inflected.endswith("ing") or len(base) < 4 or base.endswith(("er", "or", "ing")):
+        return False
+    stem = inflected[:-3]
+    return stem == base or stem + "e" == base
+
+
 def _word_typos(typed: str, known: str) -> int | None:
     """Số ký tự lệch giữa một từ gõ và một từ trong tên gọi; None nếu lệch quá mức cho phép.
 
@@ -91,7 +104,8 @@ def _typos(typed: str, known: str) -> int | None:
         return None
     total = 0
     for a, b in zip(typed_words, known_words):
-        typos = _word_typos(a, b)
+        # một từ đứng riêng thì không ("market" / "marketing" là khác nghĩa), phải có từ khác đi cùng làm rõ
+        typos = 1 if len(typed_words) > 1 and _same_word_form(a, b) else _word_typos(a, b)
         if typos is None:
             return None
         total += typos
@@ -147,7 +161,7 @@ def _trie_regex(words: list[str]) -> str:
 
 
 class SkillMatcher:
-    def __init__(self, snapshot: KBSnapshot, *, concept_min_len: int = 5):
+    def __init__(self, snapshot: KBSnapshot, *, concept_min_len: int = 3):
         self.snapshot = snapshot
         self.alias_to_skill = {a: s for a, s in snapshot.alias_map().items() if a not in _NOT_AN_ALIAS}
         self.ambiguous = set(snapshot.ambiguous)
@@ -167,10 +181,11 @@ class SkillMatcher:
         for alias in free_text_aliases:
             if _FUZZY_MIN_LEN <= len(alias) <= _FUZZY_MAX_LEN:
                 self._fuzzy_index.setdefault(alias[0], []).append(alias)
-        # (?<![\w.#+]) và (?![\w+#]|\.\w): trước / sau tên không được dính chữ, để khớp trọn từ
+        # Dấu + đơn giữa hai tên là dấu nối, dấu + cuối tên vẫn thuộc tên (C++, Security+).
         # (".net" không khớp trong "asp.net", "java" không khớp trong "javascript")
         self._pattern = (
-            re.compile(r"(?<![\w.#+])(" + _trie_regex(sorted(free_text_aliases)) + r")(?![\w+#]|\.\w)")
+            re.compile(r"(?:(?<![\w.#+])|(?<=[\w#]\+))(" + _trie_regex(sorted(free_text_aliases))
+                       + r")(?![\w#]|\.\w|\+(?![\w.]))")
             if free_text_aliases else None
         )
 

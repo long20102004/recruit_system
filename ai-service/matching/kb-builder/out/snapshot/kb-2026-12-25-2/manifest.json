@@ -1,0 +1,149 @@
+{
+  "ontology_version": "kb-2026-12-25-2",
+  "created_at": "2026-12-25T06:47:06.083996+00:00",
+  "include_candidate": false,
+  "source": "out/kb_*.jsonl",
+  "files": {
+    "skill_ontology": {
+      "rows": 1736,
+      "sha256": "4ac0854d509de32e22ee7026f9c87d817b0903fa5ef4669e2e9f8364ff9bf62f"
+    },
+    "role_title_map": {
+      "rows": 729,
+      "sha256": "5de79e1a4698734ee2acde0b7083eb3418a0fc4f5d2143dc52290bef1b4d415c"
+    },
+    "role_distance": {
+      "rows": 182,
+      "sha256": "56d1765bee52b4076caefcf7041bc50ac022ce4879fcb70b2415cc54ed546758"
+    },
+    "major_group": {
+      "rows": 373,
+      "sha256": "f69a5de6bc9e3784c1d4adab4f4a78aa332830560146b847246496b70560e472"
+    },
+    "ambiguous_aliases": {
+      "rows": 169,
+      "sha256": "7d1170dd70cd5fc85355ae1b5e20275e77000c0a2da345ea8f97a606edf9e905"
+    }
+  },
+  "stats": {
+    "n_skills": 1736,
+    "n_technology": 800,
+    "n_aliases": 3551,
+    "n_ambiguous_aliases": 169,
+    "n_parent_of": 355,
+    "n_skills_with_sibling_category": 411,
+    "n_title_aliases": 666,
+    "n_level_aliases": 63,
+    "n_major_aliases": 373,
+    "role_groups": [
+      "AI/ML",
+      "Backend",
+      "Business",
+      "Data",
+      "Design",
+      "DevOps",
+      "Embedded",
+      "Frontend",
+      "Fullstack",
+      "Game",
+      "IT Support",
+      "Mobile",
+      "QA",
+      "Security"
+    ]
+  },
+  "warnings": {
+    "skills_without_evidence": 0,
+    "job_titles_without_role_group": 0,
+    "job_titles_multi_group": [
+      {
+        "title": "C++ Developer",
+        "groups": [
+          "Backend",
+          "Embedded"
+        ],
+        "chosen": "Backend"
+      },
+      {
+        "title": "Data Scientist",
+        "groups": [
+          "Data",
+          "AI/ML"
+        ],
+        "chosen": "Data"
+      },
+      {
+        "title": "DataOps / MLOps Engineer",
+        "groups": [
+          "Data",
+          "AI/ML"
+        ],
+        "chosen": "Data"
+      },
+      {
+        "title": "DevSecOps Engineer",
+        "groups": [
+          "DevOps",
+          "Security"
+        ],
+        "chosen": "DevOps"
+      },
+      {
+        "title": "Enterprise Architect",
+        "groups": [
+          "Backend",
+          "Business"
+        ],
+        "chosen": "Backend"
+      },
+      {
+        "title": "Game Artist",
+        "groups": [
+          "Game",
+          "Design"
+        ],
+        "chosen": "Game"
+      },
+      {
+        "title": "Game Tester",
+        "groups": [
+          "QA",
+          "Game"
+        ],
+        "chosen": "QA"
+      },
+      {
+        "title": "Network Engineer",
+        "groups": [
+          "DevOps",
+          "IT Support"
+        ],
+        "chosen": "DevOps"
+      },
+      {
+        "title": "Software Engineer",
+        "groups": [
+          "Backend",
+          "Fullstack"
+        ],
+        "chosen": "Backend"
+      },
+      {
+        "title": "Solution Architect",
+        "groups": [
+          "Backend",
+          "DevOps"
+        ],
+        "chosen": "Backend"
+      },
+      {
+        "title": "Systems Engineer / Administrator",
+        "groups": [
+          "DevOps",
+          "IT Support"
+        ],
+        "chosen": "DevOps"
+      }
+    ]
+  }
+}

@@ -571,7 +571,7 @@ def cmd_rerank(args):
     settings = load_settings(args.config_dir)
     model_dir = settings.config_dir / settings.rerank.ranker.model_dir
     rev = settings.rerank.ranker.model_rev
-    models = {code: lgb.Booster(model_file=str(model_dir / f"lgbm-{name}-{rev}.txt"))
+    models = {code: lgb.Booster(model_str=(model_dir / f"lgbm-{name}-{rev}.txt").read_text(encoding="utf-8"))
               for code, name in (("R2", "L"), ("R5", "F"))}
     with connect(args.kb_url or DEFAULT_DB_URL) as db_connection:
         snapshot = load_snapshot_db(db_connection, settings.ontology_version)

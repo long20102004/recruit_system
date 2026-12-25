@@ -39,6 +39,8 @@ def month_span(start: str | None, end: str | None, *, is_current: bool = False) 
     first, last = ym_to_index(start), ym_to_index(end)
     if is_current:
         last -= 1          # tháng hiện tại chưa trọn
+    if is_current and last == first - 1:
+        return range(first, first)      # vừa vào làm tháng này: đủ ngày, mới có 0 tháng trọn
     if last < first:
         return None
     return range(first, last + 1)

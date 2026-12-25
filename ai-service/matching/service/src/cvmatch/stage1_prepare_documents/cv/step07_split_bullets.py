@@ -1,6 +1,6 @@
 """Bước 7 của luồng CV: tách mô tả công việc / dự án thành từng gạch đầu dòng (mỗi gạch là một "câu bằng chứng").
 
-- Mô tả là danh sách -> mỗi phần tử một gạch (phần tử có xuống dòng thì tách tiếp).
+- Mô tả là danh sách -> tách thêm khi xuống dòng hoặc trộn câu phủ định và khẳng định.
 - Mô tả là đoạn văn -> tách theo xuống dòng, ký tự gạch đầu dòng, rồi dấu chấm câu.
 - Bỏ gạch ngắn hơn `bullet.min_words` từ và gạch chỉ chứa ngày tháng.
 - Mỗi gạch có: `text_raw` (giữ dấu, chữ hoa), `text` (đã chuẩn hoá), `context_text` = "chức danh: gạch"
@@ -15,8 +15,11 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 
+from cvmatch.shared.settings import get_settings
 from cvmatch.shared.text_tools.normalize import normalize, to_raw
+from cvmatch.shared.text_tools.pattern_lists import PatternList, negates_use, read_pattern_file
 from cvmatch.stage1_prepare_documents.cv.cv_record import Bullet, CvContext, CvRecord, SummarySentence
 
 # Ký tự gạch đầu dòng
@@ -25,6 +28,7 @@ _MARKER = r"[-*+•●○◦▪▫■□◆◇❖★☆✓✔➢➤►▶▸‣�
 _LEAD_MARKER_RE = re.compile(rf"^\s*(?:{_MARKER}+|\(?\d{{1,2}}[.)](?=\s))\s*")
 # Chỗ tách giữa dòng: ký tự gạch đầu dòng, " - " đứng trước chữ, dấu ";"
 _INLINE_SPLIT_RE = re.compile(r"\s*[•●▪◦‣∙■□★➢➤►▶✓✔]\s*|\s+[-–—]\s+(?=[^\W\d_])|\s*;\s+")
+_HARD_SPLIT_RE = re.compile(r"\s*[•●▪◦‣∙■□★➢➤►▶✓✔]\s*|\s*;\s+")
 _SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 # Viết tắt có dấu chấm nhưng không kết thúc câu: "TP. Hồ Chí Minh", "Q. 1", "e.g. Java", "Mr. A"
 _ABBREV_END_RE = re.compile(r"(?:^|[\s(])(?:tp|tx|q|p|tt|st|mr|mrs|ms|dr|e\.g|i\.e|vs|ths|ts|pgs)\.$",
@@ -58,13 +62,35 @@ def split_sentences(text: str) -> list[str]:
     return sentences
 
 
-def split_text(text: str, *, sentences: bool) -> list[str]:
+_DASH_RE = re.compile(r"(\s+[-–—]\s+)(?=[^\W\d_])")
+
+
+def _split_inline(line: str, min_words: int) -> list[str]:
+    """Tách giữa dòng. " - " chỉ là dấu tách khi cả hai bên đủ `min_words` từ, nếu không là dấu nối trong một câu:
+    "core, Entity framework - Angular 2+, Angularjs." để nguyên, tách ra thì mẩu ngắn bị bỏ và mất kỹ năng."""
+    if not min_words:
+        return _INLINE_SPLIT_RE.split(line)
+    pieces = []
+    for chunk in _HARD_SPLIT_RE.split(line):
+        head, *rest = _DASH_RE.split(chunk)
+        for dash, piece in zip(rest[::2], rest[1::2]):
+            if n_words(head) >= min_words and n_words(piece) >= min_words:
+                pieces.append(head)
+                head = piece
+            else:
+                head += dash + piece
+        pieces.append(head)
+    return pieces
+
+
+def split_text(text: str, *, sentences: bool, min_words: int = 0) -> list[str]:
+    """`min_words` khác 0: không tách ở " - " khi một bên quá ngắn (xem `_split_inline`)."""
     parts: list[str] = []
     for line in text.replace("\r", "\n").split("\n"):
         line = strip_marker(line)
         if not line:
             continue
-        for chunk in _INLINE_SPLIT_RE.split(line):
+        for chunk in _split_inline(line, min_words):
             chunk = strip_marker(chunk)
             if not chunk:
                 continue
@@ -82,24 +108,33 @@ def n_words(text: str) -> int:
     return len(_WORD_RE.findall(text))
 
 
+@lru_cache(maxsize=1)
+def _negation() -> PatternList:
+    return PatternList(read_pattern_file(get_settings().pattern_path("negation")))
+
+
 def split_description(description, min_words: int) -> list[BulletPart]:
     """Mô tả của MỘT mục -> các phần theo thứ tự; đánh dấu phần được giữ và thứ tự `pos` của nó."""
     raw_parts: list[tuple[str, str]] = []
     if isinstance(description, list):
         for index, element in enumerate(description):
             if isinstance(element, str):
-                raw_parts.extend((f"description[{index}]", p) for p in split_text(element, sentences=False))
+                raw_parts.extend((f"description[{index}]", p) for p in split_text(element, sentences=False, min_words=min_words))
     elif isinstance(description, str):
-        raw_parts.extend(("description", p) for p in split_text(description, sentences=True))
+        raw_parts.extend(("description", p) for p in split_text(description, sentences=True, min_words=min_words))
 
     parts: list[BulletPart] = []
     position = 0
     for path, piece in raw_parts:
-        raw = to_raw(piece, keep_newlines=False)
-        kept = bool(raw) and n_words(raw) >= min_words and not is_date_only(raw)
-        parts.append(BulletPart(path, raw, kept, position if kept else None))
-        if kept:
-            position += 1
+        sentences = split_sentences(piece) if isinstance(description, list) else [piece]
+        mixed = len(sentences) > 1 and len({negates_use(s, _negation()) for s in sentences}) > 1
+        # Giữ cả câu ngắn khi tách để không mất bằng chứng.
+        for sentence in sentences if mixed else [piece]:
+            raw = to_raw(sentence, keep_newlines=False)
+            kept = bool(raw) and (mixed or n_words(raw) >= min_words) and not is_date_only(raw)
+            parts.append(BulletPart(path, raw, kept, position if kept else None))
+            if kept:
+                position += 1
     return parts
 
 

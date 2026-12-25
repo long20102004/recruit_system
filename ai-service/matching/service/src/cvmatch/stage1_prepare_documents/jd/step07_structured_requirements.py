@@ -20,28 +20,80 @@ from pathlib import Path
 import yaml
 
 from cvmatch.shared.text_tools.education_and_languages import (
-    IT_MAJOR, certificate_name, language_requirements, lowest_degree_level,
+    IT_MAJOR, _DEGREES, certificate_name, education_major_group, language_requirements, lowest_degree_level,
 )
 from cvmatch.shared.text_tools.normalize import normalize, strip_diacritics
 from cvmatch.shared.text_tools.pattern_lists import refers_to_jd_role
 from cvmatch.stage1_prepare_documents.cv.step06_extract_profile import role_by_keywords
 from cvmatch.stage1_prepare_documents.jd.jd_record import JdRecord, PrepContext
-from cvmatch.stage1_prepare_documents.jd.step05_read_requirements import MIN_YEARS_PATTERN, parse_year_span
+from cvmatch.stage1_prepare_documents.jd.step05_read_requirements import parse_year_span
 from cvmatch.stage1_prepare_documents.jd.step07_role_groups import target_groups
 from cvmatch.stage1_prepare_documents.jd.step07_text_patterns import (
-    CERTIFICATE, CONTEXT_SUFFIX, DOMAIN_DIRECT, EDUCATION, EQUIVALENT, GERUND, OR_WORD, PREFERRED_PREFIX,
-    RAW_SKILL, RELATED_MAJOR, ROLE_CUE, ROLE_TENURE, TAIL_SUFFIX, TENURE_INTRO, UPPER_BOUND, USES_TOOL,
+    CERTIFICATE, CONTEXT_SUFFIX, DOMAIN_DIRECT, DOMAIN_INTEREST, EDUCATION, EQUIVALENT, GERUND, OR_WORD, PREFERRED_PREFIX,
+    RAW_SKILL, RELATED_MAJOR, ROLE_CUE, ROLE_TENURE, SIMILAR, TAIL_SUFFIX, TENURE_INTRO, USES_TOOL,
 )
 
 
-def education_fields(folded: str, context: PrepContext) -> dict | None:
-    """Yêu cầu học vấn -> {level, majors, equivalent_months}; dòng không nói về học vấn -> None."""
+_DEGREE = re.compile(rf"\b(?:{'|'.join(_DEGREES.values())}|degrees?)\b")
+_MAJOR_LEAD = re.compile(r"\b(?:(?:cac )?(?:chuyen )?nganh|majors? in|degrees? in)\b")
+
+
+def _major_names(normalized: str, folded: str, context: PrepContext) -> list[str]:
+    """Tìm ranh giới trên bản bỏ dấu, lấy tên ngành trên bản còn dấu."""
+    lead = _MAJOR_LEAD.search(folded)
+    degree = _DEGREE.search(folded)
+    # "Đại học CNTT hoặc ngành liên quan": tên thật đứng trước chữ "ngành".
+    if lead and not re.match(r"\s*(?:co )?lien quan\b", folded[lead.end():]):
+        start = lead.end()
+    elif degree and not (context.schools and context.schools.tags(normalized, expand_groups=False)):
+        start = degree.end()
+    else:
+        return []
+    names = []
+    # Dừng ở phần bổ sung về trường, điểm hoặc kinh nghiệm.
+    body = re.split(r";|\.\s|\b(?:tại|gpa|kinh nghiệm|experience|from)\b", normalized[start:], 1)[0]
+    for part in re.split(r"[,/|]|\b(?:hoặc|hoac|or)\b", body):
+        part = part.strip(" .:()-")
+        plain = strip_diacritics(part)
+        while prefix := _DEGREE.match(plain) or _MAJOR_LEAD.match(plain) or re.match(
+                r"(?:in|ve|tro len|chinh quy)\b", plain):
+            part = part[prefix.end():].lstrip(" :.-")
+            plain = strip_diacritics(part)
+        if not part or re.match(r"(?:loai|uu tien|above|higher|cao hon)\b", plain):
+            continue
+        tail = re.search(r"\b(?:(?:va )?(?:cac )?(?:chuyen )?(?:nganh )?(?:co )?lien quan|"
+                         r"(?:and )?(?:a )?(?:closely )?related|(?:is )?(?:preferred|required)|"
+                         r"tro len|tuong duong|equivalent)\b", plain)
+        name = part[:tail.start()].strip() if tail else part
+        if name and name not in names:
+            names.append(name)
+    return names
+
+
+def education_fields(normalized: str, context: PrepContext) -> dict | None:
+    """Yêu cầu học vấn, giữ cả nhóm ngành và tên ngành được nêu rõ."""
+    folded = strip_diacritics(normalized)
     level = lowest_degree_level(folded)      # JD nhận nhiều bậc -> bậc thấp nhất là đủ
-    if not level and not EDUCATION.search(folded):
+    if not level and not EDUCATION.search(folded) and not _MAJOR_LEAD.match(folded):
         return None
     majors = [name for name, pattern in (("it", IT_MAJOR), ("related", RELATED_MAJOR)) if pattern.search(folded)]
-    equivalent = context.settings.rerank.education.equivalent_default_months if EQUIVALENT.search(folded) else None
-    return {"level": level, "majors": majors or ["any"], "equivalent_months": equivalent}
+    names = _major_names(normalized, folded, context)
+    # ngành nêu đích danh ("Điện tử viễn thông") được tra nhóm bằng đúng bảng ngành dùng cho CV
+    groups = {education_major_group(name, context.lookup) for name in names}
+    replaceable = bool(EQUIVALENT.search(folded))
+    if not replaceable and SIMILAR.search(folded):
+        if majors or names:
+            groups |= {"related"} if "it" in {*majors, *groups} else set()      # nhóm "related" = gần CNTT
+        else:
+            replaceable = True
+    majors += [g for g in ("it", "related") if g in groups and g not in majors]
+    equivalent = context.settings.rerank.education.equivalent_default_months if replaceable else None
+    fields = {"level": level, "majors": majors, "equivalent_months": equivalent}
+    if names:
+        fields["major_names"] = names
+    elif not majors:
+        fields["majors"] = ["any"]
+    return fields
 
 
 def certification_fields(folded: str) -> dict | None:
@@ -107,9 +159,12 @@ def duration_criteria(record: JdRecord, raw: str, folded: str, context: PrepCont
     `months`: {"min_months": ..., "max_months": ...}.
     """
     envs = context.helpers.lex.env.find(raw)
-    concepts = context.matcher.find_ids(normalize(raw))
+    text = normalize(raw)
+    matches = context.matcher.find(text)
+    concepts = list(dict.fromkeys(m.skill_id for m in matches))
     role = context.lookup.parse_title(raw)[1]
-    is_or = bool(OR_WORD.search(tail))
+    # Dấu "/" bên trong tên kỹ năng không nối hai lựa chọn.
+    is_or = any(OR_WORD.search(strip_diacritics(text[a.end:b.start])) for a, b in zip(matches, matches[1:]))
     uses_tool = bool(USES_TOOL.match(tail))
     # Bỏ cụm dẫn / cụm đuôi để còn lại tên kỹ năng hoặc nghề (kể cả tên không có trong KB)
     tail = TAIL_SUFFIX.sub("", TENURE_INTRO.sub("", tail)).strip()
@@ -153,37 +208,49 @@ def duration_criteria(record: JdRecord, raw: str, folded: str, context: PrepCont
     return [("experience_total", months)]
 
 
-def structured_criteria(record: JdRecord, raw: str, context: PrepContext) -> list[tuple[str, dict]]:
+def language_fields(raw: str, context: PrepContext, line_id: str) -> list[dict]:
+    """Mã nhóm thay thế chỉ có nghĩa trong một dòng."""
+    rows = language_requirements([raw], context.language_tests) if context.language_tests else []
+    for row in rows:
+        if "alt" in row:
+            row["alt_group"] = f"{line_id}:{row.pop('alt')}"
+    return rows
+
+
+def structured_criteria(record: JdRecord, raw: str, context: PrepContext, line_id: str = "") -> list[tuple[str, dict]]:
     """Một dòng yêu cầu -> danh sách (loại tiêu chí, dữ liệu). Rỗng nếu dòng không có thông tin có cấu trúc."""
     normalized = normalize(raw)
     folded = strip_diacritics(normalized)
     span = parse_year_span(normalized, bare=True)
-    if span and UPPER_BOUND.search(folded) and not MIN_YEARS_PATTERN.search(normalized):
-        span = None          # "kinh nghiệm dưới 1,5 năm": mức trên, không phải mức tối thiểu
     if span:
         low, high, end = span
         months = {"min_months": round(low * 12), "max_months": round(high * 12) if high is not None else None}
-        tail = normalized[end:].strip(" .,:")
+        tail = raw[end:].strip(" .,:")
         if role := ROLE_TENURE.fullmatch(tail):
             title = role[1] or role[2]
             # "ở vị trí tương đương" / "in a similar role": trỏ về chức danh của chính JD
-            source = record.target_groups if refers_to_jd_role(title) else target_groups(title, [], context)
+            same = refers_to_jd_role(title) or normalize(title) == normalize(record.raw_json["title"])
+            source = record.target_groups if same else target_groups(title, [], context)
             groups = [g["group"] for g in source]
-            return [("experience_relevant", dict(role_groups=groups, **months))]
-    languages = language_requirements([raw], context.language_tests) if context.language_tests else []
-    if languages:
-        return [("language", {k: row[k] for k in ("lang", "cefr", "text")}) for row in languages]
+            fields = dict(role_groups=groups, **months)
+            if not same:
+                fields["title"] = title
+            return [("experience_relevant", fields)]
+        tail = normalized[end:].strip(" .,:")
+    if languages := language_fields(raw, context, line_id):
+        return [("language", row) for row in languages]
     if fields := certification_fields(folded):
         return [("certification", fields)]
-    if fields := education_fields(folded, context):
+    if fields := education_fields(normalized, context):
         return [("education", fields)]
-    domains = context.helpers.lex.domains.find(raw)
-    if domains and not re.search(r"\b(?:linh vuc|domain|industry)\b", folded):
+    domain_text = DOMAIN_INTEREST.sub("", folded)
+    domains = context.helpers.lex.domains.find(domain_text)
+    if domains and not re.search(r"\b(?:linh vuc|domain|industry)\b", domain_text):
         # Có tên miền nghiệp vụ nhưng không nói "lĩnh vực": chỉ nhận khi câu nói thẳng "kinh nghiệm <miền>"
-        intro = DOMAIN_DIRECT.search(folded)
-        tail = folded[intro.end():].strip(" .") if intro else ""
-        has_context = re.search(r"\b(?:du an|san pham|cong ty|projects?|products?|company|sector|or|hoac)\b|/", tail)
-        if not tail or (len(tail.split()) > 3 and not has_context):
+        intro = DOMAIN_DIRECT.search(domain_text)
+        after = domain_text[intro.end():].strip(" .") if intro else ""
+        has_context = re.search(r"\b(?:du an|san pham|cong ty|projects?|products?|company|sector|or|hoac)\b|/", after)
+        if not after or (len(after.split()) > 3 and not has_context):
             domains = []
     duration = duration_criteria(record, raw, folded, context, domains, strip_diacritics(tail), months) if span else []
     return [*duration, *(("domain", {"domain": d}) for d in domains)]

@@ -11,10 +11,11 @@ from psycopg.types.json import Jsonb
 
 from cvmatch.shared.settings import RerankSettings, load_settings
 from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
-from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness
+from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness, SkillRelations
 from cvmatch.shared.knowledge_base.database_store import load_snapshot_db
 from cvmatch.stage4_explain.for_candidate import build_candidate_analysis
 from cvmatch.stage4_explain.build_explanation import VERSION, title_status
+from cvmatch.stage4_explain.project_requirement import project_status
 from cvmatch.stage4_explain.for_hr import build_hr_explanation
 from cvmatch.stage3_score_and_rank.criteria import Criterion, CriterionStatus, load_criteria
 from cvmatch.stage3_score_and_rank import step2_bertscore
@@ -77,7 +78,9 @@ def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=N
     rev = saved.get("token_revs", {}).get(jd_id)
     jd_tokens, cv_tokens, scores = {}, {}, None
     jobs, relevance = {}, None
+    role_rel = RoleGroupRelatedness.from_config(matcher.snapshot, settings.retrieve.role)
     title, experiences, gap = None, None, None
+    cv_skills = []
     degraded = row["model"] == "L"
     # Tính lại BERTScore cho riêng cặp này để có chi tiết từng token (phần tô màu), vì bước 3 không lưu chi tiết đó
     if rev and not degraded:
@@ -91,15 +94,15 @@ def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=N
                                            title_last_n=settings.rerank.timeline.title_last_n,
                                            level_words=step2_bertscore.title_level_words(settings, matcher.snapshot))[cv_id]
         cv_facts = load_cv_facts(db_connection, [cv_id], settings=settings)[cv_id]
-        experiences = cv_facts.experiences
+        experiences, cv_skills = cv_facts.experiences, cv_facts.skill_evidence
         title = next((c for c in criteria if c.type == "title_level"), None)
         targets = role_targets(title, (c for c in criteria if c.type == "experience_relevant"))
-        role_rel = RoleGroupRelatedness.from_config(matcher.snapshot, settings.retrieve.role)
         jobs = span_jobs(experiences)
         jd_title = title.text_raw if title else None
         # Để hiển thị: lấy mức cao hơn giữa độ giống chức danh và nhóm nghề, vì "Product Owner" viết khác "Business
         # Analyst" nhưng đã được tính vào số tháng đúng nghề ngay bên dưới.
-        by_title = job_relevance(experiences, scores, targets, role_rel, settings, jd_title)
+        by_title = job_relevance(experiences, scores, targets, role_rel, settings, jd_title,
+                                 [c.criterion_id for c in criteria if c.type == "responsibility"])
         by_group = dictionary_relevance(experiences, targets, role_rel, jd_title)
         relevance = {idx: max(value, by_group.get(idx, 0.0)) for idx, value in by_title.items()}
         gap = level_gap(criteria, cv_facts, saved["ref_ym"], settings=settings, role_rel=role_rel)
@@ -110,10 +113,13 @@ def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=N
     # công việc / dự án để lời giải thích có câu về chức danh
     if title is not None and (stored is None or (stored.status == "unknown" and not stored.value)):
         if experiences is None:
-            experiences = load_cv_facts(db_connection, [cv_id], settings=settings)[cv_id].experiences
-        derived = title_status(title, experiences, RoleGroupRelatedness.from_config(matcher.snapshot, settings.retrieve.role))
+            cv_facts = load_cv_facts(db_connection, [cv_id], settings=settings)[cv_id]
+            experiences, cv_skills = cv_facts.experiences, cv_facts.skill_evidence
+        derived = title_status(title, experiences, role_rel, _missing_title_skill(title, cv_skills, matcher))
         if derived is not None and all(ev["span_id"] in spans for ev in derived.evidence):
             statuses[title.criterion_id] = derived
+    if experiences is not None:
+        _check_projects(criteria, statuses, spans, experiences, title, role_rel, matcher)
     inputs = dict(settings=settings, scores=scores, jd_tokens=jd_tokens, cv_tokens=cv_tokens, matcher=matcher,
                   degraded=degraded, jobs=jobs, relevance=relevance)
     if row["direction"] == "cv_to_jd":
@@ -134,6 +140,31 @@ def explain_from_run(db_connection, run_id, item_id, *, settings=None, matcher=N
         WHERE run_id = %s AND item_id = %s
         """, ([VERSION], Jsonb(out), run_id, str(item_id)))
     return out
+
+
+def _missing_title_skill(title, cv_skills, matcher):
+    """Tên công nghệ nêu trong chức danh của tin ("Lập trình viên Flutter") mà CV không có; None nếu có hoặc tin không nêu."""
+    relations = SkillRelations(matcher.snapshot)
+    wanted = [c for c in title.object_concepts if relations.types.get(c) == "technology"]
+    if not wanted or any(relations.relation(w, e.concept_id) in ("same", "parent") for w in wanted for e in cv_skills):
+        return None
+    return matcher.snapshot.skills[wanted[0]].name
+
+
+def _check_projects(criteria, statuses, spans, experiences, title, role_rel, matcher):
+    """Dòng "có dự án cá nhân / đồ án": lấy trạng thái từ mục Dự án của CV thay cho độ giống câu."""
+    def is_same_role(experience):
+        status = title_status(title, [experience], role_rel) if title is not None else None
+        return status is not None and status.status == "met"
+
+    def name(skill_id):
+        skill = matcher.snapshot.skills.get(skill_id)
+        return skill.name if skill is not None else skill_id
+
+    for criterion in criteria:
+        status = project_status(criterion, experiences, is_same_role, name)
+        if status is not None and all(ev["span_id"] in spans for ev in status.evidence):
+            statuses[criterion.criterion_id] = status
 
 
 def _explain_saved_result(row, settings, matcher, jd_id, key):

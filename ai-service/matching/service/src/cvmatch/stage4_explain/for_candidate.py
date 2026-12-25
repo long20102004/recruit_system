@@ -4,12 +4,14 @@
 Các mục trong lời giải thích, theo thứ tự ứng viên cần biết:
     blocked        yêu cầu bắt buộc chưa đạt khiến hồ sơ bị xếp sau, kèm số tháng tính được từ CV
     shown          yêu cầu CV đã thể hiện, mỗi yêu cầu một câu trích
+    nearest        phần việc của tin kèm câu CV gần nhất; không kết luận đáp ứng hay chưa, người đọc tự đối chiếu
     listed_skills  kỹ năng mới được liệt kê, chưa thấy dùng trong công việc -> nên thêm ví dụ
-    partial        yêu cầu mới khớp một phần (không trích câu: câu gần nhất thường chưa nói đúng việc đó)
     unclear        yêu cầu chưa kết luận được vì CV thiếu thông tin (không ghi ngày...)
-    absent_*       kỹ năng / yêu cầu CV chưa nhắc tới
+    absent_skills, absent_preferred   kỹ năng CV chưa nhắc tới
+    absent_tasks   phần việc chưa tìm thấy câu nào đủ gần
     other_role     câu khớp nhưng nằm ở công việc khác nghề (gợi ý ứng viên làm rõ)
-    off_topic      câu CV không liên quan tới tin (Precision BERTScore thấp hơn tau_lo với mọi tiêu chí)
+    off_topic      câu CV không liên quan tới tin (Precision BERTScore thấp hơn tau_lo với mọi tiêu chí) và không là bằng
+                   chứng của dòng nào
 
 `met`, `missing`, `uncovered` là danh sách đầy đủ, giữ cho nơi đọc dữ liệu có cấu trúc; phần chữ dùng các mục trên.
 """
@@ -23,11 +25,13 @@ from cvmatch.stage3_score_and_rank.step3_responsibility_status import SpanMeta
 
 # số liệu được giữ lại cho ứng viên (dữ kiện đọc từ CV và tin tuyển, không phải điểm của model)
 _CANDIDATE_VALUE_KEYS = {"studying", "expected_end_ym", "role_group", "kind", "title", "months", "threshold",
-                         "has_undated", "has_unclassified", "duration_unstated", "source", "via", "missing_skill"}
+                         "has_undated", "has_unclassified", "duration_unstated", "source", "via", "missing_skill",
+                         "projects", "n_projects", "has_adjacent", "major_unclear", "level_unstated"}
 _DURATIONS = {"experience_total", "experience_relevant", "skill_duration", "context_duration"}
 # mục chỉ mẫu chữ cần, trùng với `met` / `missing` / `criteria` nên không trả ra ngoài
-_TEXT_ONLY = ("shown", "partial", "unclear", "absent_tasks", "durations", "max_extra")
-_MAX_LINES = 6           # số dòng tối đa của mục "khớp một phần" và "chưa nhắc tới"
+_TEXT_ONLY = ("shown", "nearest", "unclear", "absent_tasks", "durations", "max_extra")
+_MAX_LINES = 6           # số dòng tối đa của mục "chưa tìm thấy câu gần"
+_CLOSENESS = {"met": 0, "partial": 1, "unknown": 2, "not_met": 3}      # thứ tự hiện: câu gần hơn lên trước
 _MAX_EXTRA = 3           # số dòng tối đa của hai mục gợi ý cuối
 
 
@@ -45,15 +49,15 @@ def _readable_sections(rows, blocked_ids):
     tasks = [r for r in others if r["type"] == "responsibility"]
     return dict(
         blocked=[r for r in rows if r["criterion_id"] in blocked_ids],
-        shown=[r for r in others if r["status"] == "met"],
+        shown=[r for r in others if r["status"] == "met" and r["type"] != "responsibility"],
+        nearest=sorted((r for r in tasks if r["evidence"]), key=lambda r: _CLOSENESS[r["status"]]),
         shown_skills=_skill_names(rows, "met"),
         listed_skills=_skill_names(rows, "partial"),
-        partial=[r for r in tasks if r["status"] == "partial"][:_MAX_LINES],
         unclear=unclear,
         absent_skills=_skill_names(rows, "unknown", required=True) + _skill_names(rows, "not_met", required=True),
         absent_preferred=_skill_names(rows, "unknown", required=False),
         # dòng xoay quanh một kỹ năng đã nêu ở absent_skills thì không nhắc lại
-        absent_tasks=[r for r in tasks if r["status"] in ("unknown", "not_met") and r["required"]
+        absent_tasks=[r for r in tasks if not r["evidence"] and r["required"]
                       and not r["value"].get("missing_skill")][:_MAX_LINES])
 
 
@@ -69,9 +73,10 @@ def build_candidate_analysis(criteria: list[Criterion], statuses: dict[str, Crit
         row["value"] = {k: v for k, v in row["value"].items() if k in _CANDIDATE_VALUE_KEYS}
     off_topic, other_role = [], []
     if not degraded and scores is not None and scores.P.size:
+        cited = {ev["span_id"] for row in rows for ev in row["evidence"]}
         off_topic = [{"span_id": sid, "quote": spans[sid].text_raw}
                      for sid, precision in zip(scores.span_ids, scores.P.max(axis=0))
-                     if precision < thresholds.tau_lo and sid in spans]
+                     if precision < thresholds.tau_lo and sid in spans and sid not in cited]
     if jobs and relevance is not None:
         for row in rows:
             if row["type"] != "responsibility" or row["status"] != "met":

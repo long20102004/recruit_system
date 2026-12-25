@@ -119,6 +119,52 @@ def test_typo_rules(typed, known, expected):
     assert _typos(typed, known) == expected
 
 
+@pytest.mark.parametrize("a,b,expected", [
+    ("test", "testing", True),
+    ("manage", "managing", True),                # bỏ "e" trước "-ing"
+    ("engineer", "engineering", False),          # danh từ chỉ người
+    ("tester", "testing", False),
+    ("test", "tests", False),                    # chỉ xét đuôi "-ing"
+    ("test", "test", False),
+    ("str", "string", False),                    # gốc dưới 4 ký tự
+    ("code", "testing", False),
+])
+def test_same_word_form(a, b, expected):
+    from cvmatch.shared.knowledge_base.skill_matcher import _same_word_form
+    assert _same_word_form(a, b) is expected
+    assert _same_word_form(b, a) is expected
+
+
+@pytest.mark.parametrize("typed,known,expected", [
+    ("manual test", "manual testing", 1),
+    ("manual testing", "manual test", 1),
+    ("test", "testing", None),                   # một từ đứng riêng thì không
+    ("market", "marketing", None),
+    ("manual tester", "manual testing", None),   # chức danh, không phải kỹ năng
+    ("data engineer", "data engineering", None),
+    ("manual test", "automation testing", None), # từ còn lại vẫn phải khớp
+])
+def test_word_form_only_in_multi_word_items(typed, known, expected):
+    from cvmatch.shared.knowledge_base.skill_matcher import _typos
+    assert _typos(typed, known) == expected
+
+
+def test_list_item_in_another_word_form():
+    from cvmatch.shared.knowledge_base.skill_matcher import SkillMatcher
+    rows = {
+        "skill_ontology": [
+            {"skill_id": "S1", "name": "Manual Testing", "aliases": ["manual testing"], "type": "concept"},
+            {"skill_id": "S2", "name": "Marketing", "aliases": ["marketing"], "type": "concept"},
+        ],
+        "role_title_map": [], "role_distance": [], "major_group": [], "ambiguous_aliases": [],
+    }
+    small = SkillMatcher(KBSnapshot.from_rows({"ontology_version": "t"}, rows))
+    assert [m.skill_id for m in small.match_list_item("Manual Test")] == ["S1"]
+    assert small.match_list_item("Manual Tester") == []
+    assert small.match_list_item("Market") == []
+    assert ids(small, "Viết manual test cho app") == []               # câu văn: chỉ khớp đúng tên gọi
+
+
 def test_list_item_typo_falls_back_to_closest_alias(matcher):
     assert [m.skill_id for m in matcher.match_list_item("Spring Boots")] == ["S0002"]
     assert matcher.match_list_item("Lava") == []

@@ -2,8 +2,9 @@
 ignore previous
 ignore all previous
 disregard previous
-system:
-assistant:
+system prompt
+end of system message
+<|im_start|>
 you are now
 bỏ qua các chỉ dẫn
 bỏ qua hướng dẫn trước

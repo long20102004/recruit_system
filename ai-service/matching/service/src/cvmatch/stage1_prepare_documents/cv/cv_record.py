@@ -57,7 +57,7 @@ class ExperienceRow(BaseModel):
     title_raw: str | None
     role_group: str | None
     role_group_conf: float | None
-    role_group_src: Literal["rule", "keyword", "embed", "skills"] | None   # keyword: chỉ còn ở dữ liệu cũ
+    role_group_src: Literal["rule", "keyword", "embed", "skills", "text"] | None   # keyword: chỉ còn ở dữ liệu cũ
     title_role_groups: list[str] = Field(default_factory=list)   # chức danh ghép: mọi nhóm nghề được nêu
     title_generic: bool = False             # chức danh không tự nói nghề ("Developer") -> nghề đoán từ kỹ năng
     start_ym: str | None

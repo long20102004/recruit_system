@@ -41,7 +41,8 @@ def _experience(sign, value, rows):
                 if sign == "neg" else None
         if not months:
             return "Chưa thấy công việc đúng nghề trong CV", []
-        return (f"{'Đã' if sign == 'pos' else 'Mới'} làm công việc đúng nghề khoảng {_count(round(months))} tháng"
+        near = " hoặc nghề gần (quy đổi)" if row["value"].get("has_adjacent") else ""
+        return (f"{'Đã' if sign == 'pos' else 'Mới'} làm công việc đúng nghề{near} khoảng {_count(round(months))} tháng"
                 f" (tin cần {_count(needed)} tháng)", [])
     if value is None:
         return ("Chưa tính được thời gian làm đúng nghề vì CV có mục không ghi ngày", []) if sign == "neg" else None
@@ -54,7 +55,8 @@ def _experience(sign, value, rows):
     needed = next((r["value"]["threshold"] for r in rows
                    if r["type"] in _DURATIONS and r["value"].get("threshold")), None)
     note = f" (tin cần {_count(needed)} tháng)" if needed else ""
-    return f"{'Đã' if sign == 'pos' else 'Mới'} làm công việc đúng nghề {amount}{note}", []
+    # feature này nhân số tháng với mức liên quan của từng công việc, không phải số tháng đếm trên lịch
+    return f"{'Kinh nghiệm' if sign == 'pos' else 'Kinh nghiệm mới'} sát với vị trí, quy đổi {amount}{note}", []
 
 
 def _recency(sign, value, rows):
@@ -80,7 +82,9 @@ def _skills(required):
             return (f"Có bằng chứng cho {len(met)}/{len(skills)} kỹ năng {kind}", _named(met, "met")) if met else None
         missing = _named(skills, "unknown", "not_met")
         if missing:
-            return f"Chưa thấy trong CV các kỹ năng {kind}", missing
+            total = sum(r["status"] in ("unknown", "not_met") for r in skills)
+            more = f" ({total} kỹ năng, nêu {len(missing)})" if total > len(missing) else ""
+            return f"Chưa thấy trong CV các kỹ năng {kind}{more}", missing
         partial = _named(skills, "partial")
         return (f"Kỹ năng {kind} mới chỉ được liệt kê, chưa thấy dùng trong công việc", partial) if partial else None
     return build
@@ -98,12 +102,12 @@ def _responsibilities(sign, value, rows):
         return None
     if sign == "pos":
         met = _named(tasks, "met", limit=len(tasks))
-        return (f"CV có nội dung gần với {len(met)}/{len(tasks)} trách nhiệm của tin", met[:2]) if met else None
+        return (f"CV có nội dung gần với {len(met)}/{len(tasks)} trách nhiệm và yêu cầu của tin", met[:2]) if met else None
     missing = _named(tasks, "unknown", "not_met", limit=len(tasks))
     if missing:
-        return f"Chưa thấy nội dung tương ứng cho {len(missing)}/{len(tasks)} trách nhiệm của tin", missing[:2]
+        return f"{len(missing)}/{len(tasks)} trách nhiệm và yêu cầu của tin chưa có câu thật gần trong CV", missing[:2]
     partial = _named(tasks, "partial", limit=len(tasks))
-    return (f"{len(partial)}/{len(tasks)} trách nhiệm của tin chỉ khớp một phần", partial[:2]) if partial else None
+    return (f"{len(partial)}/{len(tasks)} trách nhiệm và yêu cầu của tin mới có câu gần một phần trong CV", partial[:2]) if partial else None
 
 
 def _fixed(pos, neg, *, best=None):
@@ -123,11 +127,20 @@ def _in_role(sign, value, rows):
             else "Phần việc khớp với tin ít nằm trong công việc đúng nghề"), []
 
 
+def _title(sign, value, rows):
+    if sign == "pos":
+        return "Chức danh gần đây sát với vị trí tuyển", []
+    same = any(r["type"] == "title_level" and r["status"] == "met" for r in rows)     # "Tester" với tin "Manual Tester"
+    return None if same or value is not None and value >= 0.95 else ("Chức danh gần đây khác với vị trí tuyển", [])
+
+
 def _level(gap):
     def build(sign, value, rows):
+        if value is None:
+            return None                # tin không cho biết cấp bậc, hoặc không suy được cấp bậc của CV
         if sign == "pos":
             return "Cấp bậc suy từ CV phù hợp với vị trí", []
-        if value is not None and value >= 1 or gap == 0:
+        if value >= 1 or gap == 0:
             return None
         if gap is None:
             return "Cấp bậc suy từ CV chưa sát với cấp bậc của tin", []
@@ -137,8 +150,7 @@ def _level(gap):
 
 # feature -> (nhóm nội dung để chống lặp, hàm viết câu)
 _BUILDERS = {
-    "title_match": ("title", _fixed("Chức danh gần đây sát với vị trí tuyển",
-                                    "Chức danh gần đây khác với vị trí tuyển", best=0.95)),
+    "title_match": ("title", _title),
     "relevant_experience": ("experience", _experience),
     "relevant_experience_kb": ("experience", _experience),
     "months_since_relevant": ("recency", _recency),
@@ -169,7 +181,12 @@ def build_reasons(contrib_top, features, rows, level_gap=None) -> dict[str, list
             topic, build = builders.get(feature, (None, None))
             if build is None or topic in topics:
                 continue
-            built = build(sign, features.get(feature), rows)
+            value = features.get(feature)
+            # "Đã làm 24 tháng" đi cùng "chưa từng làm đúng nghề": có việc liên quan nhưng không việc nào đủ sát nghề
+            if topic == "recency" and value is not None and value >= _NEVER and (
+                    (features.get("relevant_experience") or 0) > 0 or _relevant_row(rows) is not None):
+                continue
+            built = build(sign, value, rows)
             if built is None or built[0] in texts:
                 continue
             topics.add(topic)

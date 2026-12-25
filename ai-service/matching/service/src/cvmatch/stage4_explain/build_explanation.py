@@ -14,17 +14,19 @@ from jinja2 import Environment, StrictUndefined
 from cvmatch.stage4_explain.highlight_words import highlight_alignment, prepare_text
 from cvmatch.stage3_score_and_rank.criteria import CriterionStatus
 
-VERSION = "explain-2.6"      # đổi khi đổi cách dựng / mẫu: lời giải thích đã lưu đệm sẽ được dựng lại
+VERSION = "explain-2.10"     # đổi khi đổi cách dựng / mẫu: lời giải thích đã lưu đệm sẽ được dựng lại
 
 # Nhóm nghề bao trùm nhóm khác: Fullstack làm cả Backend lẫn Frontend.
 _COVERS = {"Fullstack": {"Backend", "Frontend"}}
 
 
-def title_status(criterion, experiences, role_rel) -> CriterionStatus | None:
+def title_status(criterion, experiences, role_rel, missing_skill=None) -> CriterionStatus | None:
     """Trạng thái dòng chức danh JD cho lời giải thích (bước 3 không chấm dòng này, chỉ dùng title_match).
 
     So nhóm nghề của công việc / dự án trong CV với nhóm nghề JD: cùng nhóm (hoặc nhóm bao trùm, vd Fullstack với
     Backend) -> đạt; nhóm kề cận -> một phần; không công việc / dự án nào có nhóm nghề -> không kết luận (None).
+    `missing_skill`: công nghệ nêu trong chức danh mà CV không có. Cùng nghề nhưng khác công nghệ (lập trình viên iOS với
+    tin "Lập trình viên Flutter") thì chỉ là một phần.
     """
     targets = [g["group"] for g in criterion.fields.get("target_groups", [])]
     if not targets:
@@ -46,16 +48,28 @@ def title_status(criterion, experiences, role_rel) -> CriterionStatus | None:
         return None
     weight, exp = best
     status = "met" if weight >= 1.0 else "partial" if weight > 0 else "unknown"
+    if missing_skill and status == "met":
+        status = "partial"
     evidence = [{"span_id": b.span_id} for b in exp.bullets[:1] if b.span_id] if status != "unknown" else []
     return CriterionStatus(criterion.criterion_id, status,
                            {"role_group": exp.role_group, "target_groups": targets, "title": exp.title_raw,
-                            "kind": exp.kind}, evidence)
+                            "kind": exp.kind, **({"missing_skill": missing_skill} if missing_skill else {})}, evidence)
+
+
+def _nearest(criterion, best, spans, minimum):
+    """Câu CV gần nhất với một phần việc của tin mà bước 3 chưa coi là bằng chứng; [] khi quá xa hoặc không có câu nào."""
+    if criterion.type != "responsibility" or best.get("span_id") not in spans or best["R"] < minimum:
+        return []
+    return [{"span_id": best["span_id"], "uncovered_jd_terms": []}]
 
 
 def criterion_rows(settings, criteria, statuses, spans, *, scores=None, jd_tokens=None, cv_tokens=None,
                    matcher=None, degraded=False, hr=False, jobs=None, relevance=None):
     """Các dòng tiêu chí của lời giải thích.
 
+    Trách nhiệm: BERTScore chỉ đo độ gần nghĩa, nên dòng nào cũng kèm câu CV gần nhất (kể cả khi trạng thái là không rõ)
+    để người đọc tự đối chiếu; phần chữ không nói "đã đáp ứng" hay "chưa".
+    Dòng "có dự án / đồ án" đã kiểm bằng mục Dự án (`project_status`) thì đổi loại thành "project".
     Bằng chứng: ưu tiên bằng chứng đã lưu ở bước 3; tô màu dùng bảng ghép token (token JD -> token CV giống nhất) của
     câu bằng chứng. Kiểm luôn: câu trích phải thuộc CV và khớp đúng chữ đã lưu, sai thì ném ExplainCheckError.
     `degraded`: chế độ dự phòng (không có BERTScore) -> bỏ các dòng trách nhiệm và chức danh.
@@ -76,6 +90,9 @@ def criterion_rows(settings, criteria, statuses, spans, *, scores=None, jd_token
         if hr and c.type == "domain" and best.get("span_id") in spans:   # miền nghiệp vụ: trích câu khớp nhất
             items = [best]
             value["R"] = round(best["R"], 4)
+        is_project = value.pop("check", None) == "project"
+        if not items and not is_project:
+            items = _nearest(c, best, spans, settings.explain.nearest_min_recall)
         evidence = []
         for item in items:
             span_id = item.get("span_id")
@@ -99,7 +116,8 @@ def criterion_rows(settings, criteria, statuses, spans, *, scores=None, jd_token
             if align is None and best.get("span_id") == span_id:
                 align = best.get("align")
             jd, cv = jd_tokens.get(c.criterion_id), cv_tokens.get(span_id)
-            if align is not None and jd and cv and not {"highlight", "uncovered_jd_terms"} <= item.keys():
+            if align is not None and jd and cv and not is_project \
+                    and not {"highlight", "uncovered_jd_terms"} <= item.keys():
                 jd_prep = prepare_text(c.text_raw, settings.bertscore, matcher)
                 cv_prep = prepare_text(quote, settings.bertscore, matcher)
                 if cv_prep.raw == quote:
@@ -110,7 +128,7 @@ def criterion_rows(settings, criteria, statuses, spans, *, scores=None, jd_token
             evidence.append(ev)
         first = evidence[0] if evidence else {"quote": None, "span_id": None, "highlight": [],
                                                "uncovered_jd_terms": []}
-        rows.append({"criterion_id": c.criterion_id, "text": c.text_raw, "type": c.type, "required": c.required,
+        rows.append({"criterion_id": c.criterion_id, "text": c.text_raw, "type": "project" if is_project else c.type, "required": c.required,
                      "critical": c.critical, "status": st.status, "value": value,
                      "evidence": evidence, **deepcopy(first)})
     return rows
@@ -168,6 +186,7 @@ def render(settings, *, audience, sections, rows, contributions, spans, matcher=
         source = [r["text"] for r in rows] + [s.text_raw for s in spans.values()]
         source += [ev["job"]["title"] for row in rows for ev in row["evidence"]
                    if ev.get("job") and ev["job"]["title"]]
+        source += [name for row in rows for name in row["value"].get("projects", [])]
         source += [ev["job_title"] for ev in sections.get("other_role", []) if ev["job_title"]]
         allowed = {sid for line in source for sid in matcher.find_ids(line)}
     problems = checks.find_problems(

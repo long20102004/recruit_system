@@ -333,8 +333,8 @@ class StatusThresholds(_StrictModel):
     """Ngưỡng Recall để gắn trạng thái cho một trách nhiệm JD: dưới `partial` là "chưa thấy", từ `partial` là
     "một phần", từ `met` là "đạt". Khác với tau_hi / tau_lo ở trên (hai ngưỡng đó chọn bằng chứng và tô màu)."""
 
-    partial: float = 0.71
-    met: float = 0.775
+    partial: float = 0.775
+    met: float = 0.805
 
     @model_validator(mode="after")
     def _check_order(self):
@@ -363,20 +363,31 @@ class TimelineSettings(_StrictModel):
 
 
 class JobRelevanceSettings(_StrictModel):
-    """Mức liên quan của một công việc trong CV với JD (0..1), tính từ BERTScore F1 giữa hai chức danh.
+    """Mức liên quan của một công việc trong CV với JD (0..1), tính từ BERTScore F1 giữa hai chức danh và giữa mô tả
+    công việc với trách nhiệm của JD (công thức ở `step4_job_relevance.py`).
 
-    F1 <= baseline_f1 -> 0, F1 >= full_f1 -> 1, ở giữa thì nội suy tuyến tính.
+    Mỗi phần: F1 = baseline -> 0, F1 = full -> 1, ở giữa thì nội suy tuyến tính.
     """
 
     baseline_f1: float = 0.6672       # trung vị F1 của hai chức danh KHÁC nhóm nghề
     full_f1: float = 0.7290           # trung vị F1 của hai chức danh CÙNG nhóm nghề
     # Bỏ từ cấp bậc ("Senior", "Fresher"...) trước khi so chức danh; cấp bậc đã có feature level_fit lo.
     title_drop_level: bool = False
+    content_weight: float = Field(0.0, ge=0, le=1)   # phần của nội dung công việc; 0 = chỉ so chức danh
+    content_baseline_f1: float = 0.60
+    content_full_f1: float = 0.66
+    # Phần của nhóm nghề KB (1,0 / 0,6 / 0) trong điểm chức danh: BERTScore so chữ nên "Android Developer" và "Lập trình
+    # viên Flutter" gần như bằng 0 dù cùng nghề Mobile. 0 = chỉ BERTScore.
+    title_group_weight: float = Field(0.0, ge=0, le=1)
+    # Tin tuyển cấp bậc <= `entry_level_max` (thực tập, fresher): dự án có ghi thời gian được tính như việc làm với
+    # trọng số này. 0 = không tính dự án.
+    entry_project_weight: float = Field(0.0, ge=0, le=1)
+    entry_level_max: int = 1
 
     @model_validator(mode="after")
     def _check_order(self):
-        if not self.baseline_f1 < self.full_f1:
-            raise ValueError("relevance: cần baseline_f1 < full_f1")
+        if not self.baseline_f1 < self.full_f1 or not self.content_baseline_f1 < self.content_full_f1:
+            raise ValueError("relevance: cần baseline < full")
         return self
     tau_rel: float = 0.5              # công việc có mức liên quan từ 0,5 coi là "đúng nghề"
 
@@ -483,6 +494,7 @@ class ExplainSettings(_StrictModel):
     template_file: str = "templates/explain-tpl.j2"         # mẫu lời giải thích cho HR (tương đối thư mục config)
     forbidden_file: str = "patterns/explain_forbidden.txt"  # từ nhạy cảm / lời khuyên tuyển-loại không được xuất hiện
     max_examples: int = 3                                   # số trách nhiệm ví dụ ở phần "Điểm mạnh"
+    nearest_min_recall: float = Field(0.71, ge=0, le=1)     # BERTScore Recall từ mức này mới hiện "câu gần nhất"
     # Lời giải thích cho ứng viên: không hiện điểm số
     candidate_template_file: str = "templates/explain-candidate.j2"
     candidate_template_version: str = "cand-1.1"

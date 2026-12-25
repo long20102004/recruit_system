@@ -13,8 +13,9 @@ from __future__ import annotations
 import re
 
 from cvmatch.shared.text_tools.education_and_languages import gpa_requirement, language_requirements, parse_gpa, school_context
-from cvmatch.shared.text_tools.normalize import normalize, to_raw
+from cvmatch.shared.text_tools.normalize import normalize, strip_diacritics, to_raw
 from cvmatch.stage1_prepare_documents.jd.jd_record import JdRecord, PrepContext, RequirementItem
+from cvmatch.stage1_prepare_documents.jd.step07_text_patterns import PREFERRED_CLAUSE, UPPER_BOUND
 
 _NUM = r"(\d+(?:[.,]\d+)?)"
 _YEARS_WORD = r"(?:năm|nam|years?|yrs?)"
@@ -29,6 +30,9 @@ MIN_YEARS_PATTERN = re.compile(
     rf"|(?<![\w.,]){_NUM}\s*\+\s*{_UNIT}"
     rf"|(?<![\w.,]){_AMOUNT}(?=\s+(?:kinh nghiệm|kinh nghiem|kn|experience|làm việc))")
 _BARE_RE = re.compile(rf"(?<![\w.,]){_AMOUNT}")
+_NEXT_DURATION = re.compile(
+    rf"(?:(?!(?<=\d)[,.](?=\d))[,;.]\s*|\s+(?:và|and)\s+)(?:trong đó\s+)?"
+    rf"(?={MIN_YEARS_PATTERN.pattern}|{_RANGE_RE.pattern}|{_AMOUNT})", re.I)
 _TENURE_CUE = re.compile(r"\b(?:kinh nghiệm|kinh nghiem|experience|làm việc|lam viec|working)\b")
 _YEARS_KIND_RE = re.compile(rf"\d\s*\+?\s*{_UNIT}.*?(?:kinh nghiệm|kinh nghiem|experience|làm việc)"
                             rf"|(?:kinh nghiệm|kinh nghiem|experience).*?\d\s*\+?\s*{_UNIT}")
@@ -59,6 +63,17 @@ def _in_years(value: str, unit: str) -> float:
     return years / 12 if re.fullmatch(_MONTHS_WORD, unit) else years
 
 
+def duration_clauses(raw: str):
+    """Chỉ tách khi cả hai vế đều có mốc thời gian."""
+    start = 0
+    for joint in _NEXT_DURATION.finditer(raw):
+        left = raw[start:joint.start()]
+        if parse_year_span(normalize(left), bare=True):
+            yield left.strip()
+            start = joint.end()
+    yield raw[start:].strip()
+
+
 def parse_year_span(text_norm: str, *, bare: bool = False) -> tuple[float, float | None, int] | None:
     """Đọc khoảng số năm -> (tối thiểu, tối đa hoặc None, vị trí ngay sau đơn vị cuối).
 
@@ -75,7 +90,7 @@ def parse_year_span(text_norm: str, *, bare: bool = False) -> tuple[float, float
         # "6 tháng" đứng trơn không có từ kinh nghiệm (vd "thử việc 2 tháng") -> không phải yêu cầu kinh nghiệm
         if match and re.fullmatch(_MONTHS_WORD, match[2]) and not _TENURE_CUE.search(text_norm):
             return None
-    if match is None:
+    if match is None or UPPER_BOUND.search(strip_diacritics(text_norm[:match.start()])):
         return None
     value, unit = (g for g in match.groups() if g is not None)
     return _in_years(value, unit), None, match.end()
@@ -137,7 +152,7 @@ def read_jd_requirements(record: JdRecord, context: PrepContext) -> JdRecord:
         for item in items:
             if item.kind != "years":
                 continue
-            low, high = parse_years(item.text)
+            low, high = parse_years(PREFERRED_CLAUSE.split(item.text, maxsplit=1)[0])
             if meta.min_years is None and low is not None:
                 meta.min_years = low
             if meta.max_years is None and high is not None:
@@ -193,4 +208,5 @@ def _credentials(record: JdRecord, context: PrepContext, lines: list[str]) -> No
     if context.language_tests is not None:
         explicit_languages = _as_lines(raw.get("language_required"))
         language_lines = explicit_languages or [line for line in lines if context.language_tests.scores(line)]
-        meta.lang_req = language_requirements(language_lines, context.language_tests) or None
+        rows = language_requirements(language_lines, context.language_tests)
+        meta.lang_req = [row for row in rows if row["cefr"] is not None] or None

@@ -8,7 +8,7 @@ So chữ bằng BERTScore:
                              0,5 nơi khác): bằng chứng nằm trong công việc đúng nghề có giá trị hơn
     criteria_coverage        trung bình R tốt nhất trên mọi tiêu chí được so (trách nhiệm, câu kỹ năng, miền)
     domain_match             R lớn nhất của tiêu chí miền nghiệp vụ (chỉ để giải thích, không vào model)
-    relevant_experience      min(tổng tháng x rel(công việc), 60) / 60   (lưới tháng, không cộng trùng)
+    relevant_experience      tổng rel(công việc) của 60 tháng đúng nghề nhất / 60   (lưới tháng, không cộng trùng)
     months_since_relevant    số tháng từ lần cuối làm công việc có rel >= 0,5 (0 = đang làm, 120 = chưa từng)
 Dữ kiện có cấu trúc:
     required_skill_coverage  trung bình mức bằng chứng của các nhóm kỹ năng bắt buộc: dùng trong công việc 1,0 ·
@@ -39,7 +39,8 @@ from cvmatch.stage3_score_and_rank.step2_bertscore import SCORED_TYPES, CvScores
 from cvmatch.stage3_score_and_rank.step3_criterion_status import WORK_KINDS
 from cvmatch.stage3_score_and_rank.step1_load_cv_facts import CvFacts
 from cvmatch.stage3_score_and_rank.step4_job_relevance import (
-    dictionary_relevance, evidence_role_weight, job_relevance, role_targets, span_jobs,
+    dictionary_relevance, evidence_role_weight, job_closeness, job_relevance, project_weight, role_targets, span_jobs,
+    undated_project,
 )
 from cvmatch.stage3_score_and_rank.feature_list import ALL_FEATURES
 
@@ -117,8 +118,13 @@ def _core_option(jd: list[Criterion], required: list[Criterion], types=None, all
 
 
 def _uses(e, option, skill_rel) -> bool:
-    """Công việc có câu (không phủ định) nhắc kỹ năng này (hoặc kỹ năng con)."""
+    """Công việc có câu (không phủ định) nhắc kỹ năng này (hoặc kỹ năng con), hoặc khai nó ở danh sách công nghệ.
+
+    Cùng cách nhận với tiêu chí `skill_duration` ở bước 3.
+    """
     concept, raw = option.get("concept_id"), option.get("raw_term")
+    if concept and any(skill_rel.relation(concept, found) in ("same", "parent") for found in e.tech_concepts):
+        return True
     for b in e.bullets:
         if b.has_negation:
             continue
@@ -129,17 +135,21 @@ def _uses(e, option, skill_rel) -> bool:
     return False
 
 
-def _skill_depth(c: Criterion, cv: CvFacts, skill_rel, reference_month, window) -> float | None:
+def _skill_depth(c: Criterion, cv: CvFacts, skill_rel, reference_month, window, project=lambda e: 0.0) -> float | None:
     """Độ sâu một nhóm kỹ năng: tháng gần đây tính đủ, tháng cũ tính một nửa, chia cho `window` (36) và kẹp ở 1.
 
     Vd 24 tháng gần đây + 20 tháng cũ hơn -> (24 + 10) / 36 = 0,94. Thiếu ngày mà chưa đủ 36 -> None (không rõ).
+    `project(dự án)`: trọng số của dự án (chỉ khác 0 với tin tuyển thực tập / fresher).
     """
-    jobs = [e for e in cv.experiences if e.kind in WORK_KINDS
+    def weight(e):
+        return 1.0 if e.kind in WORK_KINDS else project(e)
+
+    jobs = [e for e in cv.experiences if weight(e) > 0
             and any(_uses(e, o, skill_rel) for o in c.fields.get("options", []))]
     if not jobs:
         return 0.0
-    full = weighted_months(jobs, lambda e: e.period, lambda e: 1.0, reference_month=reference_month)
-    recent = weighted_months(jobs, lambda e: e.period, lambda e: 1.0, reference_month=reference_month, window_months=window)
+    full = weighted_months(jobs, lambda e: e.period, weight, reference_month=reference_month)
+    recent = weighted_months(jobs, lambda e: e.period, weight, reference_month=reference_month, window_months=window)
     months = recent.months + 0.5 * (full.months - recent.months)
     if full.undated and months < window:
         return None
@@ -148,24 +158,31 @@ def _skill_depth(c: Criterion, cv: CvFacts, skill_rel, reference_month, window) 
 
 # --------------------------------------------------------------------------------------------- thời gian đúng nghề
 
-def _relevant_months(cv, rel, reference_month, cap):
-    """(số tháng đúng nghề / cap kẹp ở 1, số tháng) — thiếu ngày mà chưa đủ cap thì phần đầu là None."""
+def _relevant_months(cv, rel, reference_month, cap, tau=0.0):
+    """(số tháng đúng nghề / cap kẹp ở 1, số tháng). Phần đầu là None (không rõ) khi chưa đủ cap mà còn việc ĐÚNG NGHỀ
+    (rel >= tau) thiếu ngày; việc khác nghề thiếu ngày không làm mất số tháng đã biết.
+
+    Phần đầu chỉ cộng `cap` tháng đúng nghề nhất: làm lâu ở việc ít liên quan không bù được cho việc đúng nghề."""
     result = weighted_months(cv.experiences, lambda e: e.period, lambda e: rel.get(e.idx, 0.0),
                              reference_month=reference_month)
-    if result.undated and result.months < cap:
+    best = result.best_months(cap)
+    if best < cap and any(rel.get(e.idx, 0.0) >= tau for e in result.undated):
         return None, result.months
-    return min(result.months, cap) / cap, result.months
+    return best / cap, result.months
 
 
 def _recency(cv, rel, tau, reference_month, never):
     """Số tháng từ lần cuối làm công việc có rel >= tau: 0 nếu đang làm; None nếu có việc thiếu ngày kết thúc."""
     exact = [e.period for e in cv.experiences if rel.get(e.idx, 0.0) >= tau]
-    if any(p.is_current for p in exact):
+    # đang làm: ghi "hiện tại", hoặc hợp đồng đã bắt đầu và còn hạn tới tháng này
+    if any(p.is_current or (p.end_ym and p.end_ym >= reference_month and (p.start_ym or p.end_ym) <= reference_month)
+           for p in exact):
         return 0
     if any(p.end_ym is None for p in exact):
         return None
     last = max((p.end_ym for p in exact if p.end_ym and p.end_ym <= reference_month), default=None)
-    return months_since(last, reference_month, never=never)
+    # nghỉ đã lâu (từ 10 năm) vẫn gần hơn chưa từng làm
+    return never if last is None else min(months_since(last, reference_month, never=never), never - 1)
 
 
 def _level_fit(jd_level, cv_level):
@@ -181,10 +198,15 @@ def _years_level(months, table):
     return max((level for years, level in table if years * 12 <= months), default=0)
 
 
-def _cv_level(cv, relevant_months, prep):
-    """Cấp bậc của CV: theo chức danh nhưng không thấp hơn cấp theo số năm, và không cao hơn quá 1 cấp so với số năm."""
-    years_level = _years_level(relevant_months, prep.level_from_years)
+def _cv_level(cv, rel, reference_month, cap, prep):
+    """Cấp bậc của CV: theo chức danh nhưng không thấp hơn cấp theo số năm, và không cao hơn quá 1 cấp so với số năm.
+
+    Việc đúng nghề thiếu ngày -> không biết số năm: chỉ còn cấp ghi ở chức danh, không có thì None."""
+    known, months = _relevant_months(cv, rel, reference_month, cap, 0.5)
+    years_level = _years_level(months, prep.level_from_years)
     title_level = cv.level_rank if cv.level_source in (None, "title") else None
+    if known is None:
+        return None if title_level is None else max(title_level, years_level)
     return min(max(title_level if title_level is not None else years_level, years_level), years_level + 1)
 
 
@@ -199,8 +221,8 @@ def level_gap(jd: list[Criterion], cv: CvFacts, reference_month: str, *, setting
         return None
     rel = dictionary_relevance(cv.experiences, role_targets(title, by_type.get("experience_relevant", [])), role_rel,
                                title.text_raw if title else None)
-    _, months = _relevant_months(cv, rel, reference_month, 60)
-    return _cv_level(cv, months, settings.prep) - jd_level
+    cv_level = _cv_level(cv, rel, reference_month, 60, settings.prep)
+    return None if cv_level is None else cv_level - jd_level
 
 
 def _jd_level(title, by_type, prep):
@@ -209,7 +231,10 @@ def _jd_level(title, by_type, prep):
     if level is not None:
         return level
     mins = [c.fields.get("min_months") for kind in ("experience_relevant", "experience_total")
-            for c in by_type.get(kind, []) if c.fields.get("min_months")]
+            for c in by_type.get(kind, []) if c.required and c.fields.get("min_months")]
+    # tin chỉ ghi "3+ năm Kubernetes": số năm dùng kỹ năng cũng cho biết cấp bậc
+    mins = mins or [c.fields.get("min_months") for c in by_type.get("skill_duration", [])
+                    if c.required and c.fields.get("min_months")]
     if mins:
         return _years_level(min(mins), prep.level_from_years)
     text = strip_diacritics(normalize(title.text_raw if title else ""))
@@ -268,25 +293,39 @@ def compute_features(jd: list[Criterion], cv: CvFacts, bert_out: CvScores | None
     targets = role_targets(title, by_type.get("experience_relevant", []))
     jd_title = title.text_raw if title else None
     rel_kb = dictionary_relevance(cv.experiences, targets, role_rel, jd_title)
-    rel = job_relevance(cv.experiences, bert_out, targets, role_rel, settings, jd_title) if bert_out is not None else None
+    responsibility_ids = [c.criterion_id for c in by_type.get("responsibility", [])]
+    jd_level = _jd_level(title, by_type, settings.prep)
+    rel = None
+    # CV không có câu mô tả nào thì không có BERTScore, nhưng vẫn biết chắc có / không có việc đúng nghề (theo nhóm nghề)
+    if bert_out is not None or (not bert_error and not any(e.bullets for e in cv.experiences)):
+        closeness = job_closeness(cv.experiences, bert_out, targets, role_rel, settings, jd_title, responsibility_ids)
+        rel = job_relevance(cv.experiences, bert_out, targets, role_rel, settings, jd_title, responsibility_ids, jd_level)
     reason = "error" if bert_error else "insufficient"
 
     _bert_features(put, jd, by_type, cv, bert_out, rel or {}, settings, bert_error)
     tl = rerank_settings.timeline
     cap, never, tau = 60, tl.never_relevant_months, rerank_settings.relevance.tau_rel
     if rel is not None and title is not None:
-        put("relevant_experience", _relevant_months(cv, rel, reference_month, cap)[0])
-        put("months_since_relevant", _recency(cv, rel, tau, reference_month, never))
+        experience = _relevant_months(cv, rel, reference_month, cap, tau)[0]
+        # Dự án (chỉ tính với tin fresher) có trọng số thấp cho SỐ THÁNG, nhưng "gần đây có làm đúng nghề không" thì xét
+        # theo mức liên quan gốc, nếu không dự án đúng nghề cũng bị coi là chưa từng làm
+        counted = {e.idx: closeness[e.idx] if rel[e.idx] > 0 else 0.0 for e in cv.experiences}
+        recency = _recency(cv, counted, tau, reference_month, never)
+        # Tin fresher, bằng chứng duy nhất là dự án đúng nghề không ghi ngày -> "không rõ", như việc làm không ghi ngày
+        if recency == never and any(closeness[e.idx] >= tau and undated_project(e, jd_level, settings)
+                                    for e in cv.experiences):
+            experience = recency = None
+        put("relevant_experience", experience)
+        put("months_since_relevant", recency)
     else:
         put("relevant_experience", None, applies=title is not None, reason=reason)
         put("months_since_relevant", None, applies=title is not None, reason=reason)
-    c2d, kb_months = _relevant_months(cv, rel_kb, reference_month, cap)
+    c2d, _ = _relevant_months(cv, rel_kb, reference_month, cap)
     put("relevant_experience_kb", c2d if targets else None, applies=bool(targets))
     put("months_since_relevant_kb", _recency(cv, rel_kb, 1.0, reference_month, never) if targets else None,
         applies=bool(targets))
 
-    jd_level = _jd_level(title, by_type, settings.prep)
-    cv_level = _cv_level(cv, kb_months, settings.prep)
+    cv_level = _cv_level(cv, rel_kb, reference_month, cap, settings.prep)
     put("level_fit", _level_fit(jd_level, cv_level), applies=jd_level is not None)
 
     groups = by_type.get("skill_group", [])
@@ -298,7 +337,8 @@ def compute_features(jd: list[Criterion], cv: CvFacts, bert_out: CvScores | None
     core = _core_option(jd, required, getattr(skill_rel, "types", None), rerank_settings.features.core_tech_types)
     put("core_tech_evidence", _option_level(core, cv, skill_rel) if core else None, applies=core is not None)
     put("required_skill_depth",
-        _mean([_skill_depth(c, cv, skill_rel, reference_month, tl.recency_window_months) for c in required]),
+        _mean([_skill_depth(c, cv, skill_rel, reference_month, tl.recency_window_months,
+                            lambda e: project_weight(e, jd_level, settings)) for c in required]),
         applies=bool(required))
     put("document_similarity", dense_similarity)
 

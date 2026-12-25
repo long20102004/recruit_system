@@ -16,12 +16,14 @@ Chạy sau bước 7, không đụng database hay GPU. Kết quả:
 
 from __future__ import annotations
 
+from cvmatch.shared.knowledge_base.relatedness import RoleGroupRelatedness
 from cvmatch.shared.text_tools.normalize import normalize
+from cvmatch.shared.text_tools.word_lists import with_slash_parts
 from cvmatch.shared.work_timeline import Period, union_months, weighted_months
 from cvmatch.stage1_prepare_documents.cv.cv_record import (
     CvContext, CvRecord, ExperienceRow, RoleFitRow, SkillEvidenceRow,
 )
-from cvmatch.stage1_prepare_documents.cv.step07_split_bullets import SECTIONS
+from cvmatch.stage1_prepare_documents.cv.step07_split_bullets import SECTIONS, split_description
 
 WORK_KINDS = ("job", "intern")                   # loại mục được tính là "đi làm"
 _PREFIX = {"experience": "E", "project": "P"}
@@ -41,15 +43,22 @@ def _item(record: CvRecord, section: str, src: int, *, raw: bool = False) -> dic
 
 
 def _tech_concepts(record: CvRecord, experience: ExperienceRow, context: CvContext) -> list[str]:
-    """Mã KB của danh sách công nghệ khai riêng ở một công việc / dự án."""
-    techs = _item(record, experience.section, experience.src_index).get("technologies") or []
-    return list(dict.fromkeys(m.skill_id for tech in techs if isinstance(tech, str)
-                              for m in context.matcher.match_list_item(tech)))
+    """Mã KB của công nghệ khai cho cả một công việc / dự án: danh sách công nghệ, tên công nghệ trong chức danh
+    ("Developer .NET, Angular") và trong gạch quá ngắn để làm câu bằng chứng ("Java, Spring")."""
+    item = _item(record, experience.section, experience.src_index)
+    found = [m.skill_id for tech in item.get("technologies") or [] if isinstance(tech, str)
+             for m in context.matcher.match_list_item(tech)]
+    description = _item(record, experience.section, experience.src_index, raw=True).get("description")
+    short = [normalize(p.raw) for p in split_description(description, context.settings.prep.bullet.min_words)
+             if not p.kept]
+    for text in [normalize(experience.title_raw or ""), *(t for t in short if not context.patterns.has_negation(t))]:
+        found += [i for i in context.matcher.find_ids(text) if context.snapshot.skills[i].type == "technology"]
+    return list(dict.fromkeys(found))
 
 
 def _item_skills(record: CvRecord, experience: ExperienceRow, bullets, context: CvContext) -> set[str]:
     """Kỹ năng của RIÊNG một mục: trong các gạch mô tả và danh sách công nghệ của mục đó."""
-    skills = {concept for bullet in bullets for concept in (bullet.concepts or [])}
+    skills = {concept for bullet in bullets if not bullet.has_negation for concept in (bullet.concepts or [])}
     skills.update(_tech_concepts(record, experience, context))
     return skills
 
@@ -254,6 +263,7 @@ def _roles_from_centroids(records: list[CvRecord], encoder, context: CvContext) 
     if centroids is None:
         return 0
     margin = context.settings.retrieve.role.embed_fallback.min_margin
+    related = RoleGroupRelatedness.from_config(context.snapshot, context.settings.retrieve.role)
     todo = []
     for record in records:
         lines: dict[tuple[str, int], list[str]] = {}
@@ -272,9 +282,16 @@ def _roles_from_centroids(records: list[CvRecord], encoder, context: CvContext) 
     for (record, experience, _), row in zip(todo, scores):
         order = row.argsort()[::-1]
         best, second = float(row[order[0]]), float(row[order[1]]) if len(order) > 1 else -1.0
+        group = centroids.groups[order[0]]
+        # Không có chức danh thì chỉ còn mô tả, dễ đoán sai: các mục khác của CV ghi rõ nghề khác -> để "chưa rõ"
+        # (kỳ thực tập không phủ quyết việc làm chính thức)
+        stated = {e.role_group for e in record.experiences if e.role_group_src == "rule"
+                  and not (e.kind == "intern" and experience.kind == "job")}
+        if not experience.title_raw and stated and all(related(group, g) == 0 for g in stated):
+            continue
         if best >= centroids.min_cos and best - second >= margin:
             experience.role_group, experience.role_group_conf, experience.role_group_src = (
-                centroids.groups[order[0]], round(best, 3), "embed")
+                group, round(best, 3), "text")
             assigned += 1
     for record in records:
         recent = next((x for x in record.experiences if x.section == "experience"), None)
@@ -300,7 +317,8 @@ def _text_search(record: CvRecord, context: CvContext) -> tuple[str, str]:
     if isinstance(cv.get("summary"), str) and not context.patterns.has_negation(cv["summary"]):
         skills.append(cv["summary"])
     skills.extend(c for c in cv.get("certificates") or [] if isinstance(c, str))
-    return symbols.apply(" . ".join(x for x in work if x)), symbols.apply(" . ".join(skills))
+    return (with_slash_parts(symbols.apply(" . ".join(x for x in work if x))),
+            with_slash_parts(symbols.apply(" . ".join(skills))))
 
 
 def _when(experience: ExperienceRow) -> str:

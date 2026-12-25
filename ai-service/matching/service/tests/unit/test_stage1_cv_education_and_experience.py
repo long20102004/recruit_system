@@ -57,7 +57,7 @@ def test_generated_education(context, line, label, major, level, group, status):
     assert (edu.level, edu.major_group) == (level, group)
     heading, row = requirement(context, line)
     assert row.type == "education"
-    assert (row.fields["level"], row.fields["majors"]) == ("bachelor", ["it"])
+    assert (row.fields["level"], row.fields["majors"]) == ("bachelor", ["it", "related"])
     for stored_level in (edu.level, label.lower()):
         result = assess(context, heading, row, CvFacts(education=[Education(stored_level, edu.major_group)]))
         assert (result.status, result.value["level"]) == (status, level)
@@ -103,7 +103,7 @@ def test_generated_role_years(context, line, role_title, group, months):
     heading, row = requirement(context, line, title="QA Engineer")
     target, _ = requirement(context, line, title=role_title)
     assert row.type == "experience_relevant"
-    assert row.fields == {"min_months": months, "max_months": None, "role_groups": [group]}
+    assert row.fields == {"min_months": months, "max_months": None, "role_groups": [group], "title": role_title}
     assert row.fields["role_groups"] == [g["group"] for g in target.fields["target_groups"]]
     assert heading.fields["target_groups"][0]["group"] == "QA"
     facts = CvFacts(experiences=[Experience(0, "job", Period("2020-01", "2024-06"), role_group=group)])

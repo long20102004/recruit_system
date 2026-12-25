@@ -43,6 +43,13 @@ class PatternList:
         return self.search(text) is not None
 
 
+def negates_use(text: str, patterns: PatternList) -> bool:
+    """Phủ định việc sử dụng ở đầu câu, tránh khớp 'loại bỏ mã không dùng'."""
+    return text in patterns or bool(re.match(
+        r"^(?:toi\s+)?(?:chua|khong)\s+(?:su\s+)?dung\s+\w",
+        strip_diacritics(normalize(text))))
+
+
 class Patterns:
     def __init__(self, negation: PatternList, coursework: PatternList, generic_resp: PatternList,
                  injection: PatternList):
@@ -57,7 +64,7 @@ class Patterns:
                       for name in ("negation", "coursework", "generic_resp", "injection")})
 
     def has_negation(self, text: str) -> bool:
-        return text in self.negation
+        return negates_use(text, self.negation)
 
     def is_coursework(self, text: str) -> bool:
         return text in self.coursework

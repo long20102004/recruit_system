@@ -167,7 +167,7 @@ def test_target_groups_require_dominant_responsibility_evidence(context):
 
     raw["responsibilities"] = [*responsibilities, "Design a test case for each deployment.",
                                "Run Selenium automation for each release."]
-    assert [g["group"] for g in build_jd_record(raw, context).target_groups] == ["Backend", "QA"]
+    assert [g["group"] for g in build_jd_record(raw, context).target_groups] == ["Backend"]
     keyword_only = build_jd_record({"jd_id": "keywords", "title": "Junior NLP Integration Specialist",
                                     "responsibilities": ["Maintain the deployment calendar."]}, context)
     assert keyword_only.target_groups == [{"group": "AI/ML", "conf": 1.0}]

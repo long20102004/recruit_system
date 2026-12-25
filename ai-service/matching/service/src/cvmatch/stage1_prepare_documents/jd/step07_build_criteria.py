@@ -24,20 +24,78 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from cvmatch.shared.text_tools.education_and_languages import language_requirements
 from cvmatch.shared.text_tools.normalize import normalize, to_raw
 from cvmatch.stage1_prepare_documents.cv.step07_split_bullets import n_words, split_sentences, strip_marker
 from cvmatch.stage1_prepare_documents.jd.jd_input_schema import JdSkillIn, as_list
 from cvmatch.stage1_prepare_documents.jd.jd_record import JdCriterion, JdRecord, JdSkillRequirement, PrepContext
 from cvmatch.stage1_prepare_documents.jd.step01_check_and_normalize import skill_name
+from cvmatch.stage1_prepare_documents.jd.step05_read_requirements import duration_clauses
 from cvmatch.stage1_prepare_documents.jd.step07_role_groups import target_groups
 from cvmatch.stage1_prepare_documents.jd.step07_skill_options import skill_options
-from cvmatch.stage1_prepare_documents.jd.step07_structured_requirements import structured_criteria
+from cvmatch.stage1_prepare_documents.jd.step07_structured_requirements import language_fields, structured_criteria
 from cvmatch.stage1_prepare_documents.jd.step07_text_patterns import (
     ACTIVITY, ACTIVITY_LEAD, CLAUSE_SEPARATOR, CRITERION_ID_PREFIX, FOLLOW_UP, GERUND, NO_TENURE, PREFERRED,
-    PREFERRED_HEADER, PREFERRED_PREFIX, REQUIRED_HEADER, SKILL_INTRO, SKILL_SEPARATOR, SKILL_SUFFIX, SKIP_HEADER,
-    fold, noise_patterns,
+    PREFERRED_CLAUSE, PREFERRED_HEADER, PREFERRED_PREFIX, REQUIRED_HEADER, SHARED_VERB, SKILL_INTRO, SKILL_SEPARATOR,
+    SKILL_SUFFIX, SKIP_HEADER, fold, noise_patterns,
 )
+
+
+def _starts_with_verb(text: str, context: PrepContext) -> bool:
+    head = ACTIVITY_LEAD.sub("", PREFERRED_PREFIX.sub("", fold(text)))
+    if re.match(r"^QA\b", text):
+        return False
+    return bool(FOLLOW_UP.match(head)) or 0 in context.helpers.lex.action._mc.first_positions(head).values()
+
+
+def _section_header(text: str) -> bool:
+    head = fold(text).strip(" :")
+    return head in ("ky nang", "skills") or any(
+        p.fullmatch(head) for p in (PREFERRED_HEADER, REQUIRED_HEADER, SKIP_HEADER))
+
+
+def _content_lines(record: JdRecord, source: str, context: PrepContext):
+    """Nhìn qua ranh giới phần tử để nhận tiêu đề và danh sách con, giữ chỉ số dòng dẫn."""
+    entries = record.raw_json.get(source) or []
+    lines = [(index, text, bool(re.match(r"^\(?\d{1,2}[.)]\s", line)))
+             for index, entry in enumerate(entries) for line in to_raw(entry).splitlines()
+             if (text := strip_marker(line))]
+    minimum = context.settings.prep.bullet.min_words
+    pos = 0
+    while pos < len(lines):
+        index, raw, numbered = lines[pos]
+        pos += 1
+        if pos == len(lines) or _section_header(raw):
+            yield index, raw
+            continue
+        _, following, next_numbered = lines[pos]
+        if _section_header(following):
+            yield index, raw
+            continue
+        if raw.endswith(":"):
+            # Dòng yêu cầu giữ từng kỹ năng riêng để tạo nhóm.
+            start = pos
+            if source == "responsibilities" and (n_words(raw) >= minimum or _starts_with_verb(raw, context)):
+                while pos < len(lines):
+                    child = lines[pos][1]
+                    if (child.endswith(":") or n_words(child) >= minimum or _section_header(child)
+                            or _starts_with_verb(child, context)):
+                        break
+                    pos += 1
+            if pos > start:
+                yield index, raw + " " + ", ".join(line for _, line, _ in lines[start:pos])
+                continue
+            technologies = any(context.snapshot.skills[m.skill_id].type == "technology"
+                               for m in context.matcher.find(normalize(raw)))
+            if not technologies and not re.search(r"\d", raw) and not structured_criteria(record, raw, context):
+                continue
+        elif not following.isupper() and not raw.endswith((".", "!", "?")):
+            # Không bỏ mục cuối của dãy đánh số, kể cả khi theo sau là dòng thường.
+            isolated = numbered and not next_numbered and (pos == 1 or not lines[pos - 2][2])
+            if isolated and 2 <= n_words(raw) <= 6:
+                continue
+            if not numbered and raw.isupper() and n_words(raw) >= minimum:
+                continue
+        yield index, raw
 
 
 def _clean_lines(record: JdRecord, source: str, context: PrepContext):
@@ -49,27 +107,34 @@ def _clean_lines(record: JdRecord, source: str, context: PrepContext):
     required = source != "preferred"
     skip = False
     noise = noise_patterns(context.settings.pattern_path("jd_noise"))
-    for index, entry in enumerate(record.raw_json.get(source) or []):
-        for line in to_raw(entry).splitlines():
-            raw = strip_marker(line)
-            folded = fold(raw).strip(" :")
-            if SKIP_HEADER.fullmatch(folded):          # tiêu đề phần không phải yêu cầu -> bỏ cả phần phía sau
-                skip = True
-                continue
-            if SKIP_HEADER.fullmatch(folded.partition(":")[0].strip()):   # "Phúc lợi: lương tháng 13" -> bỏ dòng
-                continue
-            preferred_header = bool(PREFERRED_HEADER.fullmatch(folded))
-            if REQUIRED_HEADER.fullmatch(folded) or preferred_header:
-                skip = False
-                required = source != "preferred" and not preferred_header
-                continue
-            generic = context.patterns.generic_resp.search(fold(raw))
-            # Đoạn văn dài (sẽ tách câu sau): lọc câu quảng cáo theo từng câu, không bỏ cả đoạn chỉ vì một câu
-            limit = context.settings.prep.jd.split_min_words
-            paragraph = source == "responsibilities" and limit is not None and n_words(raw) > limit
-            if not raw or skip or (raw in noise and not paragraph) or (generic and generic == folded.rstrip(".!")):
-                continue
+    for index, raw in _content_lines(record, source, context):
+        folded = fold(raw).strip(" :")
+        if SKIP_HEADER.fullmatch(folded):          # tiêu đề phần không phải yêu cầu -> bỏ cả phần phía sau
+            skip = True
+            continue
+        if SKIP_HEADER.fullmatch(folded.partition(":")[0].strip()):   # "Phúc lợi: lương tháng 13" -> bỏ dòng
+            continue
+        preferred_header = bool(PREFERRED_HEADER.fullmatch(folded))
+        if REQUIRED_HEADER.fullmatch(folded) or preferred_header:
+            skip = False
+            required = source != "preferred" and not preferred_header
+            continue
+        if folded in ("ky nang", "skills"):
+            continue
+        generic = context.patterns.generic_resp.search(fold(raw))
+        # Đoạn văn dài (sẽ tách câu sau): lọc câu quảng cáo theo từng câu, không bỏ cả đoạn chỉ vì một câu
+        limit = context.settings.prep.jd.split_min_words
+        paragraph = source == "responsibilities" and limit is not None and n_words(raw) > limit
+        if not raw or skip or (raw in noise and not paragraph) or (generic and generic == folded.rstrip(".!")):
+            continue
+        if source == "responsibilities":
             yield index, raw, required and not PREFERRED.search(folded)
+            continue
+        for clause in PREFERRED_CLAUSE.split(raw):
+            mandatory = required and not PREFERRED.search(fold(clause))
+            for part in duration_clauses(clause):
+                if part:
+                    yield index, part, mandatory
 
 
 def _split_into_tasks(raw: str, context: PrepContext) -> list[str]:
@@ -77,16 +142,33 @@ def _split_into_tasks(raw: str, context: PrepContext) -> list[str]:
 
     "Xây dựng REST API, viết unit test và tối ưu truy vấn" -> ["Xây dựng REST API", "viết unit test",
     "tối ưu truy vấn"]. Chỉ tách khi mỗi phần có ít nhất 3 từ và bắt đầu bằng động từ.
-    """
-    action = context.helpers.lex.action
 
+    "Thiết kế, quản lý và tối ưu cơ sở dữ liệu" giữ nguyên: ba động từ chung một đối tượng, tách ra thì phần đầu
+    "Thiết kế, quản lý" mất đối tượng và khớp với mọi câu CV.
+    """
     def starts_with_verb(text: str) -> bool:
-        head = ACTIVITY_LEAD.sub("", PREFERRED_PREFIX.sub("", fold(text)))
-        if re.match(r"^QA\b", text):
-            return False
-        if FOLLOW_UP.match(head):
+        return _starts_with_verb(text, context)
+
+    def verbs_only(text: str) -> bool:
+        """Chuỗi động từ dùng chung đối tượng ở vế trước."""
+        verbs = CLAUSE_SEPARATOR.split(text.rstrip(".!?"))
+        patterns = context.helpers.lex.action._mc.res.values()
+        return len(verbs) > 1 and all(
+            n_words(v) <= 2 and any(p and p.fullmatch(fold(v)) for p in patterns) for v in verbs)
+
+    def lacks_object(text: str) -> bool:
+        """Đoạn cuối trước dấu ngăn chỉ là động từ ("..., nâng cấp"): đối tượng nằm ở phần sau."""
+        segments = [s.strip() for s in text.split(",")]
+        joined = SHARED_VERB.search(fold(segments[-1]))          # "Tham gia thiết kế, | lập trình hệ thống..."
+        if joined and starts_with_verb(joined[1]):
             return True
-        return 0 in action._mc.first_positions(head).values()     # có động từ đứng ngay ở vị trí 0
+        return n_words(segments[-1]) <= 2 and (starts_with_verb(segments[-1]) or all(n_words(s) <= 2 for s in segments))
+
+    def is_noun_in_list(text: str) -> bool:
+        """Động từ đứng đầu thật ra là một danh từ trong danh sách: "tăng khả năng bảo trì, | nâng cấp và khả năng tái
+        sử dụng". Dấu hiệu: ngay sau nó là "và" rồi tới một cụm không phải động từ."""
+        head, joint, rest = re.match(r"(.*?)(?:\s+(và|hoặc|and|or)\s+(.*)|$)", text, re.S).groups()
+        return bool(joint) and n_words(head) <= 2 and not starts_with_verb(rest)
 
     if not starts_with_verb(raw):
         return [raw]
@@ -96,7 +178,8 @@ def _split_into_tasks(raw: str, context: PrepContext) -> list[str]:
     for separator in reversed(list(CLAUSE_SEPARATOR.finditer(raw))):
         left = raw[:separator.start()].strip()
         right = raw[separator.end():end].strip()
-        if n_words(left) >= 3 and n_words(right) >= 3 and starts_with_verb(right):
+        if n_words(left) >= 3 and n_words(right) >= 3 and starts_with_verb(right) \
+                and not is_noun_in_list(right) and not lacks_object(left) and not verbs_only(right):
             parts.append(right)
             end = separator.start()
     return [raw[:end].strip(), *reversed(parts)]
@@ -105,7 +188,7 @@ def _split_into_tasks(raw: str, context: PrepContext) -> list[str]:
 def build_jd_criteria(record: JdRecord, context: PrepContext) -> JdRecord:
     """Điền `criteria`, `skill_requirements`, `target_groups` và `query_text_v2` cho phiếu JD."""
     counts = Counter()              # số tiêu chí đã có theo loại (để đánh mã R01, R02...)
-    seen = set()                    # chống tiêu chí trùng
+    seen = {}                       # khoá chống trùng -> vị trí tiêu chí
     skill_seen = set()              # kỹ năng đã có trong một nhóm nào đó
     criteria = []
     postings = []
@@ -115,10 +198,15 @@ def build_jd_criteria(record: JdRecord, context: PrepContext) -> JdRecord:
         """Thêm một tiêu chí (bỏ qua nếu trùng hệt một tiêu chí cùng loại đã có, trừ trách nhiệm)."""
         if kind != "responsibility":
             key_fields = {k: v for k, v in fields.items() if k not in ("text", "source")}
-            key = (kind, repr(key_fields))
+            key = (kind, "" if kind == "experience_total" else repr(key_fields))
             if key in seen:
+                # Form thay ngưỡng XT yếu hơn hoặc yêu cầu ưu tiên trùng, giữ mã cũ.
+                if fields.get("source") == "min_years":
+                    old = criteria[seen[key]]
+                    old.required, old.text_raw, old.fields = True, raw, fields
+                    old.object_concepts = context.matcher.find_ids(normalize(raw))
                 return
-            seen.add(key)
+            seen[key] = len(criteria)
         counts[kind] += 1
         group_no = counts[kind] if kind == "skill_group" else None
         criterion_id = CRITERION_ID_PREFIX[kind]
@@ -192,7 +280,7 @@ def build_jd_criteria(record: JdRecord, context: PrepContext) -> JdRecord:
 
     # 3) + 4) trách nhiệm, yêu cầu, ưu tiên
     for source in ("responsibilities", "requirements", "preferred"):
-        for line_index, raw, required in lines[source]:
+        for number, (line_index, raw, required) in enumerate(lines[source]):
             label = ("responsibilities" if source == "responsibilities" else "required") if required else "preferred"
             query[label].append(raw)
             if source == "responsibilities":
@@ -208,15 +296,16 @@ def build_jd_criteria(record: JdRecord, context: PrepContext) -> JdRecord:
                 continue
             if NO_TENURE.search(fold(raw)):
                 continue     # "Không yêu cầu kinh nghiệm": không sinh tiêu chí nào
-            if structured := structured_criteria(record, raw, context):
+            if structured := structured_criteria(record, raw, context, f"{source}:{number}"):
                 for kind, fields in structured:
-                    if kind == "experience_total" and counts[kind]:     # chỉ giữ một tiêu chí tổng số năm
-                        continue
                     add(kind, raw, required, fields)
                 continue
             folded = fold(PREFERRED_PREFIX.sub("", raw))
             tail = ACTIVITY_LEAD.sub("", folded)
-            if ACTIVITY.search(folded) and (lexicons.action.classify(tail) != "none" or GERUND.match(tail)):
+            # Câu công việc nhắc ngoại ngữ có thể chứa cả tên kỹ năng (API, ...).
+            if context.language_tests and context.language_tests.lang_of(raw) and _starts_with_verb(raw, context):
+                responsibility(raw, required, source, line_index)
+            elif ACTIVITY.search(folded) and (lexicons.action.classify(tail) != "none" or GERUND.match(tail)):
                 responsibility(raw, required, source, line_index)
             elif has_skills:
                 # Dòng mà cách đoán từ văn bản coi là dòng kỹ năng -> thành trách nhiệm, nhưng đánh số SAU các tiêu chí
@@ -232,24 +321,31 @@ def build_jd_criteria(record: JdRecord, context: PrepContext) -> JdRecord:
     for raw, required, fields in deferred:
         add("responsibility", raw, required, fields)
 
-    # Số năm tối thiểu gửi riêng (ô "Kinh nghiệm tối thiểu" của form). Dòng yêu cầu bắt buộc đã nói số năm thì thôi, để
-    # không tính hai lần.
+    # Chỉ thêm ngưỡng của form nếu cao hơn mọi ngưỡng bắt buộc trong tin.
     min_years = record.raw_json.get("min_years")
-    if min_years and not any(c.required and c.fields.get("min_months") for c in criteria):
+    form_months = round(float(min_years or 0) * 12)
+    if form_months > max((c.fields.get("min_months") or 0 for c in criteria if c.required), default=0):
         groups = [g["group"] for g in record.target_groups]
         text = f"Kinh nghiệm tối thiểu {float(min_years):g} năm"
-        fields = {"min_months": round(float(min_years) * 12), "max_months": None, "source": "min_years"}
+        fields = {"min_months": form_months, "max_months": None, "source": "min_years"}
         if groups:
             add("experience_relevant", f"{text} đúng nghề", True, dict(role_groups=groups, **fields))
         else:
             add("experience_total", text, True, fields)
 
     # 5) ngoại ngữ gửi riêng
-    for raw in as_list(record.raw_json.get("language_required")):
-        if context.language_tests and isinstance(raw, str):
-            for fields in language_requirements([raw], context.language_tests):
-                add("language", to_raw(raw, keep_newlines=False), True,
-                    {k: fields[k] for k in ("lang", "cefr", "text")})
+    for number, raw in enumerate(as_list(record.raw_json.get("language_required"))):
+        if isinstance(raw, str):
+            for fields in language_fields(raw, context, f"language_required:{number}"):
+                add("language", to_raw(raw, keep_newlines=False), True, fields)
+    # Ngưỡng điểm có thể nằm ở dòng khác hoặc trong form. Đánh lại mã sau khi bỏ dòng trùng.
+    scored = {c.fields["lang"] for c in criteria if c.type == "language" and c.fields["cefr"] is not None}
+    if scored:
+        criteria = [c for c in criteria if c.type != "language" or c.fields["cefr"] is not None
+                    or c.fields["lang"] not in scored]
+        for i, c in enumerate((c for c in criteria if c.type == "language"), 1):
+            c.criterion_id = f"L{i:02d}"
+
     # `description` (đoạn "Mô tả công việc" tự do của HireLens): chỉ thêm vào văn bản truy vấn, KHÔNG sinh tiêu chí.
     # Đoạn văn tự do lẫn câu giới thiệu / đội ngũ / phúc lợi, không tách chắc chắn thành yêu cầu được; yêu cầu lấy từ
     # các ô có cấu trúc.

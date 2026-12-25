@@ -180,8 +180,10 @@ def extract_cv_profile(record: CvRecord, context: CvContext) -> CvRecord:
             gpa = parse_gpa(raw.get("gpa")) or gpa_from_text(" ".join(
                 str(v) for k, v in raw.items() if k not in ("school", "major", "gpa") and isinstance(v, str)))
         edu_rows.append(EducationRow(
-            # CV không ghi bậc học -> suy từ tên trường ("Học viện ...", "... University")
-            idx=idx, level=degree_level(item.get("level")) or item.get("level") or school_level(raw.get("school")),
+            # CV không ghi bậc học -> bậc ghi lẫn trong ô ngành ("B.E.", "Bachelor of Science"), rồi tên trường
+            # ("Học viện ...", "... University")
+            idx=idx, level=(degree_level(item.get("level")) or item.get("level") or degree_level(major)
+                            or school_level(raw.get("school"))),
             major_raw=major,
             major_group=education_major_group(major, context.lookup) if major else None,
             status=status, end_year=int(end[:4]) if end else None,

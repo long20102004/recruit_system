@@ -161,7 +161,6 @@ ambiguous,distribution,,từ thường
 ambiguous,regression,,trùng regression testing và hồi quy
 ambiguous,inference,,từ thường
 ambiguous,mapping,,từ thường
-ambiguous,office,,từ thường
 type,action funnel,concept,không phải công cụ
 type,ai code editors,concept,nhóm công cụ chung
 type,ai/ml services,concept,nhóm dịch vụ chung
@@ -304,3 +303,25 @@ display,weaviate,Weaviate,tên hiển thị đúng cách viết (giải thích c
 display,web based attacks and owasp10,Web-based attacks and OWASP Top 10,tên hiển thị đúng cách viết (giải thích của module match in nguyên tên)
 display,winhex,WinHex,tên hiển thị đúng cách viết (giải thích của module match in nguyên tên)
 display,wireshark,Wireshark,tên hiển thị đúng cách viết (giải thích của module match in nguyên tên)
+same_as,c/c++,c++,CV và tin ghi C/C++ là nói C++ (kèm C)
+ambiguous,acid,,tên viết tắt trùng từ khác
+ambiguous,apt,,tên viết tắt trùng từ khác
+ambiguous,ccd,,tên viết tắt trùng từ khác
+ambiguous,cis,,tên viết tắt trùng từ khác
+ambiguous,csf,,tên viết tắt trùng từ khác
+ambiguous,hips,,tên viết tắt trùng từ khác
+ambiguous,http,,tên viết tắt trùng từ khác
+ambiguous,ids,,tên viết tắt trùng từ khác
+ambiguous,lan,,tên viết tắt trùng từ khác
+ambiguous,logs,,tên viết tắt trùng từ khác
+ambiguous,mesh,,tên viết tắt trùng từ khác
+ambiguous,pan,,tên viết tắt trùng từ khác
+ambiguous,rup,,tên viết tắt trùng từ khác
+ambiguous,safe,,tên viết tắt trùng từ khác
+ambiguous,san,,tên viết tắt trùng từ khác
+ambiguous,sat,,tên viết tắt trùng từ khác
+ambiguous,soar,,tên viết tắt trùng từ khác
+ambiguous,wps,,tên viết tắt trùng từ khác
+ambiguous,mvi,,tên viết tắt trùng từ khác
+ambiguous,ecpa,,tên viết tắt trùng từ khác
+ambiguous,https,,đầu mọi đường dẫn web

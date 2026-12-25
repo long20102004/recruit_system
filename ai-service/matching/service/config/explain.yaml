@@ -5,6 +5,9 @@ lazy: true                # chi tao khi HR mo chi tiet
 template_version: explain-2.2
 max_questions: 3          # mau; LLM: 2-4
 max_examples: 3           # so trach nhiem co bang chung dua lam vi du
+# Phần việc của tin: chỉ hiện câu CV gần nhất, không kết luận đáp ứng hay chưa. Dưới mức này câu gần nhất thường không
+# liên quan (BERTScore Recall), nên ghi là chưa tìm thấy.
+nearest_min_recall: 0.71
 template_file: templates/explain-tpl.j2
 forbidden_file: patterns/explain_forbidden.txt
 band_labels:

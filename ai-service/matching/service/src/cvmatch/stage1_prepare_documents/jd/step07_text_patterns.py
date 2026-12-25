@@ -20,6 +20,7 @@ from cvmatch.shared.text_tools.pattern_lists import PatternList, read_pattern_fi
 PREFERRED_WORDS = (r"uu tien|la (?:mot |1 )?loi the|nice[ -]to[ -]have|preferred|preferably|"
                    r"a plus|(?:a |an )(?:distinct |strong )?advantage|bonus")
 PREFERRED = re.compile(rf"\b(?:{PREFERRED_WORDS})\b")
+PREFERRED_CLAUSE = re.compile(r"[,;.]\s*(?=(?:ưu tiên|uu tien|preferably)\b|preferred\s*:)", re.I)
 # Tiền tố "Ưu tiên:" ở đầu dòng (bỏ đi trước khi đọc nội dung)
 PREFERRED_PREFIX = re.compile(rf"^(?:{PREFERRED_WORDS}|ưu tiên|là (?:một )?lợi thế)\s*:\s*", re.I)
 # Dòng tiêu đề nhóm ưu tiên: "Preferred qualifications", "Ưu tiên"
@@ -42,6 +43,8 @@ SKIP_HEADER = re.compile(
 # Chỗ có thể tách một câu dài thành nhiều trách nhiệm: dấu phẩy / chấm phẩy, "và", "and"
 CLAUSE_SEPARATOR = re.compile(r"[,;]\s*(?:(?:và|and)\s+)?|\s+(?:và|and)\s+", re.I)
 FOLLOW_UP = re.compile(r"^follow up\b", re.I)
+# "tham gia thiết kế", "be involved in designing" ở cuối đoạn: động từ còn thiếu đối tượng, đối tượng nằm ở phần sau
+SHARED_VERB = re.compile(r"\b(?:tham gia(?: vao)?|(?:involved|participate|assist) in)\s+(\S+(?:\s+\S+)?)$")
 
 # ---------------------------------------------------------------- nhóm kỹ năng
 
@@ -85,19 +88,24 @@ GERUND = re.compile(r"^(?:build|develop|design|operat|test|analy[sz]|implement|m
 # ---------------------------------------------------------------- học vấn, chứng chỉ, lĩnh vực
 
 EDUCATION = re.compile(r"\b(?:tot nghiep|bang cap|degrees?|graduat(?:ed|es|ion))\b")
-RELATED_MAJOR = re.compile(r"\b(?:nganh lien quan|chuyen nganh lien quan|related (?:field|degree|major|discipline))\b")
+RELATED_MAJOR = re.compile(r"\b(?:nganh (?:\w+ )?lien quan|related (?:\w+ )?(?:field|degree|major|discipline|area)s?)\b")
 # "hoặc kinh nghiệm tương đương": bằng cấp có thể thay bằng số năm kinh nghiệm
-EQUIVALENT = re.compile(r"\b(?:hoac (?:kinh nghiem )?tuong duong|equivalent)\b")
+EQUIVALENT = re.compile(r"\b(?:kinh nghiem (?:\w+ ){0,3}tuong duong|equivalent (?:\w+ ){0,2}experience|"
+                        r"experience equivalent)\b")
+# "tương đương" không nói rõ cái gì: sau tên ngành là ngành gần ("CNTT hoặc tương đương"), không nêu ngành thì hiểu như trên
+SIMILAR = re.compile(r"\b(?:tuong duong|equivalent)\b")
 CERTIFICATE = re.compile(rf"\b(?:{CERT_WORD})\b")
 # "kinh nghiệm trong lĩnh vực ...", "experience in ..."
 DOMAIN_DIRECT = re.compile(r"\b(?:kinh nghiem|experience)\s+(?:(?:trong|ve|in|with|the|lam viec)\s+)*")
+# Sự quan tâm gắn trực tiếp với miền, kể cả khi vế trước nói về kinh nghiệm khác.
+DOMAIN_INTEREST = re.compile(r"\b(?:quan tam(?: den)?|yeu thich|interested in)\b[^,;.]*?\b(?:linh vuc|domain|industry)\b[^,;.]*")
 
 # ---------------------------------------------------------------- số năm kinh nghiệm
 
 # "kinh nghiệm ở vị trí Backend", "experience in a Backend role" -> nhóm (1) hoặc (2) là tên vai trò
 ROLE_TENURE = re.compile(
-    r"kinh nghi[ệe]m\s+(?:[ởo]\s+)?(?:vai tr[òo]|v[ịi] tr[íi])\s+(.+)"
-    r"|(?:of\s+)?experience\s+in\s+(?:(?:an?|the)\s+)?(.+?)\s+(?:role|position)"
+    r"(?:kinh nghi[ệe]m\s+)?(?:[ởo]\s+)?(?:vai tr[òo]|v[ịi] tr[íi])\s+(.+)"
+    r"|(?:of\s+)?experience\s+in\s+(?:(?:an?|the)\s+)?(.+?)\s+(?:role|position)", re.I
 )
 # Phần dẫn sau số năm, bỏ đi để lấy tên kỹ năng / lĩnh vực: "3 năm | kinh nghiệm làm việc với | Java"
 TENURE_INTRO = re.compile(
@@ -115,7 +123,7 @@ NO_TENURE = re.compile(
     r"\b(?:khong (?:yeu cau|can|bat buoc|doi hoi)(?: co)? kinh nghiem|chua can (?:co )?kinh nghiem|"
     r"no (?:prior |previous |work )?experience(?: is)? (?:required|needed|necessary)|experience (?:is )?not required)\b")
 # Chỉ nêu mức trên ("dưới 1 năm", "up to 2 years"): không phải mức tối thiểu
-UPPER_BOUND = re.compile(r"\b(?:duoi|khong qua|toi da|under|less than|fewer than|up to|at most)\s+\d")
+UPPER_BOUND = re.compile(r"\b(?:duoi|khong qua|toi da|under|less than|fewer than|up to|at most)\s+$")
 TAIL_SUFFIX = re.compile(r"\s*\b(?:tro len|tro di|hoac hon|or more|or above|and above)\s*$")
 OR_WORD = re.compile(r"\b(?:or|hoac|hay)\b|/")
 # "làm việc với Database", "working with Shader": dùng công cụ / khái niệm -> vẫn là số năm theo kỹ năng

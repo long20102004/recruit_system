@@ -87,7 +87,7 @@ def test_a01_a02_record_header(record):
     assert len(record.content_hash) == 64
     assert record.candidate_key.startswith("hmac:") and "a.nguyen" not in record.candidate_key
     assert (record.version, record.is_latest) == (1, True)
-    assert record.ontology_version == "kb-mini-test" and record.pipeline_version == "prep-2.3"
+    assert record.ontology_version == "kb-mini-test" and record.pipeline_version == "prep-2.4"
 
 
 # ------------------------------------------------------------------ an danh
@@ -184,13 +184,15 @@ def test_a06_intern_separate_and_inferred_level(context):
     assert r.experiences[1].kind == "intern"
 
 
-def test_a06_role_by_keywords(context):
+def test_a06_role_not_guessed_from_keywords(context):
+    """Chức danh chung chung: không đoán nhóm từ từ khóa trong mô tả nữa (hay sai trên CV thật); chỉ dựa kỹ năng, thiếu thì
+    để trống."""
     d = cv_with(experiences=[{
         "title": "Kỹ sư phần mềm", "start": "2023-01", "end": "2024-01",
         "description": ["Viết test case và kiểm thử tự động bằng Selenium", "Báo cáo bug cho đội phát triển"],
     }])
     e = build_cv_record(d, context).experiences[0]
-    assert (e.role_group, e.role_group_src) == ("QA", "keyword")
+    assert (e.role_group, e.role_group_src) == (None, None)
 
 
 def test_a06_education_studying(context):

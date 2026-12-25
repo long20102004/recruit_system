@@ -128,7 +128,8 @@ def test_domain(assess, domain, status):
 @pytest.mark.parametrize(("edu", "status"), [
     (Education("master", "it"), "met"),
     (Education("bachelor", "other"), "partial"),
-    (Education("bachelor", None), "unknown"),
+    (Education("bachelor", None), "partial"),          # đủ bậc, chưa rõ ngành
+    (Education(None, None, major_raw="Tin"), "unknown"),
     (Education("college", "it"), "not_met"),
     (None, "unknown"),
 ])

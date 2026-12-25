@@ -1,7 +1,7 @@
 """Bước 3.6: điểm thô -> điểm 0-100, nhóm high / mid / low, cổng yêu cầu bắt buộc, và thứ tự cuối cùng.
 
-1. Hiệu chỉnh isotonic: bảng mốc (điểm thô -> xác suất "phù hợp"), học từ dữ liệu có nhãn, đơn điệu tăng. Điểm hiển
-   thị = round(100 x xác suất). Vd điểm thô 1,3 nằm giữa hai mốc (1,0 -> 0,60) và (2,0 -> 0,80) -> 0,66 -> 66 điểm.
+1. Hiệu chỉnh: bảng mốc (điểm thô -> xác suất "phù hợp"), học từ dữ liệu có nhãn, đơn điệu tăng. Điểm hiển thị
+   = round(100 x xác suất). Vd điểm thô 1,3 nằm giữa hai mốc (1,0 -> 0,60) và (2,0 -> 0,80) -> 0,66 -> 66 điểm.
 2. Nhóm: >= 70 high, >= 40 mid, còn lại low.
 3. Cổng yêu cầu bắt buộc (criteria.gate_detail): CV bị chặn giữ nguyên điểm, nhưng nhóm tối đa là mid và xếp sau CV
    qua cổng trong cùng nhóm.

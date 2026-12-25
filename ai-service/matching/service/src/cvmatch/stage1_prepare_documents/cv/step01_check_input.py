@@ -60,7 +60,7 @@ def check_cv_input(raw_input: Any, context: CvContext) -> CvRecord:
     """
     adapted = (adapt_cv(copy.deepcopy(raw_input), null_end_current=context.settings.prep.experience.null_end_current)
                if isinstance(raw_input, dict) else raw_input)
-    validate_cv(adapted)  # chỉ kiểm kiểu; dữ liệu vẫn để dạng dict để giữ cả trường lạ
+    validated = validate_cv(adapted)
 
     flags: list[str] = []
     year_only: list[str] = []
@@ -68,6 +68,13 @@ def check_cv_input(raw_input: Any, context: CvContext) -> CvRecord:
     for key in ("skills", "experiences", "projects", "education", "certificates", "languages"):
         if cv.get(key) is None:
             cv[key] = []
+    # Chỉ lấy lại giá trị đã ép kiểu, giữ nguyên trường thiếu và null.
+    for section in ("experiences", "projects"):
+        for item, parsed in zip(cv[section], getattr(validated, section)):
+            if "is_current" in item:
+                item["is_current"] = parsed.is_current
+            if section == "projects" and "team_size" in item:
+                item["team_size"] = parsed.team_size
     fix_dates(cv, flags, year_only)
 
     if not cv["experiences"] and not cv["projects"] and not cv["skills"]:

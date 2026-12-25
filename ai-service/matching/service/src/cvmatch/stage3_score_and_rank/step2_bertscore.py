@@ -65,6 +65,7 @@ class CvScores:
     title_f1: float | None = None                          # title_match: max trên `title_last_n` công việc gần nhất
     best: dict[str, dict] = field(default_factory=dict)   # mã tiêu chí -> câu bằng chứng {span_id, R, P, F1, R2, align}
     job_title_f1: dict[int, float] = field(default_factory=dict)   # vị trí công việc -> F1 chức danh với JD
+    crit_ids: list[str] = field(default_factory=list)      # mã tiêu chí theo thứ tự hàng của R, P
 
 
 def _merge(parts: list[tuple[int, TokenEmb]], key: str) -> TokenBlock:
@@ -319,7 +320,7 @@ def score_top_k(jd: dict[str, TokenBlock], crit_ids: list[str], cvs: dict[str, d
             R, P = _block_scores(S, xl, xs, yl, ys)
         else:
             R = P = np.zeros((len(crit), n), np.float32)
-        sc = CvScores(span_ids=keys, R=R, P=P)
+        sc = CvScores(span_ids=keys, R=R, P=P, crit_ids=list(crit_ids))
         for i, cid in enumerate(crit_ids):
             if n == 0 or xl[i] == 0:
                 continue

@@ -18,7 +18,7 @@ Trọng số cho phép tính "một phần": vd việc làm đúng nghề trọn
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Generic, TypeVar
 
 from cvmatch.shared.months import index_to_ym, month_span, ym_to_index
@@ -46,6 +46,12 @@ class TimelineResult(Generic[T]):
     last_full_ym: str | None            # tháng gần nhất có trọng số 1,0 (None = chưa từng)
     undated: list[T]                    # kinh nghiệm có trọng số > 0 nhưng thiếu ngày
     dated_months: int                   # số tháng có trọng số > 0 (không nhân trọng số)
+    month_weights: list[float] = field(default_factory=list)   # trọng số từng tháng, cao trước
+
+    def best_months(self, count: int) -> float:
+        """Tổng trọng số của `count` tháng cao nhất: 150 tháng ở việc chỉ gần nghề 0,3 không thành 45 tháng đúng nghề
+        (count = 60 -> 18)."""
+        return round(sum(self.month_weights[:count]), 4)
 
 
 def weighted_months(items: Sequence[T], period: Callable[[T], Period], weight: Callable[[T], float], *,
@@ -76,7 +82,8 @@ def weighted_months(items: Sequence[T], period: Callable[[T], Period], weight: C
     full_months = [month for month, value in best_weight_by_month.items() if value >= 1.0]
     return TimelineResult(months=round(sum(best_weight_by_month.values()), 4),
                           last_full_ym=index_to_ym(max(full_months)) if full_months else None,
-                          undated=undated, dated_months=len(best_weight_by_month))
+                          undated=undated, dated_months=len(best_weight_by_month),
+                          month_weights=sorted(best_weight_by_month.values(), reverse=True))
 
 
 def months_since(year_month: str | None, reference_month: str, *, never: int) -> int:

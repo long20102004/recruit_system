@@ -135,6 +135,15 @@ class TagLexicon:
         return frozenset((a, b)) in self.adjacent
 
 
+def with_slash_parts(text: str) -> str:
+    """Thêm bản đã tách dấu "/" vào cuối văn bản: tìm kiếm toàn văn coi "Bloc/Provider" là MỘT từ, hỏi "provider" không ra.
+
+    Giữ cả bản gốc để "CI/CD" vẫn tìm được.
+    """
+    parts = [" ".join(token.split("/")) for token in text.split() if re.search(r"\w/\w", token) and "//" not in token]
+    return " . ".join([text, *parts])
+
+
 class TechSymbols:
     """Đổi tên công nghệ có ký hiệu thành một từ ("C++" -> "cplusplus") trước khi đưa vào tìm kiếm toàn văn."""
 

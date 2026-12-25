@@ -32,7 +32,7 @@ from cvmatch.shared.text_tools.normalize import normalize, strip_diacritics
 _PAREN = re.compile(r"\([^)]*\)|\[[^\]]*\]")
 _JOINERS = re.compile(r"(?<=\w)[_‐‑–—-](?=\w)")
 # "Developer | Leader", "Java BE, Angular FE": nhiều vai trong một chức danh -> tách thành từng phần
-_PARTS = re.compile(r"\s*(?:[|,;/&+]|\band\b|\bvà\b|\s-\s)\s*")
+_PARTS = re.compile(r"\s*(?:[|,;/&+]|\b(?:and|và|kiêm|cum)\b|\s-\s)\s*")
 _EDGE = " \t-–—|/,;:.()[]"
 _ABBREVIATION_LEN = 4      # "SA", "BSE": chức danh chỉ có vài chữ cái viết tắt, model không hiểu được
 
@@ -101,21 +101,27 @@ class RoleClassifier:
         _, base = self.lookup.split_title(text)
         return any(strip_diacritics(t) in self.generic_titles for t in (text, clean_title(base)) if t) or not base
 
-    def _table(self, text: str) -> str | None:
+    def _exact(self, text: str) -> str | None:
         if not text:
             return None
         if text in self.manual_titles:
             return self.manual_titles[text]
-        for alias in sorted(self.manual_titles, key=len, reverse=True):
-            if " " in alias and re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", text):
-                return self.manual_titles[alias]
         if text in self.extra_titles:
             return self.extra_titles[text]
         folded = strip_diacritics(text)
         for alias, group in self.extra_titles.items():
             if strip_diacritics(alias) == folded:
                 return group
+        return self.lookup.title_map.get(text)
+
+    def _partial(self, text: str) -> str | None:
+        for alias in sorted(self.manual_titles, key=len, reverse=True):
+            if " " in alias and re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", text):
+                return self.manual_titles[alias]
         return self.lookup.role_group_of(text)
+
+    def _table(self, text: str) -> str | None:
+        return self._exact(text) or self._partial(text)
 
     def by_title(self, title: str | None) -> RoleDecision:
         """Bước 1. Chức danh chung chung -> RoleDecision(None, generic=True) để nơi gọi sang bước 3."""
@@ -125,7 +131,7 @@ class RoleClassifier:
         _, base = self.lookup.split_title(text)
         base = clean_title(base)
         for candidate in (text, base):
-            if group := self._table(candidate):
+            if group := self._exact(candidate):
                 return RoleDecision(group, 1.0, "rule")
         # nhiều vai trong một chức danh ("Java BE, Angular FE", "Developer | Leader"): mỗi phần tra riêng
         parts = [clean_title(p) for p in _PARTS.split(base) if p.strip(_EDGE)]
@@ -137,6 +143,14 @@ class RoleClassifier:
                 return RoleDecision(group, 1.0 if len(set(groups)) == 1 else 0.8, "rule")
             if all(self.is_generic(p) for p in parts):
                 return RoleDecision(None, None, None, generic=True)
+        for candidate in (text, base):
+            if group := self._partial(candidate):
+                return RoleDecision(group, 1.0, "rule")
+        # tên nghề nằm trong ngoặc: "chuyên gia tư vấn phân tích kinh doanh (business analyst)"
+        for inside in _PAREN.findall(normalize(title or "")):
+            inside = clean_title(inside.strip("()[]"))
+            if inside and not self.is_generic(inside) and (group := self._table(inside)):
+                return RoleDecision(group, 1.0, "rule")
         return RoleDecision(None, None, None)
 
     def groups_in_title(self, title: str | None) -> list[str]:
@@ -235,7 +249,7 @@ def make_consistent(items: list[tuple[str | None, object]]) -> None:
         key = strip_diacritics(clean_title(title))
         if key:
             by_title.setdefault(key, []).append(experience)
-    rank = {"rule": 3, "embed": 2, "skills": 1}
+    rank = {"rule": 4, "embed": 3, "skills": 2, "text": 1}
     for experiences in by_title.values():
         decided = [e for e in experiences if e.role_group]
         if len(experiences) < 2 or not decided:

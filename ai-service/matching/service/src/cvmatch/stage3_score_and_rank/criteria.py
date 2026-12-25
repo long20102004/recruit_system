@@ -106,7 +106,7 @@ def gate_detail(criteria: list[Criterion], statuses: dict[str, CriterionStatus],
         elif status.status == "not_met":
             value = status.value or {}
             shortfall = (value.get("threshold") or 0) - (value.get("months") or 0)
-            minor = (not criterion.critical and gate is not None and "threshold" in value
+            minor = (not criterion.critical and gate is not None and {"threshold", "months"} <= value.keys()
                      and shortfall <= gate.duration_tolerance_months and criterion.type != "education")
             minor = minor or (not criterion.critical and gate is not None and criterion.type == "education"
                               and criterion.fields.get("equivalent_months") is not None)

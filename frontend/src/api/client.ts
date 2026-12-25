@@ -1156,7 +1156,7 @@ export interface ExplainEvidence {
   /** Khoảng ký tự [đầu, cuối) trong `quote` khớp với yêu cầu. */
   highlight?: [number, number][];
   uncovered_jd_terms?: string[];
-  job?: { idx: number; title: string | null; relevance: number | null };
+  job?: { idx: number; title: string | null; kind?: string; relevance: number | null };
 }
 
 export interface ExplainCriterion {

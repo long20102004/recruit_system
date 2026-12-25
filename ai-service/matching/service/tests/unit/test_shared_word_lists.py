@@ -18,7 +18,7 @@ def lex(settings):
 
 def test_v2_config_loaded(settings):
     r, rr = settings.retrieve, settings.rerank
-    assert r.version == "retrieve-2.1" and rr.version == "rr-4.0"
+    assert r.version == "retrieve-2.1" and rr.version == "rr-4.1"
     assert (r.modes.sourcing.K, r.modes.sourcing.L) == (200, 200)
     assert r.modes.applicant.bypass_max == 300
     assert r.fusion.k == 60 and r.fusion.weights == (1.0, 1.0, 1.0)

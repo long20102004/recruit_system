@@ -36,7 +36,7 @@ def client(fresh_db_url):
 def test_ingest_match_explain(client):
     c, svc, url = client
     h = c.get("/health").json()
-    assert h["model_rev"] == "6.0" and h["token_store"]["status"] == "ok"
+    assert h["model_rev"] == "6.5" and h["token_store"]["status"] == "ok"
     assert h["status"] == "ok" and h["versions"]["embed_model"].startswith("fake-") and h["n_cv"] == 0
     cvs = _load(E2E / "cv")
     ids = []
@@ -92,9 +92,9 @@ def test_ingest_match_explain(client):
     v = h["versions"]
     assert (mr["ontology_version"], mr["pipeline_version"], mr["embed_model"]) == (
         v["ontology_version"], v["pipeline_version"], v["embed_model"])
-    assert mr["config_json"]["rerank"]["version"] == "rr-4.0" and mr["config_hash"]
+    assert mr["config_json"]["rerank"]["version"] == "rr-4.1" and mr["config_hash"]
     assert rr["config_json"]["mode"] == "sourcing" and rr["bertscore_config"] == v["bertscore_config"]
-    assert rr["config_json"]["bertscore"]["layer"] == 24 and rr["rerank_config_version"] == "rr-4.0"
+    assert rr["config_json"]["bertscore"]["layer"] == 24 and rr["rerank_config_version"] == "rr-4.1"
 
     # loc dia diem: chuoi nguoi dung nhap ("Hồ Chí Minh") phai doi ve cung ma voi cv_meta.location
     lf = c.post("/match/jd/E2E-JAVA", json={"hard_filters": {"location": "Hồ Chí Minh", "allow_remote": False}}).json()
