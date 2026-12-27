@@ -1,0 +1,3 @@
+FROM recruit_system-interview-ai:latest
+USER root
+RUN pip install -q --no-cache-dir langdetect==1.0.9

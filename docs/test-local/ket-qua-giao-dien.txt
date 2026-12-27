@@ -1,0 +1,83 @@
+## PHẦN 1 · TÀI KHOẢN
+PASS 1. Nhập sai mật khẩu bị từ chối
+PASS 2. Đăng ký: hai mật khẩu không khớp bị chặn
+PASS 3. Đăng ký tài khoản, nhận email xác thực
+PASS 4. Mở link trong email, chọn vai trò ứng viên, vào trang chủ
+PASS 5. Dùng lại link xác thực bị từ chối
+PASS 6. Đăng ký trùng email bị từ chối
+PASS 7. Quên mật khẩu: đặt lại qua email
+PASS 8. Đăng nhập bằng mật khẩu mới
+PASS 9. Ứng viên không vào được trang quản trị
+PASS 10. Đăng xuất rồi mở trang riêng thì phải đăng nhập lại
+## PHẦN 2 · CV VÀ AI TRÍCH XUẤT
+PASS 11. Tải file .txt bị từ chối
+PASS 12. PDF trắng không có chữ: báo lỗi dễ hiểu
+PASS 13. AI tắt: báo lỗi rõ, có nút Thử lại và Tự nhập CV
+PASS 14. Bấm Thử lại: AI đọc CV thật (khoảng 45 giây)
+PASS 15. AI tách đúng công ty và chức danh
+PASS 16. Sửa số điện thoại và lưu CV
+## PHẦN 3 · NHÀ TUYỂN DỤNG ĐĂNG TIN
+PASS 17. Lương tối thiểu lớn hơn tối đa bị chặn
+PASS 18. Hạn nộp đã qua bị chặn
+PASS 19. Sửa đúng thì đăng được tin
+PASS 20. Mở sửa lại: thành phố vẫn là Đà Nẵng
+PASS 21. Gõ tiêu đề 300 ký tự: ô nhập chỉ nhận 255
+PASS 22. Lưu tin nháp
+PASS 23. Khách mở link tin nháp: không xem được
+## PHẦN 4 · ỨNG VIÊN TÌM VIỆC, NỘP ĐƠN
+PASS 24. Tìm việc theo từ khoá
+PASS 25. Tin vừa đăng hiện đúng giờ, không phải "7 giờ trước"
+PASS 26. Lưu tin rồi thấy trong mục Đã lưu
+PASS 27. AI ghép việc: CV Java hợp với tin Java
+PASS 28. Xem giải thích "Vì sao?" phù hợp
+PASS 29. Nộp đơn
+PASS 30. Nộp lần hai bị từ chối
+PASS 31. Nộp tin khác rồi rút đơn
+## PHẦN 5 · XÉT ĐƠN VÀ PHỎNG VẤN AI
+PASS 32. Nhà tuyển dụng có thông báo khi có đơn mới
+PASS 33. Nhà tuyển dụng thấy đơn và mời phỏng vấn
+PASS 34. Ứng viên nhận thông báo mời phỏng vấn
+PASS 35. Phỏng vấn theo lời mời: báo rõ nhà tuyển dụng sẽ xem được, đúng 3 câu
+PASS 36. Nộp câu trả lời trống: phải nhắc nhập
+PASS 37. AI chấm câu 1/3, điểm bằng tổng các tiêu chí
+PASS 38. AI chấm câu 2/3, điểm bằng tổng các tiêu chí
+PASS 39. AI chấm câu 3/3, điểm bằng tổng các tiêu chí
+PASS 40. Nhà tuyển dụng xem điểm và nhận xét từng câu ở chi tiết đơn
+PASS 41. Trang Kết quả phỏng vấn có ứng viên này, mở xem được phiên
+PASS 42. Tự luyện: ghi rõ không chia sẻ với nhà tuyển dụng
+PASS 43. Menu nhà tuyển dụng: bỏ Tìm CV và Ngân hàng câu hỏi, còn Kết quả phỏng vấn
+PASS 44. Nhận ứng viên trúng tuyển
+PASS 45. Ứng viên thấy đơn đã trúng tuyển
+## PHẦN 6 · CÔNG TY MỚI
+PASS 46. Đăng ký nhà tuyển dụng và xác thực email
+PASS 47. Công ty chưa duyệt không đăng được tin
+PASS 48. Nộp hồ sơ công ty kèm giấy phép
+PASS 49. Trang Tổng quan admin tải được, có công ty chờ duyệt
+PASS 50. Admin duyệt công ty
+PASS 51. Được duyệt rồi đăng được tin
+PASS 52. Công ty này không xem được đơn của công ty khác
+PASS 53. Mời thành viên qua email
+PASS 54. Người được mời tạo tài khoản và chấp nhận
+## PHẦN 7 · NHẬP CV HÀNG LOẠT
+PASS 55. Tạo đợt, tải CV, AI trích xuất xong (khoảng 30 giây)
+PASS 56. Ghép cả đợt với các tin đang đăng
+## PHẦN 8 · QUẢN TRỊ
+PASS 57. Ngân hàng câu hỏi: tải file mẫu Excel
+PASS 58. File có lỗi: báo đúng sheet, dòng, cột và khoá nút nhập
+PASS 59. File đúng: nhập và duyệt luôn
+PASS 60. Câu vừa nhập có trong ngân hàng
+PASS 61. Nhập lại file cũ: báo câu đã có
+PASS 62. Khoá tài khoản ứng viên đang mở ở cửa sổ khác
+PASS 63. Cửa sổ ứng viên tự đăng xuất và báo bị khoá
+PASS 64. Mở khoá tài khoản
+PASS 65. Khoá tin tuyển dụng, có lý do
+PASS 66. Khách không mở được tin bị khoá, không lộ ghi chú
+PASS 67. Nhà tuyển dụng nhận thông báo tin bị khoá
+PASS 68. Mở khoá tin
+PASS 69. Đóng tin tuyển dụng
+PASS 70. Tin đã đóng: nút ứng tuyển bị khoá
+## PHẦN 9 · MỞ LẦN LƯỢT TẤT CẢ MÀN HÌNH
+PASS 71. 11 màn của candidate không lỗi
+PASS 72. 10 màn của recruiter không lỗi
+PASS 73. 10 màn của admin không lỗi
+73/73

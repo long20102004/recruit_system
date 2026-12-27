@@ -1,0 +1,5 @@
+FROM recruit_system-cvmatch-ai:latest
+USER root
+RUN apt-get update -qq && apt-get install -y -qq libgomp1 >/dev/null && pip install -q --no-cache-dir lightgbm zstandard scipy "psycopg-pool==3.3.4"
+# Matching đổi điểm vào cvmatch.cli -> cvmatch.command_line; mã nguồn được mount vào /app/src.
+RUN sed -i 's/cvmatch\.cli/cvmatch.command_line/' "$(command -v cvmatch)"

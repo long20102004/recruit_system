@@ -1,0 +1,77 @@
+services:
+  minio:
+    image: python:3.12-alpine
+    command: python /s3.py
+    volumes: ["@WORK@/s3.py:/s3.py:ro"]
+  identity-service:
+    build: !reset null
+    environment: {TZ: Asia/Ho_Chi_Minh}
+    image: eclipse-temurin:17-jre
+    entrypoint: ["java","-Xmx512m","-jar","/app/app.jar"]
+    volumes: !override
+      - @WORK@/be-test/identity-service/target/identity-service-0.0.1-SNAPSHOT.jar:/app/app.jar:ro
+  recruitment-service:
+    build: !reset null
+    image: eclipse-temurin:17-jre
+    entrypoint: ["java","-Xmx512m","-jar","/app/app.jar"]
+    volumes: !override
+      - @WORK@/be-test/recruitment-service/target/recruitment-service-0.0.1-SNAPSHOT.jar:/app/app.jar:ro
+    environment: {R2_ENDPOINT: "http://minio:9000", TZ: Asia/Ho_Chi_Minh}
+  interview-service:
+    build: !reset null
+    environment: {TZ: Asia/Ho_Chi_Minh}
+    image: eclipse-temurin:17-jre
+    entrypoint: ["java","-Xmx512m","-jar","/app/app.jar"]
+    volumes: !override
+      - @WORK@/be-test/interview-service/target/interview-service-0.0.1-SNAPSHOT.jar:/app/app.jar:ro
+  notification-service:
+    build: !reset null
+    environment: {TZ: Asia/Ho_Chi_Minh}
+    image: eclipse-temurin:17-jre
+    entrypoint: ["java","-Xmx512m","-jar","/app/app.jar"]
+    volumes: !override
+      - @WORK@/be-test/notification-service/target/notification-service-0.0.1-SNAPSHOT.jar:/app/app.jar:ro
+  api-gateway:
+    build: !reset null
+    environment: {TZ: Asia/Ho_Chi_Minh}
+    image: eclipse-temurin:17-jre
+    entrypoint: ["java","-Xmx512m","-jar","/app/app.jar"]
+    volumes: !override
+      - @WORK@/be-test/api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar:/app/app.jar:ro
+    ports: !override ["127.0.0.1:8080:8080"]
+  frontend:
+    build: !reset null
+    image: recruit_system-frontend:latest
+    volumes: ["@WORK@/fe/dist:/usr/share/nginx/html:ro"]
+    ports: !override ["127.0.0.1:5173:80"]
+  cv-extraction-ai:
+    build: !reset null
+    image: recruit_system-cv-extraction-ai:latest
+    cpus: 4
+    mem_limit: 4g
+    volumes: !override
+      - "@MODELS@:/app/merged_model:ro"
+      - ./ai-service/extraction/app:/app/app:ro
+      - ./ai-service/extraction/kb:/app/kb:ro
+      - ./ai-service/extraction/main.py:/app/main.py:ro
+  interview-ai:
+    build: !reset null
+    image: hltest-interview
+    environment: {HF_HUB_OFFLINE: "1"}
+    volumes: !override
+      - recruit_system_interview_model_cache:/root/.cache/huggingface:ro
+      - ./ai-service/interview/service/src:/app/src:ro
+      - ./ai-service/interview/service/data:/app/data:ro
+  cvmatch-ai:
+    build: !reset null
+    image: hltest-cvmatch
+    environment: {HF_HUB_OFFLINE: "1"}
+    volumes: !override
+      - ./ai-service/matching/kb-builder/out/snapshot:/kb:ro
+      - ./ai-service/matching/service/src:/app/src:ro
+      - ./ai-service/matching/service/config:/app/config:ro
+      - ./ai-service/matching/service/migrations:/app/migrations:ro
+      - recruit_system_cvmatch_model_cache:/root/.cache/huggingface:ro
+volumes:
+  recruit_system_interview_model_cache: {external: true}
+  recruit_system_cvmatch_model_cache: {external: true}
