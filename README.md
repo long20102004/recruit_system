@@ -38,19 +38,7 @@ Ba module AI:
 
 ## Kiến trúc
 
-```mermaid
-flowchart LR
-    FE["Frontend<br/>React"] --> GW["API Gateway<br/>Spring Cloud Gateway"]
-    GW --> ID["Identity<br/>tài khoản, phân quyền"]
-    GW --> RC["Recruitment<br/>CV, việc làm, ứng tuyển"]
-    GW --> IV["Interview<br/>phiên phỏng vấn"]
-    GW --> NT["Notification<br/>thông báo, email"]
-    RC --> M1["AI trích xuất CV"]
-    RC --> M2["AI đối sánh CV"]
-    IV --> M3["AI chấm phỏng vấn"]
-    ID & RC & IV -->|sự kiện| MQ[RabbitMQ] --> NT
-    ID & RC & IV --> RD[(Redis)]
-```
+![Kiến trúc: Frontend gọi API Gateway, Gateway chuyển tới bốn service Java; Recruitment và Interview gọi ba service AI](docs/readme/architecture.svg)
 
 - Mỗi service Java có database MySQL riêng, không truy cập database của service khác.
 - Các service gọi nhau qua OpenFeign, còn thông báo đi qua RabbitMQ theo mẫu transactional outbox.
@@ -58,10 +46,7 @@ flowchart LR
 
 ## Trích xuất CV
 
-```mermaid
-flowchart LR
-    A["PDF / DOCX"] --> B["Đọc chữ theo bố cục,<br/>tách cột"] --> C["Qwen3-1.7B<br/>đã fine-tune"] --> D["Hậu kiểm và<br/>đối chiếu CV gốc"] --> E["Hồ sơ<br/>có cấu trúc"] --> F["Ứng viên<br/>kiểm tra và lưu"]
-```
+![Các bước trích xuất CV: đọc chữ theo bố cục, mô hình Qwen3-1.7B, hậu kiểm, ứng viên kiểm tra và lưu](docs/readme/cv-extraction.svg)
 
 - **Đọc file:** thuật toán XY-cut khôi phục thứ tự đọc của CV nhiều cột. CV dạng ảnh scan chưa được hỗ trợ.
 - **Mô hình:** Qwen3-1.7B tinh chỉnh bằng LoRA, lượng tử hóa GGUF Q4_K_M và chạy bằng llama.cpp.

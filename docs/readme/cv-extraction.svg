@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 112" width="1040" height="112" role="img" aria-label="Các bước trích xuất CV" font-family="'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif">
+<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"/></marker></defs>
+<rect width="1040" height="112" rx="8" fill="#ffffff"/>
+<rect x="24" y="24" width="164" height="64" rx="6" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+<text x="106.0" y="52.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">PDF / DOCX</text>
+<text x="106.0" y="73.0" text-anchor="middle" font-size="13" fill="#57606a">CV gốc</text>
+<path d="M188 56H229" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#m)"/>
+<rect x="231" y="24" width="164" height="64" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="313.0" y="52.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">Đọc chữ</text>
+<text x="313.0" y="73.0" text-anchor="middle" font-size="13" fill="#57606a">theo bố cục, tách cột</text>
+<path d="M395 56H436" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#m)"/>
+<rect x="438" y="24" width="164" height="64" rx="6" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/>
+<text x="520.0" y="52.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">Qwen3-1.7B</text>
+<text x="520.0" y="73.0" text-anchor="middle" font-size="13" fill="#57606a">đã fine-tune</text>
+<path d="M602 56H643" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#m)"/>
+<rect x="645" y="24" width="164" height="64" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="727.0" y="52.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">Hậu kiểm</text>
+<text x="727.0" y="73.0" text-anchor="middle" font-size="13" fill="#57606a">đối chiếu với CV gốc</text>
+<path d="M809 56H850" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#m)"/>
+<rect x="852" y="24" width="164" height="64" rx="6" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+<text x="934.0" y="52.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">Hồ sơ</text>
+<text x="934.0" y="73.0" text-anchor="middle" font-size="13" fill="#57606a">ứng viên kiểm tra, lưu</text>
+</svg>

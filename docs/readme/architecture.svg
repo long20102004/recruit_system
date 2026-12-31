@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 500" width="1040" height="500" role="img" aria-label="Kiến trúc HireLens" font-family="'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif">
+<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"/></marker></defs>
+<rect width="1040" height="500" rx="8" fill="#ffffff"/>
+<rect x="24" y="159" width="140" height="64" rx="6" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+<text x="94.0" y="187.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">Frontend</text>
+<text x="94.0" y="208.0" text-anchor="middle" font-size="13" fill="#57606a">React</text>
+<rect x="224" y="159" width="180" height="64" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="314.0" y="187.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">API Gateway</text>
+<text x="314.0" y="208.0" text-anchor="middle" font-size="13" fill="#57606a">Spring Cloud Gateway</text>
+<path d="M164 191H222" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#m)"/>
+<rect x="484" y="24" width="220" height="64" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="594.0" y="52.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">Identity</text>
+<text x="594.0" y="73.0" text-anchor="middle" font-size="13" fill="#57606a">tài khoản, phân quyền</text>
+<path d="M404 191H444V56H482" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#m)"/>
+<rect x="484" y="114" width="220" height="64" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="594.0" y="142.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">Recruitment</text>
+<text x="594.0" y="163.0" text-anchor="middle" font-size="13" fill="#57606a">CV, việc làm, ứng tuyển</text>
+<path d="M404 191H444V146H482" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#m)"/>
+<rect x="484" y="204" width="220" height="64" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="594.0" y="232.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">Interview</text>
+<text x="594.0" y="253.0" text-anchor="middle" font-size="13" fill="#57606a">phiên phỏng vấn</text>
+<path d="M404 191H444V236H482" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#m)"/>
+<rect x="484" y="294" width="220" height="64" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="594.0" y="322.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">Notification</text>
+<text x="594.0" y="343.0" text-anchor="middle" font-size="13" fill="#57606a">thông báo, email</text>
+<path d="M404 191H444V326H482" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#m)"/>
+<rect x="796" y="84" width="220" height="48" rx="6" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/>
+<text x="906.0" y="113.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">AI trích xuất CV</text>
+<path d="M704 146H750V108H794" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#m)"/>
+<rect x="796" y="144" width="220" height="48" rx="6" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/>
+<text x="906.0" y="173.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">AI đối sánh CV</text>
+<path d="M704 146H750V168H794" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#m)"/>
+<rect x="796" y="212" width="220" height="48" rx="6" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/>
+<text x="906.0" y="241.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">AI chấm phỏng vấn</text>
+<path d="M704 236H794" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#m)"/>
+<text x="24" y="398" font-size="14" font-weight="600" fill="#1f2328">Hạ tầng của các service Java</text>
+<rect x="24" y="412" width="312" height="64" rx="6" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+<text x="180.0" y="440.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">RabbitMQ</text>
+<text x="180.0" y="461.0" text-anchor="middle" font-size="13" fill="#57606a">chuyển sự kiện tới Notification</text>
+<rect x="364" y="412" width="312" height="64" rx="6" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+<text x="520.0" y="440.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">Redis</text>
+<text x="520.0" y="461.0" text-anchor="middle" font-size="13" fill="#57606a">dùng chung giữa các service</text>
+<rect x="704" y="412" width="312" height="64" rx="6" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+<text x="860.0" y="440.0" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">MySQL</text>
+<text x="860.0" y="461.0" text-anchor="middle" font-size="13" fill="#57606a">mỗi service một database riêng</text>
+</svg>
